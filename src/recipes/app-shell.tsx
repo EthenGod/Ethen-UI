@@ -1,0 +1,96 @@
+'use client'
+
+import { useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { Menu, X } from 'lucide-react'
+import { Button } from '../components/index.js'
+import { cn } from '../lib/cn.js'
+
+export interface NavigationItem {
+  id: string
+  label: string
+  icon?: ReactNode
+  badge?: ReactNode
+}
+
+export interface AppShellProps {
+  brand: ReactNode
+  items: readonly NavigationItem[]
+  activeItem: string
+  onNavigate: (id: string) => void
+  children: ReactNode
+  header?: ReactNode
+  footer?: ReactNode
+  navigationLabel?: string
+  className?: string
+}
+
+const mobileQuery = '(max-width: 900px)'
+function subscribeToWidth(notify: () => void) {
+  const query = window.matchMedia?.(mobileQuery)
+  query?.addEventListener('change', notify)
+  return () => query?.removeEventListener('change', notify)
+}
+function isMobileWidth() {
+  return window.matchMedia?.(mobileQuery).matches ?? false
+}
+
+/** A controlled application frame. Navigation remains the application's responsibility. */
+export function AppShell({ brand, items, activeItem, onNavigate, children, header, footer, navigationLabel = '主导航', className }: AppShellProps) {
+  const id = useId()
+  const sidebarId = `${id}-navigation`
+  const contentId = `${id}-content`
+  const mobile = useSyncExternalStore(subscribeToWidth, isMobileWidth, () => false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  const sidebarRef = useRef<HTMLElement>(null)
+  const contentRef = useRef<HTMLElement>(null)
+
+  const navigate = (next: string) => {
+    onNavigate(next)
+    setMenuOpen(false)
+    if (mobile) requestAnimationFrame(() => contentRef.current?.focus())
+  }
+
+  return (
+    <div className={cn('eu-app-shell', className)}>
+      <a className="eu-skip-link" href={`#${contentId}`}>跳到主要内容</a>
+      <aside ref={sidebarRef} id={sidebarId} className="eu-app-sidebar" data-mobile-open={menuOpen} inert={mobile && !menuOpen}
+        onKeyDown={event => {
+          if (mobile && event.key === 'Escape') {
+            setMenuOpen(false)
+            toggleRef.current?.focus()
+          }
+        }}>
+        <div className="eu-app-brand">{brand}</div>
+        <nav className="eu-app-nav" aria-label={navigationLabel}>
+          {items.map(item => (
+            <button key={item.id} type="button" className="eu-app-nav-item" aria-current={item.id === activeItem ? 'page' : undefined}
+              onClick={() => navigate(item.id)}>
+              {item.icon && <span className="eu-app-nav-icon" aria-hidden="true">{item.icon}</span>}
+              <span>{item.label}</span>
+              {item.badge && <span className="eu-app-nav-badge">{item.badge}</span>}
+            </button>
+          ))}
+        </nav>
+        {footer && <div className="eu-app-sidebar-footer">{footer}</div>}
+      </aside>
+      <div className="eu-app-workspace">
+        <header className="eu-app-topbar">
+          <Button ref={toggleRef} type="button" isIconOnly variant="ghost" size="sm" className="eu-app-menu-toggle"
+            aria-label={menuOpen ? '收起导航' : '展开导航'} aria-expanded={menuOpen} aria-controls={sidebarId}
+            onPress={() => {
+              setMenuOpen(value => !value)
+              if (mobile && !menuOpen) requestAnimationFrame(() => {
+                const selected = sidebarRef.current?.querySelector<HTMLButtonElement>('[aria-current="page"]')
+                ;(selected ?? sidebarRef.current?.querySelector<HTMLButtonElement>('button'))?.focus()
+              })
+            }}>
+            {menuOpen ? <X size={19} /> : <Menu size={19} />}
+          </Button>
+          {header}
+        </header>
+        <main id={contentId} ref={contentRef} tabIndex={-1} className="eu-app-main">{children}</main>
+      </div>
+    </div>
+  )
+}

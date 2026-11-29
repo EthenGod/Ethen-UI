@@ -1,0 +1,78 @@
+import { readFileSync } from 'node:fs'
+
+const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+const own = { name: 'Ethen UI', version: pkg.version, license: 'GPL-3.0-only' }
+const hero = { name: 'HeroUI', version: pkg.dependencies['@heroui/react'], license: 'Apache-2.0' }
+const primitives = {
+  Accordion: '可展开的分组内容 disclosure accordion', Avatar: '用户或团队头像 avatar',
+  Button: '点击、提交、等待与禁用操作 button action pending', ButtonGroup: '相关操作组 button group',
+  Card: '需要自定义复合结构的内容卡片 card', Checkbox: '独立或多选确认 checkbox',
+  CheckboxGroup: '带共同标签的一组复选项 checkbox group', Chip: '紧凑标签或可交互标签 chip',
+  ComboBox: '带输入与建议项的选择 combobox autocomplete', Description: '控件说明 description',
+  Drawer: '需要自定义结构的抽屉 overlay drawer', FieldError: '关联字段的错误提示 field error',
+  Form: '原生表单语义和字段验证 form validation', Input: '自定义 TextField 内部输入 input',
+  Label: '关联控件的可访问标签 label', ListBox: 'Select 和 ComboBox 的可选项目 listbox',
+  Modal: '需要阻塞当前任务的模态交互 overlay modal dialog', Popover: '锚定触发器的浮层 overlay popover',
+  ProgressBar: '有明确完成度的任务进度 progress', Radio: 'RadioGroup 内的单选项 radio',
+  RadioGroup: '少量互斥选择 radio group', Select: '需要自定义复合结构的选择器 select',
+  Separator: '内容分区的语义分隔 separator', Skeleton: '布局已知的加载占位 skeleton',
+  Slider: '有范围的数值输入 slider', Spinner: '未知完成度的等待 spinner loading',
+  Switch: '自定义组合内的即时布尔切换 switch toggle', Tabs: '同一上下文内互斥的内容视图 tabs',
+  TextArea: '多行文本输入 textarea', TextField: '自定义字段结构与状态 text field',
+  Tooltip: '辅助说明，不能作为控件唯一标签 tooltip',
+}
+const kebab = name => name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()
+function entry(name, category, path, useWhen, options = {}) {
+  return { name, category, status: 'available', import: '@ethengod/ui' + (path ? '/' + path : ''), styles: ['@ethengod/ui/styles.css'], useWhen,
+    source: own, sourcePath: path ? `src/${path}/index.${path === 'layout' ? 'tsx' : 'ts'}` : 'src/components/index.ts',
+    docs: category === 'recipe' ? 'RECIPES.md' : 'COMPONENTS.md', ...options }
+}
+const items = [
+  ...Object.entries(primitives).map(([name, useWhen]) => entry(name, 'primitive', '', useWhen, {
+    source: hero, api: 'upstream-compound', upstreamDocs: `node_modules/@heroui/react/docs/components/${name === 'Radio' ? 'radio-group' : kebab(name)}.md`,
+    constraints: ['使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。'],
+  })),
+  entry('Field', 'composition', '', '常规单行表单字段，标签、说明和错误 text input form', { example: '<Field label="名称" name="name" value={name} onValueChange={setName} />' }),
+  entry('ToggleField', 'composition', '', '带标签和说明的布尔偏好设置 settings switch', { example: '<ToggleField label="启用通知" isSelected={enabled} onChange={setEnabled} />' }),
+  entry('SelectField', 'composition', '', '普通单选字段，统一标签与错误 single select', { example: '<SelectField label="语言" items={[{id:"zh",label:"中文"}]} value={language} onValueChange={setLanguage} />', constraints: ['value 与 onValueChange 使用 string | null；不是 selectedKeys。'] }),
+  entry('SearchInput', 'composition', '', '搜索文本与清除 search clear', { example: '<SearchInput label="搜索项目" value={query} onValueChange={setQuery} />' }),
+  entry('Panel', 'composition', '', '页面内容分区与设置分组 panel settings', { example: '<Panel title="基本设置">{children}</Panel>' }),
+  entry('SettingRow', 'composition', '', '左侧说明右侧控件的设置行 settings row', { constraints: ['没有独立标签的控件使用 render children 的 labelId / descriptionId。'] }),
+  entry('StatusBadge', 'composition', '', '状态文本与语义颜色 status badge', { example: '<StatusBadge tone="success">已同步</StatusBadge>' }),
+  entry('Notice', 'composition', '', '成功、说明、警告或错误反馈 notice alert status', { example: '<Notice tone="danger" title="保存失败">{error}</Notice>' }),
+  entry('EmptyState', 'composition', '', '无数据与无匹配结果 empty state', { example: '<EmptyState title="没有匹配的项目" description="试试其他关键词" />' }),
+  entry('PageHeader', 'composition', '', '统一页面标题说明和操作 page header', { example: '<PageHeader title="设置" description="管理工作空间偏好" />' }),
+  entry('Theme', 'provider', '', '统一明暗、颜色、密度与弹层作用域 theme portal', { sourcePath: 'src/theme.tsx', docs: 'DESIGN.md', example: '<Theme mode="system" accent="indigo" density="comfortable">{children}</Theme>', constraints: ['不要对 Theme 或祖先应用 transform/filter；固定弹层需要可靠的包含块。'] }),
+  entry('useTheme', 'hook', '', '读取最近 Theme 的解析模式和减少动画偏好 theme preference', { sourcePath: 'src/theme.tsx', docs: 'DESIGN.md' }),
+  entry('useThemeContainer', 'hook', '', '自定义第三方浮层接入当前 Theme 的容器 portal container', { sourcePath: 'src/theme.tsx', docs: 'DESIGN.md' }),
+  entry('AppShell', 'recipe', 'recipes', '应用框架，侧栏、导航、顶栏和窄窗菜单 app shell navigation', { constraints: ['items、activeItem、onNavigate 由应用管理；不绑定路由库。'] }),
+  entry('SettingsPage', 'recipe', 'recipes', '设置页面，修改、校验、提交、失败与重置 settings save form', { examplePath: 'registry/settings-starter.tsx', constraints: ['已包含 form，不能嵌套 form。','业务管理 dirty、pending、onSave、onReset 和错误。'] }),
+  entry('DataListPage', 'recipe', 'recipes', '常规数据列表，文本搜索、单字段筛选和状态 list search filter', { constraints: ['内存筛选，不提供虚拟滚动或服务端分页。','renderItem 内不嵌套按钮、链接或输入；整行已是打开详情的按钮。'] }),
+  entry('DetailDrawer', 'recipe', 'recipes', '列表详情与局部编辑，带主题的右侧抽屉 overlay detail drawer', { constraints: ['受控 open 与 onOpenChange；业务负责内容与提交。'] }),
+  ...['ResizablePanelGroup', 'ResizablePanel', 'ResizableHandle'].map(name => entry(name, 'layout', 'layout', '可拖动且支持键盘的可调整分栏 resizable panels split', {
+    source: { name: 'shadcn/ui', revision: '0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4', license: 'MIT' },
+    constraints: ['react-resizable-panels v4 API：orientation 与百分比字符串尺寸。','只在需要可调整分栏时导入 /layout。'],
+  })),
+  entry('MotionProvider', 'provider', 'motion', '统一动效偏好，尊重系统和 Theme reduced motion', { constraints: ['reducedMotion: user | always；不会强制覆盖系统的减少动画。'] }),
+  entry('useReducedMotionPreference', 'hook', 'motion', '自定义动效读取统一偏好 reduced motion preference'),
+  entry('Reveal', 'motion', 'motion', '短距离进入视口的入场反馈 reveal enter', { example: '<Reveal><Panel title="概览">{children}</Panel></Reveal>' }),
+  entry('StaggerList', 'motion', 'motion', '少量项目的依次出现 stagger list', { constraints: ['避免用于高频更新或大量数据；额外交错延迟上限 240ms。'] }),
+  ...[
+    ['AnimatedNumber', '数字变化的连续反馈 animated number counter', 'animated-number.tsx'],
+    ['ContentTransition', '已存在区域内不同状态的内容过渡 content transition', 'content-transition.tsx'],
+  ].map(([name, useWhen, file]) => entry(name, 'motion', 'motion', useWhen, { sourcePath: `src/motion/${file}`, source: { name: 'Motion Primitives', revision: '120f64f6ca60348e251f929e9c81f11ccbe45eda', license: 'MIT' } })),
+  entry('BorderBeam', 'motion', 'motion', '少量强调卡片的可选边缘光效 decorative border beam', { sourcePath: 'src/motion/border-beam.tsx', source: { name: 'Magic UI', revision: '1278d872938a718a27fd026da314f3c0f48d85e6', license: 'MIT' }, constraints: ['装饰用途；不能承载状态或唯一信息。','离屏、隐藏与减少动画时停止。'] }),
+  ...[
+    ['GlassTheme', '玻璃材质的独立主题与可选交互运行时 glass theme'],
+    ['GlassSurface', '有背景层次的玻璃表面 glass material surface'],
+    ['GlassSelection', '按钮组的可移动玻璃选中层 glass selection'],
+  ].map(([name, useWhen]) => entry(name, 'glass', 'glass', useWhen, { status: 'experimental', styles: ['@ethengod/ui/styles.css', '@ethengod/ui/glass.css'], source: { name: 'Desktop-UI-Kit', revision: '6e2c8a657069e7e8a73dc69a2fae6f25241def5b', license: 'GPL-3.0-only' }, constraints: ['依赖目标浏览器的 SVG backdrop-filter 支持，保留静态材质回退。','GlassTheme effects=false 或减少动画时关闭可选运行时。','新项目先采用普通表面，再按需要启用材质。'] })),
+]
+export const catalog = {
+  $schema: './docs/catalog.schema.json', schemaVersion: 1, package: pkg.name, version: pkg.version,
+  requirements: { react: pkg.peerDependencies.react, module: 'ESM', styles: '@ethengod/ui/styles.css', installation: 'private-tarball' },
+  defaults: { mode: 'system', accent: 'indigo', density: 'comfortable', motion: 'system' },
+  readingOrder: ['AI_INTEGRATION.md', 'DESIGN.md', 'COMPONENTS.md', 'RECIPES.md'],
+  selectionRules: ['先找 recipe，再用 composition，最后组合 primitive。', '动效、分栏和玻璃使用独立入口。', '复用既有的业务状态、校验与请求；组件库不提供后端。', '真实导出和类型是 API 依据；不要从其他库类推参数。'],
+  entries: items,
+}

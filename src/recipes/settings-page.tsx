@@ -1,0 +1,52 @@
+'use client'
+
+import { useId, type FormEvent, type ReactNode } from 'react'
+import { Check, Save } from 'lucide-react'
+import { Button, Notice, PageHeader, Spinner, StatusBadge } from '../components/index.js'
+import { cn } from '../lib/cn.js'
+
+export interface SettingsPageProps {
+  title: string
+  description?: string
+  children: ReactNode
+  dirty: boolean
+  pending: boolean
+  onSave: (event: FormEvent<HTMLFormElement>) => void
+  onReset: () => void
+  saveError?: string
+  savedMessage?: string
+  saveLabel?: string
+  className?: string
+}
+
+/** The caller owns values, validation, requests and request failures. */
+export function SettingsPage({ title, description, children, dirty, pending, onSave, onReset, saveError, savedMessage, saveLabel = '保存设置', className }: SettingsPageProps) {
+  const statusId = useId()
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (dirty && !pending) onSave(event)
+  }
+
+  return (
+    <section className={cn('eu-settings-page', className)}>
+      <PageHeader title={title} description={description} actions={<StatusBadge tone={dirty ? 'warning' : 'success'}>{dirty ? '有未保存更改' : '已同步'}</StatusBadge>} />
+      <form className="eu-settings-form" onSubmit={submit} aria-busy={pending} aria-describedby={statusId}>
+        <div className="eu-settings-sections">{children}</div>
+        {saveError && <Notice tone="danger" title="保存失败">{saveError}</Notice>}
+        {!saveError && savedMessage && <Notice tone="success" title={savedMessage} />}
+        <footer className="eu-settings-footer">
+          <p id={statusId} className="eu-settings-status" role="status">
+            {pending ? '正在保存更改…' : dirty ? '更改后记得保存' : <><Check size={15} aria-hidden="true" />所有更改已保存</>}
+          </p>
+          <div className="eu-settings-actions">
+            <Button type="button" variant="tertiary" isDisabled={!dirty || pending} onPress={onReset}>重置</Button>
+            <Button type="submit" isDisabled={!dirty && !pending} isPending={pending}>
+              {pending ? <Spinner size="sm" color="current" aria-hidden="true" /> : <Save size={16} aria-hidden="true" />}
+              {pending ? '保存中…' : saveLabel}
+            </Button>
+          </div>
+        </footer>
+      </form>
+    </section>
+  )
+}

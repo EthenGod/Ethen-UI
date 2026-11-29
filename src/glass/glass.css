@@ -1,0 +1,7 @@
+@import './palette.css';
+@import './theme.css';
+@import './material.css';
+
+.eu-glass-theme { min-width: 0; }
+.eu-glass-theme[data-eu-glass-reduced='true'] .dk-glass-surface,
+.eu-glass-theme[data-eu-glass-reduced='true'] .dk-selection-pane { transition: none !important; }

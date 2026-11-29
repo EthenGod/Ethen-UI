@@ -1,0 +1,239 @@
+import { createRef, useState } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import {
+  Button,
+  Field,
+  Notice,
+  Panel,
+  SearchInput,
+  SelectField,
+  SettingRow,
+  StatusBadge,
+  Switch,
+  ToggleField,
+} from "../src/components/index.js";
+
+describe("Field", () => {
+  it("connects the visible label, description, input ref and controlled value", async () => {
+    const user = userEvent.setup();
+    const ref = createRef<HTMLInputElement>();
+    function Example() {
+      const [value, setValue] = useState("");
+      return <Field ref={ref} label="显示名称" description="其他成员看到的名字" name="displayName" value={value} onValueChange={setValue} />;
+    }
+    render(<Example />);
+    const input = screen.getByRole("textbox", { name: "显示名称" });
+    expect(input).toHaveAccessibleDescription("其他成员看到的名字");
+    expect(ref.current).toBe(input);
+    await user.type(input, "Ethen");
+    expect(input).toHaveValue("Ethen");
+  });
+
+  it("retains native form names and excludes disabled fields", async () => {
+    const user = userEvent.setup();
+    render(
+      <form aria-label="个人资料">
+        <Field label="名称" name="name" defaultValue="Ethen" />
+        <Field label="编号" name="id" defaultValue="private" isDisabled />
+      </form>,
+    );
+    const name = screen.getByRole("textbox", { name: "名称" });
+    await user.clear(name);
+    await user.type(name, "Nova");
+    const form = screen.getByRole("form", { name: "个人资料" }) as HTMLFormElement;
+    expect(Object.fromEntries(new FormData(form))).toEqual({ name: "Nova" });
+    expect(screen.getByRole("textbox", { name: "编号" })).toBeDisabled();
+  });
+
+  it("exposes a provided validation error and preserves required validation", () => {
+    render(<Field label="邮箱" name="email" type="email" isRequired error="请输入有效邮箱" validationBehavior="aria" />);
+    const input = screen.getByRole("textbox", { name: "邮箱" });
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAttribute("aria-required", "true");
+    expect(input).toHaveAccessibleDescription("请输入有效邮箱");
+  });
+});
+
+describe("ToggleField", () => {
+  it("has a labeled switch with help text and serializes its checked value", async () => {
+    const user = userEvent.setup();
+    render(
+      <form aria-label="通知偏好">
+        <ToggleField label="接收通知" description="仅提醒重要更新" name="notifications" value="enabled" />
+      </form>,
+    );
+    const control = screen.getByRole("switch", { name: "接收通知" });
+    expect(control).toHaveAccessibleDescription("仅提醒重要更新");
+    expect(control).not.toBeChecked();
+    await user.click(control);
+    expect(control).toBeChecked();
+    const form = screen.getByRole("form", { name: "通知偏好" }) as HTMLFormElement;
+    expect(new FormData(form).get("notifications")).toBe("enabled");
+    await user.keyboard(" ");
+    expect(control).not.toBeChecked();
+    expect(new FormData(form).has("notifications")).toBe(false);
+  });
+
+  it("does not change a disabled switch", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ToggleField label="自动更新" isSelected isDisabled onChange={onChange} />);
+    const control = screen.getByRole("switch", { name: "自动更新" });
+    expect(control).toBeDisabled();
+    await user.click(control);
+    expect(control).toBeChecked();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("SelectField", () => {
+  const items = [
+    { id: "comfortable", label: "舒适", description: "更宽松的行距" },
+    { id: "compact", label: "紧凑" },
+    { id: "unavailable", label: "暂不可用", isDisabled: true },
+  ];
+
+  it("changes selection and submits the stable item id", async () => {
+    const user = userEvent.setup();
+    function Example() {
+      const [value, setValue] = useState<string | null>("comfortable");
+      return (
+        <form aria-label="显示偏好">
+          <SelectField label="显示密度" name="density" items={items} value={value} onValueChange={setValue} />
+        </form>
+      );
+    }
+    render(<Example />);
+    const trigger = screen.getByRole("button", { name: /显示密度/ });
+    await user.click(trigger);
+    expect(await screen.findByRole("option", { name: "暂不可用" })).toHaveAttribute("aria-disabled", "true");
+    await user.click(screen.getByRole("option", { name: "紧凑" }));
+    const form = screen.getByRole("form", { name: "显示偏好" }) as HTMLFormElement;
+    expect(new FormData(form).get("density")).toBe("compact");
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveTextContent("紧凑");
+  });
+
+  it("keeps a disabled select closed", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(<SelectField label="显示密度" items={items} value="comfortable" isDisabled onValueChange={onValueChange} />);
+    const trigger = screen.getByRole("button", { name: /显示密度/ });
+    expect(trigger).toBeDisabled();
+    await user.click(trigger);
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("SearchInput and buttons", () => {
+  it("clears a controlled search without submitting its surrounding form", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event) => event.preventDefault());
+    const ref = createRef<HTMLInputElement>();
+    function Example() {
+      const [value, setValue] = useState("组件");
+      return <form onSubmit={onSubmit}><SearchInput ref={ref} value={value} onValueChange={setValue} /></form>;
+    }
+    render(<Example />);
+    const input = screen.getByRole("searchbox", { name: "搜索" });
+    expect(ref.current).toBe(input);
+    await user.click(screen.getByRole("button", { name: "清除搜索" }));
+    expect(input).toHaveValue("");
+    expect(input).toHaveFocus();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("does not repeat an action while the exported button is pending or disabled", async () => {
+    const user = userEvent.setup();
+    const onPress = vi.fn();
+    const { rerender } = render(<Button isPending onPress={onPress}>保存设置</Button>);
+    const button = screen.getByRole("button", { name: "保存设置" });
+    await user.click(button);
+    act(() => button.focus());
+    await user.keyboard("{Enter}");
+    expect(onPress).not.toHaveBeenCalled();
+    rerender(<Button isPending={false} isDisabled onPress={onPress}>保存设置</Button>);
+    expect(button).toBeDisabled();
+    await user.keyboard("{Enter}");
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it("triggers an ordinary exported button", async () => {
+    const user = userEvent.setup();
+    const onPress = vi.fn();
+    render(<Button onPress={onPress}>正常按钮</Button>);
+    await user.click(screen.getByRole("button", { name: "正常按钮" }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("restores pointer actions after a pending save completes", async () => {
+    const user = userEvent.setup();
+    const onPress = vi.fn();
+    const { rerender } = render(<Button isPending={false} onPress={onPress}>提交</Button>);
+    await user.click(screen.getByRole("button", { name: "提交" }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    rerender(<Button isPending onPress={onPress}>提交</Button>);
+    await user.click(screen.getByRole("button", { name: "提交" }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    rerender(<Button isPending={false} onPress={onPress}>提交</Button>);
+    await user.click(screen.getByRole("button", { name: "提交" }));
+    expect(onPress).toHaveBeenCalledTimes(2);
+  });
+
+  it("skips a disabled button in keyboard navigation and restores it when enabled", async () => {
+    const user = userEvent.setup();
+    const onPress = vi.fn();
+    const { rerender } = render(<><Button isDisabled onPress={onPress}>操作</Button><button>继续</button></>);
+    await user.tab();
+    expect(screen.getByRole("button", { name: "继续" })).toHaveFocus();
+    // Repro to keep in mind when changing the test environment:
+    // user.click(disabled) -> rerender(enabled) -> user.click(enabled) loses the
+    // first press in an unstyled jsdom document. HeroUI's real disabled/pending
+    // CSS uses pointer-events:none, so that initial pointerdown cannot reach it.
+    // Verify pointer transitions in the styled browser; do not patch the primitive
+    // to compensate for a pointer sequence that css:false alone makes possible.
+    rerender(<><Button isDisabled={false} onPress={onPress}>操作</Button><button>继续</button></>);
+    await user.click(screen.getByRole("button", { name: "操作" }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("restores keyboard actions after Enter during a pending save", async () => {
+    const user = userEvent.setup();
+    const onPress = vi.fn();
+    const { rerender } = render(<Button isPending onPress={onPress}>键盘操作</Button>);
+    await user.click(screen.getByRole("button", { name: "键盘操作" }));
+    await user.keyboard("{Enter}");
+    expect(onPress).not.toHaveBeenCalled();
+    rerender(<Button isPending={false} onPress={onPress}>键盘操作</Button>);
+    await user.keyboard("{Enter}");
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("display compositions", () => {
+  it("names a panel and connects a setting row's text to a composed control", () => {
+    render(
+      <Panel title="自动化" description="任务运行偏好">
+        <SettingRow title="自动同步" description="联网后同步更改">
+          {({ labelId, descriptionId }) => (
+            <Switch aria-labelledby={labelId} aria-describedby={descriptionId}>
+              <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control></Switch.Content>
+            </Switch>
+          )}
+        </SettingRow>
+      </Panel>,
+    );
+    expect(screen.getByRole("region", { name: "自动化" })).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "自动同步" })).toHaveAccessibleDescription("联网后同步更改");
+  });
+
+  it("keeps status text visible and gives errors appropriate announcement semantics", () => {
+    render(<><StatusBadge tone="success">已同步</StatusBadge><Notice tone="danger" title="保存失败">请重试</Notice></>);
+    expect(screen.getByText("已同步")).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent("保存失败");
+    expect(screen.getByRole("alert")).toHaveTextContent("请重试");
+  });
+});

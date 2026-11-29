@@ -1,0 +1,8 @@
+@import "tailwindcss" source(none);
+@import "@heroui/styles";
+@import "./theme.css";
+@import "./components/components.css";
+@import "./recipes/recipes.css";
+@import "./layout/layout.css";
+@import "./motion/motion.css";
+@source "./";

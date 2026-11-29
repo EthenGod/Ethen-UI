@@ -1,0 +1,35 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "ethen-ui",
+  "homepage": "https://github.com/EthenGod/Ethen-UI",
+  "items": [
+    {
+      "name": "ethen-ui-rules",
+      "type": "registry:file",
+      "title": "Ethen UI AI 接入规范",
+      "description": "添加组件选择、主题、交互与验证规范；不覆盖已有 AGENTS.md。",
+      "files": [
+        {
+          "path": "registry/agent-rules.md",
+          "type": "registry:file",
+          "target": "docs/ethen-ui.md"
+        }
+      ],
+      "docs": "先安装私有 @ethengod/ui tar 包，并让项目的代理规则引用 docs/ethen-ui.md。"
+    },
+    {
+      "name": "ethen-ui-settings",
+      "type": "registry:block",
+      "title": "Ethen UI 设置页面",
+      "description": "带输入、修改检测、失败保留、保存和重置的受控设置页面。",
+      "files": [
+        {
+          "path": "registry/settings-starter.tsx",
+          "type": "registry:component",
+          "target": "@components/ethen-settings.tsx"
+        }
+      ],
+      "docs": "先将 @ethengod/ui 的私有 tar 包装入 React 19 项目。传入 initialValues 与真实的异步 save 回调；未包含后端。"
+    }
+  ]
+}

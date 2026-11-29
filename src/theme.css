@@ -1,0 +1,104 @@
+.eu-theme {
+  --eu-font: 'Inter', 'Segoe UI Variable', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --eu-bg: #f7f7f9;
+  --eu-surface: #ffffff;
+  --eu-surface-secondary: #f1f1f5;
+  --eu-text: #222330;
+  --eu-muted: #71717f;
+  --eu-border: #e6e6ec;
+  --eu-primary: #635bdf;
+  --eu-primary-foreground: #ffffff;
+  --eu-hover: #efeff6;
+  --eu-radius-sm: 8px;
+  --eu-radius-md: 12px;
+  --eu-radius-lg: 18px;
+  --eu-radius-xl: 24px;
+  --eu-space-panel: 24px;
+  --eu-control-height: 40px;
+  --eu-fast: 150ms;
+  --eu-enter: 250ms;
+  --eu-exit: 200ms;
+  --eu-ease-out: cubic-bezier(.16,1,.3,1);
+  --eu-shadow: 0 2px 8px #1c1c2804, 0 8px 30px #1c1c2803;
+  --background: var(--eu-bg);
+  --foreground: var(--eu-text);
+  --surface: var(--eu-surface);
+  --surface-foreground: var(--eu-text);
+  --surface-secondary: var(--eu-surface-secondary);
+  --surface-secondary-foreground: var(--eu-text);
+  --surface-tertiary: var(--eu-hover);
+  --surface-tertiary-foreground: var(--eu-text);
+  --overlay: var(--eu-surface);
+  --overlay-foreground: var(--eu-text);
+  --muted: var(--eu-muted);
+  --default: var(--eu-surface-secondary);
+  --default-foreground: var(--eu-text);
+  --accent: var(--eu-primary);
+  --accent-foreground: var(--eu-primary-foreground);
+  --field-background: var(--eu-surface);
+  --field-foreground: var(--eu-text);
+  --field-placeholder: var(--eu-muted);
+  --field-border: var(--eu-border);
+  --field-border-width: 1px;
+  --border: var(--eu-border);
+  --separator: var(--eu-border);
+  --focus: var(--eu-primary);
+  --link: var(--eu-primary);
+  --radius: 0.5rem;
+  --field-radius: var(--eu-radius-md);
+  /* HeroUI also reads these Tailwind aliases directly. Rebind at the scoped root. */
+  --border-width-field: var(--field-border-width);
+  --radius-field: var(--field-radius);
+  --color-field: var(--field-background);
+  --color-field-hover: var(--field-hover);
+  --surface-shadow: var(--eu-shadow);
+  --field-shadow: none;
+  --font-sans: var(--eu-font);
+  --tooltip-delay: 500ms;
+  --tooltip-close-delay: 100ms;
+  color-scheme: light;
+  color: var(--eu-text);
+  background: var(--eu-bg);
+  font: 14px/1.6 var(--eu-font);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+.eu-theme[data-eu-mode="dark"] {
+  --eu-bg: #131419;
+  --eu-surface: #1c1d25;
+  --eu-surface-secondary: #252631;
+  --eu-text: #eeedf6;
+  --eu-muted: #a5a5b7;
+  --eu-border: #30313e;
+  --eu-primary: #a39bff;
+  --eu-primary-foreground: #1d1744;
+  --eu-hover: #2a2a39;
+  --eu-shadow: 0 2px 8px #00000010, 0 8px 30px #00000010;
+  color-scheme: dark;
+}
+.eu-theme[data-eu-accent="teal"] { --eu-primary: #087d73; }
+.eu-theme[data-eu-accent="rose"] { --eu-primary: #bd3864; }
+.eu-theme[data-eu-mode="dark"][data-eu-accent="teal"] { --eu-primary: #68d7c8; --eu-primary-foreground: #102b28; }
+.eu-theme[data-eu-mode="dark"][data-eu-accent="rose"] { --eu-primary: #f49cba; --eu-primary-foreground: #3b1322; }
+.eu-theme[data-eu-density="compact"] { --eu-space-panel: 18px; --eu-control-height: 32px; }
+.eu-theme :where(button, input, textarea, select) { font-family: inherit; }
+.eu-theme :where(.input, .select__trigger, .search-field__group) { min-height: var(--eu-control-height); }
+.eu-theme[data-eu-density="compact"] :where(.input, .select__trigger) { height: var(--eu-control-height); }
+.eu-theme :where(.button) { font-weight: 550; letter-spacing: 0; }
+.eu-theme :where(.button--primary) { box-shadow: 0 2px 3px color-mix(in srgb, var(--eu-primary) 15%, transparent); }
+.eu-theme :where(a,button,input,textarea,[tabindex]):focus-visible { outline-offset: 3px; }
+.eu-theme :where(svg) { flex-shrink: 0; }
+.eu-theme :where(code, pre) { font-family: 'Cascadia Code','SFMono-Regular',Consolas,monospace; }
+.eu-theme [data-reduce-motion="true"], .eu-theme[data-reduce-motion="true"] { --eu-fast: 0ms; --eu-enter: 0ms; --eu-exit: 0ms; }
+.eu-theme[data-reduce-motion="true"] *, .eu-theme[data-reduce-motion="true"] *::before, .eu-theme[data-reduce-motion="true"] *::after {
+  animation-duration: .001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .001ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .eu-theme *, .eu-theme *::before, .eu-theme *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}
+@media (forced-colors: active) {
+  .eu-theme :where(.button, .eu-panel, .eu-status-badge) { border: 1px solid CanvasText; }
+}

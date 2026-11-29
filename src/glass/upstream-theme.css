@@ -1,0 +1,220 @@
+@import '@radix-ui/colors/gray.css';
+@import '@radix-ui/colors/gray-dark.css';
+@import '@radix-ui/colors/blue.css';
+@import '@radix-ui/colors/blue-dark.css';
+@import '@radix-ui/colors/slate.css';
+@import '@radix-ui/colors/slate-dark.css';
+@import '@radix-ui/colors/indigo.css';
+@import '@radix-ui/colors/indigo-dark.css';
+@import '@radix-ui/colors/green.css';
+@import '@radix-ui/colors/green-dark.css';
+@import '@radix-ui/colors/amber.css';
+@import '@radix-ui/colors/amber-dark.css';
+@import '@radix-ui/colors/red.css';
+@import '@radix-ui/colors/red-dark.css';
+
+/* 每个主题容器重新取色，弹层和嵌套示例都使用最近一级主题。 */
+:where(:root, [data-dk-theme]) {
+  --dk-bg: var(--gray-1);
+  --dk-surface: var(--gray-2);
+  --dk-subtle: var(--gray-3);
+  --dk-hover: var(--gray-4);
+  --dk-shimmer: rgb(255 255 255 / 56%);
+  --dk-border: var(--gray-6);
+  --dk-control-border: var(--gray-7);
+  --dk-hover-border: var(--gray-8);
+  --dk-contrast-border: var(--gray-9);
+  --dk-text: var(--gray-12);
+  --dk-muted: var(--gray-11);
+  --dk-accent: var(--blue-11);
+  --dk-accent-bg: var(--blue-3);
+  --dk-accent-border: var(--blue-7);
+  --dk-solid: var(--blue-11);
+  --dk-solid-hover: color-mix(in srgb, var(--dk-solid), var(--dk-text) 8%);
+  --dk-solid-ink: white;
+  --dk-focus: var(--gray-10);
+  --dk-focus-offset: 2px;
+
+  --dk-button-bg: var(--dk-subtle);
+  --dk-button-hover: var(--dk-hover);
+  --dk-button-active: var(--dk-hover);
+  --dk-button-inset: 16px;
+  --dk-button-press: .98;
+  --dk-input-bg: var(--dk-subtle);
+  --dk-switch-off: var(--gray-7);
+  --dk-switch-off-hover: var(--gray-8);
+  --dk-switch-on: var(--blue-9);
+  --dk-switch-on-hover: var(--blue-10);
+  --dk-thumb-press: 1.12;
+  --dk-switch-checked-ink: white;
+  --dk-selected: var(--gray-5);
+  --dk-menu-selected: var(--gray-3);
+  --dk-menu-item-size: var(--dk-body);
+  --dk-menu-shift: 0px;
+  --dk-scroll-ink: var(--gray-8);
+  --dk-scroll-active: var(--gray-10);
+  --dk-scroll-size: 6px;
+  --dk-rail-width: 12px;
+  --dk-rail-inset: 8px;
+  --dk-scroll-gutter: 12px;
+  --dk-idle-scroll-gutter: 0px;
+  --dk-idle-scroll-opacity: 0;
+  --dk-input-ring-width: 1px;
+  --dk-input-outline-width: 0px;
+  --dk-segment-border: transparent;
+  --dk-segment-radius: 11px;
+
+  --dk-font: 'Segoe UI', 'Microsoft YaHei UI', system-ui, sans-serif;
+  --dk-caption: 12px;
+  --dk-body: 14px;
+  --dk-title: 24px;
+  --dk-radius: 8px;
+  --dk-panel-radius: 12px;
+  --dk-overlay-radius: 16px;
+  --dk-control-height: 36px;
+  --dk-row-height: 40px;
+  --dk-row-padding: 8px;
+  --dk-row-inset: 16px;
+  --dk-row-gap: 16px;
+  --dk-row-divider: 0px;
+  --dk-panel-row-padding: 4px;
+
+  --dk-fast: 150ms;
+  --dk-enter: 250ms;
+  --dk-exit: 200ms;
+  --dk-slide: 180ms;
+  --dk-spring: linear(0, .25 12%, .61 28%, .88 46%, 1.015 68%, 1);
+}
+
+:where(:root.light, :root.light-theme, [data-dk-mode="light"], [data-dk-theme].light) {
+  color-scheme: light;
+}
+:where(:root.dark, :root.dark-theme, [data-dk-mode="dark"], [data-dk-theme].dark) {
+  color-scheme: dark;
+  --dk-shimmer: rgb(255 255 255 / 12%);
+  --dk-solid-ink: var(--gray-1);
+}
+:where([data-dk-theme="slate-indigo"], [data-dk-theme="audio"]) {
+  --dk-bg: var(--slate-1);
+  --dk-surface: var(--slate-2);
+  --dk-subtle: var(--slate-3);
+  --dk-hover: var(--slate-4);
+  --dk-border: var(--slate-6);
+  --dk-control-border: var(--slate-7);
+  --dk-hover-border: var(--slate-8);
+  --dk-contrast-border: var(--slate-9);
+  --dk-text: var(--slate-12);
+  --dk-muted: var(--slate-11);
+  --dk-accent: var(--indigo-11);
+  --dk-accent-bg: var(--indigo-3);
+  --dk-accent-border: var(--indigo-7);
+  --dk-solid: var(--indigo-9);
+  --dk-solid-hover: var(--indigo-10);
+  --dk-solid-ink: white;
+  --dk-focus: var(--dk-accent);
+  --dk-focus-offset: 3px;
+
+  --dk-button-bg: var(--dk-surface);
+  --dk-button-hover: var(--dk-subtle);
+  --dk-button-active: var(--slate-5);
+  --dk-button-inset: 12px;
+  --dk-button-press: 1;
+  --dk-input-bg: var(--dk-surface);
+  --dk-switch-off: var(--slate-8);
+  --dk-switch-off-hover: var(--dk-switch-off);
+  --dk-switch-on: var(--dk-solid);
+  --dk-switch-on-hover: var(--dk-switch-on);
+  --dk-thumb-press: 1;
+  --dk-selected: var(--indigo-5);
+  --dk-menu-selected: var(--indigo-4);
+  --dk-menu-item-size: var(--dk-caption);
+  --dk-menu-shift: -4px;
+  --dk-scroll-ink: var(--slate-7);
+  --dk-scroll-active: var(--slate-9);
+  --dk-rail-width: 10px;
+  --dk-rail-inset: 6px;
+  --dk-scroll-gutter: 6px;
+  --dk-idle-scroll-gutter: var(--dk-scroll-gutter);
+  --dk-idle-scroll-opacity: 1;
+  --dk-input-ring-width: 0px;
+  --dk-input-outline-width: 2px;
+
+  --dk-row-height: 68px;
+  --dk-row-padding: 16px;
+  --dk-row-inset: 20px;
+  --dk-row-gap: 18px;
+  --dk-row-divider: 1px;
+  --dk-panel-row-padding: 0px;
+  --dk-spring: linear(0, .18 10%, .55 25%, .83 45%, .97 65%, 1.015 82%, 1);
+}
+
+:where([data-dk-theme="graphite-sky"]) {
+  --dk-bg:#fcfcfd;
+  --dk-surface:#fff;
+  --dk-subtle: var(--slate-3);
+  --dk-hover: var(--slate-4);
+  --dk-border: var(--slate-6);
+  --dk-control-border: var(--slate-7);
+  --dk-hover-border: var(--slate-8);
+  --dk-contrast-border: var(--slate-9);
+  --dk-text: var(--slate-12);
+  --dk-muted: var(--slate-11);
+  --dk-accent:#0d74ce;
+  --dk-accent-bg: var(--blue-3);
+  --dk-accent-border: var(--blue-7);
+  --dk-solid:#0d74ce;
+  --dk-solid-ink:white;
+  --dk-solid-hover:#0b68ba;
+  --dk-focus: var(--dk-accent);
+  --dk-input-bg: var(--dk-bg);
+  --dk-switch-off: var(--slate-8);
+  --dk-switch-off-hover: var(--slate-9);
+  --dk-switch-on: var(--dk-solid);
+  --dk-switch-on-hover: var(--dk-solid-hover);
+  --dk-switch-checked-ink: var(--dk-solid-ink);
+  --dk-selected: var(--blue-4);
+  --dk-menu-selected: var(--dk-accent-bg);
+  --dk-menu-shift: -3px;
+  --dk-font:'Segoe UI Variable Text','Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  --dk-spring:linear(0,.15 12%,.47 30%,.79 50%,.96 70%,1.008 88%,1);
+  --dk-title: 26px;
+  --dk-radius: 12px;
+  --dk-panel-radius: 16px;
+  --dk-control-height: 40px;
+  --dk-row-height: 52px;
+  --dk-row-padding: 12px;
+  --dk-row-divider: 1px;
+}
+
+:where([data-dk-theme="graphite-sky"][data-dk-mode="dark"]) {
+  --dk-bg:#111113; --dk-surface:#18191b; --dk-accent:#70b8ff;
+}
+
+:where(.dk-theme, .dk-tabs, .dk-range, .dk-disclosure, .dk-button, .dk-section, .dk-row, .dk-field, .dk-segmented,
+  .dk-badge, .dk-notice, .dk-scroll, .dk-dialog, .dk-tooltip) {
+  color: var(--dk-text);
+  font: var(--dk-body)/1.5 var(--dk-font);
+}
+:where(.dk-button, .dk-panel, .dk-row, .dk-switch, .dk-thumb, .dk-field input,
+  .dk-field select, .dk-segments, .dk-segments span, .dk-badge, .dk-notice,
+  .dk-dialog, .dk-tooltip) {
+  box-sizing: border-box;
+}
+:where(.dk-button, .dk-switch, .dk-field input, .dk-field select, .dk-scroll):focus-visible,
+.dk-segments input:focus-visible + span {
+  outline: 2px solid var(--dk-focus);
+  outline-offset: var(--dk-focus-offset);
+}
+
+.dk-segments input, .dk-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+

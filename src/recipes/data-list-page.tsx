@@ -1,0 +1,87 @@
+'use client'
+
+import { useMemo, type ReactNode } from 'react'
+import { SearchX } from 'lucide-react'
+import { Button, EmptyState, Notice, PageHeader, SearchInput, SelectField } from '../components/index.js'
+import { cn } from '../lib/cn.js'
+
+export interface ListFilter<T> {
+  value: string
+  onChange: (value: string) => void
+  options: readonly { id: string; label: string }[]
+  getValue: (item: T) => string
+  allValue?: string
+  label?: string
+}
+
+export interface DataListPageProps<T> {
+  title: string
+  description?: string
+  items: readonly T[]
+  getKey: (item: T) => string
+  getSearchText: (item: T) => string
+  /** Row content must not contain interactive controls because the row is a button. */
+  renderItem: (item: T) => ReactNode
+  search: string
+  onSearchChange: (value: string) => void
+  filter?: ListFilter<T>
+  selectedKey?: string | null
+  onSelect: (item: T) => void
+  loading?: boolean
+  error?: string
+  onRetry?: () => void
+  actions?: ReactNode
+  listHeader?: ReactNode
+  emptyTitle?: string
+  emptyDescription?: string
+  className?: string
+}
+
+export function DataListPage<T>({ title, description, items, getKey, getSearchText, renderItem, search, onSearchChange, filter, selectedKey, onSelect, loading = false, error, onRetry, actions, listHeader, emptyTitle = '这里还没有内容', emptyDescription = '添加第一条记录，开始整理你的工作。', className }: DataListPageProps<T>) {
+  const query = search.trim().toLocaleLowerCase()
+  const allValue = filter?.allValue ?? 'all'
+  const hasFilter = Boolean(query || (filter && filter.value !== allValue))
+  const filtered = useMemo(() => items.filter(item => {
+    const matchesQuery = !query || getSearchText(item).toLocaleLowerCase().includes(query)
+    const matchesFilter = !filter || filter.value === allValue || filter.getValue(item) === filter.value
+    return matchesQuery && matchesFilter
+  }), [items, query, getSearchText, filter, allValue])
+
+  const clearFilters = () => {
+    onSearchChange('')
+    filter?.onChange(allValue)
+  }
+
+  return (
+    <section className={cn('eu-data-page', className)}>
+      <PageHeader title={title} description={description} actions={actions} />
+      <div className="eu-data-toolbar">
+        <SearchInput label={`搜索${title}`} placeholder="搜索名称或关键词…" value={search} onValueChange={onSearchChange} />
+        {filter && <SelectField label={filter.label ?? '筛选状态'} items={[...filter.options]} value={filter.value} onValueChange={value => filter.onChange(value ?? allValue)} />}
+      </div>
+      <div className="eu-data-summary" role="status">{loading ? '正在加载…' : error ? '载入失败' : `显示 ${filtered.length} 项，共 ${items.length} 项`}</div>
+      <div className="eu-data-results" aria-busy={loading}>
+        {loading ? (
+          <div className="eu-data-skeleton" aria-label="正在加载列表">
+            {[0, 1, 2, 3].map(index => <div key={index} className="eu-data-skeleton-row" aria-hidden="true"><span /><div><i /><i /></div></div>)}
+          </div>
+        ) : error ? (
+          <Notice tone="danger" title="无法载入内容" action={onRetry && <Button size="sm" variant="secondary" onPress={onRetry}>重试</Button>}>{error}</Notice>
+        ) : filtered.length === 0 ? (
+          <EmptyState title={hasFilter ? '没有匹配结果' : emptyTitle} description={hasFilter ? '试试其他关键词，或清除筛选条件。' : emptyDescription}
+            icon={<SearchX size={25} />} action={hasFilter && <Button variant="secondary" onPress={clearFilters}>清除筛选</Button>} />
+        ) : (
+          <div className="eu-data-list-container">
+            {listHeader && <div className="eu-data-list-heading" aria-hidden="true">{listHeader}</div>}
+            <ul className="eu-data-list" aria-label={title}>
+              {filtered.map(item => {
+                const key = getKey(item)
+                return <li key={key}><button type="button" className="eu-data-row" data-selected={key === selectedKey} aria-current={key === selectedKey ? 'true' : undefined} onClick={() => onSelect(item)}>{renderItem(item)}</button></li>
+              })}
+            </ul>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}

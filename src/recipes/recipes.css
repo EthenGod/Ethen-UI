@@ -1,0 +1,69 @@
+.eu-app-shell { display:grid; grid-template-columns:240px minmax(0,1fr); min-height:100dvh; background:var(--eu-bg, var(--background)); color:var(--eu-fg, var(--foreground)); }
+.eu-app-sidebar { position:sticky; top:0; display:flex; flex-direction:column; height:100dvh; padding:26px 18px 18px; background:var(--eu-sidebar, var(--surface)); border-right:1px solid var(--eu-border, var(--border)); z-index:25; }
+.eu-app-brand { padding:0 11px 34px; }
+.eu-app-nav { display:grid; gap:5px; }
+.eu-app-nav-item { display:flex; align-items:center; gap:12px; min-height:43px; width:100%; border:0; border-radius:10px; padding:10px 13px; background:transparent; color:var(--eu-muted, var(--muted)); text-align:left; cursor:pointer; font:inherit; font-size:13px; font-weight:520; transition:background 150ms,color 150ms; }
+.eu-app-nav-item:hover { background:var(--eu-hover, var(--surface-secondary)); color:var(--eu-fg, var(--foreground)); }
+.eu-app-nav-item[aria-current="page"] { background:var(--eu-accent-soft, var(--accent-soft)); color:var(--eu-accent, var(--accent)); font-weight:650; }
+.eu-app-nav-item:focus-visible { outline:2px solid var(--eu-accent, var(--accent)); outline-offset:3px; }
+.eu-app-nav-icon { display:inline-flex; width:18px; flex:none; }
+.eu-app-nav-icon svg { width:18px; height:18px; stroke-width:1.7; }
+.eu-app-nav-badge { margin-left:auto; font-size:10px; font-weight:600; opacity:.65; }
+.eu-app-sidebar-footer { margin-top:auto; padding:28px 10px 4px; }
+.eu-app-workspace { min-width:0; }
+.eu-app-topbar { display:flex; align-items:center; gap:16px; min-height:76px; padding:14px 40px; border-bottom:1px solid var(--eu-border, var(--border)); background:var(--eu-bg, var(--background)); }
+.eu-app-menu-toggle { display:none; }
+.eu-app-main { max-width:1440px; padding:38px 40px 40px; margin-inline:auto; outline:none; }
+.eu-skip-link { position:fixed; top:8px; left:8px; transform:translateY(-180%); padding:10px 16px; background:var(--eu-surface, var(--surface)); color:var(--eu-fg, var(--foreground)); z-index:100; border-radius:8px; }
+.eu-skip-link:focus { transform:none; }
+.eu-settings-page,.eu-data-page { display:grid; grid-template-columns:minmax(0,1fr); min-width:0; gap:22px; }
+.eu-settings-form,.eu-settings-sections { display:grid; grid-template-columns:minmax(0,1fr); min-width:0; gap:20px; }
+.eu-settings-footer { display:flex; align-items:center; justify-content:space-between; gap:16px; border-top:1px solid var(--eu-border, var(--border)); padding-top:20px; }
+.eu-settings-status { display:flex; align-items:center; gap:7px; color:var(--eu-muted, var(--muted)); font-size:12px; }
+.eu-settings-actions { display:flex; align-items:center; gap:8px; flex:none; }
+.eu-data-toolbar { display:flex; align-items:end; gap:12px; }
+.eu-data-toolbar > .eu-search-input { flex:1; min-width:0; }
+.eu-data-toolbar > .eu-select-field { flex:0 0 170px; width:170px; }
+.eu-data-summary { margin-top:-11px; color:var(--eu-muted, var(--muted)); font-size:12px; }
+.eu-data-list-container { border:1px solid var(--eu-border, var(--border)); border-radius:14px; overflow:hidden; background:var(--eu-surface, var(--surface)); }
+.eu-data-list { list-style:none; margin:0; padding:0; }
+.eu-data-list-heading { padding:12px 20px; background:var(--eu-subtle, var(--surface-secondary)); font-size:11px; color:var(--eu-muted, var(--muted)); }
+.eu-data-list li + li { border-top:1px solid var(--eu-border, var(--border)); }
+.eu-data-row { width:100%; display:flex; align-items:center; gap:16px; padding:17px 20px; border:0; background:transparent; font:inherit; text-align:left; cursor:pointer; transition:background 150ms; }
+.eu-data-row:hover { background:var(--eu-hover, var(--surface-secondary)); }
+.eu-data-row[data-selected="true"] { background:var(--eu-accent-soft, var(--accent-soft)); }
+.eu-data-row:focus-visible { outline:2px solid var(--eu-accent, var(--accent)); outline-offset:-3px; border-radius:8px; }
+.eu-data-skeleton { border:1px solid var(--eu-border, var(--border)); padding:2px 20px; border-radius:14px; }
+.eu-data-skeleton-row { display:flex; align-items:center; gap:14px; min-height:78px; }
+.eu-data-skeleton-row > span { width:36px; height:36px; border-radius:10px; background:var(--eu-subtle, var(--surface-secondary)); }
+.eu-data-skeleton-row > div { flex:1; display:grid; gap:8px; }
+.eu-data-skeleton-row i { height:9px; background:var(--eu-subtle, var(--surface-secondary)); border-radius:5px; width:40%; }
+.eu-data-skeleton-row i + i { width:65%; opacity:.6; }
+.eu-detail-dialog { width:460px; max-width:calc(100vw - 24px); min-width:0; }
+.eu-detail-dialog .drawer__header { padding-inline-end:24px; }
+.eu-detail-description { font-size:13px; color:var(--eu-muted, var(--muted)); margin:8px 0 0; line-height:1.65; }
+.eu-detail-body { display:flex; flex-direction:column; gap:24px; }
+[data-eu-density="compact"] .eu-data-row { padding-block:11px; }
+[data-eu-density="compact"] .eu-app-main { padding-top:28px; }
+@media (max-width:1100px) { .eu-app-topbar { padding-inline:26px; } .eu-app-main { padding:28px 26px; } }
+@media (max-width:900px) {
+  .eu-app-shell { grid-template-columns:minmax(0,1fr); }
+  .eu-app-sidebar { position:fixed; inset:72px auto 0 0; width:240px; height:calc(100dvh - 72px); box-shadow:12px 15px 30px rgb(0 0 0 / .08); }
+  .eu-app-sidebar[data-mobile-open="false"] { display:none; }
+  .eu-app-brand { display:none; }
+  .eu-app-menu-toggle { display:inline-flex; flex:none; }
+  .eu-app-topbar { min-height:72px; gap:10px; padding-inline:22px; }
+  .eu-app-main { padding:28px 22px; }
+}
+@media (max-width:520px) {
+  .eu-app-topbar { padding-inline:16px; }
+  .eu-app-main { padding:24px 16px; }
+  .eu-settings-footer { flex-wrap:wrap; }
+  .eu-settings-status { width:100%; }
+  .eu-settings-actions { margin-left:auto; }
+  .eu-data-toolbar { flex-wrap:wrap; }
+  .eu-data-toolbar > .eu-select-field { flex:1 1 100%; width:100%; }
+  .eu-data-row { padding:15px 14px; }
+}
+@media (prefers-reduced-motion:reduce) { .eu-app-nav-item,.eu-data-row { transition:none; } }
+[data-reduce-motion="true"] .eu-app-nav-item,[data-reduce-motion="true"] .eu-data-row { transition:none; }

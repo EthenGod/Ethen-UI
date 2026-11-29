@@ -1,0 +1,228 @@
+{
+  "date": "2026-11-29",
+  "version": "0.1.0",
+  "environment": {
+    "node": "24.22.3",
+    "npm": "11.19.1",
+    "browser": "158.0.8127.0",
+    "platform": "Linux"
+  },
+  "typecheck": {
+    "passed": true,
+    "command": "npm run typecheck"
+  },
+  "unitTests": {
+    "files": 5,
+    "passed": 32,
+    "failed": 0,
+    "command": "npm test"
+  },
+  "catalog": {
+    "publicExports": 61,
+    "registryItems": 2,
+    "passed": true
+  },
+  "consumer": {
+    "passed": true,
+    "checks": [
+      "real npm tar installation",
+      "all public files present",
+      "all public TypeScript exports",
+      "all public runtime exports bundled",
+      "registry settings starter typechecked against installed package",
+      "installed catalog CLI search",
+      "production Vite build without a Tailwind plugin",
+      "packaged AI documentation and source notices",
+      "no motion, glass or resizable runtime in basic consumer"
+    ],
+    "exports": 61,
+    "modules": 306
+  },
+  "browser": {
+    "summary": {
+      "total": 12,
+      "passed": 12,
+      "failed": 0
+    },
+    "checks": [
+      {
+        "name": "overview-theme-and-density",
+        "passed": true,
+        "evidence": {
+          "regularHeight": 40,
+          "compactHeight": 32,
+          "borderWidth": 1
+        }
+      },
+      {
+        "name": "component-search-and-actions",
+        "passed": true,
+        "evidence": {
+          "galleryPanels": 6
+        }
+      },
+      {
+        "name": "settings-save-failure-success-reset",
+        "passed": true
+      },
+      {
+        "name": "list-search-filter-async-and-drawer",
+        "passed": true,
+        "evidence": {
+          "x": 980,
+          "width": 460,
+          "viewport": 1440
+        }
+      },
+      {
+        "name": "resizable-keyboard-and-navigation",
+        "passed": true,
+        "evidence": {
+          "before": 330.296875,
+          "after": 440.40625
+        }
+      },
+      {
+        "name": "motion-controls-and-reduced-preference",
+        "passed": true,
+        "evidence": {
+          "appPreference": "verified",
+          "systemPreference": "verified"
+        }
+      },
+      {
+        "name": "glass-runtime-toggle-and-unmount",
+        "passed": true,
+        "evidence": {
+          "opticsSupported": true,
+          "enabledFilters": 2,
+          "filtersAfterUnmount": 0,
+          "materialLayout": {
+            "cardBackground": "rgba(0, 0, 0, 0)",
+            "backdropFilter": "url(\"#dk-rim-1\") saturate(1.45)",
+            "miniPosition": "absolute",
+            "miniWidth": 156,
+            "stageWidth": 1120
+          }
+        }
+      },
+      {
+        "name": "ai-guide-and-copy",
+        "passed": true
+      },
+      {
+        "name": "mobile-390-all-sections-and-drawer",
+        "passed": true,
+        "evidence": {
+          "viewports": [
+            {
+              "viewport": 390,
+              "document": 390
+            },
+            {
+              "viewport": 390,
+              "document": 390
+            },
+            {
+              "viewport": 390,
+              "document": 390
+            },
+            {
+              "viewport": 390,
+              "document": 390
+            },
+            {
+              "viewport": 390,
+              "document": 390
+            },
+            {
+              "viewport": 390,
+              "document": 390
+            },
+            {
+              "viewport": 390,
+              "document": 390
+            },
+            {
+              "viewport": 390,
+              "document": 390
+            },
+            {
+              "viewport": 390,
+              "document": 390
+            }
+          ],
+          "drawer": {
+            "x": 24,
+            "width": 366,
+            "viewport": 390
+          }
+        }
+      },
+      {
+        "name": "mobile-320-all-sections-and-drawer",
+        "passed": true,
+        "evidence": {
+          "viewports": [
+            {
+              "viewport": 320,
+              "document": 320
+            },
+            {
+              "viewport": 320,
+              "document": 320
+            },
+            {
+              "viewport": 320,
+              "document": 320
+            },
+            {
+              "viewport": 320,
+              "document": 320
+            },
+            {
+              "viewport": 320,
+              "document": 320
+            },
+            {
+              "viewport": 320,
+              "document": 320
+            },
+            {
+              "viewport": 320,
+              "document": 320
+            },
+            {
+              "viewport": 320,
+              "document": 320
+            },
+            {
+              "viewport": 320,
+              "document": 320
+            }
+          ],
+          "drawer": {
+            "x": 24,
+            "width": 296,
+            "viewport": 320
+          }
+        }
+      },
+      {
+        "name": "standalone-file-navigation",
+        "passed": true,
+        "evidence": {
+          "protocol": "file:",
+          "sections": 6
+        }
+      },
+      {
+        "name": "no-browser-runtime-errors",
+        "passed": true
+      }
+    ],
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": []
+  }
+}

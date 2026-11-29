@@ -1,0 +1,133 @@
+import { useState } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Button, Field } from '../src/components/index.js'
+import { AppShell, DataListPage, DetailDrawer, SettingsPage } from '../src/recipes/index.js'
+import { Theme } from '../src/theme.js'
+
+describe('SettingsPage', () => {
+  it('keeps edited values after a failed save and resets only through the caller', async () => {
+    const user = userEvent.setup()
+    const save = vi.fn()
+    function Example() {
+      const [name, setName] = useState('原来的名称')
+      const [error, setError] = useState('')
+      return <SettingsPage title="项目设置" dirty={name !== '原来的名称'} pending={false}
+        onSave={event => { save(new FormData(event.currentTarget).get('project')); setError('服务暂时不可用，请重试。') }}
+        onReset={() => { setName('原来的名称'); setError('') }} saveError={error}>
+        <Field label="项目名称" name="project" value={name} onValueChange={setName} />
+      </SettingsPage>
+    }
+    render(<Example />)
+    expect(screen.getByRole('button', { name: '保存设置' })).toBeDisabled()
+    const input = screen.getByRole('textbox', { name: '项目名称' })
+    await user.clear(input)
+    await user.type(input, '新项目')
+    await user.click(screen.getByRole('button', { name: '保存设置' }))
+    expect(save).toHaveBeenCalledExactlyOnceWith('新项目')
+    expect(screen.getByRole('alert')).toHaveTextContent('服务暂时不可用')
+    expect(input).toHaveValue('新项目')
+    expect(screen.getByRole('button', { name: '保存设置' })).not.toBeDisabled()
+    await user.click(screen.getByRole('button', { name: '重置' }))
+    expect(input).toHaveValue('原来的名称')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '保存设置' })).toBeDisabled()
+  })
+
+  it('prevents duplicate save and reset actions while a request is pending', async () => {
+    const user = userEvent.setup()
+    const save = vi.fn()
+    const reset = vi.fn()
+    render(<SettingsPage title="项目设置" dirty pending onSave={save} onReset={reset}><Field label="名称" defaultValue="保留草稿" /></SettingsPage>)
+    await user.click(screen.getByRole('button', { name: '保存中…' }))
+    await user.keyboard('{Enter}')
+    await user.click(screen.getByRole('button', { name: '重置' }))
+    expect(save).not.toHaveBeenCalled()
+    expect(reset).not.toHaveBeenCalled()
+    expect(screen.getByRole('textbox', { name: '名称' })).toHaveValue('保留草稿')
+  })
+})
+
+const items = [{ id: 'alpha', title: 'Alpha 面板', status: 'ready' }, { id: 'beta', title: 'Beta 草稿', status: 'draft' }]
+
+describe('DataListPage', () => {
+  it('combines controlled search and filtering, then clears both from the empty state', async () => {
+    const user = userEvent.setup()
+    const selected = vi.fn()
+    function Example() {
+      const [search, setSearch] = useState('')
+      const [filter, setFilter] = useState('all')
+      const [selectedKey, setSelectedKey] = useState<string | null>(null)
+      return <DataListPage title="资源" items={items} getKey={item => item.id} getSearchText={item => item.title}
+        renderItem={item => item.title} search={search} onSearchChange={setSearch} selectedKey={selectedKey}
+        onSelect={item => { selected(item); setSelectedKey(item.id) }}
+        filter={{ value: filter, onChange: setFilter, getValue: item => item.status, options: [{ id: 'all', label: '全部' }, { id: 'ready', label: '已就绪' }, { id: 'draft', label: '草稿' }] }} />
+    }
+    render(<Example />)
+    const input = screen.getByRole('searchbox', { name: '搜索资源' })
+    await user.type(input, 'BETA')
+    expect(screen.queryByRole('button', { name: 'Alpha 面板' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Beta 草稿' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /筛选状态/ }))
+    await user.click(await screen.findByRole('option', { name: '已就绪' }))
+    expect(screen.getByText('没有匹配结果')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '清除筛选' }))
+    expect(input).toHaveValue('')
+    expect(screen.getByRole('button', { name: 'Alpha 面板' })).toBeInTheDocument()
+    expect(screen.getByText('显示 2 项，共 2 项')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Beta 草稿' }))
+    expect(selected).toHaveBeenCalledExactlyOnceWith(items[1])
+    expect(screen.getByRole('button', { name: 'Beta 草稿' })).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('replaces stale rows with loading or failure states and exposes a retry action', async () => {
+    const user = userEvent.setup()
+    const retry = vi.fn()
+    const props = { title: '资源', items, getKey: (item: typeof items[number]) => item.id, getSearchText: (item: typeof items[number]) => item.title, renderItem: (item: typeof items[number]) => item.title, search: 'Alpha', onSearchChange: vi.fn(), onSelect: vi.fn() }
+    const { rerender } = render(<DataListPage {...props} loading />)
+    expect(screen.queryByRole('button', { name: 'Alpha 面板' })).not.toBeInTheDocument()
+    expect(screen.getByText('正在加载…')).toBeInTheDocument()
+    rerender(<DataListPage {...props} error="连接失败" onRetry={retry} />)
+    expect(screen.getByRole('alert')).toHaveTextContent('连接失败')
+    expect(screen.getByRole('searchbox', { name: '搜索资源' })).toHaveValue('Alpha')
+    await user.click(screen.getByRole('button', { name: '重试' }))
+    expect(retry).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('DetailDrawer', () => {
+  it('inherits the nearest theme and restores focus when dismissed with Escape', async () => {
+    const user = userEvent.setup()
+    function Example() {
+      const [open, setOpen] = useState(false)
+      return <Theme mode="dark" accent="teal"><Button onPress={() => setOpen(true)}>查看资源</Button><DetailDrawer open={open} onOpenChange={setOpen} title="资源详情" description="来自列表的补充信息"><Field label="备注" defaultValue="保持上下文" /></DetailDrawer></Theme>
+    }
+    render(<Example />)
+    const trigger = screen.getByRole('button', { name: '查看资源' })
+    await user.click(trigger)
+    const dialog = await screen.findByRole('dialog', { name: '资源详情' })
+    expect(dialog).toHaveAccessibleDescription('来自列表的补充信息')
+    expect(dialog.closest('[data-eu-mode]')).toHaveAttribute('data-eu-mode', 'dark')
+    expect(dialog.closest('[data-eu-accent]')).toHaveAttribute('data-eu-accent', 'teal')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(trigger).toHaveFocus())
+  })
+})
+
+describe('AppShell mobile navigation', () => {
+  it('moves focus into opened navigation and restores it when Escape closes the menu', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(query => ({ matches: query === '(max-width: 900px)', media: query, onchange: null, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn() }))
+    const user = userEvent.setup()
+    render(<AppShell brand="Ethen UI" items={[{ id: 'overview', label: '总览' }, { id: 'settings', label: '设置' }]} activeItem="overview" onNavigate={vi.fn()}><p>主要内容</p></AppShell>)
+    const toggle = screen.getByRole('button', { name: '展开导航' })
+    await user.click(toggle)
+    await waitFor(() => expect(screen.getByRole('button', { name: '总览' })).toHaveFocus())
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await user.keyboard('{Escape}')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle).toHaveFocus()
+    expect(screen.getByRole('navigation', { name: '主导航', hidden: true }).closest('aside')).toHaveAttribute('inert')
+  })
+})

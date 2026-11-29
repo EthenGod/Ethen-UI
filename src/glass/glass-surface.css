@@ -1,0 +1,780 @@
+.dk-glass-surface {
+  position: relative;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  border: 1px solid var(--dk-border);
+  border-radius: var(--dk-panel-radius);
+  background: var(--dk-surface);
+  color: var(--dk-text);
+  font: var(--dk-body) / 1.5 var(--dk-font);
+}
+.dk-light-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
+  overflow: clip;
+  pointer-events: none !important;
+  z-index: 10000;
+  color: inherit;
+}
+.dk-light-overlay::backdrop {
+  background: none;
+  pointer-events: none;
+}
+.dk-light-overlay * {
+  pointer-events: none !important;
+}
+.dk-light-wash {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 640px;
+  height: 640px;
+  margin: -320px;
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+.dk-light-wash canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.dk-light-overlay[data-on] .dk-light-wash {
+  opacity: 1;
+}
+.dk-light-clip {
+  position: absolute;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease-out;
+  mask-image:
+    linear-gradient(
+      90deg,
+      transparent,
+      #000 16px,
+      #000 calc(100% - 16px),
+      transparent
+    ),
+    linear-gradient(transparent, #000 12px, #000 calc(100% - 12px), transparent);
+  mask-composite: intersect;
+}
+.dk-light-clip[data-on] {
+  opacity: 1;
+}
+.dk-light-clip canvas {
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.dk-light-spread {
+  opacity: 0;
+}
+:where([data-dk-theme="graphite-sky"] [data-dk-theme]:not([data-dk-theme="graphite-sky"])) {
+  user-select: text;
+}
+@scope ([data-dk-theme="graphite-sky"]) to ([data-dk-theme]) {
+  :scope { user-select: none; }
+  .dk-dialog[data-variant='sheet'] {
+    --dk-sheet-gap: clamp(8px, 2vmin, 16px);
+    inset: var(--dk-sheet-gap) var(--dk-sheet-gap) var(--dk-sheet-gap) auto;
+    width: min(480px, calc(100% - 2 * var(--dk-sheet-gap)));
+    max-height: calc(100dvh - 2 * var(--dk-sheet-gap));
+    border: 1px solid var(--dk-border);
+    border-radius: var(--dk-overlay-radius);
+  }
+  .dk-dialog[data-variant='sheet']:is([data-starting-style], [data-ending-style]) {
+    transform: translate3d(calc(100% + var(--dk-sheet-gap)), 0, 0);
+  }
+  .dk-picker-anchor {
+    anchor-name: --dk-field-anchor;
+    anchor-scope: --dk-field-anchor;
+  }
+  select[data-dk-picker]::picker(select) {
+    position-anchor: --dk-field-anchor;
+    translate: var(--dk-picker-translate, none);
+    scale: var(--dk-picker-scale, none);
+  }
+  :is(input, textarea, [contenteditable=''], [contenteditable='true' i], [contenteditable='plaintext-only' i]) {
+    user-select: text;
+  }
+  .dk-glass-surface {
+    z-index: 0;
+    border-radius: 16px;
+    transition:
+      background-color 250ms ease-out,
+      border-color 250ms ease-out,
+      box-shadow 250ms ease-out;
+  }
+  .dk-segments,
+  .dk-tab-list {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-wrap: wrap;
+    padding: 4px;
+    gap: 4px;
+    border: 1px solid var(--dk-border);
+    border-radius: 16px;
+    background: var(--dk-subtle);
+    touch-action: pan-y pinch-zoom;
+  }
+  .dk-segmented .dk-segments {
+    width: fit-content;
+    max-width: 100%;
+  }
+  :is(.dk-segments, .dk-tab-list) > button {
+    position: relative;
+    z-index: 1;
+    box-sizing: border-box;
+    min-height: 40px;
+    margin: 0;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 12px;
+    transform: none;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--dk-muted);
+    font: 400 12px/1.5 var(--dk-font);
+    cursor: pointer;
+    transition: color 160ms ease-out;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+  }
+  :is(.dk-segments, .dk-tab-list)
+    > button:is([aria-selected='true'], [aria-checked='true']) {
+    font-weight: 600;
+  }
+  :is(.dk-segments, .dk-tab-list)
+    > button:not(
+      :disabled,
+      [aria-disabled='true'],
+      [aria-checked='true'],
+      [aria-selected='true']
+    ):hover {
+    color: var(--dk-text);
+  }
+  :is(.dk-segments, .dk-tab-list) > button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  :is(.dk-segments, .dk-tab-list) > button:focus-visible {
+    outline: 2px solid var(--dk-focus);
+    outline-offset: -2px;
+  }
+  .dk-selection-pane {
+    position: absolute;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+    z-index: 0;
+    border-radius: 12px;
+    background: var(--dk-selected);
+  }
+  [data-dk-selection-ready] > .dk-selection-pane {
+    transition:
+      transform 250ms var(--dk-spring),
+      width 250ms ease-out,
+      height 250ms ease-out,
+      background-color 250ms ease-out;
+  }
+  .dk-tab-page:not([hidden], [inert]) {
+    animation: dk-glass-page 250ms ease-out;
+  }
+  @keyframes dk-glass-page {
+    from {
+      opacity: 0.72;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  .dk-button[data-variant='primary'][data-size='default'] {
+    min-height: 44px;
+    padding: 9px 18px;
+    gap: 12px;
+    font: 600 16px/1.5 var(--dk-font);
+    border-radius: 12px;
+    transition:
+      background-color 160ms ease-out,
+      transform 160ms var(--dk-spring);
+  }
+  .dk-button[data-variant='primary']:not([aria-busy='true']):is(:disabled, [aria-disabled='true']) {
+    background: var(--dk-hover);
+    color: var(--dk-muted);
+    border-color: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .dk-button:not([data-variant='ghost']):focus-visible {
+    outline: 2px solid var(--dk-focus);
+    outline-offset: 3px;
+  }
+  :is(
+    .dk-button,
+    .dk-segments > button,
+    .dk-tab-list > button
+  )[data-dk-glass-motion] {
+    transform: none !important;
+  }
+  .dk-button {
+    user-select: none;
+    touch-action: pan-y pinch-zoom;
+  }
+  .dk-disclosure {
+    border: 1px solid var(--dk-border);
+    border-radius: 16px;
+    background: var(--dk-surface);
+  }
+  .dk-details-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 16px;
+    align-items: center;
+    gap: 12px;
+    min-height: 58px;
+    box-sizing: border-box;
+    padding: 12px 20px;
+    list-style: none;
+    color: var(--dk-text);
+    border-radius: 15px;
+    cursor: pointer;
+    transition: background-color 160ms ease;
+  }
+  .dk-details-summary::-webkit-details-marker {
+    display: none;
+  }
+  .dk-details-summary:hover {
+    background: var(--dk-subtle);
+  }
+  .dk-details-summary > strong {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .dk-details-summary > svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.65;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    color: var(--dk-muted);
+    transition: transform 200ms ease;
+  }
+  .dk-details-summary[aria-expanded='true'] > svg {
+    transform: rotate(180deg);
+  }
+  .dk-details-summary:focus-visible {
+    outline: 2px solid var(--dk-focus);
+    outline-offset: -2px;
+  }
+  .dk-details-summary[aria-disabled='true'] {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .dk-details-body {
+    overflow: hidden;
+  }
+  .dk-details-inner {
+    padding: 0 24px 24px;
+  }
+  @media (max-width: 600px) {
+    .dk-details-inner {
+      padding: 0 14px 18px;
+    }
+  }
+  @media (max-width: 500px) {
+    .dk-details-summary {
+      padding: 12px 14px;
+      gap: 8px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dk-details-summary,
+    .dk-details-summary > svg {
+      transition: none;
+    }
+  }
+  .dk-slider-control {
+    position: relative;
+    max-width: none;
+  }
+  .dk-slider-input {
+    --dk-range-progress: 100%;
+    display: block;
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    height: 40px;
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    outline-offset: 3px;
+    touch-action: pan-y;
+  }
+  .dk-slider-endpoints {
+    display: flex;
+    justify-content: space-between;
+    padding-inline: 21px;
+    margin-top: -2px;
+    color: var(--dk-muted);
+    font: 12px/1.5 var(--dk-font);
+    font-variant-numeric: tabular-nums;
+  }
+  .dk-slider-control .dk-slider-input {
+    position: relative;
+    z-index: 1;
+    opacity: 0;
+    height: 44px;
+  }
+  .dk-slider-rail {
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    top: 19px;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--dk-border);
+    pointer-events: none;
+  }
+  .dk-slider-fill-clip {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+  }
+  .dk-slider-fill {
+    position: absolute;
+    inset: 0;
+    border-radius: 0;
+    background: var(--dk-accent);
+    transform-origin: left center;
+    transform: scaleX(1);
+  }
+  .dk-slider-thumb {
+    position: absolute;
+    left: -18px;
+    top: calc(50% - 12px);
+    width: 36px;
+    height: 24px;
+    border-radius: 12px;
+    border: 1px solid var(--dk-hover-border);
+    background: var(--dk-surface);
+    transform: none;
+    box-shadow: 0 2px 6px #0002;
+    transition:
+      scale 160ms var(--dk-spring, ease-out),
+      box-shadow 160ms ease-out,
+      border-color 160ms ease-out;
+  }
+  .dk-slider-control:hover .dk-slider-thumb {
+    border-color: color-mix(
+      in srgb,
+      var(--dk-accent) 50%,
+      var(--dk-hover-border)
+    );
+  }
+  .dk-slider-control.is-scrubbing .dk-slider-thumb {
+    scale: 1.08 1.14;
+    border-color: color-mix(
+      in srgb,
+      var(--dk-accent) 72%,
+      var(--dk-hover-border)
+    );
+    box-shadow:
+      inset 0 0 0 1px var(--dk-glass-edge),
+      0 3px 9px #0003;
+  }
+  .dk-slider-control:has(.dk-slider-input:focus-visible) .dk-slider-thumb {
+    outline: 2px solid var(--dk-accent);
+    outline-offset: 3px;
+  }
+  .dk-slider-rail {
+    left: 21px;
+    right: 21px;
+  }
+  .dk-slider-thumb {
+    left: -21px;
+    top: calc(50% - 14px);
+    width: 42px;
+    height: 28px;
+    border-radius: 14px;
+    transition:
+      scale 120ms ease-out,
+      transform 120ms ease-out,
+      box-shadow 160ms ease-out,
+      border-color 160ms ease-out;
+  }
+  .dk-slider-control.is-scrubbing .dk-slider-thumb {
+    scale: 1.1 1.14;
+  }
+  .dk-slider-thumb {
+    box-sizing: border-box;
+  }
+  .dk-slider-control:has(input:disabled) {
+    opacity: 0.55;
+  }
+
+  @supports (backdrop-filter: blur(1px)) {
+    @media screen and (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
+      :scope {
+        --dk-glass-edge: #ffffff05;
+        --dk-glass-cast: #00000022;
+        --dk-glass-panel-blur: 6px;
+        --dk-glass-control-blur: 4px;
+        --dk-glass-panel-tint: 30%;
+        --dk-glass-control-tint: 20%;
+        --dk-glass-tint: var(--dk-glass-panel-tint);
+      }
+      :scope[data-dk-mode='light'] {
+        --dk-glass-edge: #ffffff1a;
+        --dk-glass-cast: #20365313;
+        --dk-glass-panel-tint: 48%;
+        --dk-glass-control-tint: 36%;
+        --dk-glass-tint: var(--dk-glass-panel-tint);
+      }
+      .dk-glass-surface,
+      .dk-segments,
+      .dk-tab-list,
+      .dk-button:not([data-variant='ghost']),
+      .dk-dialog,
+      .dk-tooltip,
+      .dk-slider-thumb,
+      .dk-field select {
+        --dk-glass-blur: var(--dk-glass-control-blur);
+        background: color-mix(
+          in srgb,
+          var(--dk-surface) var(--dk-glass-tint),
+          transparent
+        );
+        backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-blur)))
+          saturate(145%);
+        border-color: color-mix(in srgb, var(--dk-border) 32%, transparent);
+        box-shadow:
+          inset 0 0 0 1px var(--dk-glass-edge),
+          0 2px 5px #00000008,
+          0 10px 28px var(--dk-glass-cast);
+      }
+      @supports (appearance: base-select) and selector(::picker(select)) {
+        /* Fading the popup isolates its lens from the page behind it. */
+        select[data-dk-picker] {
+          --dk-picker-closed-opacity: 1;
+        }
+        select[data-dk-picker]::picker(select) {
+          background: transparent;
+          border-color: color-mix(in srgb, var(--dk-border) 32%, transparent);
+          box-shadow: inset 0 0 0 1px var(--dk-glass-edge), 0 8px 28px var(--dk-glass-cast);
+        }
+        .dk-picker-glass, .dk-picker-size {
+          display: block;
+          margin: 0;
+          padding: 0;
+          border: 0;
+          pointer-events: none;
+        }
+        .dk-picker-size {
+          position: absolute;
+          inset: 0;
+          width: auto;
+          height: auto;
+          border-radius: var(--dk-panel-radius);
+          --dk-glass-blur: var(--dk-glass-panel-blur);
+          visibility: hidden;
+        }
+        /* Keep the lens at the scrollport edge without reserving an option row. */
+        .dk-picker-glass {
+          position: sticky;
+          top: 0;
+          z-index: -1;
+          height: 0;
+          margin-inline: calc(0px - var(--dk-picker-padding));
+          overflow: visible;
+        }
+        .dk-picker-glass::before {
+          content: '';
+          position: absolute;
+          inset: calc(0px - var(--dk-picker-padding)) 0 auto;
+          height: var(--dk-picker-height, min(20rem, 50dvh));
+          border-radius: var(--dk-panel-radius);
+          background: color-mix(in srgb, var(--dk-surface) var(--dk-glass-panel-tint), transparent);
+          backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-panel-blur))) saturate(145%);
+        }
+        select[data-dk-picker] > :is(option, optgroup) {
+          transition: background-color var(--dk-fast) ease-out, opacity var(--dk-exit) ease-in;
+        }
+        select[data-dk-picker]:not(:open) > :is(option, optgroup) {
+          opacity: 0;
+        }
+        select[data-dk-picker]:open > :is(option, optgroup) {
+          transition-duration: var(--dk-fast), var(--dk-enter);
+          transition-timing-function: ease-out, ease-out;
+        }
+        @starting-style {
+          select[data-dk-picker]:open > :is(option, optgroup) { opacity: 0; }
+        }
+        select[data-dk-picker] option:enabled:is(:hover, :focus-visible) {
+          background: var(--dk-glass-hover-fill);
+        }
+        select[data-dk-picker] option:checked {
+          background: var(--dk-glass-selected-fill);
+          color: var(--dk-glass-selected-text);
+        }
+      }
+      .dk-panel, .dk-disclosure {
+        border-color: color-mix(in srgb, var(--dk-border) 55%, transparent);
+      }
+      .dk-dialog[data-variant='sheet'] {
+        background: transparent;
+        backdrop-filter: none;
+        border-color: color-mix(in srgb, var(--dk-border) 32%, transparent);
+        box-shadow: inset 0 0 0 1px var(--dk-glass-edge), 0 8px 28px var(--dk-glass-cast);
+      }
+      /* The body scrolls inside the sheet. The material stays anchored to its frame. */
+      .dk-dialog[data-variant='sheet']::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -2;
+        translate: 0 var(--dk-sheet-scroll, 0px);
+        pointer-events: none;
+        border-radius: inherit;
+        background: color-mix(in srgb, var(--slate-2) var(--dk-glass-panel-tint), transparent);
+        backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-panel-blur))) saturate(145%);
+      }
+      .dk-dialog[data-variant='sheet'] .dk-dialog-actions {
+        background: transparent;
+      }
+      .dk-glass-surface {
+        --dk-glass-blur: var(--dk-glass-control-blur);
+        box-shadow: 0 3px 16px #00000006;
+      }
+      .dk-glass-surface {
+        --dk-glass-blur: 2px;
+        background: transparent;
+        backdrop-filter: none;
+        user-select: none;
+        touch-action: pan-y pinch-zoom;
+      }
+      .dk-glass-surface {
+        border-color: color-mix(in srgb, var(--dk-border) 32%, transparent);
+        box-shadow:
+          inset 0 0 0 1px var(--dk-glass-edge),
+          0 4px 16px #0000000a;
+      }
+      .dk-glass-surface::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        border-radius: inherit;
+        background: color-mix(
+          in srgb,
+          var(--dk-surface) var(--dk-glass-control-tint),
+          transparent
+        );
+        backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-blur)))
+          saturate(145%);
+      }
+      :is(.dk-segments, .dk-tab-list) {
+        --dk-glass-blur: var(--dk-glass-control-blur);
+        box-shadow:
+          inset 0 0 0 1px var(--dk-glass-edge),
+          0 2px 6px #00000006;
+      }
+      .dk-dialog,
+      .dk-tooltip {
+        --dk-glass-tint: var(--dk-glass-panel-tint);
+        --dk-glass-blur: var(--dk-glass-panel-blur);
+      }
+      .dk-glass-surface,
+      :is(.dk-segments, .dk-tab-list) {
+        --dk-glass-tint: var(--dk-glass-control-tint);
+      }
+      .dk-button:not([data-variant='ghost']),
+      .dk-field select {
+        --dk-glass-tint: var(--dk-glass-control-tint);
+        --dk-glass-blur: var(--dk-glass-control-blur);
+        box-shadow:
+          inset 0 0 0 1px var(--dk-glass-edge),
+          0 2px 6px #00000006;
+      }
+      .dk-button[data-variant='primary'] {
+        background: color-mix(
+          in srgb,
+          color-mix(in srgb, var(--dk-solid) 84%, #000) 88%,
+          transparent
+        );
+        border-color: color-mix(in srgb, var(--dk-solid) 68%, #fff 32%);
+        color: #fff;
+      }
+      .dk-button[data-variant='primary']:hover:not(
+          :disabled,
+          [aria-disabled='true']
+        ) {
+        background: color-mix(
+          in srgb,
+          color-mix(in srgb, var(--dk-solid-hover) 84%, #000) 88%,
+          transparent
+        );
+      }
+      .dk-field select:hover,
+      .dk-field select:open {
+        background: color-mix(in srgb, var(--dk-subtle) 26%, transparent);
+        border-color: var(--dk-hover-border);
+      }
+      .dk-button[data-variant='outline'] {
+        background: color-mix(in srgb, var(--dk-muted) 5%, transparent);
+        box-shadow: inset 0 0 0 1px var(--dk-glass-edge);
+      }
+      .dk-button[data-variant='outline']:hover:not(
+          :disabled,
+          [aria-disabled='true']
+        ) {
+        background: var(--dk-glass-hover-fill);
+        border-color: color-mix(
+          in srgb,
+          var(--dk-accent) 24%,
+          var(--dk-border)
+        );
+      }
+      .dk-tooltip {
+        --dk-glass-blur: var(--dk-glass-panel-blur);
+        --dk-glass-tint: var(--dk-glass-panel-tint);
+        border: 1px solid color-mix(in srgb, var(--dk-border) 32%, transparent);
+        border-radius: var(--dk-radius, 12px);
+        color: var(--dk-text);
+      }
+      .dk-slider-thumb {
+        --dk-glass-blur: 0.65px;
+        --dk-glass-tint: color-mix(in srgb, var(--dk-surface) 8%, transparent);
+        border: 1px solid
+          color-mix(in srgb, var(--dk-accent) 36%, var(--dk-hover-border));
+        box-shadow:
+          inset 0 0 0 1px var(--dk-glass-edge),
+          0 2px 6px #0002;
+      }
+      :scope {
+        --dk-glass-blue: #0090ff;
+        --dk-glass-selected-fill: color-mix(
+          in srgb,
+          var(--dk-glass-blue) 20%,
+          transparent
+        );
+        --dk-glass-hover-fill: color-mix(
+          in srgb,
+          var(--dk-muted) 10%,
+          transparent
+        );
+        --dk-glass-selected-edge: color-mix(
+          in srgb,
+          var(--dk-accent) 24%,
+          transparent
+        );
+        --dk-glass-selected-text: var(--dk-accent);
+      }
+      :scope[data-dk-mode='light'] {
+        --dk-glass-selected-fill: color-mix(
+          in srgb,
+          var(--dk-glass-blue) 15%,
+          transparent
+        );
+        --dk-glass-hover-fill: color-mix(
+          in srgb,
+          var(--dk-muted) 8%,
+          transparent
+        );
+        --dk-glass-selected-text: color-mix(
+          in srgb,
+          var(--dk-accent) 85%,
+          #000
+        );
+      }
+      :is(.dk-segments, .dk-tab-list)
+        > button:is([aria-selected='true'], [aria-checked='true']) {
+        color: var(--dk-glass-selected-text);
+      }
+      .dk-selection-pane {
+        background: var(--dk-glass-selected-fill);
+        border-color: var(--dk-glass-selected-edge);
+        box-shadow: inset 0 0 0 1px
+          color-mix(in srgb, var(--dk-accent) 10%, transparent);
+      }
+    }
+  }
+  @media (prefers-reduced-transparency: reduce),
+    (prefers-contrast: more),
+    (forced-colors: active) {
+    .dk-glass-surface,
+    .dk-segments,
+    .dk-tab-list,
+    .dk-button:not([data-variant='ghost']),
+    .dk-dialog,
+    .dk-tooltip,
+    .dk-slider-thumb,
+    .dk-field select {
+      backdrop-filter: none !important;
+      background: var(--dk-surface, Canvas);
+      box-shadow: none;
+    }
+    .dk-glass-surface::before {
+      display: none;
+    }
+    .dk-button[data-variant='primary'] {
+      backdrop-filter: none !important;
+      background: var(--dk-solid);
+      box-shadow: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dk-slider-thumb,
+    [data-dk-selection-ready] > .dk-selection-pane {
+      transition: none !important;
+    }
+    .dk-slider-control.is-scrubbing .dk-slider-thumb {
+      scale: 1;
+    }
+    .dk-tab-page:not([hidden], [inert]) {
+      animation: none;
+    }
+  }
+  @media (forced-colors: active) {
+    .dk-selection-pane {
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+    :is(.dk-segments, .dk-tab-list)
+      > button:is([aria-selected='true'], [aria-checked='true']) {
+      color: HighlightText;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dk-light-wash,
+  .dk-light-clip {
+    display: none;
+  }
+}
+@media print,
+  (forced-colors: active),
+  (prefers-contrast: more),
+  (prefers-reduced-transparency: reduce) {
+  .dk-light-overlay {
+    display: none !important;
+  }
+}
+

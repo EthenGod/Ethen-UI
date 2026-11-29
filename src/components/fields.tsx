@@ -1,0 +1,226 @@
+"use client";
+
+import {
+  Description,
+  FieldError,
+  Input,
+  Label,
+  ListBox,
+  SearchField,
+  Select,
+  Switch,
+  TextField,
+  type InputProps,
+  type SearchFieldProps,
+  type SelectProps,
+  type SwitchProps,
+  type TextFieldProps,
+} from "@heroui/react";
+import type { ReactNode, Ref } from "react";
+import { cn } from "../lib/cn.js";
+
+export interface FieldProps
+  extends Omit<TextFieldProps, "children" | "className" | "onChange" | "ref" | "fullWidth"> {
+  label: ReactNode;
+  description?: ReactNode;
+  error?: ReactNode;
+  placeholder?: string;
+  onValueChange?: (value: string) => void;
+  className?: string;
+  inputClassName?: string;
+  /** The ref points to the editable input, not the field container. */
+  ref?: Ref<HTMLInputElement>;
+  /** Extra input attributes, such as inputMode or min/max/step. */
+  inputProps?: Omit<
+    InputProps,
+    "children" | "value" | "defaultValue" | "onChange" | "name" | "ref" | "type" | "placeholder" | "disabled" | "readOnly" | "required"
+  >;
+}
+
+/** A labeled single-line field. Values and validation remain owned by React Aria. */
+export function Field({
+  label,
+  description,
+  error,
+  placeholder,
+  onValueChange,
+  className,
+  inputClassName,
+  inputProps,
+  ref,
+  isInvalid,
+  ...props
+}: FieldProps) {
+  return (
+    <TextField
+      {...props}
+      fullWidth
+      className={cn("eu-field", className)}
+      isInvalid={Boolean(error) || isInvalid}
+      onChange={onValueChange}
+    >
+      <Label>{label}</Label>
+      <Input
+        {...inputProps}
+        ref={ref}
+        className={cn("eu-field__input", inputClassName, inputProps?.className)}
+        placeholder={placeholder}
+      />
+      {description && !error ? <Description>{description}</Description> : null}
+      <FieldError>{error}</FieldError>
+    </TextField>
+  );
+}
+
+export interface ToggleFieldProps
+  extends Omit<SwitchProps, "children" | "className"> {
+  label: ReactNode;
+  description?: ReactNode;
+  error?: ReactNode;
+  className?: string;
+}
+
+/** A complete switch row, including the accessible label and optional help text. */
+export function ToggleField({
+  label,
+  description,
+  error,
+  className,
+  isInvalid,
+  ...props
+}: ToggleFieldProps) {
+  return (
+    <Switch
+      {...props}
+      className={cn("eu-toggle-field", className)}
+      isInvalid={Boolean(error) || isInvalid}
+    >
+      <Switch.Content className="eu-toggle-field__control">
+        <Label className="eu-toggle-field__label">{label}</Label>
+        <Switch.Control>
+          <Switch.Thumb />
+        </Switch.Control>
+      </Switch.Content>
+      {description && !error ? <Description>{description}</Description> : null}
+      <FieldError>{error}</FieldError>
+    </Switch>
+  );
+}
+
+export interface SelectFieldItem {
+  id: string;
+  label: string;
+  description?: ReactNode;
+  isDisabled?: boolean;
+}
+
+export interface SelectFieldProps
+  extends Omit<
+    SelectProps<SelectFieldItem>,
+    | "children"
+    | "items"
+    | "value"
+    | "defaultValue"
+    | "onChange"
+    | "className"
+    | "selectionMode"
+    | "disabledKeys"
+    | "fullWidth"
+  > {
+  label: ReactNode;
+  items: readonly SelectFieldItem[];
+  value?: string | null;
+  defaultValue?: string | null;
+  onValueChange?: (value: string | null) => void;
+  description?: ReactNode;
+  error?: ReactNode;
+  className?: string;
+  triggerRef?: Ref<HTMLButtonElement>;
+}
+
+/** Single-selection field. Use the raw Select composition for multiple selection. */
+export function SelectField({
+  label,
+  items,
+  value,
+  defaultValue,
+  onValueChange,
+  description,
+  error,
+  className,
+  triggerRef,
+  placeholder = "请选择",
+  isInvalid,
+  ...props
+}: SelectFieldProps) {
+  return (
+    <Select<SelectFieldItem>
+      {...props}
+      fullWidth
+      className={cn("eu-select-field", className)}
+      value={value}
+      defaultValue={defaultValue}
+      onChange={(next) => onValueChange?.(next == null ? null : String(next))}
+      disabledKeys={items.filter((item) => item.isDisabled).map((item) => item.id)}
+      isInvalid={Boolean(error) || isInvalid}
+      placeholder={placeholder}
+    >
+      <Label>{label}</Label>
+      <Select.Trigger ref={triggerRef}>
+        <Select.Value />
+        <Select.Indicator />
+      </Select.Trigger>
+      {description && !error ? <Description>{description}</Description> : null}
+      <FieldError>{error}</FieldError>
+      <Select.Popover className="eu-select-field__popover">
+        <ListBox>
+          {items.map((item) => (
+            <ListBox.Item key={item.id} id={item.id} textValue={item.label}>
+              <Label>{item.label}</Label>
+              {item.description ? <Description>{item.description}</Description> : null}
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+          ))}
+        </ListBox>
+      </Select.Popover>
+    </Select>
+  );
+}
+
+export interface SearchInputProps
+  extends Omit<SearchFieldProps, "children" | "className" | "onChange" | "ref" | "fullWidth"> {
+  /** Accessible name. Visually hidden by default to keep toolbars compact. */
+  label?: string;
+  placeholder?: string;
+  onValueChange?: (value: string) => void;
+  className?: string;
+  ref?: Ref<HTMLInputElement>;
+  clearLabel?: string;
+}
+
+/** Search input with a real accessible label, keyboard support and a clear action. */
+export function SearchInput({
+  label = "搜索",
+  placeholder = "搜索…",
+  clearLabel = "清除搜索",
+  onValueChange,
+  className,
+  ref,
+  ...props
+}: SearchInputProps) {
+  return (
+    <SearchField
+      {...props}
+      fullWidth
+      className={cn("eu-search-input", className)}
+      onChange={onValueChange}
+    >
+      <Label className="eu-visually-hidden">{label}</Label>
+      <SearchField.Group>
+        <SearchField.SearchIcon aria-hidden="true" />
+        <SearchField.Input ref={ref} placeholder={placeholder} />
+        <SearchField.ClearButton aria-label={clearLabel} />
+      </SearchField.Group>
+    </SearchField>
+  );
+}

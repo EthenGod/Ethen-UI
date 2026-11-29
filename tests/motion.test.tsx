@@ -1,0 +1,77 @@
+import { act, render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AnimatedNumber, BorderBeam, ContentTransition, MotionProvider, Reveal, StaggerList } from '../src/motion/index.js'
+import { Theme } from '../src/theme.js'
+
+beforeEach(() => {
+  Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: (media: string) => ({ media, matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }) })
+})
+
+function mediaPreferences() {
+  const queries = new Map<string, { matches: boolean; listeners: Set<() => void>; addEventListener: ReturnType<typeof vi.fn>; removeEventListener: ReturnType<typeof vi.fn> }>()
+  vi.spyOn(window, 'matchMedia').mockImplementation(query => {
+    if (!queries.has(query)) {
+      const listeners = new Set<() => void>()
+      queries.set(query, { matches: false, listeners, addEventListener: vi.fn((_event, fn) => listeners.add(fn)), removeEventListener: vi.fn((_event, fn) => listeners.delete(fn)) })
+    }
+    return queries.get(query) as unknown as MediaQueryList
+  })
+  return {
+    change(query: string, matches: boolean) {
+      const media = queries.get(query)!
+      act(() => { media.matches = matches; for (const notify of media.listeners) notify() })
+    },
+    // Motion also owns a process-wide preference listener; count this kit's per-mount query.
+    activeListeners: () => queries.get('(prefers-reduced-motion: reduce)')?.listeners.size ?? 0,
+  }
+}
+
+describe('optional motion', () => {
+  it('honours the application reduced-motion setting and exposes final numbers to assistive technology', () => {
+    const view = render(<Theme motion="reduced"><MotionProvider><Reveal data-testid="reveal"><AnimatedNumber value={1200} locales="en-US" /></Reveal><StaggerList><button>立即操作</button></StaggerList></MotionProvider></Theme>)
+    expect(screen.getByTestId('reveal')).not.toHaveStyle({ opacity: '0' })
+    expect(screen.getByText('1,200', { selector: '.eu-motion-sr-only' })).toBeInTheDocument()
+    view.rerender(<Theme motion="reduced"><MotionProvider><Reveal data-testid="reveal"><AnimatedNumber value={9600} locales="en-US" /></Reveal><StaggerList><button>立即操作</button></StaggerList></MotionProvider></Theme>)
+    expect(screen.getByText('9,600', { selector: '.eu-motion-sr-only' })).toBeInTheDocument()
+    expect(screen.getByText('9,600', { selector: '[aria-hidden="true"]' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '立即操作' })).toBeEnabled()
+    view.rerender(<MotionProvider reducedMotion="always"><AnimatedNumber value={1.5} locales="en-US" format={{ minimumFractionDigits: 2 }} /></MotionProvider>)
+    expect(screen.getByText('1.50', { selector: '.eu-motion-sr-only' })).toBeInTheDocument()
+  })
+
+  it('responds to a system preference change while mounted and unsubscribes on disposal', async () => {
+    const media = mediaPreferences()
+    const view = render(<MotionProvider><AnimatedNumber value={42} /><Reveal data-testid="revealed">内容</Reveal></MotionProvider>)
+    expect(media.activeListeners()).toBeGreaterThan(0)
+    media.change('(prefers-reduced-motion: reduce)', true)
+    expect(screen.getByText('42', { selector: '[aria-hidden="true"]' }).tagName).toBe('SPAN')
+    await waitFor(() => expect(screen.getByTestId('revealed')).not.toHaveStyle({ opacity: '0' }))
+    view.unmount()
+    expect(media.activeListeners()).toBe(0)
+  })
+
+  it('makes an outgoing panel inert while the next action is already available', async () => {
+    const view = render(<ContentTransition stateKey="old"><button>旧状态操作</button></ContentTransition>)
+    view.rerender(<ContentTransition stateKey="new"><button>新状态操作</button></ContentTransition>)
+    expect(screen.getByRole('button', { name: '新状态操作' })).toBeEnabled()
+    const old = screen.queryByText('旧状态操作')
+    if (old) {
+      expect(old.closest('[inert]')).not.toBeNull()
+      expect(old.closest('[aria-hidden="true"]')).not.toBeNull()
+    }
+    await waitFor(() => expect(screen.queryByText('旧状态操作')).not.toBeInTheDocument())
+  })
+
+  it('does not run a decorative loop under reduced motion and removes visibility listeners', () => {
+    const add = vi.spyOn(document, 'addEventListener')
+    const remove = vi.spyOn(document, 'removeEventListener')
+    const view = render(<MotionProvider reducedMotion="always"><div style={{ position: 'relative' }}><BorderBeam /></div></MotionProvider>)
+    const beam = view.container.querySelector('.eu-border-beam')!
+    expect(beam).toHaveAttribute('aria-hidden', 'true')
+    expect(beam).toHaveAttribute('data-running', 'false')
+    const subscriptions = add.mock.calls.filter(([event]) => event === 'visibilitychange')
+    expect(subscriptions.length).toBeGreaterThan(0)
+    view.unmount()
+    for (const [, listener] of subscriptions) expect(remove).toHaveBeenCalledWith('visibilitychange', listener)
+  })
+})

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "ethen-ui-settings",
+  "type": "registry:block",
+  "title": "Ethen UI 设置页面",
+  "description": "带输入、修改检测、失败保留、保存和重置的受控设置页面。",
+  "files": [
+    {
+      "path": "registry/settings-starter.tsx",
+      "type": "registry:component",
+      "target": "@components/ethen-settings.tsx",
+      "content": "'use client'\n\nimport { useState } from 'react'\nimport { Field, Panel, Theme, ToggleField } from '@ethengod/ui'\nimport { SettingsPage } from '@ethengod/ui/recipes'\nimport '@ethengod/ui/styles.css'\n\nexport type Preferences = { name: string; notifications: boolean }\nexport interface SettingsStarterProps { initialValues: Preferences; save: (values: Preferences) => Promise<void> }\n\n/** Connect save to the application's real request. Failed saves preserve the user's draft. */\nexport function SettingsStarter({ initialValues, save }: SettingsStarterProps) {\n  const [saved, setSaved] = useState(initialValues)\n  const [draft, setDraft] = useState(initialValues)\n  const [pending, setPending] = useState(false)\n  const [error, setError] = useState('')\n  const [savedMessage, setSavedMessage] = useState('')\n  const dirty = draft.name !== saved.name || draft.notifications !== saved.notifications\n  const submit = async () => {\n    if (pending || !dirty || !draft.name.trim()) return\n    const submitted = { ...draft, name: draft.name.trim() }\n    setPending(true); setError(''); setSavedMessage('')\n    try { await save(submitted); setSaved(submitted); setDraft(submitted); setSavedMessage('设置已保存') }\n    catch (cause) { setError(cause instanceof Error ? cause.message : '保存失败，请重试。') }\n    finally { setPending(false) }\n  }\n  return <Theme>\n    <SettingsPage title=\"偏好设置\" dirty={dirty} pending={pending} saveError={error} savedMessage={savedMessage} onSave={() => { void submit() }} onReset={() => { setDraft(saved); setError(''); setSavedMessage('') }}>\n      <Panel title=\"基本设置\">\n        <Field label=\"显示名称\" name=\"name\" value={draft.name} onValueChange={name => { setDraft(current => ({ ...current, name })); setSavedMessage('') }} isRequired isDisabled={pending} error={!draft.name.trim() ? '请输入显示名称' : undefined} />\n        <ToggleField label=\"启用通知\" name=\"notifications\" isSelected={draft.notifications} onChange={notifications => { setDraft(current => ({ ...current, notifications })); setSavedMessage('') }} isDisabled={pending} />\n      </Panel>\n    </SettingsPage>\n  </Theme>\n}\n"
+    }
+  ],
+  "docs": "先将 @ethengod/ui 的私有 tar 包装入 React 19 项目。传入 initialValues 与真实的异步 save 回调；未包含后端。"
+}

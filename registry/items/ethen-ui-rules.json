@@ -9,7 +9,7 @@
       "path": "registry/agent-rules.md",
       "type": "registry:file",
       "target": "docs/ethen-ui.md",
-      "content": "# 使用 Ethen UI\n\n先确认已安装 @ethengod/ui，并读取 node_modules/@ethengod/ui/AI_INTEGRATION.md、catalog.json 和对应的 COMPONENTS.md / RECIPES.md。\n\n优先使用完整页面组合。业务代码通过包名导入，入口导入一次 styles.css。沿用项目的 Theme 预设。字段、状态、焦点与动效使用库的实现。\n\nButton 使用 HeroUI v3 的 onPress、isDisabled、isPending；自有 Field 使用 value/onValueChange，ToggleField 使用 isSelected/onChange。不要混用旧版 API。\n\n动效、玻璃和可调整分栏按需导入各自子路径。保留业务校验、保存和失败处理。验证类型、构建、真实交互、明暗、窄窗、键盘与减少动态效果。\n\n本文是目标项目规则的补充，不覆盖该项目已有 AGENTS.md。\n"
+      "content": "# 使用 Ethen UI\n\n先确认已安装 @ethengod/ui，并读取 node_modules/@ethengod/ui/AI_INTEGRATION.md、catalog.json 和对应组件文档。\n\n对外只有 default 与 glass 两套风格。沿用项目选择，未指定时使用 default。默认风格导入 @ethengod/ui、styles.css，用 Theme 包裹；玻璃风格导入 @ethengod/ui/glass、glass.css，用 GlassTheme 包裹并选用 Glass 前缀控件。\n\n默认 Button 使用 onPress、isDisabled、isPending；Field 使用 value/onValueChange，ToggleField 使用 isSelected/onChange。GlassButton 使用 onPress、isDisabled、pending；GlassField/GlassSelect 接收原生 onChange 事件，GlassSwitch 使用 checked/onCheckedChange。不能混用两套属性。\n\n默认页面可复用 recipes；motion 与 layout 是按需技术入口，不是额外风格。保留业务字段、校验、保存与失败处理。不要用内部 dk 类给 HeroUI 伪装玻璃控件。\n\n验证类型、构建、真实安装与交互，检查浮层、明暗、窄窗、键盘及减少动态效果。实际结果单独报告，不沿用旧版测试数字。\n\n本文补充目标项目规则，不覆盖已有 AGENTS.md。\n"
     }
   ],
   "docs": "先安装私有 @ethengod/ui tar 包，并让项目的代理规则引用 docs/ethen-ui.md。"

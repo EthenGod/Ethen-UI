@@ -1,25 +1,29 @@
 .eu-theme {
-  --eu-font: 'Inter', 'Segoe UI Variable', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
-  --eu-bg: #f7f7f9;
+  --eu-font: 'Inter', 'Segoe UI Variable Text', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --eu-bg: #f4f5f7;
   --eu-surface: #ffffff;
-  --eu-surface-secondary: #f1f1f5;
-  --eu-text: #222330;
-  --eu-muted: #71717f;
-  --eu-border: #e6e6ec;
-  --eu-primary: #635bdf;
+  --eu-surface-secondary: #f0f2f5;
+  --eu-text: #20252d;
+  --eu-muted: #697381;
+  --eu-border: #dce1e7;
+  --eu-control-border: #cdd4dd;
+  --eu-primary: #176bdb;
   --eu-primary-foreground: #ffffff;
-  --eu-hover: #efeff6;
+  --eu-hover: #e9edf2;
   --eu-radius-sm: 8px;
-  --eu-radius-md: 12px;
-  --eu-radius-lg: 18px;
-  --eu-radius-xl: 24px;
+  --eu-radius-md: 10px;
+  --eu-radius-lg: 14px;
+  --eu-radius-xl: 20px;
   --eu-space-panel: 24px;
   --eu-control-height: 40px;
   --eu-fast: 150ms;
   --eu-enter: 250ms;
   --eu-exit: 200ms;
-  --eu-ease-out: cubic-bezier(.16,1,.3,1);
-  --eu-shadow: 0 2px 8px #1c1c2804, 0 8px 30px #1c1c2803;
+  --eu-ease-out: cubic-bezier(.2,.8,.2,1);
+  --eu-ease-in: cubic-bezier(.4,0,1,1);
+  --eu-spring: cubic-bezier(.22,1,.36,1);
+  --eu-shadow: 0 1px 2px #18223005, 0 5px 18px #18223004;
+  --eu-overlay-shadow: 0 4px 12px #1722360a, 0 16px 48px #1722361c;
   --background: var(--eu-bg);
   --foreground: var(--eu-text);
   --surface: var(--eu-surface);
@@ -28,30 +32,44 @@
   --surface-secondary-foreground: var(--eu-text);
   --surface-tertiary: var(--eu-hover);
   --surface-tertiary-foreground: var(--eu-text);
+  --surface-hover: color-mix(in srgb, var(--eu-surface) 96%, var(--eu-text));
   --overlay: var(--eu-surface);
   --overlay-foreground: var(--eu-text);
   --muted: var(--eu-muted);
   --default: var(--eu-surface-secondary);
   --default-foreground: var(--eu-text);
+  --default-hover: var(--eu-hover);
   --accent: var(--eu-primary);
   --accent-foreground: var(--eu-primary-foreground);
+  --accent-hover: color-mix(in srgb, var(--eu-primary) 90%, var(--eu-text));
+  --accent-soft: color-mix(in srgb, var(--eu-primary) 9%, var(--eu-surface));
+  --accent-soft-hover: color-mix(in srgb, var(--eu-primary) 14%, var(--eu-surface));
+  --accent-soft-foreground: var(--eu-primary);
   --field-background: var(--eu-surface);
   --field-foreground: var(--eu-text);
   --field-placeholder: var(--eu-muted);
-  --field-border: var(--eu-border);
+  --field-border: var(--eu-control-border);
   --field-border-width: 1px;
+  --field-hover: color-mix(in srgb, var(--eu-surface) 97%, var(--eu-text));
+  --field-focus: var(--eu-surface);
+  --field-border-hover: color-mix(in srgb, var(--eu-control-border) 75%, var(--eu-muted));
+  --field-border-focus: var(--eu-primary);
+  --segment: var(--eu-surface);
+  --segment-foreground: var(--eu-text);
   --border: var(--eu-border);
   --separator: var(--eu-border);
   --focus: var(--eu-primary);
   --link: var(--eu-primary);
+  --backdrop: rgb(16 24 40 / 30%);
   --radius: 0.5rem;
   --field-radius: var(--eu-radius-md);
-  /* HeroUI also reads these Tailwind aliases directly. Rebind at the scoped root. */
+  /* Bind the direct aliases here so nested themes resolve their own field state. */
   --border-width-field: var(--field-border-width);
   --radius-field: var(--field-radius);
   --color-field: var(--field-background);
   --color-field-hover: var(--field-hover);
   --surface-shadow: var(--eu-shadow);
+  --overlay-shadow: var(--eu-overlay-shadow);
   --field-shadow: none;
   --font-sans: var(--eu-font);
   --tooltip-delay: 500ms;
@@ -59,36 +77,113 @@
   color-scheme: light;
   color: var(--eu-text);
   background: var(--eu-bg);
-  font: 14px/1.6 var(--eu-font);
+  font: 14px/1.55 var(--eu-font);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
 .eu-theme[data-eu-mode="dark"] {
-  --eu-bg: #131419;
-  --eu-surface: #1c1d25;
-  --eu-surface-secondary: #252631;
-  --eu-text: #eeedf6;
-  --eu-muted: #a5a5b7;
-  --eu-border: #30313e;
-  --eu-primary: #a39bff;
-  --eu-primary-foreground: #1d1744;
-  --eu-hover: #2a2a39;
-  --eu-shadow: 0 2px 8px #00000010, 0 8px 30px #00000010;
+  --eu-bg: #111418;
+  --eu-surface: #1b2027;
+  --eu-surface-secondary: #252c35;
+  --eu-text: #eff3f8;
+  --eu-muted: #a1acbb;
+  --eu-border: #333d49;
+  --eu-control-border: #465260;
+  --eu-primary: #7bb2ff;
+  --eu-primary-foreground: #102b4e;
+  --eu-hover: #2e3743;
+  --eu-shadow: 0 1px 3px #00000014, 0 5px 18px #0000000c;
+  --eu-overlay-shadow: 0 6px 16px #0000002b, 0 18px 50px #0000003d;
+  --backdrop: rgb(0 0 0 / 48%);
   color-scheme: dark;
 }
+.eu-theme[data-eu-accent="indigo"] { --eu-primary: #635bdf; }
 .eu-theme[data-eu-accent="teal"] { --eu-primary: #087d73; }
 .eu-theme[data-eu-accent="rose"] { --eu-primary: #bd3864; }
+.eu-theme[data-eu-mode="dark"][data-eu-accent="indigo"] { --eu-primary: #b0a9ff; --eu-primary-foreground: #221949; }
 .eu-theme[data-eu-mode="dark"][data-eu-accent="teal"] { --eu-primary: #68d7c8; --eu-primary-foreground: #102b28; }
 .eu-theme[data-eu-mode="dark"][data-eu-accent="rose"] { --eu-primary: #f49cba; --eu-primary-foreground: #3b1322; }
 .eu-theme[data-eu-density="compact"] { --eu-space-panel: 18px; --eu-control-height: 32px; }
 .eu-theme :where(button, input, textarea, select) { font-family: inherit; }
-.eu-theme :where(.input, .select__trigger, .search-field__group) { min-height: var(--eu-control-height); }
-.eu-theme[data-eu-density="compact"] :where(.input, .select__trigger) { height: var(--eu-control-height); }
-.eu-theme :where(.button) { font-weight: 550; letter-spacing: 0; }
-.eu-theme :where(.button--primary) { box-shadow: 0 2px 3px color-mix(in srgb, var(--eu-primary) 15%, transparent); }
-.eu-theme :where(a,button,input,textarea,[tabindex]):focus-visible { outline-offset: 3px; }
+.eu-theme :where(a, button, input, textarea, [tabindex]):focus-visible { outline-offset: 3px; }
 .eu-theme :where(svg) { flex-shrink: 0; }
-.eu-theme :where(code, pre) { font-family: 'Cascadia Code','SFMono-Regular',Consolas,monospace; }
+.eu-theme :where(code, pre) { font-family: 'Cascadia Code', 'SFMono-Regular', Consolas, monospace; }
+
+/* The default collection keeps one compact geometry across upstream controls. */
+.eu-theme :where(.button) {
+  height: var(--eu-control-height);
+  min-height: var(--eu-control-height);
+  border: 1px solid transparent;
+  border-radius: var(--eu-radius-md);
+  padding-inline: 16px;
+  font-size: 13px;
+  font-weight: 550;
+  letter-spacing: 0;
+  transition: transform var(--eu-enter) var(--eu-spring), background-color var(--eu-fast) ease-out, border-color var(--eu-fast) ease-out, box-shadow var(--eu-fast) ease-out;
+}
+.eu-theme :where(.button--sm) { height: 32px; min-height: 32px; border-radius: var(--eu-radius-sm); padding-inline: 12px; font-size: 12px; }
+.eu-theme :where(.button--lg) { height: 44px; min-height: 44px; padding-inline: 20px; font-size: 14px; border-radius: 12px; }
+.eu-theme :where(.button--icon-only) { width: var(--eu-control-height); padding: 0; }
+.eu-theme :where(.button--icon-only.button--sm) { width: 32px; }
+.eu-theme :where(.button--icon-only.button--lg) { width: 44px; }
+.eu-theme :where(.button--primary) {
+  border-color: color-mix(in srgb, var(--eu-primary) 84%, #101828);
+  box-shadow: inset 0 1px 0 #ffffff1f, 0 1px 2px #17223612;
+}
+.eu-theme :where(.button--secondary) {
+  --button-bg: var(--eu-surface);
+  --button-bg-hover: var(--eu-surface-secondary);
+  --button-bg-pressed: var(--eu-hover);
+  --button-fg: var(--eu-text);
+  border-color: var(--eu-control-border);
+  box-shadow: 0 1px 2px #17223605;
+}
+.eu-theme :where(.button--outline) { border-color: var(--eu-control-border); }
+.eu-theme :where(.button--ghost) { --button-fg: var(--eu-muted); }
+.eu-theme :where(.button):not(:disabled, [aria-disabled="true"], [data-pending="true"]):is(:active, [data-pressed="true"]) { transform: translateY(1px) scale(.985); }
+.eu-theme :where(.button):is(:disabled, [aria-disabled="true"]) { box-shadow: none; }
+.eu-theme :where(.button):is([data-focus-visible="true"], :focus-visible) { outline-offset: 3px; }
+
+.eu-theme :where(.input, .select__trigger, .search-field__group, .textarea) { border-radius: var(--eu-radius-md); }
+.eu-theme :where(.input, .select__trigger, .search-field__group) { min-height: var(--eu-control-height); }
+.eu-theme :where(.input, .select__trigger) { font-size: 13px; }
+.eu-theme[data-eu-density="compact"] :where(.input, .select__trigger) { height: var(--eu-control-height); }
+.eu-theme :where(.input[readonly]) { background: var(--eu-surface-secondary); color: var(--eu-muted); }
+.eu-theme :where(.label, [data-slot="label"]) { font-weight: 500; }
+.eu-theme :where(.checkbox__control), .eu-theme :where(.checkbox__control)::before { border-radius: 5px; }
+
+.eu-theme :where(.switch:not(.switch--sm):not(.switch--lg) .switch__control) { height: 22px; width: 40px; border-radius: 99px; }
+.eu-theme :where(.switch:not(.switch--sm):not(.switch--lg) .switch__thumb) { height: 18px; width: 18px; --switch-thumb-offset: calc(100% - 18px - 4px); border-radius: 50%; }
+.eu-theme :where(.switch__control) { box-shadow: inset 0 0 0 1px #1822300a; }
+.eu-theme :where(.switch__thumb) { background: #fff; box-shadow: 0 1px 3px #10182826; transition: inset-inline-start var(--eu-enter) var(--eu-spring), background-color var(--eu-exit) ease-out; }
+.eu-theme :where(.switch[data-selected="true"] .switch__thumb) { background: #fff; }
+
+.eu-theme :where(.tabs:not(.tabs--secondary) > .tabs__list-container) { border: 1px solid var(--eu-border); border-radius: 11px; }
+.eu-theme :where(.tabs:not(.tabs--secondary) > .tabs__list-container .tabs__tab) { border-radius: 7px; height: 32px; font-size: 13px; }
+.eu-theme :where(.tabs:not(.tabs--secondary) > .tabs__list-container .tabs__indicator) { border-radius: 7px; box-shadow: 0 1px 3px #10182812, 0 0 0 1px #10182805; }
+.eu-theme :where(.tabs__panel) { margin-top: 10px; }
+.eu-theme :where(.card:not(.card--transparent)) { border: 1px solid var(--eu-border); border-radius: var(--eu-radius-lg); }
+.eu-theme :where(.card__title) { font-weight: 600; }
+.eu-theme :where(.select__popover, .popover, .combo-box__popover, .tooltip) { border: 1px solid var(--eu-border); border-radius: var(--eu-radius-lg); }
+.eu-theme :where(.list-box-item) { border-radius: 7px; }
+.eu-theme :where(.select__popover .list-box-item[data-selected="true"]) { background: var(--accent-soft); }
+.eu-theme :where(.modal__dialog, .drawer__dialog) { border: 1px solid var(--eu-border); border-radius: var(--eu-radius-xl); box-shadow: var(--eu-overlay-shadow); }
+.eu-theme :where(.modal__heading, .drawer__heading) { font-weight: 600; letter-spacing: -.02em; }
+.eu-theme :where(.popover, .select__popover, .tooltip)[data-entering="true"] { animation-duration: var(--eu-enter); animation-timing-function: var(--eu-ease-out); }
+.eu-theme :where(.popover, .select__popover, .tooltip)[data-exiting="true"] { animation-duration: var(--eu-exit); animation-timing-function: var(--eu-ease-in); }
+/* Modal backdrop and panel share HeroUI's exit lifecycle. Keep the upstream
+ * timings together: overriding only the panel lets the backdrop's fill:none
+ * animation finish early and repaint before the retained overlay unmounts. */
+.eu-theme :where(.drawer__content)[data-entering="true"] { animation-duration: var(--eu-enter); }
+.eu-theme :where(.drawer__content)[data-exiting="true"] { animation-duration: var(--eu-exit); }
+
+/* A slim rail and a distinct thumb, with the upstream 28px drag target retained. */
+.eu-theme :where(.slider[data-orientation="horizontal"] .slider__track) { height: 8px; margin-block: 12px; border-radius: 5px; }
+.eu-theme :where(.slider[data-orientation="horizontal"] .slider__fill) { height: 100%; border-radius: inherit; }
+.eu-theme :where(.slider[data-orientation="horizontal"] .slider__thumb) { height: 28px; width: 28px; background: transparent; border-radius: 50%; }
+.eu-theme :where(.slider[data-orientation="horizontal"] .slider__thumb)::after { height: 18px; width: 18px; border-radius: 50%; background: var(--eu-surface); border: 2px solid var(--eu-primary); box-shadow: 0 1px 3px #1018281a; }
+.eu-theme :where(.slider[data-orientation="horizontal"] .slider__thumb[data-dragging="true"])::after { scale: 1.12; box-shadow: 0 0 0 4px color-mix(in srgb, var(--eu-primary) 12%, transparent); }
+
 .eu-theme [data-reduce-motion="true"], .eu-theme[data-reduce-motion="true"] { --eu-fast: 0ms; --eu-enter: 0ms; --eu-exit: 0ms; }
 .eu-theme[data-reduce-motion="true"] *, .eu-theme[data-reduce-motion="true"] *::before, .eu-theme[data-reduce-motion="true"] *::after {
   animation-duration: .001ms !important;
@@ -101,4 +196,5 @@
 }
 @media (forced-colors: active) {
   .eu-theme :where(.button, .eu-panel, .eu-status-badge) { border: 1px solid CanvasText; }
+  .eu-theme :where(.slider__thumb)::after { border-color: Highlight; }
 }

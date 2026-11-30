@@ -1,4 +1,5 @@
-import { spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
+import { runNpm } from './run-npm.mjs'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync, copyFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve, join } from 'node:path'
@@ -6,12 +7,17 @@ const root = process.cwd()
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
 const catalog = JSON.parse(readFileSync('catalog.json', 'utf8'))
 const work = mkdtempSync(join(tmpdir(), 'ethen-ui-consumer-'))
-function run(command, args, cwd = work) {
-  const result = spawnSync(command, args, { cwd, encoding: 'utf8', env: { ...process.env, npm_config_audit: 'false', npm_config_fund: 'false' } })
-  if (result.status !== 0) { process.stderr.write(result.stdout ?? ''); process.stderr.write(result.stderr ?? ''); throw new Error(`${command} failed (${result.status})`) }
-  return result.stdout
+function options(cwd = work) {
+  return { cwd, encoding: 'utf8', env: { ...process.env, npm_config_audit: 'false', npm_config_fund: 'false' } }
 }
-const packed = JSON.parse(run('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', work], root))[0]
+function runBin(packageName, binary, args) {
+  const packageDir = join(work, 'node_modules', packageName)
+  const { bin } = JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8'))
+  const script = typeof bin === 'string' ? bin : bin?.[binary]
+  if (!script) throw new Error(`Missing ${binary} in package ${packageName}`)
+  return execFileSync(process.execPath, [join(packageDir, script), ...args], options())
+}
+const packed = JSON.parse(runNpm(['pack', '--ignore-scripts', '--json', '--pack-destination', work], options(root)))[0]
 const tar = join(work, packed.filename)
 writeFileSync(join(work, 'package.json'), JSON.stringify({ name: 'ethen-ui-real-consumer', private: true, type: 'module', dependencies: { '@ethengod/ui': `file:${tar}`, react: pkg.devDependencies.react, 'react-dom': pkg.devDependencies['react-dom'] }, devDependencies: { vite: pkg.devDependencies.vite, typescript: pkg.devDependencies.typescript, '@types/react': pkg.devDependencies['@types/react'], '@types/react-dom': pkg.devDependencies['@types/react-dom'] } }, null, 2))
 writeFileSync(join(work, 'index.html'), '<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module" src="/main.tsx"></script></body></html>')
@@ -20,17 +26,39 @@ import { Theme, Button, Field, Panel, ToggleField } from '@ethengod/ui';
 import '@ethengod/ui/styles.css';
 createRoot(document.getElementById('root')!).render(<Theme mode="dark"><Panel title="消费项目"><Field label="名称" name="name" defaultValue="实际安装"/><ToggleField label="启用" defaultSelected/><Button>保存</Button></Panel></Theme>);
 `)
+writeFileSync(join(work, 'glass.html'), '<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module" src="/glass-main.tsx"></script></body></html>')
+writeFileSync(join(work, 'glass-main.tsx'), `import { useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { GlassTheme, GlassButton, GlassField, GlassSelect, GlassSwitch, GlassSlider, GlassSegmented, GlassSurface, GlassDialog, GlassTooltip } from '@ethengod/ui/glass';
+import '@ethengod/ui/glass.css';
+function App() {
+  const [value, setValue] = useState(64);
+  const [selected, setSelected] = useState('first');
+  const [enabled, setEnabled] = useState(true);
+  return <GlassTheme mode="light"><GlassSurface>
+    <GlassField label="名称" defaultValue="独立玻璃消费" />
+    <GlassSelect label="画质" defaultValue="high"><option value="high">高清</option><option value="original">原始</option></GlassSelect>
+    <GlassSwitch label="启用" checked={enabled} onCheckedChange={setEnabled} />
+    <GlassSlider label="音量" value={value} onValueChange={setValue} />
+    <GlassSegmented label="范围" value={selected} onChange={setSelected} options={[{value:'first',label:'第一项'},{value:'second',label:'第二项'}]} />
+    <GlassTooltip label="保存内容"><GlassButton>保存</GlassButton></GlassTooltip>
+    <GlassDialog trigger="打开偏好" title="偏好" variant="sheet"><p>独立玻璃弹层</p></GlassDialog>
+    <GlassDialog open={false} onOpenChange={() => {}} title="受控详情" className="consumer-dialog" hideFooter closeButtonLabel="关闭详情"><p>外部触发的玻璃面板</p></GlassDialog>
+  </GlassSurface></GlassTheme>
+}
+createRoot(document.getElementById('root')!).render(<App />);
+`)
 const groups = Object.groupBy(catalog.entries, item => item.import)
 const imports = Object.entries(groups).map(([path, entries]) => `import {${entries.map(item => item.name).join(',')}} from '${path}';`).join('\n')
 writeFileSync(join(work, 'api-check.tsx'), imports + '\nexport const publicExports = {' + catalog.entries.map(item => item.name).join(',') + '};\n')
 writeFileSync(join(work, 'tsconfig.json'), JSON.stringify({ compilerOptions: { target: 'ES2022', module: 'ESNext', moduleResolution: 'Bundler', jsx: 'react-jsx', strict: true, noEmit: true, skipLibCheck: true, lib: ['ES2022', 'DOM'] }, include: ['*.tsx'] }))
 writeFileSync(join(work, 'vite.config.js'), `import { writeFileSync } from 'node:fs'; export default { plugins:[{name:'verify-module-boundaries',generateBundle(_options,bundle){const modules=[]; for(const chunk of Object.values(bundle)){if(chunk.type==='chunk')for(const [id,info] of Object.entries(chunk.modules)){if(info.renderedLength>0)modules.push(id)}};writeFileSync('included-modules.json',JSON.stringify(modules));}}]};`)
-run('npm', ['install', '--ignore-scripts'])
-const searchResult = run(join(work, 'node_modules/.bin/ethen-ui'), ['find', '设置'])
+runNpm(['install', '--ignore-scripts'], options())
+const searchResult = runBin('@ethengod/ui', 'ethen-ui', ['find', '设置'])
 if (!searchResult.includes('SettingsPage')) throw new Error('Packaged catalog CLI did not find the settings recipe')
 copyFileSync(join(work, 'node_modules/@ethengod/ui/registry/settings-starter.tsx'), join(work, 'settings-starter.tsx'))
-run(join(work, 'node_modules/.bin/tsc'), ['--noEmit'])
-run(join(work, 'node_modules/.bin/vite'), ['build'])
+runBin('typescript', 'tsc', ['--noEmit'])
+runBin('vite', 'vite', ['build'])
 const installed = join(work, 'node_modules/@ethengod/ui')
 for (const target of Object.values(pkg.exports)) {
   for (const file of typeof target === 'string' ? [target] : Object.values(target)) if (!existsSync(join(installed, file))) throw new Error(`Missing public entry: ${file}`)
@@ -38,12 +66,16 @@ for (const target of Object.values(pkg.exports)) {
 for (const file of ['AI_INTEGRATION.md', 'COMPONENTS.md', 'RECIPES.md', 'THIRD-PARTY.md', 'catalog.json', 'dist/styles.css', 'dist/glass.css', 'src/motion/licenses/motion-primitives.txt', 'src/motion/licenses/magic-ui.txt', 'src/glass/RADIX-COLORS-LICENSE.txt']) if (!existsSync(join(installed, file))) throw new Error(`Missing packaged file: ${file}`)
 const styles = readFileSync(join(installed, 'dist/styles.css'), 'utf8')
 if (/@import\s+["'](?:tailwindcss|@heroui)/.test(styles)) throw new Error('CSS still requires consumer-side Tailwind compilation')
+const glassStyles = readFileSync(join(installed, 'dist/glass.css'), 'utf8')
+if (/@import\s+["']/.test(glassStyles)) throw new Error('Glass CSS still has external imports')
 const modules = JSON.parse(readFileSync(join(work, 'included-modules.json'), 'utf8'))
 if (!modules.length) throw new Error('Bundler did not expose rendered modules; cannot verify optional runtime boundary')
 const unwanted = modules.filter(id => /\/motion(?:-dom|-utils)?\/|\/framer-motion\/|glass-runtime|react-resizable-panels/.test(id))
 if (unwanted.length) throw new Error(`Optional code in basic consumer: ${unwanted.join(', ')}`)
+writeFileSync(join(work, 'glass.config.js'), `export default {build:{outDir:'dist-glass',rolldownOptions:{input:'glass.html'}}};`)
+runBin('vite', 'vite', ['build', '--config', 'glass.config.js'])
 writeFileSync(join(work, 'api.config.js'), `export default {build:{outDir:'dist-api',lib:{entry:'api-check.tsx',formats:['es'],fileName:'api'},minify:false}};`)
-run(join(work, 'node_modules/.bin/vite'), ['build', '--config', 'api.config.js'])
+runBin('vite', 'vite', ['build', '--config', 'api.config.js'])
 mkdirSync(resolve('artifacts'), { recursive: true })
-writeFileSync('artifacts/consumer-check.json', JSON.stringify({ passed: true, workspace: work, package: packed.filename, packedSize: packed.size, unpackedSize: packed.unpackedSize, checks: ['real npm tar installation','all public files present','all public TypeScript exports','all public runtime exports bundled','registry settings starter typechecked against installed package','installed catalog CLI search','production Vite build without a Tailwind plugin','packaged AI documentation and source notices','no motion, glass or resizable runtime in basic consumer'], exports: catalog.entries.length, modules: modules.length }, null, 2))
+writeFileSync('artifacts/consumer-check.json', JSON.stringify({ passed: true, workspace: work, package: packed.filename, packedSize: packed.size, unpackedSize: packed.unpackedSize, checks: ['real npm tar installation','all public files present','all public TypeScript exports','all public runtime exports bundled','registry settings starter typechecked against installed package','installed catalog CLI search','production Vite build without a Tailwind plugin','independent glass consumer uses glass.css only','all new glass control props typechecked against installed package','packaged AI documentation and source notices','no motion, glass or resizable runtime in basic consumer'], exports: catalog.entries.length, modules: modules.length }, null, 2))
 console.log(`Consumer verified: ${packed.filename}; ${modules.length} rendered modules; optional runtimes absent.`)

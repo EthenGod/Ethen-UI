@@ -1,0 +1,172 @@
+import { act, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import { GlassButton, GlassDialog, GlassTheme } from '../src/glass/index.js'
+
+type PendingAnimation = Animation & { complete: () => void }
+
+function pendingAnimation(target: HTMLElement): PendingAnimation {
+  let resolve!: () => void
+  const animation = {
+    pending: true,
+    playState: 'idle' as AnimationPlayState,
+    effect: { target },
+    finished: new Promise<Animation>(done => { resolve = () => done(animation as unknown as Animation) }),
+    complete() { animation.pending = false; animation.playState = 'finished'; resolve() },
+  }
+  return animation as unknown as PendingAnimation
+}
+
+function installPendingExits(available: () => boolean = () => true) {
+  const active = new Map<HTMLElement, PendingAnimation>()
+  const original = Object.getOwnPropertyDescriptor(Element.prototype, 'getAnimations')
+  Object.defineProperty(Element.prototype, 'getAnimations', {
+    configurable: true,
+    value(this: HTMLElement) {
+      if (!available() || !this.matches('.eu-glass-overlay[data-exiting] > .eu-glass-shade, .dk-dialog[data-exiting]')) return []
+      if (!active.has(this)) active.set(this, pendingAnimation(this))
+      return [active.get(this)!]
+    },
+  })
+  return {
+    active,
+    restore() {
+      if (original) Object.defineProperty(Element.prototype, 'getAnimations', original)
+      else delete (Element.prototype as Partial<Element>).getAnimations
+    },
+  }
+}
+
+describe('glass overlay lifecycle', () => {
+  it('supports an external trigger and restores its focus after controlled dismissal', async () => {
+    const user = userEvent.setup()
+    const changed = vi.fn()
+    function Inspector() {
+      const [open, setOpen] = useState(false)
+      return <GlassTheme effects={false} motion="reduced">
+        <GlassButton onPress={() => setOpen(true)}>查看组件</GlassButton>
+        <GlassDialog open={open} onOpenChange={next => { changed(next); setOpen(next) }}
+          title="按钮" description="组件详情" className="inspector-size" hideFooter closeButtonLabel="关闭组件详情">
+          <p>实际组件与属性说明</p>
+        </GlassDialog>
+      </GlassTheme>
+    }
+    render(<Inspector />)
+    expect(document.documentElement.style.overflow).not.toBe('hidden')
+    const trigger = screen.getByRole('button', { name: '查看组件' })
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+    await user.click(trigger)
+    const dialog = screen.getByRole('dialog', { name: '按钮' })
+    expect(dialog).toHaveAccessibleDescription('组件详情')
+    expect(dialog.closest('.dk-dialog')).toHaveClass('inspector-size')
+    expect(dialog.querySelector('.dk-dialog-actions')).toBeNull()
+    expect(document.documentElement.style.overflow).toBe('hidden')
+    await user.click(screen.getByRole('button', { name: '关闭组件详情' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(changed).toHaveBeenLastCalledWith(false)
+    await waitFor(() => expect(trigger).toHaveFocus())
+    expect(document.documentElement.style.overflow).not.toBe('hidden')
+  })
+
+  it('retains both pending native exit animations and the scroll lock until the last one finishes', async () => {
+    const native = installPendingExits()
+    const user = userEvent.setup()
+    try {
+      render(<GlassTheme effects={false}><GlassDialog trigger="打开抽屉" title="设置" variant="sheet">内容</GlassDialog></GlassTheme>)
+      const trigger = screen.getByRole('button', { name: '打开抽屉' })
+      await user.click(trigger)
+      const dialog = screen.getByRole('dialog', { name: '设置' })
+      const material = dialog.closest<HTMLElement>('.dk-dialog')!
+      await user.keyboard('{Escape}')
+      const shade = material.parentElement!.querySelector<HTMLElement>('.eu-glass-shade')!
+      expect(native.active.size).toBe(2)
+      expect(material).toHaveAttribute('data-exiting', 'true')
+      expect(dialog).toBeInTheDocument()
+      expect(document.documentElement.style.overflow).toBe('hidden')
+      expect(material.style.opacity).not.toBe('0')
+      await act(async () => { native.active.get(shade)!.complete() })
+      expect(dialog).toBeInTheDocument()
+      expect(document.documentElement.style.overflow).toBe('hidden')
+      await act(async () => { native.active.get(material)!.complete() })
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      await waitFor(() => expect(trigger).toHaveFocus())
+      expect(document.documentElement.style.overflow).not.toBe('hidden')
+    } finally { native.restore() }
+  })
+
+  it('ignores a previous exit finishing after a controlled reopen and closes the next cycle', async () => {
+    const native = installPendingExits()
+    const tree = (open: boolean) => <GlassTheme effects={false}><GlassDialog open={open} onOpenChange={() => {}} title="预览">内容</GlassDialog></GlassTheme>
+    try {
+      const view = render(tree(true))
+      view.rerender(tree(false))
+      const firstExit = [...native.active.values()]
+      expect(firstExit).toHaveLength(2)
+      view.rerender(tree(true))
+      await act(async () => { firstExit.forEach(animation => animation.complete()) })
+      const dialog = screen.getByRole('dialog', { name: '预览' })
+      expect(dialog.closest('.dk-dialog')).not.toHaveAttribute('data-exiting')
+      expect(document.documentElement.style.overflow).toBe('hidden')
+      native.active.clear()
+      view.rerender(tree(false))
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+      await act(async () => { native.active.forEach(animation => animation.complete()) })
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(document.documentElement.style.overflow).not.toBe('hidden')
+    } finally { native.restore() }
+  })
+
+  it('releases the lock and pending completion when an exiting owner is unmounted', async () => {
+    const native = installPendingExits()
+    try {
+      const view = render(<GlassTheme effects={false}><GlassDialog title="临时预览" open /></GlassTheme>)
+      view.rerender(<GlassTheme effects={false}><GlassDialog title="临时预览" open={false} /></GlassTheme>)
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+      view.unmount()
+      expect(document.documentElement.style.overflow).not.toBe('hidden')
+      await act(async () => { native.active.forEach(animation => animation.complete()) })
+      expect(screen.queryByRole('dialog')).toBeNull()
+    } finally { native.restore() }
+  })
+
+  it('waits for a styled exit first exposed by the browser on the next frame', async () => {
+    let available = false
+    const native = installPendingExits(() => available)
+    const frames = new Map<number, FrameRequestCallback>()
+    let nextFrame = 0
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => {
+      frames.set(++nextFrame, callback)
+      return nextFrame
+    })
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(id => { frames.delete(id) })
+    const getStyle = window.getComputedStyle.bind(window)
+    vi.spyOn(window, 'getComputedStyle').mockImplementation(element => {
+      const style = getStyle(element)
+      if (!element.matches('.eu-glass-overlay[data-exiting] > .eu-glass-shade, .dk-dialog[data-exiting]')) return style
+      return new Proxy(style, { get(target, property) {
+        if (property === 'animationName') return 'native-exit'
+        if (property === 'animationDuration') return '160ms'
+        if (property === 'animationDelay') return '0ms'
+        return Reflect.get(target, property, target)
+      } })
+    })
+    try {
+      const view = render(<GlassTheme effects={false}><GlassDialog title="延后动画" open /></GlassTheme>)
+      view.rerender(<GlassTheme effects={false}><GlassDialog title="延后动画" open={false} /></GlassTheme>)
+      expect(native.active.size).toBe(0)
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+      expect(document.documentElement.style.overflow).toBe('hidden')
+      await act(async () => {
+        available = true
+        const callbacks = [...frames.values()]
+        frames.clear()
+        callbacks.forEach(callback => callback(performance.now()))
+      })
+      expect(native.active.size).toBe(2)
+      await act(async () => { native.active.forEach(animation => animation.complete()) })
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(document.documentElement.style.overflow).not.toBe('hidden')
+    } finally { native.restore() }
+  })
+})

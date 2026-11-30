@@ -39,6 +39,6 @@ for (const item of registry.items) for (const file of item.files ?? []) {
   assert(existsSync(file.path), `Missing registry source ${file.path}`)
   const built = read(`registry/items/${item.name}.json`)
   const payload = built.files.find(candidate => candidate.path === file.path)
-  assert.equal(payload.content, readFileSync(file.path, 'utf8'), `Stale registry item ${item.name}`)
+  assert.equal(payload.content, readFileSync(file.path, 'utf8').replace(/\r\n/g, '\n'), `Stale registry item ${item.name}`)
 }
 console.log(`Verified ${keys.size} real runtime exports, source paths, docs, style entries and ${registry.items.length} registry items.`)

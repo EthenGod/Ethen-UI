@@ -2,11 +2,13 @@
 
 /*! Adapted from Desktop-UI-Kit theme.tsx and glass-surface.tsx, GPL-3.0-only.
  * Copyright EthenGod and contributors; revision 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. */
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentPropsWithoutRef } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentPropsWithoutRef } from 'react'
+import { UNSAFE_PortalProvider } from 'react-aria'
 import { mountGlass } from './glass-runtime.js'
 import { useTheme } from '../theme.js'
 
 const darkQuery = '(prefers-color-scheme: dark)'
+const motionQuery = '(prefers-reduced-motion: reduce)'
 function subscribeToAppearance(notify: () => void) {
   const media = window.matchMedia?.(darkQuery)
   media?.addEventListener('change', notify)
@@ -14,20 +16,32 @@ function subscribeToAppearance(notify: () => void) {
 }
 const systemPrefersDark = () => window.matchMedia?.(darkQuery).matches ?? false
 const serverSnapshot = () => false
+function subscribeToMotion(notify: () => void) {
+  const media = window.matchMedia?.(motionQuery)
+  media?.addEventListener('change', notify)
+  return () => media?.removeEventListener('change', notify)
+}
+const systemPrefersReduced = () => window.matchMedia?.(motionQuery).matches ?? false
+const GlassMotionContext = createContext(false)
+export function useGlassReducedMotion() { return useContext(GlassMotionContext) }
 
 export interface GlassThemeProps extends ComponentPropsWithoutRef<'div'> {
   mode?: 'light' | 'dark' | 'system'
   /** Disable the optional optics/input runtime and retain the CSS material. */
   effects?: boolean
+  /** Keep every glass interaction static while preserving its input behavior. */
+  motion?: 'system' | 'reduced'
 }
 
 /** Independent material scope. Load @ethengod/ui/glass.css once with this entry. */
-export function GlassTheme({ mode = 'system', effects = true, className, children, ...props }: GlassThemeProps) {
+export function GlassTheme({ mode = 'system', effects = true, motion = 'system', className, children, ...props }: GlassThemeProps) {
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
   const systemDark = useSyncExternalStore(subscribeToAppearance, systemPrefersDark, serverSnapshot)
+  const systemReduced = useSyncExternalStore(subscribeToMotion, systemPrefersReduced, serverSnapshot)
   const app = useTheme()
-  const reduced = app.reducedMotion
+  const reduced = motion === 'reduced' || systemReduced || app.reducedMotion
   const resolved = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode
+  const getContainer = useMemo(() => () => container ?? (typeof document === 'undefined' ? null : document.body), [container])
   useEffect(() => {
     if (container && effects && !reduced) return mountGlass(container)
   }, [container, effects, reduced])
@@ -35,7 +49,9 @@ export function GlassTheme({ mode = 'system', effects = true, className, childre
   return (
     <div {...props} ref={setContainer} className={['eu-glass-theme', 'dk-theme', className].filter(Boolean).join(' ')}
       data-dk-theme="graphite-sky" data-dk-mode={resolved} data-eu-glass-reduced={reduced ? 'true' : undefined}>
-      {children}
+      <GlassMotionContext.Provider value={reduced}>
+        <UNSAFE_PortalProvider getContainer={getContainer}>{children}</UNSAFE_PortalProvider>
+      </GlassMotionContext.Provider>
     </div>
   )
 }

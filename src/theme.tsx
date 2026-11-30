@@ -4,7 +4,7 @@ import { cn } from './lib/cn.js'
 
 export type ColorMode = 'system' | 'light' | 'dark'
 export type Density = 'comfortable' | 'compact'
-export type Accent = 'indigo' | 'teal' | 'rose'
+export type Accent = 'blue' | 'indigo' | 'teal' | 'rose'
 export type MotionPreference = 'system' | 'reduced'
 
 function subscribeMedia(query: string, notify: () => void) {
@@ -28,7 +28,7 @@ type ThemeContextValue = {
   portalContainer: HTMLDivElement | null
 }
 
-const ThemeContext = createContext<ThemeContextValue>({ mode: 'system', resolvedMode: 'light', density: 'comfortable', accent: 'indigo', motion: 'system', reducedMotion: false, portalContainer: null })
+const ThemeContext = createContext<ThemeContextValue>({ mode: 'system', resolvedMode: 'light', density: 'comfortable', accent: 'blue', motion: 'system', reducedMotion: false, portalContainer: null })
 
 export interface ThemeProps extends HTMLAttributes<HTMLDivElement> {
   mode?: ColorMode
@@ -38,7 +38,7 @@ export interface ThemeProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /** Scoped theme. Overlays portal into the same root so nested themes stay independent. */
-export function Theme({ mode = 'system', density = 'comfortable', accent = 'indigo', motion = 'system', className, children, ...props }: ThemeProps) {
+export function Theme({ mode = 'system', density = 'comfortable', accent = 'blue', motion = 'system', className, children, ...props }: ThemeProps) {
   const systemDark = useSyncExternalStore(subscribeDark, getDark, serverFalse)
   const systemReduced = useSyncExternalStore(subscribeMotion, getMotion, serverFalse)
   const [portalContainer, setContainer] = useState<HTMLDivElement | null>(null)

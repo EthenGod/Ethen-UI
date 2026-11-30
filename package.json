@@ -75,16 +75,17 @@
     "dev": "vite --host 0.0.0.0",
     "build": "npm run build:lib && npm run build:preview",
     "build:lib": "npm run build:catalog && vite build --config vite.lib.config.ts && tsc -p tsconfig.lib.json && node scripts/build-styles.mjs",
-    "build:preview": "vite build && node scripts/offline-preview.mjs",
+    "build:preview": "vite build && node scripts/offline-preview.mjs && node scripts/build-preview-downloads.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:browser": "node scripts/browser-check.mjs",
     "check:catalog": "node scripts/check-catalog.mjs",
     "check:consumer": "node scripts/check-consumer.mjs",
     "prepack": "npm run build:lib && npm run check:catalog",
-    "verify": "npm run typecheck && npm test && npm run build && npm run check:catalog && npm run check:consumer",
+    "verify": "npm run typecheck && npm test && npm run build && npm run check:catalog && npm run check:examples && npm run check:consumer",
     "build:catalog": "node scripts/build-catalog.mjs && node scripts/build-registry.mjs",
-    "catalog": "node scripts/catalog.mjs"
+    "catalog": "node scripts/catalog.mjs",
+    "check:examples": "node scripts/check-examples.mjs"
   },
   "dependencies": {
     "@heroui/react": "3.2.8",

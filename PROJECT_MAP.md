@@ -1,23 +1,38 @@
 # 项目地图
 
+接手从 [HANDOFF.md](HANDOFF.md) 开始；当前视觉未通过验收。运行时源码、展厅、生成目录和验证产物分开维护。
+
 | 路径 | 职责 |
 | --- | --- |
-| src/index.ts | 基础公共入口 |
-| src/components/index.ts | HeroUI 原样导出和自有组合导出 |
-| src/components/fields.tsx | 字段、选择、开关和搜索 |
-| src/components/display.tsx | 面板、设置行、状态与空内容 |
-| src/theme.tsx、src/theme.css | 主题、偏好和浮层作用域 |
-| src/styles.css | 基础 CSS 构建入口 |
-| src/layout/ | shadcn 分栏适配 |
-| src/recipes/ | 四种完整页面组合 |
-| src/motion/ | 独立动效入口、来源和许可证 |
-| src/glass/ | 独立玻璃入口、原材质与来源 |
-| preview/ | 真实交互演示 |
-| registry/ | AI 规则与可复制的业务接入样例 |
-| catalog.json | 用途、入口、状态、来源索引 |
-| registry.json | 符合 shadcn 形状的文件分发清单 |
-| tests/ | 组件、表单、状态、偏好与清理行为 |
-| scripts/ | 构建、目录、消费项目与浏览器验证 |
+| src/index.ts、src/components/index.ts | 默认风格公共入口、HeroUI 与默认组合 |
+| src/components/fields.tsx | 默认字段、选择、开关与搜索 |
+| src/components/display.tsx | 默认面板、设置行、状态与空内容 |
+| src/theme.tsx、src/theme.css | 默认主题、偏好与浮层作用域 |
+| src/styles.css | 默认和按需技术组件的 CSS 构建入口 |
+| src/glass/index.ts | 液态玻璃风格公共入口 |
+| src/glass/glass.tsx | 玻璃主题、浮层容器、表面与选中层 |
+| src/glass/controls.tsx、src/glass/slider.tsx | 玻璃输入控件、浮层与滑块 |
+| src/glass/overlay-lifecycle.ts | 等待真实进入/退出动画，持有滚动锁到卸载 |
+| src/glass/glass.css、material.css、glass-runtime.js | 玻璃样式入口、材质与可选运行时 |
+| src/glass/SOURCES.md | 原库固定来源、迁移与适配记录 |
+| src/layout/ | 默认分栏适配 |
+| src/recipes/ | 默认风格的完整页面组合 |
+| src/motion/ | 按需动效、来源与许可证 |
+| preview/main.tsx、preview/preview.css | 两套风格的展厅入口、搜索、预览与代码 |
+| preview/shell/ | 两套真实组件驱动的导航、搜索、卡片与浮层；玻璃整页材质 |
+| preview/gallery/ | 仅当前默认 12 / 玻璃 10 个示例与共享卡片、类型 |
+| preview/samples/ | 本地“影集封面”双风格评审页、照片、可复制表单和浮层 |
+| preview/shell/inspector-portals.tsx | 展厅详情与内层示例共用的 Portal 容器 |
+| .openai/hosting.json | 现有站点身份与 out 静态输出 |
+| scripts/catalog-data.mjs、docs/catalog.schema.json | 风格、用途、入口、状态与来源的机器契约 |
+| catalog.json | 生成后的公共导出索引，含 default / glass 两套 library |
+| registry/ | AI 规则与默认设置页接入模板 |
+| tests/、scripts/ | 行为、构建、目录、消费项目与浏览器验证 |
+| scripts/check-examples.mjs | 从实际展厅和 README 提取代码，对 dist 声明严格检查 |
+| scripts/build-preview-downloads.mjs | 由当前构建生成消费 tar 与下载文档 |
+| HANDOFF.md、docs/handoff/ | 项目现状、版本、未完成问题与接续任务 |
+| docs/MAINTENANCE.md | API、主题、浮层、来源与目录的长期维护约定 |
+| VALIDATION.md、docs/verification/ | 当前整理复验和绑定 5ad9538 基线的历史结果 |
 | docs/licenses/ | 依赖与改编代码的许可声明 |
 
-修改公开 API 时同步类型、目录、手册和消费样例。验证产物放 artifacts/，不当成源代码提交。
+组件包输出到 dist/，展示网页输出到 out/。验证产物放 artifacts/，不作为源代码提交。修改公开 API 时同步类型、目录、手册和消费样例。

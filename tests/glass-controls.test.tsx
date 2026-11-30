@@ -1,0 +1,117 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import { Theme } from '../src/theme.js'
+import {
+  GlassButton, GlassDialog, GlassField, GlassSegmented, GlassSelect,
+  GlassSlider, GlassSwitch, GlassTheme, GlassTooltip,
+} from '../src/glass/index.js'
+
+describe('complete glass controls', () => {
+  it('blocks pending presses, preserves focus, and resumes its first completed press', async () => {
+    const user = userEvent.setup()
+    const press = vi.fn()
+    const view = render(<GlassTheme effects={false}><GlassButton onPress={press}>保存</GlassButton></GlassTheme>)
+    await user.tab()
+    expect(screen.getByRole('button', { name: '保存' })).toHaveFocus()
+    view.rerender(<GlassTheme effects={false}><GlassButton pending onPress={press}>保存</GlassButton></GlassTheme>)
+    await user.keyboard('{Enter}')
+    await user.click(screen.getByRole('button', { name: '保存' }))
+    expect(press).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: '保存' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('button', { name: '保存' })).toHaveAttribute('data-pending', 'true')
+    expect(screen.getByRole('button', { name: '保存' })).toHaveFocus()
+    view.rerender(<GlassTheme effects={false}><GlassButton onPress={press}>保存</GlassButton></GlassTheme>)
+    await user.click(screen.getByRole('button', { name: '保存' }))
+    expect(press).toHaveBeenCalledTimes(1)
+  })
+
+  it('retains native labels, validation associations, and submitted select values', async () => {
+    const user = userEvent.setup()
+    render(<GlassTheme effects={false}><form aria-label="设置">
+      <GlassField label="名称" name="name" defaultValue="Ethen" description="项目名称" error="名称已存在" />
+      <GlassSelect label="模式" name="mode" defaultValue="light"><option value="light">浅色</option><option value="dark">深色</option></GlassSelect>
+    </form></GlassTheme>)
+    const field = screen.getByLabelText('名称')
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(field).toHaveAccessibleDescription('项目名称 名称已存在')
+    await user.selectOptions(screen.getByRole('combobox', { name: '模式' }), 'dark')
+    expect(new FormData(screen.getByRole('form', { name: '设置' }) as HTMLFormElement).get('mode')).toBe('dark')
+  })
+
+  it('submits the switch state and blocks interaction while pending', async () => {
+    const user = userEvent.setup()
+    const changed = vi.fn()
+    const view = render(<GlassTheme effects={false}><form aria-label="偏好"><GlassSwitch label="同步" name="sync" onCheckedChange={changed} /></form></GlassTheme>)
+    await user.click(screen.getByRole('switch', { name: '同步' }))
+    expect(changed).toHaveBeenLastCalledWith(true)
+    expect(new FormData(screen.getByRole('form', { name: '偏好' }) as HTMLFormElement).has('sync')).toBe(true)
+    view.rerender(<GlassTheme effects={false}><form aria-label="偏好"><GlassSwitch label="同步" name="sync" checked pending onCheckedChange={changed} /></form></GlassTheme>)
+    await user.click(screen.getByRole('switch', { name: '同步' }))
+    expect(changed).toHaveBeenCalledTimes(1)
+  })
+
+  it('skips disabled segments with the keyboard and preserves the selected form value', async () => {
+    const user = userEvent.setup()
+    function Example() {
+      const [value, setValue] = useState('a')
+      return <GlassTheme effects={false}><form aria-label="分段"><GlassSegmented label="内容" name="view" value={value} onChange={setValue}
+        options={[{ value: 'a', label: '音乐' }, { value: 'b', label: '不可用', disabled: true }, { value: 'c', label: '视频' }]} /></form></GlassTheme>
+    }
+    render(<Example />)
+    await user.tab()
+    await user.keyboard('{ArrowRight}')
+    expect(screen.getByRole('radio', { name: '视频' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: '视频' })).toHaveFocus()
+    expect(new FormData(screen.getByRole('form', { name: '分段' }) as HTMLFormElement).get('view')).toBe('c')
+    await user.keyboard('{Home}')
+    expect(screen.getByRole('radio', { name: '音乐' })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('retains fractional slider values and reacts to controlled updates', () => {
+    const changed = vi.fn()
+    const view = render(<GlassTheme effects={false} motion="reduced"><GlassSlider label="强度" min={0} max={2} step={.1} value={.7} onValueChange={changed} unit="倍" /></GlassTheme>)
+    const slider = screen.getByRole('slider', { name: '强度' })
+    expect(slider).toHaveAttribute('aria-valuetext', '0.7 倍')
+    fireEvent.change(slider, { target: { value: '0.8' } })
+    expect(changed).toHaveBeenCalledWith(.8)
+    view.rerender(<GlassTheme effects={false} motion="reduced"><GlassSlider label="强度" min={0} max={2} step={.1} value={1.2} onValueChange={changed} unit="倍" /></GlassTheme>)
+    expect(slider).toHaveValue('1.2')
+  })
+
+  it('portals a sheet into its glass scope and returns focus after Escape', async () => {
+    const user = userEvent.setup()
+    render(<Theme mode="light"><GlassTheme mode="dark" effects={false} motion="reduced">
+      <GlassDialog trigger="打开玻璃抽屉" title="材质设置" description="独立的玻璃主题" variant="sheet"><GlassField label="备注" /></GlassDialog>
+    </GlassTheme></Theme>)
+    const trigger = screen.getByRole('button', { name: '打开玻璃抽屉' })
+    await user.click(trigger)
+    const dialog = screen.getByRole('dialog', { name: '材质设置' })
+    expect(dialog.closest('[data-dk-mode]')).toHaveAttribute('data-dk-mode', 'dark')
+    expect(dialog).toHaveAccessibleDescription('独立的玻璃主题')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(trigger).toHaveFocus())
+  })
+
+  it('exposes tooltips to keyboard users in the same glass scope', async () => {
+    const user = userEvent.setup()
+    render(<GlassTheme mode="dark" effects={false}><GlassTooltip label="保留你的修改"><GlassButton>说明</GlassButton></GlassTooltip></GlassTheme>)
+    await user.tab()
+    const tooltip = await screen.findByRole('tooltip')
+    expect(tooltip).toHaveTextContent('保留你的修改')
+    expect(tooltip.closest('[data-dk-mode]')).toHaveAttribute('data-dk-mode', 'dark')
+  })
+
+  it('follows the standalone system reduced-motion preference and releases listeners', () => {
+    const listeners = new Set<() => void>()
+    const motion = { matches: false, addEventListener: (_event: string, notify: () => void) => listeners.add(notify), removeEventListener: (_event: string, notify: () => void) => listeners.delete(notify) }
+    vi.spyOn(window, 'matchMedia').mockImplementation(query => query.includes('reduced-motion') ? motion as unknown as MediaQueryList : { matches: false, addEventListener() {}, removeEventListener() {} } as unknown as MediaQueryList)
+    const view = render(<GlassTheme effects={false}><GlassButton>操作</GlassButton></GlassTheme>)
+    act(() => { motion.matches = true; listeners.forEach(notify => notify()) })
+    expect(view.container.firstChild).toHaveAttribute('data-eu-glass-reduced', 'true')
+    view.unmount()
+    expect(listeners.size).toBe(0)
+  })
+})

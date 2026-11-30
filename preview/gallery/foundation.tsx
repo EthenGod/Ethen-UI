@@ -1,0 +1,386 @@
+import { useEffect, useRef, useState } from 'react'
+import { ArrowRight, Check, ChevronDown, FileText, Folder, Heart, Info, Layers, Palette, Plus, Sparkles, Sun, Volume2 } from 'lucide-react'
+import { Accordion, Avatar, Button, Card, Checkbox, Field, Label, Modal, Notice, Popover, SelectField, Slider, Spinner, StatusBadge, Tabs, ToggleField, Tooltip } from '../../src/components/index.js'
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '../../src/layout/index.js'
+import type { ShowcaseItem } from './types.js'
+import './foundation.css'
+
+function ButtonsPreview() {
+  const [status, setStatus] = useState<'idle' | 'pending' | 'done'>('idle')
+  const [liked, setLiked] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
+  function tryAction() {
+    if (status === 'pending') return
+    setStatus('pending')
+    timer.current = setTimeout(() => { setStatus('done'); timer.current = null }, 800)
+  }
+  return <div className="eu-show-foundation eu-show-buttons-demo">
+    <div className="eu-show-button-line">
+      <Button onPress={tryAction} isPending={status === 'pending'}>{status === 'pending' ? <Spinner size="sm" color="current" aria-hidden="true" /> : status === 'done' ? <Check size={16} /> : <Plus size={16} />}{status === 'pending' ? '处理中' : status === 'done' ? '完成，再试一次' : '试试点击'}</Button>
+      <Button variant="secondary" onPress={() => setLiked(value => !value)} aria-pressed={liked}><Heart size={16} fill={liked ? 'currentColor' : 'none'} />{liked ? '已收藏' : '收藏'}</Button>
+    </div>
+    <div className="eu-show-button-line"><Button variant="outline" size="sm" onPress={tryAction} isDisabled={status === 'pending'}>描边</Button><Button variant="ghost" size="sm" onPress={tryAction} isDisabled={status === 'pending'}>轻量<ArrowRight size={14} /></Button><Button variant="danger-soft" size="sm" onPress={() => setLiked(false)}>重置收藏</Button></div>
+    <div className="eu-show-button-line eu-show-button-states"><Button size="sm" isDisabled>禁用状态</Button><span className="eu-show-foundation-note" role="status">{status === 'done' ? '操作完成' : '默认 / 悬停 / 按下'}</span></div>
+  </div>
+}
+
+function FieldsPreview() {
+  const [title, setTitle] = useState('Ethen Studio')
+  return <div className="eu-show-foundation eu-show-field-demo"><Field label="项目名称" value={title} onValueChange={setTitle} error={!title.trim() ? '请输入项目名称' : undefined} placeholder="输入项目名称" /><Field label="创建者" defaultValue="Ethen" isReadOnly /><span className="eu-show-foundation-note">清空名称可查看校验状态</span></div>
+}
+
+function SelectionPreview() {
+  const [selected, setSelected] = useState(true)
+  return <div className="eu-show-foundation eu-show-selection-demo"><ToggleField label="桌面通知" isSelected={selected} onChange={setSelected} /><ToggleField label="自动同步" isDisabled defaultSelected /><div className="eu-show-selection-divider" /><div className="eu-show-checks"><Checkbox defaultSelected><Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>设计</Checkbox.Content></Checkbox><Checkbox><Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>开发</Checkbox.Content></Checkbox><Checkbox isDisabled><Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>只读</Checkbox.Content></Checkbox></div></div>
+}
+
+const paletteOptions = [{ id: 'blue', label: '远山蓝', description: '清晰的蓝色强调' }, { id: 'teal', label: '松石绿', description: '柔和的青绿色' }, { id: 'rose', label: '蔷薇粉', description: '温暖的玫瑰色' }]
+function SelectPreview() {
+  const [value, setValue] = useState<string | null>('blue')
+  return <div className="eu-show-foundation eu-show-select-demo"><SelectField label="强调色" items={paletteOptions} value={value} onValueChange={setValue} /><div className={'eu-show-palette-sample eu-show-palette-' + value} aria-hidden="true"><span /><span /><span /><span /></div></div>
+}
+
+const tabFiles = {
+  create: [{ title: '组件规范', meta: '今天编辑', icon: FileText }, { title: '界面探索', meta: '昨天编辑', icon: Folder }],
+  explore: [{ title: '颜色与间距', meta: '12 条规则', icon: Palette }, { title: '布局与层级', meta: '6 个示例', icon: Layers }],
+  collect: [{ title: '交互细节', meta: '8 个收藏', icon: Heart }, { title: '设计灵感', meta: '3 个收藏', icon: Sparkles }],
+}
+function TabsPreview() {
+  return <Tabs className="eu-show-foundation eu-show-tabs-demo" defaultSelectedKey="create">
+    <Tabs.ListContainer><Tabs.List aria-label="创作方式"><Tabs.Tab id="create">最近<Tabs.Indicator /></Tabs.Tab><Tabs.Tab id="explore">浏览<Tabs.Indicator /></Tabs.Tab><Tabs.Tab id="collect">收藏<Tabs.Indicator /></Tabs.Tab></Tabs.List></Tabs.ListContainer>
+    {(Object.keys(tabFiles) as (keyof typeof tabFiles)[]).map(key => <Tabs.Panel key={key} id={key}><div className="eu-show-tab-files">{tabFiles[key].map(file => <div className="eu-show-tab-file" key={file.title}><span><file.icon size={17} /></span><strong>{file.title}</strong><small>{file.meta}</small></div>)}</div></Tabs.Panel>)}
+  </Tabs>
+}
+
+function AccordionPreview() {
+  return <Accordion className="eu-show-foundation eu-show-accordion-demo" defaultExpandedKeys={['colors']}>
+    {[{ id: 'colors', title: '颜色与主题', body: '浅色与深色，共用相同的组件结构。' }, { id: 'motion', title: '交互与动效', body: '进入 250ms，退出 200ms；尊重减少动态效果偏好。' }, { id: 'access', title: '键盘与焦点', body: '使用 Tab 移动焦点，Enter 或空格展开。' }].map(item => <Accordion.Item key={item.id} id={item.id}><Accordion.Heading><Accordion.Trigger>{item.title}<Accordion.Indicator><ChevronDown size={16} /></Accordion.Indicator></Accordion.Trigger></Accordion.Heading><Accordion.Panel><Accordion.Body>{item.body}</Accordion.Body></Accordion.Panel></Accordion.Item>)}
+  </Accordion>
+}
+
+function ModalPreview() {
+  const [confirmed, setConfirmed] = useState(false)
+  const [name, setName] = useState('未命名项目')
+  return <div className="eu-show-foundation eu-show-modal-demo">
+    <span className="eu-show-component-symbol" aria-hidden="true"><Layers size={23} strokeWidth={1.6} /></span>
+    <Modal><Button variant="secondary">打开弹窗<ArrowRight size={15} /></Button><Modal.Backdrop><Modal.Container size="sm"><Modal.Dialog className="eu-show-foundation-modal"><Modal.CloseTrigger aria-label="关闭演示弹窗" /><Modal.Header><Modal.Heading>新建项目</Modal.Heading></Modal.Header><Modal.Body><Field label="项目名称" value={name} onValueChange={setName} /></Modal.Body><Modal.Footer><Button slot="close" variant="secondary">取消</Button><Button slot="close" isDisabled={!name.trim()} onPress={() => setConfirmed(true)}>创建项目</Button></Modal.Footer></Modal.Dialog></Modal.Container></Modal.Backdrop></Modal>
+    <span className="eu-show-foundation-note" role="status">{confirmed ? '项目已创建' : 'Esc 关闭，焦点返回触发按钮'}</span>
+  </div>
+}
+
+function PopoverPreview() {
+  const [selected, setSelected] = useState('蓝色')
+  return <div className="eu-show-foundation eu-show-popover-demo"><span className="eu-show-component-symbol" aria-hidden="true"><Info size={23} strokeWidth={1.6} /></span><div className="eu-show-button-line"><Tooltip delay={0}><Button variant="outline">悬停提示</Button><Tooltip.Content><Tooltip.Arrow /><p>也支持键盘聚焦</p></Tooltip.Content></Tooltip><Popover><Button variant="secondary">点开浮层<ChevronDown size={14} /></Button><Popover.Content className="eu-show-foundation-popover"><Popover.Arrow /><Popover.Dialog><Popover.Heading>选择强调色</Popover.Heading><div className="eu-show-button-line">{['蓝色', '绿色', '粉色'].map(color => <Button key={color} size="sm" variant={selected === color ? 'primary' : 'secondary'} aria-pressed={selected === color} onPress={() => setSelected(color)}>{color}</Button>)}</div></Popover.Dialog></Popover.Content></Popover></div><span className="eu-show-foundation-note" role="status">当前选择：{selected}</span></div>
+}
+
+function FeedbackPreview() {
+  const [tone, setTone] = useState<'success' | 'warning' | 'danger'>('success')
+  const messages = { success: { title: '更改已保存', body: '所有内容均已同步。' }, warning: { title: '有未保存的更改', body: '离开前请保存当前内容。' }, danger: { title: '保存失败', body: '输入已保留，可以重试。' } }
+  return <div className="eu-show-foundation eu-show-feedback-demo"><div className="eu-show-button-line"><StatusBadge tone="success">已同步</StatusBadge><StatusBadge tone="warning">待保存</StatusBadge><StatusBadge tone="danger">失败</StatusBadge></div><Notice tone={tone} title={messages[tone].title}>{messages[tone].body}</Notice><div className="eu-show-button-line" role="group" aria-label="提示状态">{([{ id: 'success', label: '成功' }, { id: 'warning', label: '提醒' }, { id: 'danger', label: '错误' }] as const).map(item => <Button key={item.id} size="sm" variant={tone === item.id ? 'secondary' : 'ghost'} aria-pressed={tone === item.id} onPress={() => setTone(item.id)}>{item.label}</Button>)}</div></div>
+}
+
+function CardPreview() {
+  const [following, setFollowing] = useState(false)
+  return <Card className="eu-show-foundation eu-show-profile-card"><Card.Header><Avatar size="lg" className="eu-show-profile-avatar"><Avatar.Fallback>E</Avatar.Fallback></Avatar><div><Card.Title>Ethen</Card.Title><Card.Description>产品设计师</Card.Description></div><span className="eu-show-profile-online" aria-label="在线" /></Card.Header><Card.Content><p>设计清晰、自然的界面。</p><div className="eu-show-profile-tags"><span>界面设计</span><span>交互设计</span></div></Card.Content><Card.Footer><span className="eu-show-profile-tag">Ethen Studio</span><Button size="sm" variant={following ? 'secondary' : 'primary'} aria-pressed={following} onPress={() => setFollowing(value => !value)}>{following ? <Check size={14} /> : <Plus size={14} />}{following ? '已关注' : '关注'}</Button></Card.Footer></Card>
+}
+
+function SliderPreview() {
+  const [value, setValue] = useState(64)
+  const [brightness, setBrightness] = useState(80)
+  return <div className="eu-show-foundation eu-show-slider-demo"><Slider value={value} onChange={next => setValue(typeof next === 'number' ? next : next[0])} minValue={0} maxValue={100} step={1}><Label><Volume2 size={16} aria-hidden="true" />音量</Label><Slider.Output /><Slider.Track><Slider.Fill /><Slider.Thumb /></Slider.Track></Slider><Slider value={brightness} onChange={next => setBrightness(typeof next === 'number' ? next : next[0])} minValue={0} maxValue={100} step={1}><Label><Sun size={16} aria-hidden="true" />亮度</Label><Slider.Output /><Slider.Track><Slider.Fill /><Slider.Thumb /></Slider.Track></Slider></div>
+}
+
+function ResizablePreview() {
+  return <div className="eu-show-foundation eu-show-resizable-demo"><ResizablePanelGroup orientation="horizontal"><ResizablePanel defaultSize="45%" minSize="25%"><div className="eu-show-resize-pane eu-show-resize-pane-first"><Layers size={21} strokeWidth={1.5} /><span>导航</span></div></ResizablePanel><ResizableHandle aria-label="调整演示分栏宽度" /><ResizablePanel minSize="25%"><div className="eu-show-resize-pane"><FileText size={21} strokeWidth={1.5} /><span>内容</span></div></ResizablePanel></ResizablePanelGroup><span className="eu-show-foundation-note">拖动分隔线，或使用方向键</span></div>
+}
+
+export const foundationDemos: ShowcaseItem[] = [
+  { id: 'buttons', name: 'Button', title: '按钮', description: '主要、次要、描边与禁用状态。', category: 'components', source: 'HeroUI', tags: ['按钮', 'button', '状态', 'loading', '基础'], featured: true, Preview: ButtonsPreview, stageClassName: 'eu-show-stage-buttons', code: `import { Theme } from '@ethengod/ui'
+import '@ethengod/ui/styles.css'
+import { useEffect, useRef, useState } from 'react'
+import { Button, Spinner } from '@ethengod/ui'
+
+function ButtonDemoContent() {
+  const [status, setStatus] = useState('idle')
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current)
+  }, [])
+  function run() {
+    if (status === 'pending') return
+    setStatus('pending')
+    timer.current = setTimeout(() => setStatus('done'), 800)
+  }
+  return <Button onPress={run} isPending={status === 'pending'}>
+    {status === 'pending' && <Spinner size="sm" color="current" aria-hidden="true" />}
+    {status === 'pending' ? '处理中' : status === 'done' ? '完成，再试一次' : '试试点击'}
+  </Button>
+}
+
+export function ButtonExample() {
+  return (
+    <Theme accent="blue">
+      <ButtonDemoContent />
+    </Theme>
+  )
+}` },
+  { id: 'fields', name: 'Field', title: '输入与校验', description: '输入、只读与即时校验。', category: 'components', source: 'Ethen UI / HeroUI', tags: ['输入', '表单', 'input', 'field', '校验'], Preview: FieldsPreview, code: `import { Theme } from '@ethengod/ui'
+import '@ethengod/ui/styles.css'
+import { useState } from 'react'
+import { Field } from '@ethengod/ui'
+
+function FieldDemoContent() {
+  const [title, setTitle] = useState('Ethen Studio')
+  return <Field label="项目名称" value={title}
+    onValueChange={setTitle}
+    error={!title.trim() ? '请输入项目名称' : undefined} />
+}
+
+export function FieldExample() {
+  return (
+    <Theme accent="blue">
+      <FieldDemoContent />
+    </Theme>
+  )
+}` },
+  { id: 'selection', name: 'Switch / Checkbox', title: '开关与复选', description: '开关、复选与禁用状态。', category: 'components', source: 'HeroUI', tags: ['开关', '复选', '选择', 'switch', 'checkbox'], Preview: SelectionPreview, code: `import { Theme } from '@ethengod/ui'
+import '@ethengod/ui/styles.css'
+import { useState } from 'react'
+import { Checkbox, ToggleField } from '@ethengod/ui'
+
+function SelectionDemoContent() {
+  const [enabled, setEnabled] = useState(true)
+  return <>
+    <ToggleField label="桌面通知" isSelected={enabled} onChange={setEnabled} />
+    <Checkbox defaultSelected>
+      <Checkbox.Content>
+        <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
+        设计
+      </Checkbox.Content>
+    </Checkbox>
+  </>
+}
+
+export function SelectionExample() {
+  return (
+    <Theme accent="blue">
+      <SelectionDemoContent />
+    </Theme>
+  )
+}` },
+  { id: 'select', name: 'SelectField', title: '下拉选择', description: '选项描述、选中状态与键盘选择。', category: 'components', source: 'Ethen UI / HeroUI', tags: ['下拉', '选择', 'select', '颜色'], Preview: SelectPreview, code: `import { Theme } from '@ethengod/ui'
+import '@ethengod/ui/styles.css'
+import { useState } from 'react'
+import { SelectField } from '@ethengod/ui'
+
+function SelectDemoContent() {
+  const [color, setColor] = useState<string | null>('blue')
+  return <SelectField label="强调色" value={color}
+    onValueChange={setColor} items={[
+      { id: 'blue', label: '远山蓝', description: '清晰的蓝色强调' },
+      { id: 'teal', label: '松石绿', description: '柔和的青绿色' },
+      { id: 'rose', label: '蔷薇粉', description: '温暖的玫瑰色' },
+    ]} />
+}
+
+export function SelectExample() {
+  return (
+    <Theme accent="blue">
+      <SelectDemoContent />
+    </Theme>
+  )
+}` },
+  { id: 'tabs', name: 'Tabs', title: '标签页', description: '选中层平滑移动，内容同步切换。', category: 'components', source: 'HeroUI', tags: ['标签页', '导航', 'tabs', '切换'], Preview: TabsPreview, code: `import { Theme } from '@ethengod/ui'
+import '@ethengod/ui/styles.css'
+import { Tabs } from '@ethengod/ui'
+
+function TabsDemoContent() {
+  return <Tabs defaultSelectedKey="create">
+    <Tabs.ListContainer><Tabs.List aria-label="创作方式">
+      <Tabs.Tab id="create">最近<Tabs.Indicator /></Tabs.Tab>
+      <Tabs.Tab id="explore">浏览<Tabs.Indicator /></Tabs.Tab>
+    </Tabs.List></Tabs.ListContainer>
+    <Tabs.Panel id="create">组件规范 · 今天编辑</Tabs.Panel>
+    <Tabs.Panel id="explore">颜色与间距 · 12 条规则</Tabs.Panel>
+  </Tabs>
+}
+
+export function TabsExample() {
+  return (
+    <Theme accent="blue">
+      <TabsDemoContent />
+    </Theme>
+  )
+}` },
+  { id: 'accordion', name: 'Accordion', title: '折叠面板', description: '逐项展开，保留键盘操作。', category: 'components', source: 'HeroUI', tags: ['折叠', '面板', 'accordion', '展开'], Preview: AccordionPreview, code: `import { Theme } from '@ethengod/ui'
+import '@ethengod/ui/styles.css'
+import { Accordion } from '@ethengod/ui'
+
+function AccordionDemoContent() {
+  return <Accordion defaultExpandedKeys={['colors']}>
+    <Accordion.Item id="colors">
+      <Accordion.Heading><Accordion.Trigger>
+        颜色与主题<Accordion.Indicator />
+      </Accordion.Trigger></Accordion.Heading>
+      <Accordion.Panel><Accordion.Body>
+        明暗切换时，控件与浮层一起响应。
+      </Accordion.Body></Accordion.Panel>
+    </Accordion.Item>
+  </Accordion>
+}
+
+export function AccordionExample() {
+  return (
+    <Theme accent="blue">
+      <AccordionDemoContent />
+    </Theme>
+  )
+}` },
+  { id: 'modal', name: 'Modal', title: '模态弹窗', description: '表单确认、焦点约束与关闭返回。', category: 'components', source: 'HeroUI', tags: ['弹窗', 'modal', 'dialog', '浮层'], Preview: ModalPreview, code: `import { Theme } from '@ethengod/ui'
+import '@ethengod/ui/styles.css'
+import { useState } from 'react'
+import { Button, Field, Modal } from '@ethengod/ui'
+
+function ModalDemoContent() {
+  const [name, setName] = useState('未命名项目')
+  return <Modal>
+    <Button variant="secondary">打开弹窗</Button>
+    <Modal.Backdrop><Modal.Container size="sm"><Modal.Dialog>
+      <Modal.CloseTrigger aria-label="关闭演示弹窗" />
+      <Modal.Header><Modal.Heading>新建项目</Modal.Heading></Modal.Header>
+      <Modal.Body><Field label="项目名称" value={name} onValueChange={setName} /></Modal.Body>
+      <Modal.Footer>
+        <Button slot="close" variant="secondary">取消</Button>
+        <Button slot="close" isDisabled={!name.trim()}>创建项目</Button>
+      </Modal.Footer>
+    </Modal.Dialog></Modal.Container></Modal.Backdrop>
+  </Modal>
+}
+
+export function ModalExample() {
+  return (
+    <Theme accent="blue">
+      <ModalDemoContent />
+    </Theme>
+  )
+}` },
+  { id: 'popover', name: 'Popover / Tooltip', title: '浮层与提示', description: '悬停提示与可交互的浮层。', category: 'components', source: 'HeroUI', tags: ['提示', '浮层', 'popover', 'tooltip', '悬停'], Preview: PopoverPreview, code: `import { Theme } from '@ethengod/ui'
+import '@ethengod/ui/styles.css'
+import { Button, Popover, Tooltip } from '@ethengod/ui'
+
+function PopoverDemoContent() {
+  return <>
+    <Tooltip delay={0}>
+      <Button variant="outline">悬停提示</Button>
+      <Tooltip.Content>键盘聚焦时也会显示。</Tooltip.Content>
+    </Tooltip>
+    <Popover>
+      <Button variant="secondary">点开浮层</Button>
+      <Popover.Content><Popover.Arrow /><Popover.Dialog>
+        <Popover.Heading>选择强调色</Popover.Heading>
+        <p>这里可以放补充内容或操作。</p>
+      </Popover.Dialog></Popover.Content>
+    </Popover>
+  </>
+}
+
+export function PopoverExample() {
+  return (
+    <Theme accent="blue">
+      <PopoverDemoContent />
+    </Theme>
+  )
+}` },
+  { id: 'feedback', name: 'Notice / StatusBadge', title: '状态反馈', description: '成功、提醒与错误反馈。', category: 'components', source: 'Ethen UI / HeroUI', tags: ['状态', '反馈', 'notice', 'badge', '错误', '提示'], Preview: FeedbackPreview, code: `import { Theme } from '@ethengod/ui'
+import '@ethengod/ui/styles.css'
+import { useState } from 'react'
+import { Button, Notice, StatusBadge } from '@ethengod/ui'
+
+function FeedbackDemoContent() {
+  const [failed, setFailed] = useState(false)
+  return <>
+    <StatusBadge tone={failed ? 'danger' : 'success'}>{failed ? '失败' : '就绪'}</StatusBadge>
+    <Notice tone={failed ? 'danger' : 'success'}
+      title={failed ? '这次没有完成' : '一切准备就绪'}>
+      {failed ? '输入已保留，可以重试。' : '可以继续下一步。'}
+    </Notice>
+    <Button variant="secondary" onPress={() => setFailed(value => !value)}>切换状态</Button>
+  </>
+}
+
+export function FeedbackExample() {
+  return (
+    <Theme accent="blue">
+      <FeedbackDemoContent />
+    </Theme>
+  )
+}` },
+  { id: 'card', name: 'Card / Avatar', title: '卡片与头像', description: '头像、内容和操作的完整组合。', category: 'components', source: 'HeroUI', tags: ['卡片', '头像', 'card', 'avatar'], Preview: CardPreview, stageClassName: 'eu-show-stage-profile', code: `import { Theme } from '@ethengod/ui'
+import '@ethengod/ui/styles.css'
+import { useState } from 'react'
+import { Avatar, Button, Card } from '@ethengod/ui'
+
+function CardDemoContent() {
+  const [following, setFollowing] = useState(false)
+  return <Card>
+    <Card.Header>
+      <Avatar><Avatar.Fallback>E</Avatar.Fallback></Avatar>
+      <Card.Title>Ethen</Card.Title>
+      <Card.Description>设计清晰、自然的界面。</Card.Description>
+    </Card.Header>
+    <Card.Footer><Button size="sm" aria-pressed={following}
+      onPress={() => setFollowing(value => !value)}>
+      {following ? '已关注' : '关注'}
+    </Button></Card.Footer>
+  </Card>
+}
+
+export function CardExample() {
+  return (
+    <Theme accent="blue">
+      <CardDemoContent />
+    </Theme>
+  )
+}` },
+  { id: 'slider', name: 'Slider', title: '滑块', description: '连续调整，支持键盘微调。', category: 'components', source: 'HeroUI', tags: ['滑块', '音量', 'slider', '范围'], Preview: SliderPreview, code: `import { Theme } from '@ethengod/ui'
+import '@ethengod/ui/styles.css'
+import { useState } from 'react'
+import { Label, Slider } from '@ethengod/ui'
+
+function SliderDemoContent() {
+  const [value, setValue] = useState(64)
+  return <Slider value={value} minValue={0} maxValue={100}
+    onChange={next => setValue(typeof next === 'number' ? next : next[0])}>
+    <Label>音量</Label><Slider.Output />
+    <Slider.Track><Slider.Fill /><Slider.Thumb /></Slider.Track>
+  </Slider>
+}
+
+export function SliderExample() {
+  return (
+    <Theme accent="blue">
+      <SliderDemoContent />
+    </Theme>
+  )
+}` },
+  { id: 'resizable', name: 'Resizable', title: '可调整分栏', description: '可拖动、可用键盘调整的分栏。', category: 'components', source: 'shadcn/ui', tags: ['分栏', '布局', '拖动', 'resizable', 'shadcn'], Preview: ResizablePreview, code: `import { Theme } from '@ethengod/ui'
+import '@ethengod/ui/styles.css'
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@ethengod/ui/layout'
+
+function ResizableDemoContent() {
+  return <ResizablePanelGroup orientation="horizontal" style={{ height: 180 }}>
+    <ResizablePanel defaultSize="45%" minSize="25%">左侧</ResizablePanel>
+    <ResizableHandle aria-label="调整分栏宽度" />
+    <ResizablePanel minSize="25%">右侧</ResizablePanel>
+  </ResizablePanelGroup>
+}
+
+export function ResizableExample() {
+  return (
+    <Theme accent="blue">
+      <ResizableDemoContent />
+    </Theme>
+  )
+}` },
+]

@@ -1,0 +1,205 @@
+'use client'
+
+/*! Adapted from Desktop-UI-Kit controls, GPL-3.0-only.
+ * Copyright EthenGod and contributors; revision 6e2c8a657069e7e8a73dc69a2fae6f25241def5b.
+ * Native form and material contracts retained; Base UI behavior adapted to React Aria. */
+import { useId, useRef, useState, type ComponentPropsWithoutRef, type KeyboardEvent, type ReactNode, type Ref } from 'react'
+import {
+  Button as AriaButton, Dialog as AriaDialog, DialogTrigger, Heading, Modal, ModalOverlay,
+  Switch as AriaSwitch, Tooltip as AriaTooltip, TooltipTrigger,
+  type ButtonProps as AriaButtonProps, type TooltipProps as AriaTooltipProps,
+} from 'react-aria-components'
+import { GlassSelection } from './glass.js'
+import { GlassOverlayScrollLock, useGlassOverlayAnimations } from './overlay-lifecycle.js'
+
+const classes = (...values: (string | undefined | false)[]) => values.filter(Boolean).join(' ')
+
+export interface GlassButtonProps extends Omit<AriaButtonProps, 'children' | 'className'> {
+  children?: ReactNode
+  className?: string
+  variant?: 'primary' | 'outline' | 'ghost'
+  size?: 'default' | 'small' | 'icon'
+  pending?: boolean
+  ref?: Ref<HTMLButtonElement>
+}
+
+export function GlassButton({ variant = 'outline', size = 'default', pending = false, isPending,
+  className, children, type = 'button', ...props }: GlassButtonProps) {
+  const busy = pending || isPending
+  return <AriaButton {...props} type={type} className={classes('dk-button', className)}
+    data-variant={variant} data-size={size} isPending={busy}>
+    {children}
+  </AriaButton>
+}
+
+export interface GlassFieldProps extends ComponentPropsWithoutRef<'input'> {
+  label: string
+  error?: string
+  description?: string
+  ref?: Ref<HTMLInputElement>
+}
+
+export function GlassField({ label, error, description, id, className, 'aria-describedby': describedBy, ...props }: GlassFieldProps) {
+  const generated = useId()
+  const inputId = id ?? generated
+  const detail = [describedBy, description && inputId + '-description', error && inputId + '-error'].filter(Boolean).join(' ')
+  return <div className={classes('dk-field', className)}>
+    <label htmlFor={inputId}>{label}</label>
+    <input {...props} id={inputId} aria-invalid={error ? true : props['aria-invalid']} aria-describedby={detail || undefined} />
+    {description && <div id={inputId + '-description'} className="dk-muted">{description}</div>}
+    {error && <div id={inputId + '-error'} className="dk-error">{error}</div>}
+  </div>
+}
+
+export interface GlassSelectProps extends ComponentPropsWithoutRef<'select'> { label: string }
+
+/** Native selection, keyboard and form behavior; the popup has its own draggable lens. */
+export function GlassSelect({ label, id, children, className, ...props }: GlassSelectProps) {
+  const generated = useId()
+  const isPicker = !props.multiple && (props.size ?? 0) <= 1
+  const select = <select {...props} id={id ?? generated} data-dk-picker={isPicker || undefined}>
+    {isPicker && <>
+      {/* Hide by default without matching Tailwind's important [hidden] reset.
+          Supported custom pickers reveal these structural layers in glass.css. */}
+      <hr style={{ display: 'none' }} aria-hidden="true" className="dk-picker-glass" />
+      <hr style={{ display: 'none' }} aria-hidden="true" className="dk-picker-size" />
+    </>}
+    {children}
+  </select>
+  return <div className={classes('dk-field', className)}>
+    <label htmlFor={id ?? generated}>{label}</label>
+    {isPicker ? <div className="dk-picker-anchor">{select}</div> : select}
+  </div>
+}
+
+export interface GlassSwitchProps {
+  id?: string
+  label: string
+  checked?: boolean
+  defaultChecked?: boolean
+  onCheckedChange?: (checked: boolean) => void
+  disabled?: boolean
+  pending?: boolean
+  name?: string
+  value?: string
+  className?: string
+}
+
+export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChange, disabled = false,
+  pending = false, className, name, value }: GlassSwitchProps) {
+  return <AriaSwitch id={id} aria-label={label} isSelected={checked} defaultSelected={defaultChecked}
+    onChange={onCheckedChange} isDisabled={disabled || pending} name={name} value={value}
+    aria-busy={pending || undefined} className={classes('eu-glass-switch', className)}>
+    {state => <span className="dk-switch" data-checked={state.isSelected || undefined}
+      data-disabled={state.isDisabled || undefined} data-focus-visible={state.isFocusVisible || undefined}
+      aria-busy={pending || undefined}>
+      <span className="dk-thumb" />
+    </span>}
+  </AriaSwitch>
+}
+
+export interface GlassSegmentedProps<Value extends string = string> {
+  label: string
+  value: Value
+  options: ReadonlyArray<{ value: Value; label: string; disabled?: boolean }>
+  onChange: (value: Value) => void
+  name?: string
+  className?: string
+}
+
+/** The upstream glass radio group uses one physical selection pane, with roving focus. */
+export function GlassSegmented<Value extends string>({ label, value, options, onChange, name, className }: GlassSegmentedProps<Value>) {
+  const id = useId()
+  const track = useRef<HTMLDivElement>(null)
+  const enabled = options.filter(option => !option.disabled)
+  const active = enabled.find(option => option.value === value) ?? enabled[0]
+  function choose(next: Value) { if (value !== next) onChange(next) }
+  function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const rtl = getComputedStyle(event.currentTarget).direction === 'rtl'
+    const direction = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1, ArrowDown: 1, ArrowUp: -1 }[event.key]
+    if ((!direction && event.key !== 'Home' && event.key !== 'End') || !enabled.length) return
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? enabled.length - 1
+      : (index + direction! + enabled.length) % enabled.length
+    event.preventDefault()
+    track.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')[next]?.focus()
+    choose(enabled[next].value)
+  }
+  return <fieldset className={classes('dk-segmented', className)}><legend id={id}>{label}</legend>
+    <div className="dk-segments" ref={track} role="radiogroup" aria-labelledby={id}>
+      <GlassSelection />
+      {options.map(option => <button key={option.value} type="button" role="radio"
+        aria-checked={value === option.value} disabled={option.disabled} tabIndex={option === active ? 0 : -1}
+        onKeyDown={event => navigate(event, enabled.indexOf(option))}
+        onClick={() => choose(option.value)}>{option.label}</button>)}
+    </div>
+    {name && enabled.some(option => option.value === value) && <input type="hidden" name={name} value={value} />}
+  </fieldset>
+}
+
+export interface GlassDialogProps {
+  /** Button contents. Omit when an external control manages open/onOpenChange. */
+  trigger?: ReactNode
+  title: string
+  description?: string
+  children?: ReactNode
+  actions?: ReactNode
+  variant?: 'dialog' | 'sheet'
+  open?: boolean
+  defaultOpen?: boolean
+  onOpenChange?: (open: boolean) => void
+  closeLabel?: string
+  /** Accessible name for the header close button, independent of the title. */
+  closeButtonLabel?: string
+  /** Applied to the material Modal, for sizing a dialog or sheet. */
+  className?: string
+  hideFooter?: boolean
+}
+
+/** Four-sided floating sheet and modal, portalled inside the nearest GlassTheme. */
+export function GlassDialog({ trigger, title, description, children, actions, variant = 'dialog',
+  open, defaultOpen, onOpenChange, closeLabel = '关闭', closeButtonLabel, className, hideFooter = false }: GlassDialogProps) {
+  const descriptionId = useId()
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen ?? false)
+  const isOpen = open ?? uncontrolledOpen
+  const { onEnter, onExit } = useGlassOverlayAnimations(isOpen)
+  const changeOpen = (next: boolean) => {
+    if (open === undefined) setUncontrolledOpen(next)
+    onOpenChange?.(next)
+  }
+  const hasTrigger = trigger != null
+  const overlay = <ModalOverlay className="eu-glass-overlay" isDismissable onEnter={onEnter} onExit={onExit}
+    {...(!hasTrigger ? { isOpen, onOpenChange: changeOpen } : {})}>
+      <GlassOverlayScrollLock />
+      <div className="eu-glass-shade" aria-hidden="true" />
+      <Modal className={classes('dk-dialog', className)} data-variant={variant}>
+        <AriaDialog className="eu-glass-dialog-content" aria-describedby={description ? descriptionId : undefined}>
+          {({ close }) => <>
+            <header className="dk-dialog-header">
+              <div><Heading slot="title">{title}</Heading>{description && <p id={descriptionId}>{description}</p>}</div>
+              <GlassButton size="icon" variant="ghost" aria-label={closeButtonLabel ?? `${closeLabel}${title}`} onPress={close}>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" /></svg>
+              </GlassButton>
+            </header>
+            {children != null && <div className="dk-dialog-body">{children}</div>}
+            {!hideFooter && <div className="dk-dialog-actions"><GlassButton onPress={close}>{closeLabel}</GlassButton>{actions}</div>}
+          </>}
+        </AriaDialog>
+      </Modal>
+    </ModalOverlay>
+  return hasTrigger ? <DialogTrigger isOpen={isOpen} onOpenChange={changeOpen}>
+    <GlassButton>{trigger}</GlassButton>{overlay}
+  </DialogTrigger> : overlay
+}
+
+export interface GlassTooltipProps {
+  label: string
+  children: ReactNode
+  placement?: AriaTooltipProps['placement']
+}
+
+export function GlassTooltip({ label, children, placement = 'top' }: GlassTooltipProps) {
+  return <TooltipTrigger delay={500} closeDelay={100}>
+    {children}
+    <AriaTooltip className="dk-tooltip" placement={placement} offset={8}>{label}</AriaTooltip>
+  </TooltipTrigger>
+}

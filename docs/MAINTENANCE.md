@@ -1,0 +1,111 @@
+# 长期维护约定
+
+本文件记录组件库的实现边界和维护契约。交接状态、源码版本与下一步工作见 [HANDOFF.md](../HANDOFF.md)，实际验证及其限制见 [VALIDATION.md](../VALIDATION.md)。这里的实现说明不等于视觉验收通过。
+
+## 两套风格与公开入口
+
+对外仅有 `default` 默认风格与 `glass` 液态玻璃风格，两套共用 `@ethengod/ui` 安装包。`motion`、`layout`、`recipes` 是按需技术入口，不是第三类视觉风格。
+
+| 入口 | 作用 | 样式与边界 |
+| --- | --- | --- |
+| `@ethengod/ui` | Theme、HeroUI 基础控件、自有字段与内容组合 | `styles.css`；普通入口不引入玻璃、Motion 或分栏运行时 |
+| `@ethengod/ui/glass` | GlassTheme、玻璃控件、材质与浮层 | 独立 `glass.css`；无需默认 Theme 或 styles.css |
+| `@ethengod/ui/motion` | 动效偏好、入场、内容过渡、数字与装饰效果 | 使用 styles.css；不改变区域选定的视觉风格 |
+| `@ethengod/ui/layout` | 可调整分栏 | 使用 styles.css；按 react-resizable-panels v4 API 接入 |
+| `@ethengod/ui/recipes` | AppShell、SettingsPage、DataListPage、DetailDrawer | 默认风格页面组合；没有对应的完整 Glass 版本 |
+
+公开导出与 props 以源码、构建后类型和 `catalog.json` 为准。目录数量包含主题、hook、上游重导出与组合，不能等同于独立原创组件数量。依赖安装体积与消费者实际加载的运行时代码是不同指标；入口隔离必须用真实安装包和消费者生产构建验证。
+
+## 实际来源与许可
+
+| 来源 | 实际采用范围 | 固定版本或提交 | 本地依据 |
+| --- | --- | --- | --- |
+| HeroUI | 默认库的 31 个基础组件与样式，保留 v3 复合 API | `@heroui/react` / `@heroui/styles` 3.2.8 | `src/components/index.ts`、`docs/licenses/HeroUI-Apache-2.0.txt` |
+| shadcn/ui | 仅 ResizablePanelGroup、ResizablePanel、ResizableHandle 改编；底层为 react-resizable-panels 4.27.0 | `0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4` | `src/layout/index.tsx`、`docs/licenses/shadcn-MIT.txt` |
+| Motion Primitives | AnimatedNumber 与 transition-panel → ContentTransition | `120f64f6ca60348e251f929e9c81f11ccbe45eda` | `src/motion/SOURCES.md`、`src/motion/licenses/motion-primitives.txt` |
+| Magic UI 免费仓库 | BorderBeam | `1278d872938a718a27fd026da314f3c0f48d85e6` | `src/motion/SOURCES.md`、`src/motion/licenses/magic-ui.txt` |
+| EthenGod / Desktop-UI-Kit | 玻璃材质、运行时、主题、单块选中层、输入与浮层结构；行为适配 React Aria | `6e2c8a657069e7e8a73dc69a2fae6f25241def5b` | `src/glass/SOURCES.md`、根 `LICENSE` |
+| Radix Colors | 原玻璃材质使用的 gray、slate、blue 明暗色值 | 3.0.0 | `src/glass/RADIX-COLORS-LICENSE.txt` |
+| Ethen UI 自有组合 | Theme、字段和内容组合、页面 recipes、MotionProvider、Reveal、StaggerList，以及展厅集成 | 随本库源码版本维护 | 对应 `src/` 文件、根 `LICENSE` |
+
+精确依赖以 `package.json` 与 `package-lock.json` 为准。Motion 提供动画运行时；React Aria 支持默认上游语义、两套主题的 Portal，以及玻璃按钮、开关和浮层适配。shadcn/ui 并非本库另一套基础控件核心。
+
+未收录 Animate UI、React Bits、Aceternity 或 Magic UI Pro 源码。新增来源时记录固定版本、原文件、许可、必要声明和本地改动；不能只写“参考某库”。整体保留 GPL-3.0-only，第三方声明保留各自许可，详见 [THIRD-PARTY.md](../THIRD-PARTY.md)。旧 Desktop-UI-Kit 仓库保持独立，后续工作只在本项目维护。
+
+## API 与组件行为
+
+默认控件保留 HeroUI v3 API。Button 使用 `onPress`、`isDisabled`、`isPending`；RadioGroup 内使用 Radio，没有 `.Item`。复合组件查已安装版本的 `node_modules/@heroui/react/docs/components/`，不能混入 v2 或其他库的属性。
+
+两套接口对照以 [COMPONENTS.md](../COMPONENTS.md) 为准，维护时尤其留意：
+
+- 默认 Field 使用 `onValueChange(string)`；GlassField、GlassSelect 使用原生 `onChange(event)` 和 `disabled`。
+- 默认 ToggleField 使用 `isSelected/onChange`，GlassSwitch 使用 `checked/onCheckedChange`。GlassSwitch 的 `label` 是可访问名称。外部可见标签以 `htmlFor` 关联开关的 `id`，点击文字也能操作。
+- GlassButton 首选 `pending`，也兼容继承的 React Aria `isPending`；两者任一为 true 时进入等待状态。按钮禁用使用 `isDisabled`。
+- GlassSegmented 保留 radio 语义、方向键、Home/End、禁用项跳过与单块 GlassSelection。不能为每个选项分别绘制选中镜片。
+- GlassDialog 的 `trigger` 是按钮内文字或图标内容，不能传入另一个 button。省略 trigger 时，以 `open/onOpenChange` 接外部触发器。`className` 作用于实际材质面板，`hideFooter` 隐藏内置页脚，`closeButtonLabel` 命名右上关闭按钮。
+- 默认 Drawer 的尺寸设置在 `Drawer.Dialog`，`Drawer.Content` 是全屏定位层。玻璃抽屉使用 `GlassDialog variant="sheet"`，保留四边间距与四角圆角。
+
+玻璃控件保留原材质 DOM 契约，不能通过给 HeroUI 复合节点添加 `dk-*` 类伪装实现。`eu-*` 与继承的 `dk-*` 是内部样式；业务代码应使用公开 props 和自身布局容器。
+
+页面组合不提供后端。SettingsStarter 的 save 由应用接入真实请求，失败保留输入，成功才推进已保存快照；DataListPage 是内存筛选，未提供服务端分页或虚拟滚动。整行已作为操作按钮时，其 renderItem 内不嵌套独立交互控件。
+
+## 主题、Portal 与层叠
+
+Theme 与 GlassTheme 各自通过 PortalProvider 将浮层放入当前主题根。GlassTheme 可以独立使用；它的 mode 不自动继承外层 Theme，联动时显式传入。减少动画会尊重系统、自身 motion 和外层 Theme 的要求。
+
+不能对主题根或浮层祖先施加会改变 fixed 包含块的 transform、filter 或裁剪。展示卡片若包含内层主题及其 Portal，应把材质放在独立背景层，避免让整个内容进入额外的 z-index、transform 或 filter 堆叠上下文。
+
+默认 Theme 需在当前作用域重绑 HeroUI 直接读取的 `--border-width-field`、`--radius-field`、`--color-field`、`--color-field-hover`。仅修改其上游根变量可能遗留字段外观。玻璃新增的作用域前缀使用 `:where()`，避免提高原材质选择器优先级。
+
+## 浮层与动效生命周期
+
+默认 Modal 保留 HeroUI 成套的进入退出协议。不能只延长面板动画：遮罩的 fill:none 动画若先结束，会恢复 opacity=1，直到后代动画结束才卸载，造成关闭回闪。Drawer 使用自己的上游协议，不能直接套用 Modal 的时长修复。
+
+玻璃浮层由 `src/glass/overlay-lifecycle.ts` 配合 React Aria 的公开 `onEnter/onExit` Promise 接口管理：
+
+- 镜片在进入和退出时保持 opacity=1；遮罩是独立节点，单独淡入淡出。
+- 等待遮罩和实际材质面板的动画；处理 pending、下一帧才出现的动画、取消、重新打开与卸载。
+- 只等待这两个表面，不让内部装饰的持续动画阻止弹窗关闭。
+- 滚动锁保持到 Portal 实际卸载，避免背景在最后一帧退出前移动。
+- 玻璃 sheet 的 transform 过渡只由一种机制控制，避免继承的旧过渡与 React Aria keyframe 叠加。
+
+上述生命周期须结合实际样式与目标浏览器检查，jsdom 不能验证折射帧、GPU 表现或真实 WebKit 行为。HeroUI 禁用/等待样式含 pointer-events:none，无样式测试里人为构造的指针路径可能在浏览器中不可达；原生和键盘禁用测试之外，还需检查恢复后的首击。
+
+一个节点的同一动画属性只由一个机制管理。连续效果响应系统和应用偏好，在隐藏、离屏或卸载时停止并清理监听与观察器。`GlassTheme effects={false}` 关闭可选光学/输入运行时，保留静态 CSS 材质；减少动画保留可操作结果。
+
+增强选择器的菜单与外部选择框独立交互，不支持 base-select 时保留原生选择器。两枚结构 hr 默认使用 inline display:none；不能重新添加 hidden 属性，避免 Tailwind preflight 的 important 隐藏规则压住支持分支的镜片。尺寸层仍需隐藏视觉内容并保留 aria-hidden。光学与增强下拉依赖目标浏览器，未经实际验收不能取消 glass 的 experimental 标记。
+
+## 展厅边界
+
+展厅用于选风格、看组件效果、试交互和取代码。`preview/main.tsx` 当前只接入 foundation 的 12 个展示条目和 glass-collection 的 10 个展示条目。它们是示例数量，不是公开组件数量。
+
+未接入当前页面的旧工作台、多分类 effects/recipes 预览在交接整理中移出活动源码，历史位置见 [HANDOFF.md](../HANDOFF.md)。库内 src/motion、src/layout、src/recipes 的公开能力保留，但网页没有完整展示它们；后续纳入展厅仍遵循两套风格分类。
+
+页面导航、搜索、卡片、操作和浮层通过 `preview/shell/` 使用所选风格的真实控件。玻璃背景持续存在，不在打开弹窗时临时覆盖整个视口。公共控件视觉应进入 `src/`，展厅专属样式只负责展示布局与场景。
+
+玻璃 Inspector 与其内部示例通过 `preview/shell/inspector-portals.tsx` 共用 `.eu-suite-overlay-target`，外层也必须进入同一容器。仅将内层放进预先空置的兄弟容器会受到外层 Modal 的 inert 处理；不能手工删除 inert 或将整个容器标成 top-layer。Inspector 宽度选择器需有明确优先级，避免被组件内部 @scope 的默认宽度覆盖。
+
+## 目录、生成物与交付
+
+机器目录源为 `scripts/catalog-data.mjs`。`libraries` 仅有 default 与 glass，条目 `library` 表示风格，`category` 表示技术类型。新增或变更公开导出时，同步类型、手册、示例、来源，再运行 `build:catalog` 和 `check:catalog`；后者比较生成目录与真实构建入口。按所选 library 的 styles 接入，不给 glass 独立消费者额外加入默认 CSS。
+
+registry 提供 AI 规则与默认设置页模板，不是已经托管的公共安装服务。规则写入自己的文档，不覆盖消费项目已有的代理规则。
+
+| 路径 | 维护职责 |
+| --- | --- |
+| `dist/` | ESM、类型与编译后的组件样式；由库构建生成 |
+| `out/` | 网页构建输出；不进入 npm 安装包 |
+| `out/downloads/` | `scripts/build-preview-downloads.mjs` 生成的安装包与文档下载 |
+| `catalog.json`、`registry/items/` | 由目录源和 registry 源生成；变更后保持同步 |
+| `artifacts/` | 临时验证产物，不作为源码或部署内容 |
+| `VALIDATION.md`、`docs/verification/results.json` | 实际验证记录与未覆盖环境；保持一致 |
+
+代码分块策略变更时同步核对 `scripts/offline-preview.mjs`；未重新验证的单文件离线流程不能继续标成可用。源码交接需包含锁文件与构建配置，不能把仅含部署输出的 Site 归档当作开发源码。
+
+Site 源码、GitHub 与在线部署分别核对版本，部署成功不代表 GitHub main 已更新。保留现有 `.openai/hosting.json` 站点身份；不能用较旧的远端文件覆盖较新的工作基线。
+
+## 修改后的核对
+
+先读 AGENTS、PROJECT_MAP、对应类型和来源。行为改动运行 typecheck、test、build；公开导出或安装路径改动还要核对 catalog 和真实消费者安装。浏览器检查围绕实际变更覆盖明暗、禁用/等待、键盘、焦点返回、窄窗、减少动画；玻璃额外检查降级、独立菜单、退出材质与清理。
+
+只记录真正执行的结果，分别说明自动化、浏览器观察和未验证环境。通过类型检查或测试不能替代视觉验收；后续能力按实际项目需要加入，先明确用途、状态、风格、来源及验收目标。

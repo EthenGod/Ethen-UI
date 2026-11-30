@@ -1,57 +1,59 @@
-# v0.1.0 验证记录
+# 验证状态与证据
 
-验证日期：2026-11-29。开发环境为 Linux、Node.js 24.22.3、npm 11.19.1；浏览器为 Chromium 158.0.8127.0。
+## Windows 本地小样板
 
-## 已通过的检查
+评审对象为 `work/gallery-takeover` 上的默认与液态玻璃“影集封面”。两页使用同一张照片和同一组表单状态，Ethen 尚待视觉评审。
 
-| 检查 | 实际结果 |
+全新 checkout 运行 `npm ci` 和 `npm run verify`。45 项单测、69 个实际导出、26 段可复制示例与真实 tar 库外安装通过。Windows Chrome 158.0.8127.89 默认图形配置下 34 项浏览器场景全部通过，覆盖明暗、320/390px、嵌套焦点、弹窗/抽屉关闭及退出中重开，含本地单文件。早期强制软件渲染的帧采样存在限制。[首轮 5 项失败定位、来源对照、退出帧与范围](docs/verification/windows-cover-samples.md)
+
+## 上一次源码交接归档
+
+日期：2026-11-30（Asia/Hong_Kong）。**视觉未通过用户验收。** 工程检查只证明相应范围的代码可用性；没有证明用户认可外观，也没有覆盖所有浏览器。
+
+## 本次交接整理的重新验证
+
+本次从已保存的 `5ad953892ef2f01e4d9c1fd7224cfe23a167484c` 恢复源码，再完成文档、旧预览清理与验证脚本整理。使用 Node 24.22.3、npm 11.19.1。通过 Git 内容比较确认，`src/`、依赖锁文件、当前展厅入口/样式/皮肤/示例与原基线相同；移除的是未引用的旧预览文件。
+
+| 实际执行项 | 本次结果 |
 | --- | --- |
-| TypeScript | 全项目 `tsc --noEmit` 通过 |
-| 行为测试 | 5 个文件、32 项通过，涵盖字段、表单、页面、主题、动效和玻璃清理 |
-| 组件构建 | 5 个 ESM 入口、声明文件、已编译基础 CSS 和独立玻璃 CSS |
-| Catalog | 61 个目录项与真实运行时导出一致；源码、文档、样式路径存在 |
-| Registry | 2 个条目通过官方 schema；内嵌文件内容与模板一致 |
-| 外部安装 | 真实 `npm pack` 产物安装到库目录外的全新项目 |
-| 消费者类型 | 全部公开导出与 SettingsStarter 均在安装包上完成类型检查；CSS 导入有对应声明 |
-| 消费者构建 | 基础应用、全部公开运行时入口分别完成 Vite 生产构建；消费者未配置 Tailwind 插件 |
-| 模块边界 | 基础消费者实际保留 306 个模块，没有 Motion、玻璃运行时或 react-resizable-panels |
-| AI 命令 | 安装包的 `ethen-ui find 设置` 能找到 SettingsPage；目录支持 JSON 输出 |
-| 实际浏览器 | 12 组场景通过，页面异常、控制台错误、请求失败均为 0 |
-| 离线预览 | 通过 `file://` 打开单文件 HTML，6 个区域可正常导航 |
+| 依赖恢复 | 官方依赖安装 helper 完成，锁文件未改 |
+| `npm run typecheck` | 通过 |
+| `npm test` | 7 个文件、45 项通过 |
+| 完整构建 | 官方 build helper 运行 `npm run build`，5 个 ESM 入口、声明、两套 CSS、展厅/单文件/下载生成成功 |
+| `npm run check:catalog` | 69 个实际运行时导出、2 个 registry 条目通过 |
+| `npm run check:examples` | 12 默认 + 10 玻璃 + 2 README，共 24 段；零类型诊断 |
+| 示例检查器故障探针 | 临时未知公开 prop 被拒绝，退出码 1；恢复原文后再次 24 段通过 |
+| `npm run check:consumer` | 真实 tar 库外安装、公开类型、默认/独立玻璃生产构建、CLI 与规范文件检查通过；默认 306 个有效模块，无 Motion/玻璃/分栏运行时 |
+| 脚本语法 | browser-check 与 check-examples 的 `node --check` 通过 |
+| 文档与补丁 | 本次入口文档的本地链接存在，`git diff --check` 通过 |
 
-这些数字分别表示运行时导出与测试数量，不能当作 61 个独立可视组件。基础部分为 31 个 HeroUI 组件和 10 个自有组合，其余为主题、hooks、页面、布局、动效及玻璃入口。
+上述步骤按依赖顺序单独执行，覆盖更新后 `verify` 的全部子命令；没有声称额外执行了一次聚合命令。机器摘要见 [本次工程复验](docs/verification/handoff-2026-11-30.json)。
 
-## 浏览器场景
+正常网页入口仍为 `assets/index-CYkuDAA8.js`；主 JS 700.42kB（gzip 217.36kB）、主 CSS 519.45kB。构建仍给出大于 500kB 的分块提示，作为性能待办保留。单文件输出为 1 个 JS、1 份样式，约 1.39MB；本次没有在 file:// 打开。
 
-- 明暗、强调色、密度与字段样式：常规字段 40px，紧凑模式 32px，边框 1px。
-- 基础组件搜索、实际操作和禁用恢复。
-- 设置页修改、失败保留、成功、继续编辑与重置；pending 阻止重复提交。
-- 列表搜索、状态筛选、无结果、加载、失败与重试；旧重试不会覆盖新选择。
-- 抽屉定位、主题继承、Esc 关闭和焦点恢复。1440px 视口下为 460px 宽并贴右；390px 与 320px 下保留 24px 左侧空间。
-- 分栏键盘调整和内容导航。
-- 动效操作、应用减少动态效果和系统减少动画偏好。
-- 玻璃显示透明材质，启用时创建 2 个光学 filter，卸载后为 0；停用运行时保留 CSS blur 回退。
-- AI 指南复制；320px、390px 的全部区域和三个页面组合；单文件离线导航。
+消费者检查完成后只回填交接说明与结果；最终下载归档会重新打包并核对文件内容。组件运行时、公开类型和依赖没有在消费验证后变动。
 
-另用完整样式单独验证了 HeroUI Button：禁用或 pending 时坐标点击、Enter 不触发回调；恢复后第一次点击正常。无 CSS 的 jsdom 人为 pointer 事件路径见组件测试注释。
+## 历史记录的适用范围
+
+上一轮工程与真实 Chromium 观测完整保留在 [历史验证说明](docs/verification/2026-11-30-runtime-baseline.md)，机器摘要为 [results.json](docs/verification/results.json)。两份记录均绑定整理前的源码 `5ad9538…`，不能自动套到后续视觉改动。
+
+历史结果包括 45 项行为测试、69 个导出、真实 tar 消费与默认消费者 306 模块、24 段示例类型检查，以及默认/玻璃浮层的有限帧采样、嵌套焦点和窄屏观察。原始临时观测页、截图、消费者工程与完整日志未归档；现存的是总结性记录，不是可重放的完整原始证据包。
+
+## 当前仍未完成
+
+- 22 场景 Playwright 脚本未执行；本次只修正一个镜片选择器并检查语法。
+- 本次未启动浏览器，没有重新声明弹窗关闭闪屏或整页视觉已获验证。
+- Safari、Firefox、Electron/Tauri、Next.js SSR、完整屏幕阅读器和真实触摸设备未覆盖。
+- 单文件 HTML 生成与引用完整性检查不能代替 `file://` 实际运行。
+- jsdom 的 CSS 关闭，媒体查询、观察器和动画在测试中有模拟；45 项单测不验证真实玻璃合成、GPU 帧率或材质观感。
+- 没有 CI 或用户已接受的截图基准；glass 保持 experimental。
 
 ## 复现
 
-```sh
-npm ci
-npm run verify
-npx playwright install chromium
-npm run test:browser
-```
+完整源码解压后，`npm ci`，然后 `npm run verify`。该聚合命令包含 typecheck、unit tests、build、catalog、examples、consumer；不包含浏览器。
 
-已有 Chromium 可使用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/absolute/path/to/chromium npm run test:browser`。浏览器脚本自行启动本地生产预览服务，也检查独立 HTML，结束时关闭服务。
+`check:examples` 从当前展厅和 README 自动提取代码，使用公开 dist 声明与严格配置，不借用 src 路径或任意 CSS 声明。产物在 `artifacts/examples-check.json` 与同名目录。
 
-运行时详细证据写入 `artifacts/`。该目录是临时验证产物，不提交；随仓库保留本记录和 `docs/verification/results.json` 摘要。
+`check:consumer` 打真实 tar 并在库外临时项目安装；结果写入 `artifacts/consumer-check.json`。需要 npm 缓存/网络，临时绝对路径不是交接依赖。
 
-## 已知适用范围
-
-已验证 React 19 + Vite 的 ESM 消费方式和 Chromium 浏览器。尚未做真实 Electron/Tauri 容器、Safari/Firefox、Next.js SSR、触屏设备及屏幕阅读器的完整矩阵验证。玻璃仍标记 experimental，按目标 WebView 的 backdrop-filter 支持回退。
-
-DataListPage 是常规内存列表，不提供虚拟化或服务端分页。预览中的保存和加载是可交互演示，业务项目需要传入真实数据与请求。
-
-预览为便于直接离线打开，把六个区域打在一起，构建有单 chunk 超过 500kB 的提示。这个演示包的大小不代表只使用基础组件的项目。基础 CSS 当前包含 HeroUI 的组件样式集合；可选 JS 不进入基础消费者，但对应 npm 依赖仍会安装。
+普通开发环境在生产构建后运行 `npm run test:browser`；受管理 Sites 环境使用受支持的 preview 与 CUA。任何新验证都应记录来源提交、执行环境和未完成项。

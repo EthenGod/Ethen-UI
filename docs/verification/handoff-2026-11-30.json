@@ -1,0 +1,307 @@
+{
+  "recordType": "handoff-engineering-recheck",
+  "date": "2026-11-30",
+  "timezone": "Asia/Hong_Kong",
+  "sourceBaseline": "5ad953892ef2f01e4d9c1fd7224cfe23a167484c",
+  "appliesTo": "The handoff changes in the commit containing this record; the source ZIP records its exact commit.",
+  "sourceScope": {
+    "runtimeSrcUnchanged": true,
+    "packageLockUnchanged": true,
+    "activePreviewUnchanged": true,
+    "removedUnusedPreviewFiles": 5,
+    "srcTree": "88d1ce535687a459da0755c6f64e770f2278ff1e",
+    "packageLockSha256": "2597635c37354f6dd3074385f49ee90886cdf17e0e6db048fc4652dfa891a4f5"
+  },
+  "environment": {
+    "node": "v24.22.3",
+    "npm": "11.19.1",
+    "platform": "Linux"
+  },
+  "visualAcceptance": {
+    "status": "rejected",
+    "source": "User feedback in the handoff request"
+  },
+  "dependencyRestore": {
+    "passed": true,
+    "method": "Sites install-dependencies.mjs"
+  },
+  "typecheck": {
+    "passed": true,
+    "command": "npm run typecheck"
+  },
+  "unitTests": {
+    "passed": 45,
+    "failed": 0,
+    "files": 7,
+    "environment": "jsdom, css disabled; observers/media/animations partly simulated"
+  },
+  "build": {
+    "passed": true,
+    "method": "Sites build-site.mjs runs npm run build",
+    "publicEsmEntries": 5,
+    "productionEntry": "assets/index-CYkuDAA8.js",
+    "largeChunkWarning": true,
+    "standaloneHtmlBuilt": true,
+    "standaloneFileProtocolTested": false
+  },
+  "catalog": {
+    "passed": true,
+    "publicExports": 69,
+    "registryItems": 2
+  },
+  "examples": {
+    "passed": true,
+    "counts": {
+      "default": 12,
+      "glass": 10,
+      "readme": 2,
+      "total": 24
+    },
+    "target": "Compiled dist declarations through package exports; no source aliases or ambient CSS fallback",
+    "diagnostics": [],
+    "importedEntries": [
+      "@ethengod/ui",
+      "@ethengod/ui/glass",
+      "@ethengod/ui/glass.css",
+      "@ethengod/ui/layout",
+      "@ethengod/ui/styles.css"
+    ],
+    "examples": [
+      {
+        "id": "buttons",
+        "library": "default",
+        "source": "preview/gallery/foundation.tsx",
+        "sourceLine": 99,
+        "generatedFile": "artifacts/examples-check/default-buttons.tsx",
+        "sha256": "8b9e2d011def04db878bcb81da5ffdac8ed616ad8b7172da73d78fb0c9b3b453"
+      },
+      {
+        "id": "fields",
+        "library": "default",
+        "source": "preview/gallery/foundation.tsx",
+        "sourceLine": 128,
+        "generatedFile": "artifacts/examples-check/default-fields.tsx",
+        "sha256": "e6d2d9d0d31d4476ea15b32c027524d7fa0f3314fd6995871f10d13e76f7b5f6"
+      },
+      {
+        "id": "selection",
+        "library": "default",
+        "source": "preview/gallery/foundation.tsx",
+        "sourceLine": 147,
+        "generatedFile": "artifacts/examples-check/default-selection.tsx",
+        "sha256": "e8ab547dd6ab7e899efc9ff57e039fe9d1c0b75799b77f10ccc4bcabb75738dc"
+      },
+      {
+        "id": "select",
+        "library": "default",
+        "source": "preview/gallery/foundation.tsx",
+        "sourceLine": 172,
+        "generatedFile": "artifacts/examples-check/default-select.tsx",
+        "sha256": "99405450bd944ccf5f67a516257c02f9b2c857ce1ab9074dcb76a328e5b76281"
+      },
+      {
+        "id": "tabs",
+        "library": "default",
+        "source": "preview/gallery/foundation.tsx",
+        "sourceLine": 194,
+        "generatedFile": "artifacts/examples-check/default-tabs.tsx",
+        "sha256": "18af654ed57a80cde814ec133424d2bf271566eb964a96af345df7300d6e9231"
+      },
+      {
+        "id": "accordion",
+        "library": "default",
+        "source": "preview/gallery/foundation.tsx",
+        "sourceLine": 216,
+        "generatedFile": "artifacts/examples-check/default-accordion.tsx",
+        "sha256": "910c2ae79b0f108c7bfd4b9942be88b465a7341501648f1ce40e485569294226"
+      },
+      {
+        "id": "modal",
+        "library": "default",
+        "source": "preview/gallery/foundation.tsx",
+        "sourceLine": 240,
+        "generatedFile": "artifacts/examples-check/default-modal.tsx",
+        "sha256": "70b4d8a10d88dbebd6edb9bb2e9fd659ad1614a4bcc0ae4449bbdfdbd63e32bb"
+      },
+      {
+        "id": "popover",
+        "library": "default",
+        "source": "preview/gallery/foundation.tsx",
+        "sourceLine": 268,
+        "generatedFile": "artifacts/examples-check/default-popover.tsx",
+        "sha256": "b698d8d52688b53e269899b2a5b3d04b163ecf498f1c0c557bc8d9018ca130a2"
+      },
+      {
+        "id": "feedback",
+        "library": "default",
+        "source": "preview/gallery/foundation.tsx",
+        "sourceLine": 295,
+        "generatedFile": "artifacts/examples-check/default-feedback.tsx",
+        "sha256": "d32a2c33a46332ce48fa70626dca8ce8941069be1102668bc7bcd10ce6c5447b"
+      },
+      {
+        "id": "card",
+        "library": "default",
+        "source": "preview/gallery/foundation.tsx",
+        "sourceLine": 319,
+        "generatedFile": "artifacts/examples-check/default-card.tsx",
+        "sha256": "c531467231c5e5a4ed6fc229d36c6eca53531ac9d9416275a05e0b2b008375a3"
+      },
+      {
+        "id": "slider",
+        "library": "default",
+        "source": "preview/gallery/foundation.tsx",
+        "sourceLine": 346,
+        "generatedFile": "artifacts/examples-check/default-slider.tsx",
+        "sha256": "fd4a9ebfddf91d8d2998655435bc46490c399adc5744e4dba5fa399487a94941"
+      },
+      {
+        "id": "resizable",
+        "library": "default",
+        "source": "preview/gallery/foundation.tsx",
+        "sourceLine": 367,
+        "generatedFile": "artifacts/examples-check/default-resizable.tsx",
+        "sha256": "54dd1a5a9a51a88ee28502f698439030a058f728caedfa521fbccaa50b034359"
+      },
+      {
+        "id": "glass-buttons",
+        "library": "glass",
+        "source": "preview/gallery/glass-collection.tsx",
+        "sourceLine": 102,
+        "generatedFile": "artifacts/examples-check/glass-glass-buttons.tsx",
+        "sha256": "8981460a16d5f0ecd70d1cd0dfb1f957c214d3f0e3a4857d241a9a53fd871775"
+      },
+      {
+        "id": "glass-fields",
+        "library": "glass",
+        "source": "preview/gallery/glass-collection.tsx",
+        "sourceLine": 103,
+        "generatedFile": "artifacts/examples-check/glass-glass-fields.tsx",
+        "sha256": "0d655146f9435f4b526df713ec3f579e4419e5e87e7b41645f6389aace28331e"
+      },
+      {
+        "id": "glass-select",
+        "library": "glass",
+        "source": "preview/gallery/glass-collection.tsx",
+        "sourceLine": 104,
+        "generatedFile": "artifacts/examples-check/glass-glass-select.tsx",
+        "sha256": "cc3b4136eb1ff51496edf4148274cf2f217e521ca738ea8327c7988694cbc60d"
+      },
+      {
+        "id": "glass-switch",
+        "library": "glass",
+        "source": "preview/gallery/glass-collection.tsx",
+        "sourceLine": 105,
+        "generatedFile": "artifacts/examples-check/glass-glass-switch.tsx",
+        "sha256": "8dec1193b35da572dd05799ddb6c5260492f9896e74925c006da6a83c06bf671"
+      },
+      {
+        "id": "glass-slider",
+        "library": "glass",
+        "source": "preview/gallery/glass-collection.tsx",
+        "sourceLine": 106,
+        "generatedFile": "artifacts/examples-check/glass-glass-slider.tsx",
+        "sha256": "06142e76a417eca2d55999ebb1a7881659bdd6e82f774fb235f0065d1c7f7140"
+      },
+      {
+        "id": "glass-segmented",
+        "library": "glass",
+        "source": "preview/gallery/glass-collection.tsx",
+        "sourceLine": 107,
+        "generatedFile": "artifacts/examples-check/glass-glass-segmented.tsx",
+        "sha256": "4a2f219de8f488de70e94e209076b02a6808fc568a7d2990dad94f628104afa2"
+      },
+      {
+        "id": "glass-surface",
+        "library": "glass",
+        "source": "preview/gallery/glass-collection.tsx",
+        "sourceLine": 108,
+        "generatedFile": "artifacts/examples-check/glass-glass-surface.tsx",
+        "sha256": "9fd21d49901d7b26809a68fbdefa507822213eba75c9fbcf943415ee005fc8fd"
+      },
+      {
+        "id": "glass-dialog",
+        "library": "glass",
+        "source": "preview/gallery/glass-collection.tsx",
+        "sourceLine": 109,
+        "generatedFile": "artifacts/examples-check/glass-glass-dialog.tsx",
+        "sha256": "88c0888b08e957f6b826e88ceb027f62f79a96fb673992235e455f2e580a4f2f"
+      },
+      {
+        "id": "glass-sheet",
+        "library": "glass",
+        "source": "preview/gallery/glass-collection.tsx",
+        "sourceLine": 110,
+        "generatedFile": "artifacts/examples-check/glass-glass-sheet.tsx",
+        "sha256": "7a792c95527b20a353137cb4f639bc34bf8e60586beb6fc4608919f86ce294a4"
+      },
+      {
+        "id": "glass-tooltip",
+        "library": "glass",
+        "source": "preview/gallery/glass-collection.tsx",
+        "sourceLine": 111,
+        "generatedFile": "artifacts/examples-check/glass-glass-tooltip.tsx",
+        "sha256": "7cb6bb5efc9981019d46d48fe0d4591d57b0020a985ac29e20c07989b8277a1c"
+      },
+      {
+        "id": "readme-1",
+        "library": "readme",
+        "source": "README.md",
+        "sourceLine": 31,
+        "generatedFile": "artifacts/examples-check/readme-readme-1.tsx",
+        "sha256": "2ae1b4ea3c4fa7fd933ef2561d7c64a77dc402e020e11e10889346f80a272d9c"
+      },
+      {
+        "id": "readme-2",
+        "library": "readme",
+        "source": "README.md",
+        "sourceLine": 56,
+        "generatedFile": "artifacts/examples-check/readme-readme-2.tsx",
+        "sha256": "c66274fff33381f3a32b3e8cedf185d3ba76d2b816cfc95691d4cf4078418d5a"
+      }
+    ]
+  },
+  "exampleVerifierNegativeProbe": {
+    "passed": true,
+    "unknownPublicPropRejected": true,
+    "exitCode": 1,
+    "restoredSourcePositiveRunPassed": true
+  },
+  "consumer": {
+    "passed": true,
+    "checks": [
+      "real npm tar installation",
+      "all public files present",
+      "all public TypeScript exports",
+      "all public runtime exports bundled",
+      "registry settings starter typechecked against installed package",
+      "installed catalog CLI search",
+      "production Vite build without a Tailwind plugin",
+      "independent glass consumer uses glass.css only",
+      "all new glass control props typechecked against installed package",
+      "packaged AI documentation and source notices",
+      "no motion, glass or resizable runtime in basic consumer"
+    ],
+    "exports": 69,
+    "modules": 306
+  },
+  "finalPackagingNote": "Documentation/results are finalized after the consumer run; regenerate downloads and compare their packaged source files to the final checkout. Runtime/type/dependency inputs remain unchanged.",
+  "browser": {
+    "executedThisHandoff": false,
+    "automatedScenarios": 22,
+    "automatedScriptSyntaxChecked": true,
+    "historicalEvidence": "docs/verification/results.json"
+  },
+  "aggregateVerify": {
+    "invokedAsSingleCommand": false,
+    "allSubcommandsExecuted": true
+  },
+  "limitations": [
+    "User has not accepted the visual design",
+    "No new browser run during handoff",
+    "22 browser scenarios remain unexecuted",
+    "Historical raw browser fixtures/screenshots are not archived",
+    "No Safari/Firefox/WebView/SSR/physical touch/full screen reader matrix",
+    "No CI or accepted visual snapshots"
+  ]
+}

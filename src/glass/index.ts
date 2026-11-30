@@ -1,2 +1,6 @@
 export { GlassTheme, GlassSurface, GlassSelection } from './glass.js'
 export type { GlassThemeProps, GlassSurfaceProps } from './glass.js'
+export { GlassButton, GlassField, GlassSelect, GlassSwitch, GlassSegmented, GlassDialog, GlassTooltip } from './controls.js'
+export type { GlassButtonProps, GlassFieldProps, GlassSelectProps, GlassSwitchProps, GlassSegmentedProps, GlassDialogProps, GlassTooltipProps } from './controls.js'
+export { GlassSlider } from './slider.js'
+export type { GlassSliderProps } from './slider.js'

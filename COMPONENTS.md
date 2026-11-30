@@ -1,22 +1,39 @@
 # 组件手册
 
-从 `@ethengod/ui` 导入，入口导入一次 `@ethengod/ui/styles.css`，用 Theme 包住应用。机器索引见 catalog.json。
+先选默认风格或液态玻璃风格，再选择对应控件。两套共用一个安装包，入口、样式和部分属性约定不同。机器索引见 `catalog.json`。
 
-## Theme
+## 两套接口不要混用
 
-属性：`mode="system|light|dark"`，`density="comfortable|compact"`，`accent="indigo|teal|rose"`，`motion="system|reduced"`。默认跟随系统、舒适密度、indigo。切换不重挂载子项。嵌套主题独立，React Aria 浮层继承最近的主题。
+| 功能 | 默认风格 | 液态玻璃风格 |
+| --- | --- | --- |
+| 主题 | `Theme`，导入 `styles.css` | `GlassTheme`，导入 `glass.css` |
+| 按钮 | `Button onPress/isDisabled/isPending` | `GlassButton onPress/isDisabled/pending` |
+| 单行输入 | `Field value/onValueChange(string)` | `GlassField value/onChange(event)` |
+| 下拉 | `SelectField items/value/onValueChange(string \| null)` | `GlassSelect` 内写 `option`，`value/onChange(event)` |
+| 开关 | `ToggleField isSelected/onChange(boolean)` | `GlassSwitch checked/onCheckedChange(boolean)` |
+| 字段禁用 | `isDisabled` | 原生 `disabled` |
 
-## 常用自有组合
+业务代码不依赖 `eu-*` 或 `dk-*` 内部选择器。需要调整布局时传 `className` 或包一层自己的容器。
+
+## 默认风格组件库
+
+从 `@ethengod/ui` 导入，入口导入一次 `@ethengod/ui/styles.css`，用 Theme 包住应用。
+
+### Theme
+
+`mode="system|light|dark"`，`density="comfortable|compact"`，`accent="blue|indigo|teal|rose"`，`motion="system|reduced"`。默认 system 明暗、comfortable 密度、blue 强调色。切换主题不重挂载子项。嵌套主题独立，React Aria 浮层继承最近主题。
+
+### 常用组合
 
 | 名称 | 接口与使用场景 |
 | --- | --- |
-| Field | `label`、`description?`、`error?`、`value/onValueChange` 或 `defaultValue`。接收 name、type、isRequired、isDisabled 等 TextField 属性，ref 指向输入框。 |
-| ToggleField | `label`、`description?`、`isSelected/onChange` 或 `defaultSelected`、`name`、`isDisabled`。开关与文案完整组合。 |
+| Field | `label`、`description?`、`error?`、`value/onValueChange` 或 `defaultValue`。接收 name、type、isRequired、isDisabled 等 TextField 属性；ref 指向输入框。 |
+| ToggleField | `label`、`description?`、`isSelected/onChange` 或 `defaultSelected`、`name`、`isDisabled`。可见文案与开关一起提供。 |
 | SelectField | `label`、`items=[{id,label,description?,isDisabled?}]`、`value/onValueChange`、`description?`、`error?`、`name`。单选值为 string 或 null。 |
 | SearchInput | `value/onValueChange`、`label?`、`placeholder?`，提供可访问名称和清空操作。 |
 | Panel | `title?`、`description?`、`action?`、`children`、`headingLevel?`。相关内容的分组面板。 |
-| SettingRow | `title`、`description?`、`children`。children 可为函数，接收 labelId 和 descriptionId，供控件关联文字。 |
-| StatusBadge | `tone="neutral|info|success|warning|danger"` 与 children。显示短状态，保留文字。 |
+| SettingRow | `title`、`description?`、`children`。函数 children 接收 labelId / descriptionId，供控件关联文字。 |
+| StatusBadge | `tone="neutral|info|success|warning|danger"` 与 children。短状态保留文字。 |
 | Notice | `tone="info|success|warning|danger"`、`title?`、`children`、`action?`。错误为 alert，其余为 status。 |
 | EmptyState | `title`、`description?`、`icon?`、`action?`。用于无内容或无结果。 |
 | PageHeader | `eyebrow?`、`title`、`description?`、`actions?`。页面标题与主操作。 |
@@ -24,18 +41,67 @@
 ```tsx
 <Field label="名称" name="name" value={name} onValueChange={setName} error={nameError} />
 <ToggleField label="自动连接" name="autoConnect" isSelected={enabled} onChange={setEnabled} />
-<SelectField label="分组" items={[{id:'work',label:'工作'}]} value={group} onValueChange={setGroup} />
+<SelectField label="分组" items={[{ id: 'work', label: '工作' }]}
+  value={group} onValueChange={setGroup} />
 ```
 
-## HeroUI 原始组件
+### HeroUI 复合组件
 
-以下 31 个名称保留 HeroUI v3 的真实 API：Accordion、Avatar、Button、ButtonGroup、Card、Checkbox、CheckboxGroup、Chip、ComboBox、Description、Drawer、FieldError、Form、Input、Label、ListBox、Modal、Popover、ProgressBar、Radio、RadioGroup、Select、Separator、Skeleton、Slider、Spinner、Switch、Tabs、TextArea、TextField、Tooltip。
+以下名称保留 HeroUI v3 的实际 API：Accordion、Avatar、Button、ButtonGroup、Card、Checkbox、CheckboxGroup、Chip、ComboBox、Description、Drawer、FieldError、Form、Input、Label、ListBox、Modal、Popover、ProgressBar、Radio、RadioGroup、Select、Separator、Skeleton、Slider、Spinner、Switch、Tabs、TextArea、TextField、Tooltip。
 
-Button 使用 onPress、isDisabled、isPending。需要复杂组合时查安装版本的 `node_modules/@heroui/react/docs/components/`。常规字段优先使用上表的完整组合，避免遗漏标签和错误语义。
+Button 使用 `onPress`、`isDisabled`、`isPending`。复杂组合查看已安装版本的 `node_modules/@heroui/react/docs/components/`。普通字段优先使用上表的完整组合，避免漏掉标签和错误关联。
 
-## 可调整分栏
+## 液态玻璃风格组件库
 
-从 `@ethengod/ui/layout` 导入 ResizablePanelGroup、ResizablePanel、ResizableHandle。来自 shadcn/ui，使用 react-resizable-panels v4。
+从 `@ethengod/ui/glass` 导入，并在入口导入一次 `@ethengod/ui/glass.css`。这一套可独立使用，不要求默认 Theme 或 styles.css。
+
+### GlassTheme 与材质
+
+`GlassTheme` 接收 `mode="system|light|dark"`、`effects?: boolean`、`motion="system|reduced"`，以及 div 的属性。默认 system 模式、启用效果、跟随系统动效偏好。它有自己的浮层容器。mode 不自动继承外层 Theme；需要联动时显式传入解析后的模式。减少动画会同时尊重系统、自身 motion 与外层 Theme 的要求。
+
+`effects={false}` 关闭可选光学和指针运行时，保留静态 CSS 材质。`GlassSurface` 接收 div 属性，是玻璃内容容器。需要用户输入与具体动作时使用下面的控件，不手写内部 dk 结构。
+
+### 控件
+
+| 名称 | 接口与使用场景 |
+| --- | --- |
+| GlassButton | `variant="primary|outline|ghost"`，默认 outline；`size="default|small|icon"`；`onPress`、`isDisabled`、`pending`，以及 React Aria Button 属性。图标按钮必须提供可访问名称。 |
+| GlassField | 原生 input 属性，加 `label`、`description?`、`error?`。使用 `onChange(event)`、`disabled`、`required`、`name`；错误与输入关联。 |
+| GlassSelect | 原生 select 属性加 `label`；children 为 option。支持 `value/defaultValue`、`onChange(event)`、`disabled`、`name`。单选增强菜单与选择框独立，浏览器不支持时保留原生交互。 |
+| GlassSwitch | `label` 为可访问名称。支持 `checked/defaultChecked`、`onCheckedChange(boolean)`、`disabled`、`pending`、`name`、`value`。设置 `id` 后可用 `<label htmlFor={id}>` 将可见文字与开关关联。 |
+| GlassSlider | 受控 `value: number`、`onValueChange(number)`、`label`；可选 `min/max/step/unit/disabled/name`。保留原生范围输入的键盘与表单行为。 |
+| GlassSegmented | `label`、`value`、`options=[{value,label,disabled?}]`、`onChange(value)`、`name?`。按钮组使用 radio 语义与方向键；选中层是单块连续玻璃。 |
+| GlassDialog | `trigger?`、`title`、`description?`、`children?`、`actions?`，`variant="dialog|sheet"`。支持 `open/defaultOpen/onOpenChange`；`closeLabel` 默认“关闭”，`closeButtonLabel` 为右上关闭按钮的可访问名称。`className` 加在材质面板上；`hideFooter` 隐藏内置页脚。trigger 是按钮内的文字/图标内容，不能再传一个 button；省略 trigger 时以 open/onOpenChange 接入外部触发器。 |
+| GlassTooltip | `label`、`children`、`placement?`。children 提供一个可聚焦触发器，如 GlassButton。提示不能代替控件自身标签。 |
+
+```tsx
+<GlassField label="名称" name="name" value={name}
+  onChange={event => setName(event.currentTarget.value)} error={nameError} />
+<GlassSelect label="语言" value={language}
+  onChange={event => setLanguage(event.currentTarget.value)}>
+  <option value="zh">中文</option>
+  <option value="en">English</option>
+</GlassSelect>
+<GlassDialog trigger="打开详情" title="项目详情" variant="sheet">
+  <p>抽屉保留四边间距与圆角。</p>
+</GlassDialog>
+```
+
+GlassDialog 传入 trigger 时自带触发按钮与关闭行为。省略 trigger 可作为外部触发的受控弹层，配合 open/onOpenChange；关闭后焦点由 React Aria 返回打开前的元素。`actions` 可加入业务操作，`hideFooter` 适用于已有独立操作区的内容。不要对 GlassTheme 或祖先施加会影响 fixed 浮层的 transform、filter 或裁剪。
+
+`GlassSelection` 仍保留为底层能力。将它放进 `position: relative` 的按钮组，按钮以 `aria-selected` 或 `aria-checked` 标记选择。常规互斥选择优先用 GlassSegmented。
+
+### 适用范围
+
+玻璃在有颜色、纹理或图形的背景上更易观察。曲面折射依赖 SVG backdrop-filter，增强下拉依赖 base-select；光学效果按目标浏览器回退。整个玻璃入口仍标记 experimental。精确来源与适配说明见 `src/glass/SOURCES.md`。
+
+## 按需技术入口
+
+技术入口不增加视觉分类。默认页面组合见 RECIPES.md。不要假设默认的完整页面组合已有一套同名 Glass 版本。
+
+### 可调整分栏
+
+从 `@ethengod/ui/layout` 导入 ResizablePanelGroup、ResizablePanel、ResizableHandle。使用 react-resizable-panels v4 的实际 API：
 
 ```tsx
 <ResizablePanelGroup orientation="horizontal">
@@ -45,18 +111,10 @@ Button 使用 onPress、isDisabled、isPending。需要复杂组合时查安装�
 </ResizablePanelGroup>
 ```
 
-比例使用百分比字符串。拖动与键盘行为由底层库处理。
+尺寸比例使用百分比字符串，拖动和键盘由底层实现处理。
 
-## 动效
+### 动效
 
-从 `@ethengod/ui/motion` 导入。MotionProvider 统一偏好；Reveal 用于出现；StaggerList 用于短列表；AnimatedNumber 用于数值变化；ContentTransition 用于状态交接；BorderBeam 是可选装饰。
+从 `@ethengod/ui/motion` 导入。MotionProvider 统一偏好；Reveal 用于出现；StaggerList 用于短列表；AnimatedNumber 用于数值变化；ContentTransition 用于内容交接；BorderBeam 是可选装饰。
 
-源码与类型位于 `src/motion/`，已随包提供。来源、改动和许可见 `src/motion/SOURCES.md`。不要同时让基础组件与外层动效控制同一节点的 transform 和退出时机。
-
-## 玻璃
-
-从 `@ethengod/ui/glass` 导入 GlassTheme、GlassSurface，并导入 `@ethengod/ui/glass.css`。GlassTheme 的 mode 支持 system、light、dark。该入口迁入 Desktop UI Kit 的原始材质算法，源文件和版本见 `src/glass/SOURCES.md`。
-
-GlassTheme 的 `effects={false}` 关闭指针与光学运行时，保留静态材质。需要移动选中层时使用 GlassSelection：放在按钮组容器内，按钮以 `aria-selected` 或 `aria-checked` 标记选中项；容器需要 `position: relative`。浏览器支持决定曲面折射效果，整个 glass 目录标记为 experimental。
-
-玻璃在有颜色、纹理或图形的背景上更容易观察折射。特殊浏览器能力和效果降级以实际环境验证为准。原材质保留 dk- 内部类名，调用方不要依赖这些内部选择器。
+这些能力仍使用 `styles.css` 中的动效样式。源码和类型随包提供，来源见 `src/motion/SOURCES.md`。不要让控件与外层动效同时控制同一节点的 transform 或退出时机。

@@ -193,7 +193,7 @@ export function GlassDialog({ trigger, title, description, children, actions, va
             <header className="dk-dialog-header">
               <div><Heading slot="title">{title}</Heading>{description && <p id={descriptionId}>{description}</p>}</div>
               <GlassButton size="icon" variant="ghost" aria-label={closeButtonLabel ?? `${closeLabel}${title}`} onPress={close}>
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" /></svg>
+                <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="m3 3 10 10m0-10L3 13" /></svg>
               </GlassButton>
             </header>
             {children != null && <div className="dk-dialog-body">{children}</div>}

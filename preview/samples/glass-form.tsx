@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, Hourglass } from 'lucide-react'
 import { GlassButton, GlassField, GlassSelect } from '../../src/glass/index.js'
 import { formats, type CoverFormProps } from './model.js'
 
@@ -17,7 +17,7 @@ export function CoverForm({ title, format, buttonState, onTitleChange, onFormatC
     </GlassSelect>
     <GlassButton type="submit" variant="primary" pending={pending}
       isDisabled={Boolean(error) || buttonState === 'disabled'}>
-      {pending ? '准备预览' : <>预览封面<ArrowUpRight size={16} /></>}
+      {pending ? <>准备预览<Hourglass size={16} aria-hidden="true" /></> : <>预览封面<ArrowUpRight size={16} aria-hidden="true" /></>}
     </GlassButton>
   </form>
 }

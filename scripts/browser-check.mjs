@@ -541,22 +541,27 @@ try {
   })
 
   await check('both-collections-inspector-code-copy-and-focus', async () => {
-    await fresh()
-    for (const [library, id, name, fragment] of [
-      ['default', 'buttons', 'Button', '<Button onPress={run}'],
-      ['glass', 'glass-slider', 'GlassSlider', '<GlassSlider label="音量"'],
-    ]) {
+    await fresh(320, 700)
+    const copied = []
+    for (const library of ['default', 'glass']) {
       await chooseLibrary(library)
-      const trigger = card(id).getByRole('button', { name: `查看 ${name} 代码`, exact: true })
-      await trigger.click()
-      const dialog = inspector()
-      await assertDialogFits(dialog)
-      await expect(dialog.locator(`pre[aria-label="${name} 使用代码"]`)).toContainText(fragment)
-      await copyDisplayedCode(dialog)
-      await assertFocusTrapped(dialog)
-      await page.keyboard.press('Escape')
-      await expect(dialog).not.toBeVisible()
-      await expect(trigger).toBeFocused()
+      for (const id of collections[library].ids) {
+        const item = card(id)
+        const name = await item.locator('footer code').innerText()
+        const trigger = item.getByRole('button', { name: `查看 ${name} 最小用法`, exact: true })
+        await expect(trigger).toHaveText('最小用法')
+        await trigger.click()
+        const dialog = inspector()
+        await assertDialogFits(dialog)
+        await expectSelected(detailChoice(dialog, '最小用法'))
+        await expect(dialog.getByLabel(name + ' 最小用法', { exact: true })).toContainText('@ethengod/ui')
+        await copyDisplayedCode(dialog)
+        await assertFocusTrapped(dialog)
+        await page.keyboard.press('Escape')
+        await expect(dialog).not.toBeVisible()
+        await expect(trigger).toBeFocused()
+        copied.push(id)
+      }
     }
     await chooseLibrary('default')
     const trigger = card('buttons').getByRole('button', { name: '放大 Button 预览', exact: true })
@@ -564,11 +569,12 @@ try {
     const dialog = inspector()
     await dialog.getByRole('button', { name: '试试点击', exact: true }).click()
     await expect(dialog.getByRole('button', { name: '完成，再试一次', exact: true })).toBeVisible()
-    await detailChoice(dialog, '使用代码').click()
+    await detailChoice(dialog, '最小用法').click()
     await expect(dialog.locator('pre')).toContainText('ButtonExample')
     await dialog.getByRole('button', { name: '关闭组件详情', exact: true }).click()
     await expect(trigger).toBeFocused()
     await expect(card('buttons').getByRole('button', { name: '试试点击', exact: true })).toBeVisible()
+    return { copied }
   })
 
   await check('collection-specific-usage-guides', async () => {
@@ -919,7 +925,7 @@ try {
       }
       await chooseLibrary('default')
       await page.getByRole('button', { name: '切换深色模式', exact: true }).click()
-      const trigger = card('buttons').getByRole('button', { name: '查看 Button 代码', exact: true })
+      const trigger = card('buttons').getByRole('button', { name: '查看 Button 最小用法', exact: true })
       await trigger.click()
       const dialog = inspector()
       const dimensions = await assertDialogFits(dialog)
@@ -961,7 +967,7 @@ try {
     await expect(cards()).toHaveCount(1)
     await card('glass-slider').getByRole('button', { name: '轻声', exact: true }).click()
     await expect(card('glass-slider').getByRole('slider', { name: '音量', exact: true })).toHaveValue('20')
-    const trigger = card('glass-slider').getByRole('button', { name: '查看 GlassSlider 代码', exact: true })
+    const trigger = card('glass-slider').getByRole('button', { name: '查看 GlassSlider 最小用法', exact: true })
     await trigger.click()
     await expect(inspector().locator('pre')).toContainText("@ethengod/ui/glass.css")
     await inspector().getByRole('button', { name: '关闭组件详情', exact: true }).click()
@@ -975,6 +981,54 @@ try {
     const networkDependencies = networkRequests.slice(requestsBefore).filter(url => /^https?:/.test(url))
     assert.deepEqual(networkDependencies, [], 'The offline file must not request network assets')
     return { protocol: 'file:', collections: 2, externalRequests: networkDependencies.length }
+  })
+
+  await check('component-states-and-touch-close-targets', async () => {
+    const touch = await browser.newPage({ viewport: { width: 320, height: 700 }, hasTouch: true, reducedMotion: 'reduce' })
+    const evidence = []
+    try {
+      for (const library of ['default', 'glass']) {
+        await touch.goto(baseUrl + '?mode=dark#' + library)
+        await expect(touch.locator('[data-component]')).toHaveCount(collections[library].ids.length)
+        if (library === 'default') {
+          const label = touch.locator('[data-component="selection"] .switch[data-disabled] .eu-toggle-field__label')
+          const opacity = await label.evaluate(node => {
+            let alpha = 1
+            for (let el = node; el; el = el.parentElement) alpha *= Number(getComputedStyle(el).opacity)
+            return alpha
+          })
+          assert.equal(opacity, 1, 'Disabled caption uses the muted ink without stacked opacity')
+          const feedback = touch.locator('[data-component="feedback"]')
+          await feedback.getByRole('button', { name: '提醒', exact: true }).click()
+          const ink = el => getComputedStyle(el).color
+          assert.equal(await feedback.locator('.eu-notice__icon').evaluate(ink),
+            await feedback.locator('.eu-status-badge[data-tone="warning"]').evaluate(ink))
+        } else {
+          const field = touch.locator('[data-component="glass-select"] .dk-field')
+          const font = el => parseFloat(getComputedStyle(el).fontSize)
+          assert(await field.locator('label').evaluate(font) > await field.locator('.dk-muted').evaluate(font))
+        }
+        const trigger = touch.getByRole('button', { name: '版面设置', exact: true })
+        await trigger.tap()
+        const sheet = touch.getByRole('dialog', { name: '版面设置' })
+        const close = sheet.getByRole('button', { name: '关闭版面设置' })
+        await close.tap({ trial: true })
+        const point = await close.evaluate(button => {
+          const closeRect = button.getBoundingClientRect()
+          const heading = button.closest('[role="dialog"]').querySelector('h2')
+          const lineCenter = heading.getBoundingClientRect().top + parseFloat(getComputedStyle(heading).lineHeight) / 2
+          const x = closeRect.x + closeRect.width / 2, y = closeRect.y + closeRect.height / 2
+          const hit = (dx, dy) => button.contains(document.elementFromPoint(x + dx, y + dy))
+          return { x, y, aligned: Math.abs(y - lineCenter) <= 1, edges: [hit(-21, 0), hit(21, 0), hit(0, -21), hit(0, 21)] }
+        })
+        assert(point.aligned && point.edges.every(Boolean), library + ' title alignment and 44px close target')
+        await touch.touchscreen.tap(point.x, point.y - 20)
+        await expect(sheet).toHaveCount(0)
+        await expect(trigger).toBeFocused()
+        evidence.push({ library, aligned: point.aligned, edgeTapClosed: true })
+      }
+    } finally { await touch.close() }
+    return evidence
   })
 
   await checkSamples({ page, baseUrl, offlineUrl: pathToFileURL(offlinePath).href, check, screenshot, traceOverlayExit,

@@ -22,6 +22,9 @@ export interface SettingsPageProps {
 /** The caller owns values, validation, requests and request failures. */
 export function SettingsPage({ title, description, children, dirty, pending, onSave, onReset, saveError, savedMessage, saveLabel = '保存设置', className }: SettingsPageProps) {
   const statusId = useId()
+  const state = pending ? 'pending' : saveError ? 'error' : dirty ? 'dirty' : 'saved'
+  const status = { pending: ['info', '正在保存'], error: ['danger', '保存失败'], dirty: ['warning', '有未保存更改'], saved: ['success', '已同步'] } as const
+  const [tone, label] = status[state]
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (dirty && !pending) onSave(event)
@@ -29,14 +32,14 @@ export function SettingsPage({ title, description, children, dirty, pending, onS
 
   return (
     <section className={cn('eu-settings-page', className)}>
-      <PageHeader title={title} description={description} actions={<StatusBadge tone={dirty ? 'warning' : 'success'}>{dirty ? '有未保存更改' : '已同步'}</StatusBadge>} />
+      <PageHeader title={title} description={description} actions={<StatusBadge tone={tone}>{label}</StatusBadge>} />
       <form className="eu-settings-form" onSubmit={submit} aria-busy={pending} aria-describedby={statusId}>
         <div className="eu-settings-sections">{children}</div>
-        {saveError && <Notice tone="danger" title="保存失败">{saveError}</Notice>}
-        {!saveError && savedMessage && <Notice tone="success" title={savedMessage} />}
+        {state === 'error' && <Notice tone="danger" title="保存失败">{saveError}</Notice>}
+        {state === 'saved' && savedMessage && <Notice tone="success" title={savedMessage} />}
         <footer className="eu-settings-footer">
           <p id={statusId} className="eu-settings-status" role="status">
-            {pending ? '正在保存更改…' : dirty ? '更改后记得保存' : <><Check size={15} aria-hidden="true" />所有更改已保存</>}
+            {pending ? '正在保存更改…' : saveError ? '请检查更改后重试' : dirty ? '更改后记得保存' : <><Check size={15} aria-hidden="true" />所有更改已保存</>}
           </p>
           <div className="eu-settings-actions">
             <Button type="button" variant="tertiary" isDisabled={!dirty || pending} onPress={onReset}>重置</Button>

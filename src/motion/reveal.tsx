@@ -36,13 +36,15 @@ export interface StaggerListProps {
 export function StaggerList({ children, className, delay = 0, interval = 0.04, ...props }: StaggerListProps) {
   const reduced = useReducedMotionPreference()
   return (
-    <ul {...props} className={['eu-stagger-list', className].filter(Boolean).join(' ')}>
+    <ul {...props} data-eu-motion={reduced ? 'reduced' : undefined} className={['eu-stagger-list', className].filter(Boolean).join(' ')}>
       {Children.toArray(children).map((child, index) => (
         <motion.li key={typeof child === 'object' && child && 'key' in child ? child.key : index}
+          layout={reduced ? false : 'position'}
           initial={reduced ? false : { opacity: 0, y: 8 }}
           animate={reduced ? { opacity: 1, y: 0 } : undefined}
           whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.08 }}
-          transition={{ duration: reduced ? 0 : 0.2, delay: reduced ? 0 : Math.max(0, delay) + Math.min(0.24, index * Math.max(0, interval)), ease: 'easeOut' }}>
+          transition={{ duration: reduced ? 0 : 0.2, delay: reduced ? 0 : Math.max(0, delay) + Math.min(0.24, index * Math.max(0, interval)), ease: 'easeOut',
+            layout: { duration: reduced ? 0 : 0.18, ease: 'easeOut' } }}>
           {child}
         </motion.li>
       ))}

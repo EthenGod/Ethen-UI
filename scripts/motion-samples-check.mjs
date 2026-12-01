@@ -1,0 +1,192 @@
+import assert from 'node:assert/strict'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { chromium, expect } from '@playwright/test'
+
+// Run against a production preview. "before" also records the original jumps.
+const [base = 'http://127.0.0.1:4184/', phase = 'after', output = 'artifacts/motion-audit/samples'] = process.argv.slice(2)
+assert(['before', 'after'].includes(phase))
+const directory = resolve(output, phase)
+mkdirSync(directory, { recursive: true })
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, ignoreDefaultArgs: ['--hide-scrollbars'] })
+const result = { browser: browser.version(), loads: [], overlays: [], formats: [], errors: [] }
+const changed = phase === 'after'
+
+async function openPage(path, viewport = { width: 320, height: 700 }, systemReduced = false) {
+  const page = await browser.newPage({ viewport, colorScheme: 'dark', deviceScaleFactor: 1, reducedMotion: systemReduced ? 'reduce' : 'no-preference' })
+  page.on('pageerror', error => result.errors.push(error.message))
+  await page.goto(new URL(path, base).href)
+  return page
+}
+
+async function delayedSkin(kind, layerName) {
+  const sample = kind === 'sample'
+  const page = await openPage(sample ? '?sample&mode=dark#default' : '?mode=dark#default')
+  const navigation = page.getByRole('navigation', { name: sample ? '样板风格' : '组件库风格' })
+  const title = page.getByRole('textbox', { name: sample ? '封面标题' : '文档标题' })
+  const shell = page.locator(sample ? '.eu-proof-page' : '.eu-suite-shell')
+  const root = page.locator(sample ? '.eu-proof-root' : '.eu-suite-root')
+  const pattern = sample ? /\/assets\/glass-(?!skin-|collection-)[\w-]+\.js$/ : /\/assets\/reading-glass-[\w-]+\.js$/
+  let release
+  const loading = new Promise(resolve => { release = resolve })
+  try {
+    await title.waitFor()
+    await page.route(pattern, async route => { await loading; await route.continue() })
+    const request = page.waitForRequest(request => pattern.test(request.url()))
+    await navigation.getByText('液态玻璃', { exact: true }).click()
+    await request
+    // Give React's delayed fallback the opportunity to paint on slow storage.
+    await page.waitForTimeout(400)
+    const visible = await shell.isVisible() && await title.isVisible()
+    const during = { visible, library: await root.getAttribute('data-library') }
+    if (changed) assert(visible, kind + ' form disappeared while the new skin loaded')
+    if (layerName && visible) {
+      const picker = layerName === '封面画幅'
+      const label = layerName === '实现与来源' ? '查看实现' : '预览封面'
+      const trigger = picker ? page.getByRole('button', { name: /封面画幅/ }) : page.getByRole('button', { name: label, exact: true })
+      await trigger.click()
+      const dialog = picker ? page.getByRole('listbox') : page.getByRole('dialog', { name: layerName })
+      await expect(dialog).toBeVisible()
+      const fetched = page.waitForResponse(response => pattern.test(response.url()))
+      release()
+      await (await fetched).finished()
+      await page.waitForLoadState('networkidle')
+      await expect(dialog).toBeVisible()
+      await expect(root).toHaveAttribute('data-library', 'default')
+      if (picker) await dialog.getByRole('option', { name: '方形 · 1:1' }).click()
+      else await page.keyboard.press('Escape')
+      await expect(dialog).toHaveCount(0)
+      await expect(root).toHaveAttribute('data-library', 'glass')
+      const returned = picker ? page.getByRole('combobox', { name: layerName }) : trigger
+      if (picker) await expect(returned).toHaveValue('1:1')
+      await expect(returned).toBeFocused()
+      result.overlays.push({ title: layerName, stayedOpen: true, returnedFocus: true })
+    } else {
+      if (visible && sample) {
+        await navigation.getByText('默认风格', { exact: true }).click()
+        await expect(page).toHaveURL(/#default$/)
+        await navigation.getByText('液态玻璃', { exact: true }).click()
+        await title.fill('加载期间继续编辑')
+        await title.press('ArrowLeft')
+      }
+      if (!layerName) await page.screenshot({ path: join(directory, kind + '-loading.png') })
+      const caret = visible && sample ? await title.evaluate(input => input.selectionStart) : null
+      release()
+      await expect(page.locator(sample ? '.eu-proof-glass .eu-proof-fields input' : '.eu-reading-controls .dk-field input')).toBeVisible()
+      if (visible && sample) {
+        await expect(title).toHaveValue('加载期间继续编辑')
+        await expect(title).toBeFocused()
+        assert.equal(await title.evaluate(input => input.selectionStart), caret)
+      }
+      if (!layerName) {
+        await page.screenshot({ path: join(directory, kind + '-loaded.png') })
+        result.loads.push({ kind, during, caret })
+      }
+    }
+  } finally { release(); await page.close() }
+}
+
+async function changeFormat(page, lib) {
+  if (lib === 'glass') {
+    await page.getByRole('combobox', { name: '封面画幅' }).press('Space')
+    await page.keyboard.press('End')
+    await page.keyboard.press('Enter')
+  } else {
+    await page.getByRole('button', { name: /封面画幅/ }).click()
+    await page.getByRole('option', { name: '方形 · 1:1' }).click()
+  }
+}
+
+async function formMotion(lib, width, mode) {
+  const page = await openPage('?sample&mode=dark' + (mode === 'app' ? '&motion=reduced' : '') + '#' + lib,
+    { width, height: width === 640 ? 340 : 760 }, mode === 'system')
+  try {
+    const settings = page.locator('.eu-proof-fields')
+    const title = settings.getByRole('textbox', { name: '封面标题' })
+    await title.fill('')
+    await expect(title).toHaveAttribute('aria-invalid', 'true')
+    const submit = settings.locator(':scope > button')
+    await expect(submit).toBeDisabled()
+    await title.fill('山海之间 · LongUnbrokenTypeSpecimenWithManyLetters')
+    const captionX = () => submit.evaluate(button => {
+      const text = document.createTreeWalker(button, NodeFilter.SHOW_TEXT).nextNode()
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      return range.getBoundingClientRect().left - button.getBoundingClientRect().left
+    })
+    const readyX = await captionX()
+    const state = text => page.locator('.eu-proof-states').getByText(text, { exact: true })
+    await state('禁用').click()
+    await expect(submit).toBeDisabled()
+    await state('等待').click()
+    await expect(submit).toHaveText('准备预览')
+    await title.press('Enter')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    const labelShift = Math.abs(await captionX() - readyX)
+    if (changed) assert(labelShift <= 1, lib + ' busy caption moved ' + labelShift + 'px')
+    const loops = await submit.evaluate(button => button.getAnimations({ subtree: true }).filter(a => a.effect.getTiming().iterations === Infinity).length)
+    if (mode !== 'full') assert.equal(loops, 0)
+    await state('正常').click()
+
+    const cover = page.locator('.eu-proof-mat .eu-proof-print')
+    const trace = await cover.evaluateHandle((print, reverse) => {
+      const native = document.querySelector('.eu-proof-fields select')
+      const initial = print.getBoundingClientRect()
+      const square = initial.height
+      return { finished: new Promise(resolve => {
+        const frames = []
+        let turn = null
+        const observer = new MutationObserver(() => {
+          observer.disconnect()
+          const start = performance.now()
+          function frame() {
+            const t = performance.now() - start
+            const r = print.getBoundingClientRect()
+            frames.push({ t: Math.round(t), width: r.width, center: r.x + r.width / 2, opacity: getComputedStyle(print).opacity })
+            if (reverse && !turn && r.width <= initial.width - (initial.width - square) * .33) {
+              // The visible picker initiated the change. Retarget the same
+              // native form control at a measured intermediate width.
+              turn = { t: Math.round(t), width: r.width }
+              native.value = '3:2'
+              native.dispatchEvent(new Event('change', { bubbles: true }))
+            }
+            if (t < 520) requestAnimationFrame(frame)
+            else resolve({ initial: initial.width, square, turn, frames })
+          }
+          frame()
+        })
+        observer.observe(print, { attributes: true, attributeFilter: ['style'] })
+      }) }
+    }, mode === 'full')
+    await changeFormat(page, lib)
+    const path = await trace.evaluate(handle => handle.finished)
+    await trace.dispose()
+    const intermediates = path.frames.filter(frame => frame.width > path.square + 1 && frame.width < path.initial - 1)
+    const centers = path.frames.map(frame => frame.center)
+    assert(Math.max(...centers) - Math.min(...centers) <= 1)
+    assert(path.frames.every(frame => frame.opacity === '1'))
+    if (changed && mode === 'full') {
+      assert(intermediates.length >= 2 && path.turn.width > path.square + 1, 'The crop must reverse from an intermediate width')
+      assert(Math.abs(path.frames.at(-1).width - path.initial) < 1, 'The crop did not return to its original format')
+    }
+    if (mode !== 'full') {
+      assert.equal(intermediates.length, 0)
+      assert(Math.abs(path.frames.at(-1).width - path.square) < 1)
+    }
+    result.formats.push({ lib, width, mode, labelShift, loops, ...path })
+  } finally { await page.close() }
+}
+
+try {
+  await delayedSkin('sample')
+  await delayedSkin('reading')
+  if (changed) for (const layer of ['封面预览', '实现与来源', '封面画幅']) await delayedSkin('sample', layer)
+  for (const lib of ['default', 'glass']) {
+    for (const [width, motion] of [[1280, 'full'], [320, 'full'], [640, 'app'], [320, 'system']]) await formMotion(lib, width, motion)
+  }
+  assert.deepEqual(result.errors, [])
+  console.log(phase, result.loads.length, 'delayed switches,', result.overlays.length, 'retained panels,', result.formats.length, 'cover traces')
+} finally {
+  await browser.close()
+  writeFileSync(join(directory, 'checks.json'), JSON.stringify(result, null, 2) + '\n')
+}

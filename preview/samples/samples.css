@@ -1,20 +1,14 @@
 /* The two skins own controls, focus, material and animation. The proof supplies
    the printed image, page geometry and surrounding type. */
 .eu-proof-root {
-  --proof-paper: #f3f4ee;
+  --proof-paper: var(--eu-bg);
   --proof-ink: var(--eu-text);
-  --proof-muted: #515b58;
-  --proof-rule: #cbd0c8;
-  --proof-mat: #e5e8de;
+  --proof-muted: var(--eu-muted);
+  --proof-rule: var(--eu-border);
+  --proof-mat: var(--eu-surface-secondary);
   min-height: 100dvh;
   color: var(--proof-ink);
   background: var(--proof-paper);
-}
-.eu-proof-root[data-eu-mode="dark"] {
-  --proof-paper: #191d1d;
-  --proof-muted: #b6c1bc;
-  --proof-rule: #3f4844;
-  --proof-mat: #2a312e;
 }
 .eu-proof-glass {
   --proof-ink: var(--dk-text);
@@ -44,7 +38,7 @@
   background: linear-gradient(116deg, rgb(9 22 24 / 95%) 5%, rgb(16 31 32 / 89%) 45%, rgb(9 34 40 / 73%));
 }
 .eu-proof-page { position: relative; }
-.eu-proof-header, .eu-proof-main { width: min(1152px, calc(100% - 96px)); margin-inline: auto; }
+.eu-proof-header, .eu-proof-main { width: min(1280px, calc(100% - 80px)); margin-inline: auto; }
 .eu-proof-header { padding-top: 22px; }
 .eu-proof-header-surface {
   position: relative;
@@ -61,16 +55,14 @@
 .eu-proof-header-surface .eu-suite-brand-light { color: inherit; }
 .eu-proof-nav-actions { justify-self: end; display: flex; align-items: center; gap: 14px; }
 .eu-proof-catalog, .eu-proof-sources a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
-.eu-proof-catalog { font-size: 13px; font-weight: 550; white-space: nowrap; }
+.eu-proof-catalog { font-size: var(--eu-preview-body); font-weight: 550; white-space: nowrap; }
 .eu-proof-catalog:hover, .eu-proof-sources a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.eu-proof-main { padding: clamp(32px, 5.4vw, 78px) 0 20px; }
+.eu-proof-main { padding: clamp(22px, 2.8vw, 40px) 0 20px; }
 .eu-proof-heading, .eu-proof-figure figcaption, .eu-proof-footer, .eu-proof-code-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.eu-proof-heading { align-items: end; margin-bottom: 30px; }
-.eu-proof-heading p { margin: 0 0 7px; color: var(--proof-muted); font: 500 12px/1.5 ui-monospace, Consolas, monospace; letter-spacing: .06em; }
-.eu-proof-heading h1 { margin: 0; font: 640 clamp(36px, 4vw, 52px)/1.16 var(--eu-font); letter-spacing: -.055em; }
-.eu-proof-heading > button { margin-bottom: 3px; }
-.eu-proof-spread { display: grid; grid-template-columns: minmax(0, 1.66fr) minmax(300px, 1fr); align-items: start; gap: clamp(22px, 3.8vw, 56px); }
-.eu-proof-figure { min-width: 0; margin: 0; }
+.eu-proof-heading { align-items: center; margin-bottom: 22px; }
+.eu-proof-heading h1 { margin: 0; font: 650 var(--eu-preview-title)/1.25 var(--eu-preview-font); letter-spacing: -.035em; }
+.eu-proof-spread { display: grid; grid-template-areas: "proof settings"; grid-template-columns: minmax(0, 1.66fr) minmax(300px, 1fr); align-items: start; gap: clamp(20px, 2.4vw, 36px); }
+.eu-proof-figure { grid-area: proof; min-width: 0; margin: 0; }
 .eu-proof-mat {
   display: grid;
   place-items: center;
@@ -92,22 +84,28 @@
   color: #fffcf2;
 }
 .eu-proof-mat .eu-proof-print { width: auto; height: 100%; max-height: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .eu-proof-root:not([data-reduce-motion="true"]) .eu-proof-mat .eu-proof-print {
+    transition: aspect-ratio 200ms ease-out;
+  }
+}
 .eu-proof-print img { position: absolute; width: 100%; height: 100%; inset: 0; object-fit: cover; }
 .eu-proof-print::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 23%, rgb(8 31 31 / 15%) 48%, rgb(7 23 24 / 77%)); }
 .eu-proof-titles { position: absolute; z-index: 1; inset: auto 7% 8%; }
-.eu-proof-titles span { display: block; margin-bottom: 1.1cqw; font: 500 clamp(9px, 2cqw, 14px)/1.4 var(--eu-font); letter-spacing: .12em; text-transform: uppercase; }
-.eu-proof-titles strong { display: block; font: 400 clamp(20px, 11.5cqw, 82px)/1.02 'Baskervville', Georgia, 'Songti SC', SimSun, serif; letter-spacing: -.055em; overflow-wrap: anywhere; }
-.eu-proof-titles strong[data-long] { font-size: clamp(14px, 6.8cqw, 48px); }
-.eu-proof-figure figcaption { align-items: baseline; flex-wrap: wrap; gap: 6px 12px; padding: 14px 2px 0; font-size: 13px; }
-.eu-proof-figure figcaption span + span { font: 500 11px/1.5 ui-monospace, Consolas, monospace; color: var(--proof-muted); }
+.eu-proof-titles span { display: block; margin-bottom: 1.1cqw; font: 500 var(--eu-preview-caption)/1.4 var(--eu-font); letter-spacing: .12em; text-transform: uppercase; }
+.eu-proof-titles strong { display: block; font: 400 var(--eu-preview-title)/1.02 'Baskervville', Georgia, 'Songti SC', SimSun, serif; letter-spacing: -.055em; overflow-wrap: anywhere; }
+.eu-proof-titles strong[data-long] { font-size: var(--eu-preview-heading); }
+.eu-proof-figure figcaption { align-items: baseline; flex-wrap: wrap; gap: 6px 12px; padding: 14px 2px 0; font-size: var(--eu-preview-body); }
+.eu-proof-figure figcaption span + span { font: 500 var(--eu-preview-caption)/1.5 ui-monospace, Consolas, monospace; color: var(--proof-muted); }
 .eu-proof-figure figcaption i, .eu-proof-footer i { font-style: normal; margin: 0 4px; opacity: .75; }
-.eu-proof-settings { position: relative; display: flex; flex-direction: column; gap: 24px; padding: clamp(20px, 2.4vw, 34px); min-width: 0; }
-.eu-proof-settings h2 { margin: 0; font-size: 21px; font-weight: 620; letter-spacing: -.045em; }
+.eu-proof-settings { grid-area: settings; position: relative; display: flex; flex-direction: column; gap: 20px; padding: clamp(18px, 2.2vw, 28px); min-width: 0; }
+.eu-proof-settings h2 { margin: 0; font-size: var(--eu-preview-heading); font-weight: 620; letter-spacing: -.045em; }
 .eu-proof-fields { display: grid; gap: 20px; min-width: 0; }
-.eu-proof-fields > button { justify-self: stretch; justify-content: center; gap: 8px; margin-top: 6px; }
+.eu-proof-fields > button { inline-size: 100%; justify-content: center; gap: 8px; margin-top: 4px; }
+.eu-proof-fields > button.button,.eu-proof-fields > button.dk-button[data-variant][data-size] { min-height: 44px; font-size: var(--eu-preview-body); }
 .eu-proof-states { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 17px; border-top: 1px solid var(--proof-rule); }
-.eu-proof-states > span { font-size: 12px; color: var(--proof-muted); }
-.eu-proof-footer { border-top: 1px solid var(--proof-rule); min-height: 72px; margin-top: clamp(30px, 5vw, 72px); font-size: 12px; color: var(--proof-muted); }
+.eu-proof-states > span { font-size: var(--eu-preview-caption); color: var(--proof-muted); }
+.eu-proof-footer { border-top: 1px solid var(--proof-rule); min-height: 72px; margin-top: clamp(30px, 5vw, 72px); font-size: var(--eu-preview-caption); color: var(--proof-muted); }
 .eu-proof-footer .eu-toggle-field { width: auto; }
 .eu-proof-footer .eu-toggle-field__control { gap: 10px; }
 .eu-proof-glass .eu-suite-glass-toggle label { cursor: pointer; }
@@ -117,11 +115,11 @@
 .eu-proof-modal.modal__dialog, .eu-proof-modal.dk-dialog { width: min(640px, calc(100% - 32px)); max-width: 100%; }
 .eu-proof-modal .eu-proof-print { width: min(100%, calc(52dvh * var(--proof-ratio))); margin-inline: auto; }
 .eu-proof-drawer.drawer__dialog, .eu-proof-drawer.dk-dialog[data-variant="sheet"] { width: min(520px, calc(100% - 24px)); max-width: 100%; }
-.eu-proof-sources { display: grid; align-content: start; justify-items: start; gap: 14px; min-width: 0; font-size: 14px; line-height: 1.65; }
+.eu-proof-sources { display: grid; align-content: start; justify-items: start; gap: 14px; min-width: 0; font-size: var(--eu-preview-body); line-height: 1.65; }
 .eu-proof-sources p, .eu-proof-sources h3 { margin: 0; }
-.eu-proof-sources a { color: var(--proof-ink); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.eu-proof-sources a { color: var(--proof-ink); font-size: var(--eu-preview-body); text-decoration: underline; text-underline-offset: 3px; }
 .eu-proof-code-head { align-self: end; width: 100%; margin-top: 10px; }
-.eu-proof-code-head h3 { font-size: 16px; }
+.eu-proof-code-head h3 { font-size: var(--eu-preview-heading); }
 .eu-proof-sources pre { width: 100%; max-height: 48dvh; overflow: auto; padding: 14px; margin: 0; border-radius: 8px; background: var(--eu-surface-secondary); font: 12px/1.6 ui-monospace, Consolas, monospace; user-select: text; }
 .eu-proof-glass .eu-proof-sources pre { background: color-mix(in srgb, var(--dk-bg) 73%, transparent); }
 .eu-proof-loading { padding: 28px; }
@@ -130,22 +128,20 @@
   .eu-proof-spread { grid-template-columns: minmax(0, 1fr) minmax(245px, .87fr); gap: 17px; }
   .eu-proof-header-surface { gap: 8px; padding-inline: 14px; }
 }
-@media (max-width: 610px) {
+@media (max-width: 720px) {
   .eu-proof-header, .eu-proof-main { width: calc(100% - 28px); }
   .eu-proof-header { padding-top: 12px; }
   .eu-proof-header-surface { grid-template-columns: 1fr auto; gap: 10px 6px; padding: 12px 14px; }
   .eu-proof-header-surface nav { grid-column: 1 / -1; grid-row: 2; }
   .eu-proof-header-surface nav > *, .eu-proof-header-surface nav .dk-segments { width: 100%; }
-  .eu-proof-header-surface nav button { flex: 1; }
-  .eu-proof-header-surface .eu-suite-brand { font-size: 18px; }
+  .eu-proof-header-surface nav :is(.dk-segments,.toggle-button-group) { display: flex; min-height: 46px; }
+  .eu-proof-header-surface nav :is(.dk-segments,.toggle-button-group) > button { flex: 1 1 0; min-width: 0; }
+  .eu-proof-header-surface .eu-suite-brand { font-size: var(--eu-preview-heading); }
   .eu-proof-nav-actions { grid-column: 2; grid-row: 1; gap: 7px; }
-  .eu-proof-main { padding-top: 28px; }
+  .eu-proof-main { padding-top: 20px; }
   .eu-proof-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin-bottom: 19px; gap: 6px; }
-  .eu-proof-heading > div { display: contents; }
-  .eu-proof-heading p { grid-column: 1 / -1; margin: 0; }
   .eu-proof-heading > button { margin: 0; white-space: nowrap; }
-  .eu-proof-heading h1 { font-size: 34px; }
-  .eu-proof-spread { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .eu-proof-spread { grid-template-columns: minmax(0, 1fr); grid-template-areas: "settings" "proof"; gap: 20px; }
   .eu-proof-footer { gap: 10px; flex-wrap: wrap; }
 }
 @media (forced-colors: active), (prefers-reduced-transparency: reduce) {

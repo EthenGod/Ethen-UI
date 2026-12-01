@@ -64,10 +64,14 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       frame = win.requestAnimationFrame(tick)
     }
     function shape(velocity = 0, pull = 0) {
-      if ((reduced?.matches || motion.current)) return
       const stretch = Math.tanh(Math.abs(velocity) * .65), direction = Math.sign(velocity)
       thumb.style.scale = `${1.10 + stretch * .12} ${1.14 - stretch * .07}`
       thumb.style.transform = `translateY(${Math.tanh(pull / 44) * 2}px) rotate(${direction * stretch * .65}deg)`
+    }
+    function clearShape() {
+      win.clearTimeout(shapeTimer)
+      thumb.style.removeProperty('scale')
+      thumb.style.removeProperty('transform')
     }
     function measure() { width = rail.clientWidth; paint(displayed) }
     function paintDrag() {
@@ -80,6 +84,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       const next = Number((g.min + steps * step).toPrecision(14))
       if (next !== state.current.value) state.current.onValueChange(next)
       paint(visual)
+      if (reduced?.matches || motion.current) return
       const now = win.performance.now(), velocity = (g.latestX - g.previousX) / Math.max(8, now - g.previousAt)
       g.previousX = g.latestX; g.previousAt = now
       shape(velocity, g.latestY - g.startY)
@@ -92,8 +97,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       win.cancelAnimationFrame(dragFrame); dragFrame = 0
       if (!cancelled) { if (event) g.latestX = event.clientX; paintDrag() }
       drag = null
-      win.clearTimeout(shapeTimer)
-      thumb.style.removeProperty('scale'); thumb.style.removeProperty('transform')
+      clearShape()
       control.classList.remove('is-scrubbing')
       if (input.hasPointerCapture(g.id)) input.releasePointerCapture(g.id)
       move(state.current.value, 120, cancelled)
@@ -122,11 +126,12 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     input.addEventListener('keydown', event => { if (event.key === 'Escape') finish(undefined, true) }, options)
     win.addEventListener('blur', () => finish(undefined, true), options)
     win.addEventListener('resize', () => { finish(undefined, true); measure() }, options)
-    reduced?.addEventListener('change', () => { finish(undefined, true); move(state.current.value, 0, true) }, options)
+    reduced?.addEventListener('change', () => reflect.current?.(), options)
     const observer = win.ResizeObserver && new win.ResizeObserver(measure)
     observer?.observe(rail); measure()
     reflect.current = () => {
-      if (input.disabled || motion.current) finish(undefined, true)
+      if (input.disabled) finish(undefined, true)
+      if (reduced?.matches || motion.current) clearShape()
       if (!drag) move(state.current.value)
     }
     return () => {

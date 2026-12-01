@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Menu, X } from 'lucide-react'
 import { Button } from '../components/index.js'
 import { cn } from '../lib/cn.js'
@@ -42,8 +42,26 @@ export function AppShell({ brand, items, activeItem, onNavigate, children, heade
   const mobile = useSyncExternalStore(subscribeToWidth, isMobileWidth, () => false)
   const [menuOpen, setMenuOpen] = useState(false)
   const toggleRef = useRef<HTMLButtonElement>(null)
+  const headerRef = useRef<HTMLElement>(null)
   const sidebarRef = useRef<HTMLElement>(null)
   const contentRef = useRef<HTMLElement>(null)
+
+  useLayoutEffect(() => {
+    const header = headerRef.current, sidebar = sidebarRef.current
+    if (!mobile || !menuOpen || !header || !sidebar) return
+    // An embedded shell may start below another toolbar, or have a wrapped header.
+    const align = () => sidebar.style.setProperty('--eu-nav-top', Math.max(0, header.getBoundingClientRect().bottom) + 'px')
+    align()
+    const resize = new ResizeObserver(align)
+    resize.observe(header)
+    window.addEventListener('scroll', align, { capture: true, passive: true })
+    window.addEventListener('resize', align)
+    return () => {
+      resize.disconnect()
+      window.removeEventListener('scroll', align, true)
+      window.removeEventListener('resize', align)
+    }
+  }, [mobile, menuOpen])
 
   const navigate = (next: string) => {
     onNavigate(next)
@@ -75,7 +93,7 @@ export function AppShell({ brand, items, activeItem, onNavigate, children, heade
         {footer && <div className="eu-app-sidebar-footer">{footer}</div>}
       </aside>
       <div className="eu-app-workspace">
-        <header className="eu-app-topbar">
+        <header ref={headerRef} className="eu-app-topbar">
           <Button ref={toggleRef} type="button" isIconOnly variant="ghost" size="sm" className="eu-app-menu-toggle"
             aria-label={menuOpen ? '收起导航' : '展开导航'} aria-expanded={menuOpen} aria-controls={sidebarId}
             onPress={() => {

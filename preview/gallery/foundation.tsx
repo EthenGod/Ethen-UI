@@ -63,15 +63,14 @@ function ModalPreview() {
   const [confirmed, setConfirmed] = useState(false)
   const [name, setName] = useState('未命名项目')
   return <div className="eu-show-foundation eu-show-modal-demo">
-    <span className="eu-show-component-symbol" aria-hidden="true"><Layers size={23} strokeWidth={1.6} /></span>
-    <Modal><Button variant="secondary">打开弹窗<ArrowRight size={15} /></Button><Modal.Backdrop><Modal.Container size="sm"><Modal.Dialog className="eu-show-foundation-modal"><Modal.CloseTrigger aria-label="关闭演示弹窗" /><Modal.Header><Modal.Heading>新建项目</Modal.Heading></Modal.Header><Modal.Body><Field label="项目名称" value={name} onValueChange={setName} /></Modal.Body><Modal.Footer><Button slot="close" variant="secondary">取消</Button><Button slot="close" isDisabled={!name.trim()} onPress={() => setConfirmed(true)}>创建项目</Button></Modal.Footer></Modal.Dialog></Modal.Container></Modal.Backdrop></Modal>
+    <Modal><Button variant="secondary"><Layers size={16} aria-hidden="true" />打开弹窗</Button><Modal.Backdrop><Modal.Container size="sm"><Modal.Dialog className="eu-show-foundation-modal"><Modal.Header className="eu-dialog-header"><Modal.Heading>新建项目</Modal.Heading><Modal.CloseTrigger aria-label="关闭演示弹窗" /></Modal.Header><Modal.Body><Field label="项目名称" value={name} onValueChange={setName} /></Modal.Body><Modal.Footer><Button slot="close" variant="secondary">取消</Button><Button slot="close" isDisabled={!name.trim()} onPress={() => setConfirmed(true)}>创建项目</Button></Modal.Footer></Modal.Dialog></Modal.Container></Modal.Backdrop></Modal>
     <span className="eu-show-foundation-note" role="status">{confirmed ? '项目已创建' : 'Esc 关闭，焦点返回触发按钮'}</span>
   </div>
 }
 
 function PopoverPreview() {
   const [selected, setSelected] = useState('蓝色')
-  return <div className="eu-show-foundation eu-show-popover-demo"><span className="eu-show-component-symbol" aria-hidden="true"><Info size={23} strokeWidth={1.6} /></span><div className="eu-show-button-line"><Tooltip delay={0}><Button variant="outline">悬停提示</Button><Tooltip.Content><Tooltip.Arrow /><p>也支持键盘聚焦</p></Tooltip.Content></Tooltip><Popover><Button variant="secondary">点开浮层<ChevronDown size={14} /></Button><Popover.Content className="eu-show-foundation-popover"><Popover.Arrow /><Popover.Dialog><Popover.Heading>选择强调色</Popover.Heading><div className="eu-show-button-line">{['蓝色', '绿色', '粉色'].map(color => <Button key={color} size="sm" variant={selected === color ? 'primary' : 'secondary'} aria-pressed={selected === color} onPress={() => setSelected(color)}>{color}</Button>)}</div></Popover.Dialog></Popover.Content></Popover></div><span className="eu-show-foundation-note" role="status">当前选择：{selected}</span></div>
+  return <div className="eu-show-foundation eu-show-popover-demo"><div className="eu-show-button-line"><Tooltip delay={0}><Button variant="outline"><Info size={16} aria-hidden="true" />悬停提示</Button><Tooltip.Content><Tooltip.Arrow /><p>也支持键盘聚焦</p></Tooltip.Content></Tooltip><Popover><Button variant="secondary">点开浮层<ChevronDown size={14} /></Button><Popover.Content className="eu-show-foundation-popover"><Popover.Arrow /><Popover.Dialog><Popover.Heading>选择强调色</Popover.Heading><div className="eu-show-button-line">{['蓝色', '绿色', '粉色'].map(color => <Button key={color} size="sm" variant={selected === color ? 'primary' : 'secondary'} aria-pressed={selected === color} onPress={() => setSelected(color)}>{color}</Button>)}</div></Popover.Dialog></Popover.Content></Popover></div><span className="eu-show-foundation-note" role="status">当前选择：{selected}</span></div>
 }
 
 function FeedbackPreview() {
@@ -96,7 +95,7 @@ function ResizablePreview() {
 }
 
 export const foundationDemos: ShowcaseItem[] = [
-  { id: 'buttons', name: 'Button', title: '按钮', description: '主要、次要、描边与禁用状态。', category: 'components', source: 'HeroUI', tags: ['按钮', 'button', '状态', 'loading', '基础'], featured: true, Preview: ButtonsPreview, stageClassName: 'eu-show-stage-buttons', code: `import { Theme } from '@ethengod/ui'
+  { id: 'buttons', name: 'Button', title: '按钮', description: '主要、次要、描边与禁用状态。', category: 'components', source: 'HeroUI', tags: ['按钮', 'button', '状态', 'loading', '基础'], featured: true, Preview: ButtonsPreview, stageClassName: 'eu-show-stage-buttons', code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Spinner } from '@ethengod/ui'
@@ -118,14 +117,14 @@ function ButtonDemoContent() {
   </Button>
 }
 
-export function ButtonExample() {
+export function ButtonExample({ mode }: { mode?: ColorMode } = {}) {
   return (
-    <Theme accent="blue">
+    <Theme mode={mode} accent="blue">
       <ButtonDemoContent />
     </Theme>
   )
 }` },
-  { id: 'fields', name: 'Field', title: '输入与校验', description: '输入、只读与即时校验。', category: 'components', source: 'Ethen UI / HeroUI', tags: ['输入', '表单', 'input', 'field', '校验'], Preview: FieldsPreview, code: `import { Theme } from '@ethengod/ui'
+  { id: 'fields', name: 'Field', title: '输入与校验', description: '输入、只读与即时校验。', category: 'components', source: 'Ethen UI / HeroUI', tags: ['输入', '表单', 'input', 'field', '校验'], Preview: FieldsPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { useState } from 'react'
 import { Field, FieldGroup } from '@ethengod/ui'
@@ -139,14 +138,14 @@ function FieldDemoContent() {
   </FieldGroup>
 }
 
-export function FieldExample() {
+export function FieldExample({ mode }: { mode?: ColorMode } = {}) {
   return (
-    <Theme accent="blue">
+    <Theme mode={mode} accent="blue">
       <FieldDemoContent />
     </Theme>
   )
 }` },
-  { id: 'selection', name: 'Switch / Checkbox', title: '开关与复选', description: '开关、复选与禁用状态。', category: 'components', source: 'HeroUI', tags: ['开关', '复选', '选择', 'switch', 'checkbox'], Preview: SelectionPreview, code: `import { Theme } from '@ethengod/ui'
+  { id: 'selection', name: 'Switch / Checkbox', title: '开关与复选', description: '开关、复选与禁用状态。', category: 'components', source: 'HeroUI', tags: ['开关', '复选', '选择', 'switch', 'checkbox'], Preview: SelectionPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { useState } from 'react'
 import { Checkbox, ToggleField } from '@ethengod/ui'
@@ -164,14 +163,14 @@ function SelectionDemoContent() {
   </>
 }
 
-export function SelectionExample() {
+export function SelectionExample({ mode }: { mode?: ColorMode } = {}) {
   return (
-    <Theme accent="blue">
+    <Theme mode={mode} accent="blue">
       <SelectionDemoContent />
     </Theme>
   )
 }` },
-  { id: 'select', name: 'SelectField', title: '下拉选择', description: '选项描述、选中状态与键盘选择。', category: 'components', source: 'Ethen UI / HeroUI', tags: ['下拉', '选择', 'select', '颜色'], Preview: SelectPreview, code: `import { Theme } from '@ethengod/ui'
+  { id: 'select', name: 'SelectField', title: '下拉选择', description: '选项描述、选中状态与键盘选择。', category: 'components', source: 'Ethen UI / HeroUI', tags: ['下拉', '选择', 'select', '颜色'], Preview: SelectPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { useState } from 'react'
 import { SelectField } from '@ethengod/ui'
@@ -186,14 +185,14 @@ function SelectDemoContent() {
     ]} />
 }
 
-export function SelectExample() {
+export function SelectExample({ mode }: { mode?: ColorMode } = {}) {
   return (
-    <Theme accent="blue">
+    <Theme mode={mode} accent="blue">
       <SelectDemoContent />
     </Theme>
   )
 }` },
-  { id: 'tabs', name: 'Tabs', title: '标签页', description: '选中层平滑移动，内容同步切换。', category: 'components', source: 'HeroUI', tags: ['标签页', '导航', 'tabs', '切换'], Preview: TabsPreview, code: `import { Theme } from '@ethengod/ui'
+  { id: 'tabs', name: 'Tabs', title: '标签页', description: '选中层平滑移动，内容同步切换。', category: 'components', source: 'HeroUI', tags: ['标签页', '导航', 'tabs', '切换'], Preview: TabsPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { Tabs } from '@ethengod/ui'
 
@@ -208,14 +207,14 @@ function TabsDemoContent() {
   </Tabs>
 }
 
-export function TabsExample() {
+export function TabsExample({ mode }: { mode?: ColorMode } = {}) {
   return (
-    <Theme accent="blue">
+    <Theme mode={mode} accent="blue">
       <TabsDemoContent />
     </Theme>
   )
 }` },
-  { id: 'accordion', name: 'Accordion', title: '折叠面板', description: '逐项展开，保留键盘操作。', category: 'components', source: 'HeroUI', tags: ['折叠', '面板', 'accordion', '展开'], Preview: AccordionPreview, code: `import { Theme } from '@ethengod/ui'
+  { id: 'accordion', name: 'Accordion', title: '折叠面板', description: '逐项展开，保留键盘操作。', category: 'components', source: 'HeroUI', tags: ['折叠', '面板', 'accordion', '展开'], Preview: AccordionPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { Accordion } from '@ethengod/ui'
 
@@ -232,14 +231,14 @@ function AccordionDemoContent() {
   </Accordion>
 }
 
-export function AccordionExample() {
+export function AccordionExample({ mode }: { mode?: ColorMode } = {}) {
   return (
-    <Theme accent="blue">
+    <Theme mode={mode} accent="blue">
       <AccordionDemoContent />
     </Theme>
   )
 }` },
-  { id: 'modal', name: 'Modal', title: '模态弹窗', description: '表单确认、焦点约束与关闭返回。', category: 'components', source: 'HeroUI', tags: ['弹窗', 'modal', 'dialog', '浮层'], Preview: ModalPreview, code: `import { Theme } from '@ethengod/ui'
+  { id: 'modal', name: 'Modal', title: '模态弹窗', description: '表单确认、焦点约束与关闭返回。', category: 'components', source: 'HeroUI', tags: ['弹窗', 'modal', 'dialog', '浮层'], Preview: ModalPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { useState } from 'react'
 import { Button, Field, Modal } from '@ethengod/ui'
@@ -260,14 +259,14 @@ function ModalDemoContent() {
   </Modal>
 }
 
-export function ModalExample() {
+export function ModalExample({ mode }: { mode?: ColorMode } = {}) {
   return (
-    <Theme accent="blue">
+    <Theme mode={mode} accent="blue">
       <ModalDemoContent />
     </Theme>
   )
 }` },
-  { id: 'popover', name: 'Popover / Tooltip', title: '浮层与提示', description: '悬停提示与可交互的浮层。', category: 'components', source: 'HeroUI', tags: ['提示', '浮层', 'popover', 'tooltip', '悬停'], Preview: PopoverPreview, code: `import { Theme } from '@ethengod/ui'
+  { id: 'popover', name: 'Popover / Tooltip', title: '浮层与提示', description: '悬停提示与可交互的浮层。', category: 'components', source: 'HeroUI', tags: ['提示', '浮层', 'popover', 'tooltip', '悬停'], Preview: PopoverPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { Button, Popover, Tooltip } from '@ethengod/ui'
 
@@ -287,14 +286,14 @@ function PopoverDemoContent() {
   </>
 }
 
-export function PopoverExample() {
+export function PopoverExample({ mode }: { mode?: ColorMode } = {}) {
   return (
-    <Theme accent="blue">
+    <Theme mode={mode} accent="blue">
       <PopoverDemoContent />
     </Theme>
   )
 }` },
-  { id: 'feedback', name: 'Notice / StatusBadge', title: '状态反馈', description: '成功、提醒与错误反馈。', category: 'components', source: 'Ethen UI / HeroUI', tags: ['状态', '反馈', 'notice', 'badge', '错误', '提示'], Preview: FeedbackPreview, code: `import { Theme } from '@ethengod/ui'
+  { id: 'feedback', name: 'Notice / StatusBadge', title: '状态反馈', description: '成功、提醒与错误反馈。', category: 'components', source: 'Ethen UI / HeroUI', tags: ['状态', '反馈', 'notice', 'badge', '错误', '提示'], Preview: FeedbackPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { useState } from 'react'
 import { Button, Notice, StatusBadge } from '@ethengod/ui'
@@ -311,14 +310,14 @@ function FeedbackDemoContent() {
   </>
 }
 
-export function FeedbackExample() {
+export function FeedbackExample({ mode }: { mode?: ColorMode } = {}) {
   return (
-    <Theme accent="blue">
+    <Theme mode={mode} accent="blue">
       <FeedbackDemoContent />
     </Theme>
   )
 }` },
-  { id: 'card', name: 'Card / Avatar', title: '卡片与头像', description: '头像、内容和操作的完整组合。', category: 'components', source: 'HeroUI', tags: ['卡片', '头像', 'card', 'avatar'], Preview: CardPreview, stageClassName: 'eu-show-stage-profile', code: `import { Theme } from '@ethengod/ui'
+  { id: 'card', name: 'Card / Avatar', title: '卡片与头像', description: '头像、内容和操作的完整组合。', category: 'components', source: 'HeroUI', tags: ['卡片', '头像', 'card', 'avatar'], Preview: CardPreview, stageClassName: 'eu-show-stage-profile', code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { useState } from 'react'
 import { Avatar, Button, Card } from '@ethengod/ui'
@@ -338,14 +337,14 @@ function CardDemoContent() {
   </Card>
 }
 
-export function CardExample() {
+export function CardExample({ mode }: { mode?: ColorMode } = {}) {
   return (
-    <Theme accent="blue">
+    <Theme mode={mode} accent="blue">
       <CardDemoContent />
     </Theme>
   )
 }` },
-  { id: 'slider', name: 'Slider', title: '滑块', description: '连续调整，支持键盘微调。', category: 'components', source: 'HeroUI', tags: ['滑块', '音量', 'slider', '范围'], Preview: SliderPreview, code: `import { Theme } from '@ethengod/ui'
+  { id: 'slider', name: 'Slider', title: '滑块', description: '连续调整，支持键盘微调。', category: 'components', source: 'HeroUI', tags: ['滑块', '音量', 'slider', '范围'], Preview: SliderPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { useState } from 'react'
 import { Label, Slider } from '@ethengod/ui'
@@ -359,14 +358,14 @@ function SliderDemoContent() {
   </Slider>
 }
 
-export function SliderExample() {
+export function SliderExample({ mode }: { mode?: ColorMode } = {}) {
   return (
-    <Theme accent="blue">
+    <Theme mode={mode} accent="blue">
       <SliderDemoContent />
     </Theme>
   )
 }` },
-  { id: 'resizable', name: 'Resizable', title: '可调整分栏', description: '可拖动、可用键盘调整的分栏。', category: 'components', source: 'shadcn/ui', tags: ['分栏', '布局', '拖动', 'resizable', 'shadcn'], Preview: ResizablePreview, code: `import { Theme } from '@ethengod/ui'
+  { id: 'resizable', name: 'Resizable', title: '可调整分栏', description: '可拖动、可用键盘调整的分栏。', category: 'components', source: 'shadcn/ui', tags: ['分栏', '布局', '拖动', 'resizable', 'shadcn'], Preview: ResizablePreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@ethengod/ui/layout'
 
@@ -378,9 +377,9 @@ function ResizableDemoContent() {
   </ResizablePanelGroup>
 }
 
-export function ResizableExample() {
+export function ResizableExample({ mode }: { mode?: ColorMode } = {}) {
   return (
-    <Theme accent="blue">
+    <Theme mode={mode} accent="blue">
       <ResizableDemoContent />
     </Theme>
   )

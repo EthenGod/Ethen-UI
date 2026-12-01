@@ -15,7 +15,10 @@ export function CoverForm({ title, format, buttonState, onTitleChange, onFormatC
       onValueChange={value => { if (value) onFormatChange(value) }} />
     <Button type="submit" variant="primary" isPending={pending}
       isDisabled={Boolean(error) || buttonState === 'disabled'}>
-      {pending ? <><Spinner size="sm" color="current" />准备预览</> : <>预览封面<ArrowUpRight size={16} /></>}
+      {pending ? '准备预览' : '预览封面'}
+      <span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', inlineSize: 16 }}>
+        {pending ? <Spinner size="sm" color="current" /> : <ArrowUpRight size={16} />}
+      </span>
     </Button>
   </form>
 }

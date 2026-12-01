@@ -1,0 +1,71 @@
+import { useId, useState } from 'react'
+import { Button, ButtonGroup, Checkbox, CheckboxGroup, Chip, ComboBox, Description, FieldError, Form, Input, Label, ListBox,
+  Notice, Panel, ProgressBar, Radio, RadioGroup, Separator, Skeleton, StatusBadge, TextArea, TextField,
+  useTheme, useThemeContainer } from '../../src/index.js'
+import { AnimatedNumber, BorderBeam, ContentTransition, MotionProvider, Reveal, StaggerList, useReducedMotionPreference } from '../../src/motion/index.js'
+import { GlassButton, GlassField, GlassSegmented, GlassSelect, GlassSurface, GlassSwitch, GlassTheme } from '../../src/glass/index.js'
+
+export function Controls() {
+  const [note, setNote] = useState('沿岸')
+  const [value, setValue] = useState(50)
+  const [saved, setSaved] = useState(false)
+  const theme = useTheme()
+  const container = useThemeContainer()
+  return <Panel title="表单与反馈" className="eu-review-frame">
+    <Form className="eu-review-grid" validationBehavior="aria" onSubmit={e => { e.preventDefault(); setSaved(true) }}>
+      <ComboBox><Label>城市</Label><ComboBox.InputGroup><Input placeholder="选择或输入" /><ComboBox.Trigger /></ComboBox.InputGroup>
+        <ComboBox.Popover><ListBox>{['香港', '上海', '成都'].map(city => <ListBox.Item key={city} id={city} textValue={city}>{city}<ListBox.ItemIndicator /></ListBox.Item>)}</ListBox></ComboBox.Popover>
+      </ComboBox>
+      <TextField value={note} onChange={setNote} isInvalid={!note} isRequired><Label>备注</Label><TextArea />
+        <Description>记录本次调整。</Description><FieldError>请填写备注</FieldError></TextField>
+      <RadioGroup defaultValue="full"><Label>输出质量</Label>{[['full', '原图'], ['small', '预览'], ['off', '不可用']].map(([key, label]) =>
+        <Radio key={key} value={key} isDisabled={key === 'off'}><Radio.Content><Radio.Control><Radio.Indicator /></Radio.Control>{label}</Radio.Content></Radio>)}</RadioGroup>
+      <CheckboxGroup defaultValue={['caption']}><Label>导出内容</Label>
+        {[['caption','图注'], ['watermark','水印']].map(([key,label]) =>
+          <Checkbox key={key} value={key}><Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>{label}</Checkbox.Content></Checkbox>)}
+      </CheckboxGroup>
+      <Separator />
+      <ProgressBar value={value}><Label>导出进度</Label><ProgressBar.Output /><ProgressBar.Track><ProgressBar.Fill /></ProgressBar.Track></ProgressBar>
+      <ButtonGroup aria-label="调整进度" variant="secondary"><Button onPress={() => setValue(25)}>25%</Button><Button onPress={() => setValue(75)}>75%</Button></ButtonGroup>
+      <Skeleton style={{ width: '65%', height: '1rem', borderRadius: 6 }} aria-label="缩略图载入中" />
+      <div className="eu-review-line"><Chip><Chip.Label>校样</Chip.Label></Chip>
+        {(['neutral','success','warning','danger','info'] as const).map(tone => <StatusBadge key={tone} tone={tone}>{tone}</StatusBadge>)}</div>
+      <Button type="submit" isDisabled={!note}>保存备注</Button>
+      {saved && <Notice title="已保存" tone="success">{note}</Notice>}
+      <output data-theme-probe>{theme.resolvedMode} / {theme.accent} / {theme.density} / {container?.matches('.eu-theme') ? '主题浮层宿主' : '等待宿主'}</output>
+    </Form>
+  </Panel>
+}
+
+function MotionContents() {
+  const [revision, setRevision] = useState(1)
+  const [swapped, setSwapped] = useState(false)
+  const [beamVisible, setBeamVisible] = useState(true)
+  const items = swapped ? ['排版', '原图', '校样'] : ['原图', '排版', '校样']
+  const reduced = useReducedMotionPreference()
+  return <Panel title="导出版本" className="eu-review-frame"><div className="eu-review-grid">
+    <Reveal><p>已归档 <AnimatedNumber value={revision} /> 份</p></Reveal>
+    <StaggerList aria-label="校样状态">{items.map(item => <span key={item}>{item} v{revision}</span>)}</StaggerList>
+    <ContentTransition stateKey={revision}><p>当前版本 {revision}</p></ContentTransition>
+    <div className="eu-review-beam">{beamVisible && <BorderBeam />}版本预览</div>
+    <div className="eu-review-line"><Button onPress={() => setRevision(r => r + 1)}>生成下一版</Button>
+      <Button variant="secondary" onPress={() => setSwapped(value => !value)}>调换前两项</Button>
+      <Button variant="ghost" aria-pressed={beamVisible} onPress={() => setBeamVisible(value => !value)}>边框效果</Button></div>
+    <output>{reduced ? '减少动态' : '常规动态'}</output>
+  </div></Panel>
+}
+export const MotionCase = () => <MotionProvider><MotionContents /></MotionProvider>
+
+export function GlassStates({ mode, effects }: { mode: 'light' | 'dark'; effects: boolean }) {
+  const [choice, choose] = useState('first')
+  const switchId = useId()
+  const [pending, setPending] = useState(false)
+  return <GlassTheme mode={mode} effects={effects} className="eu-review-glass"><GlassSurface className="eu-review-frame eu-review-grid">
+    <GlassField label="标题" required description="限当前项目" defaultValue="潮汐" />
+    <GlassField label="来源" readOnly defaultValue="归档" /><GlassField label="锁定字段" disabled defaultValue="锁定" />
+    <GlassSelect label="尺寸" required defaultValue="" error="请选择尺寸"><option value="">选择尺寸</option><option>大图</option></GlassSelect>
+    <GlassSegmented label="版本" value={choice} onChange={choose} options={[{ value:'first', label:'初版' },{ value:'locked', label:'封存', disabled: true },{ value:'last', label:'终稿' }]} />
+    <div className="eu-review-line"><GlassSwitch id={switchId} label="等待保存" checked={pending} onCheckedChange={setPending} /><label htmlFor={switchId}>等待保存</label></div>
+    <div className="eu-review-line"><GlassButton pending={pending} variant="primary">保存</GlassButton><GlassButton variant="outline">查看</GlassButton><GlassButton isDisabled>禁用</GlassButton></div>
+  </GlassSurface></GlassTheme>
+}

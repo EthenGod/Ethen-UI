@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { expect } from '@playwright/test'
+import { sampleSource } from './sample-source.mjs'
 
 export async function checkSamples({ page, baseUrl, offlineUrl, check, screenshot, traceOverlayExit,
   assertFloatingSheet, assertFocusTrapped, assertDialogFits, noOverflow, copyDisplayedCode }) {
@@ -107,6 +109,10 @@ export async function checkSamples({ page, baseUrl, offlineUrl, check, screensho
       await expect(preview).toBeFocused()
       await button('查看实现').click()
       const drawer = page.getByRole('dialog', { name: '实现与来源' })
+      const readSample = file => readFileSync(new URL('../preview/samples/' + file, import.meta.url), 'utf8')
+      const source = sampleSource(readSample(library + '-form.tsx'), readSample('model.ts'), library)
+      const displayed = await drawer.getByLabel('封面表单源码', { exact: true }).innerText()
+      assert.equal(displayed.replace(/\r\n/g, '\n'), source.replace(/\r\n/g, '\n'))
       await copyDisplayedCode(drawer)
       await expect(drawer.locator('pre')).toContainText(library === 'glass' ? '@ethengod/ui/glass.css' : '@ethengod/ui/styles.css')
       await assertFocusTrapped(drawer)

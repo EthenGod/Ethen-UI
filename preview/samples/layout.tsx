@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react'
 import { ArrowLeft, ArrowUpRight, Code2, Moon, Sun } from 'lucide-react'
 import { Brand, CopyCode } from '../shell/shared.js'
 import { ShellButton, ShellSegmented, ShellSurface, ShellToggle } from '../shell/skin.js'
@@ -12,14 +12,18 @@ const buttonStates = [{ value: 'ready', label: '正常' }, { value: 'disabled', 
 const photoSource = 'https://science.nasa.gov/earth/earth-observatory/little-bahama-bank-89060/'
 const glassRevision = '6e2c8a657069e7e8a73dc69a2fae6f25241def5b'
 
+export type SampleFocus = 'style' | 'preview' | 'source' | 'format' | Pick<HTMLInputElement, 'selectionStart' | 'selectionEnd' | 'selectionDirection'>
+
 export interface SampleProps extends Omit<CoverFormProps, 'onPreview'> {
   library: LibraryStyle
+  selectedLibrary: LibraryStyle
   onLibraryChange: (library: LibraryStyle) => void
   onButtonStateChange: (state: ButtonState) => void
-  onToggleMode: () => void
+  galleryHref: string
+  onToggleMode: (mode: 'light' | 'dark') => void
   reduced: boolean
   onReducedChange: (enabled: boolean) => void
-  restoreStyleFocus: { current: boolean }
+  savedFocus: { current: SampleFocus | null }
 }
 export interface OverlayProps {
   sheet?: boolean
@@ -48,15 +52,15 @@ function Sources({ glass, code }: { glass: boolean; code: string }) {
     <p>封面排版、画幅选择和样板布局由展厅实现。</p>
     <a href={glass ? 'https://github.com/EthenGod/Desktop-UI-Kit/tree/' + glassRevision : 'https://github.com/heroui-inc/heroui/tree/v3.2.8'}
       target="_blank" rel="noreferrer">{glass ? 'Desktop UI Kit · 6e2c8a6 · GPL-3.0-only' : 'HeroUI · v3.2.8 · Apache-2.0'}<ArrowUpRight size={13} /></a>
-    <div className="eu-proof-code-head"><h3>受控表单</h3><CopyCode code={code} /></div>
-    <p>在 {glass ? 'GlassTheme' : 'Theme'} 内使用，父组件保存标题、画幅和按钮状态。</p>
-    <pre tabIndex={0} aria-label="样板使用代码"><code>{code}</code></pre>
+    <div className="eu-proof-code-head"><h3>封面表单源码</h3><CopyCode code={code} /></div>
+    <p>这是样板实际使用的表单，已换成包的公开导入。在 {glass ? 'GlassTheme' : 'Theme'} 内使用，由父组件管理标题、画幅、按钮状态和预览回调。</p>
+    <pre tabIndex={0} aria-label="封面表单源码"><code>{code}</code></pre>
     <a href={photoSource} target="_blank" rel="noreferrer">照片来源 · NASA / Johnson Space Center<ArrowUpRight size={13} /></a>
   </div>
 }
 
-export function SampleLayout({ Form, Overlay, code, library, onLibraryChange, onToggleMode, reduced,
-  onReducedChange, onButtonStateChange, restoreStyleFocus, ...form }: SampleProps & {
+export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, galleryHref, onLibraryChange, onToggleMode, reduced,
+  onReducedChange, onButtonStateChange, savedFocus, ...form }: SampleProps & {
     Form: ComponentType<CoverFormProps>; Overlay: ComponentType<OverlayProps>; code: string
   }) {
   const glass = library === 'glass'
@@ -64,40 +68,61 @@ export function SampleLayout({ Form, Overlay, code, library, onLibraryChange, on
   const [layer, setLayer] = useState<'preview' | 'source' | null>(null)
   const nav = useRef<HTMLElement>(null)
   const preview = () => setLayer('preview')
-  const close = useCallback((open: boolean) => { if (!open) setLayer(null) }, [])
-  useEffect(() => {
+  const close = (open: boolean) => {
+    if (open) return
+    if (library !== selectedLibrary) savedFocus.current = layer
+    setLayer(null)
+  }
+  useLayoutEffect(() => {
     document.title = (glass ? '液态玻璃' : '默认风格') + ' · 影集封面 — Ethen UI'
-    if (restoreStyleFocus.current) {
-      nav.current?.querySelector<HTMLButtonElement>('button:is([aria-checked="true"],[aria-pressed="true"])')?.focus({ preventScroll: true })
-      restoreStyleFocus.current = false
+    const navigation = nav.current
+    const page = navigation?.closest('.eu-proof-page')
+    const title = page?.querySelector<HTMLInputElement>('.eu-proof-fields input')
+    const focus = savedFocus.current
+    if (focus === 'style') {
+      navigation?.querySelector<HTMLButtonElement>('button:is([aria-checked="true"],[aria-pressed="true"])')?.focus({ preventScroll: true })
+    } else if (focus === 'format') {
+      page?.querySelector<HTMLElement>('.eu-proof-fields button[aria-haspopup="listbox"], .eu-proof-fields .dk-picker-anchor select')?.focus({ preventScroll: true })
+    } else if (focus === 'preview' || focus === 'source') {
+      const selector = focus === 'preview' ? '.eu-proof-fields button[type=submit]' : '.eu-proof-heading button'
+      page?.querySelector<HTMLButtonElement>(selector)?.focus({ preventScroll: true })
+    } else if (focus && title) {
+      title.focus({ preventScroll: true })
+      title.setSelectionRange(focus.selectionStart, focus.selectionEnd, focus.selectionDirection ?? 'none')
     }
-  }, [glass, restoreStyleFocus])
+    savedFocus.current = null
+    return () => {
+      // A slow skin load can finish while the user is still editing the cover.
+      if (title && document.activeElement === title) {
+        const { selectionStart, selectionEnd, selectionDirection } = title
+        savedFocus.current = { selectionStart, selectionEnd, selectionDirection }
+      } else if (navigation?.contains(document.activeElement)) {
+        savedFocus.current = 'style'
+      }
+    }
+  }, [glass, savedFocus])
   return <>
     {glass && <div className="eu-proof-scene" aria-hidden="true" style={{ backgroundImage: 'url("' + coast + '")' }} />}
     <div className="eu-proof-page">
       <header className="eu-proof-header">
         <ShellSurface className="eu-proof-header-surface">
-          <a className="eu-suite-brand" href={'?#' + library} aria-label="Ethen UI 组件目录"><Brand /></a>
-          <nav ref={nav} aria-label="样板风格"><ShellSegmented label="样板风格" value={library} options={styles}
-            onChange={value => { restoreStyleFocus.current = true; onLibraryChange(value as LibraryStyle) }} /></nav>
+          <a className="eu-suite-brand" href={galleryHref} aria-label="Ethen UI 组件目录"><Brand /></a>
+          <nav ref={nav} aria-label="样板风格"><ShellSegmented label="样板风格" value={selectedLibrary} options={styles}
+            onChange={value => onLibraryChange(value as LibraryStyle)} /></nav>
           <div className="eu-proof-nav-actions">
-            <ShellButton isIconOnly aria-label={resolvedMode === 'dark' ? '切换浅色模式' : '切换深色模式'} onPress={onToggleMode}>
+            <ShellButton isIconOnly aria-label={resolvedMode === 'dark' ? '切换浅色模式' : '切换深色模式'} onPress={() => onToggleMode(resolvedMode === 'dark' ? 'light' : 'dark')}>
               {resolvedMode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </ShellButton>
-            <a className="eu-proof-catalog" href={'?#' + library}><ArrowLeft size={14} />组件目录</a>
+            <a className="eu-proof-catalog" href={galleryHref}><ArrowLeft size={14} />组件目录</a>
           </div>
         </ShellSurface>
       </header>
-      <main className="eu-proof-main">
+      <main className="eu-proof-main" aria-busy={library !== selectedLibrary || undefined}>
         <div className="eu-proof-heading">
-          <div><p>{glass ? 'Desktop UI Kit / 6e2c8a6' : 'HeroUI / 3.2.8'}</p><h1>影集封面</h1></div>
+          <h1>影集封面</h1>
           <ShellButton variant="secondary" onPress={() => setLayer('source')}><Code2 size={16} />查看实现</ShellButton>
         </div>
         <div className="eu-proof-spread">
-          <figure className="eu-proof-figure" aria-label="封面样张">
-            <ShellSurface className="eu-proof-mat"><Print title={form.title} format={form.format} /></ShellSurface>
-            <figcaption><span>小巴哈马浅滩</span><span>NASA / JSC <i>·</i> 2016.10.20</span></figcaption>
-          </figure>
           <ShellSurface className="eu-proof-settings" role="region" aria-label="封面设置">
             <h2>封面设置</h2>
             <Form {...form} onPreview={preview} />
@@ -106,6 +131,10 @@ export function SampleLayout({ Form, Overlay, code, library, onLibraryChange, on
                 onChange={value => onButtonStateChange(value as ButtonState)} />
             </div>
           </ShellSurface>
+          <figure className="eu-proof-figure" aria-label="封面样张">
+            <ShellSurface className="eu-proof-mat"><Print title={form.title} format={form.format} /></ShellSurface>
+            <figcaption><span>小巴哈马浅滩</span><span>NASA / JSC <i>·</i> 2016.10.20</span></figcaption>
+          </figure>
         </div>
         <footer className="eu-proof-footer"><span>Ethen UI <i>/</i> 交互样板</span>
           <ShellToggle label="减少动态效果" checked={reduced} onChange={onReducedChange} /></footer>

@@ -1,6 +1,7 @@
 'use client'
 
-import { Drawer, Modal } from '@heroui/react'
+import { Modal } from '@heroui/react'
+import { Drawer } from './drawer.js'
 import { useId, type ReactNode } from 'react'
 import { cn } from '../lib/cn.js'
 
@@ -24,16 +25,22 @@ export function DialogPanel({ open, onOpenChange, title, description, variant = 
   const note = description && <p className="eu-dialog-panel__description" id={descriptionId}>{description}</p>
   if (variant === 'sheet') return <Drawer.Backdrop isOpen={open} onOpenChange={onOpenChange}>
     <Drawer.Content placement="right"><Drawer.Dialog {...surface}>
-      <Drawer.CloseTrigger aria-label={closeLabel} />
-      <Drawer.Header><Drawer.Heading>{title}</Drawer.Heading>{note}</Drawer.Header>
+      <Drawer.Header className="eu-dialog-header">
+        <Drawer.Heading>{title}</Drawer.Heading>
+        <Drawer.CloseTrigger aria-label={closeLabel} />
+        {note}
+      </Drawer.Header>
       <Drawer.Body>{children}</Drawer.Body>
       {actions && <Drawer.Footer>{actions}</Drawer.Footer>}
     </Drawer.Dialog></Drawer.Content>
   </Drawer.Backdrop>
   return <Modal.Backdrop isOpen={open} onOpenChange={onOpenChange}>
     <Modal.Container><Modal.Dialog {...surface}>
-      <Modal.CloseTrigger aria-label={closeLabel} />
-      <Modal.Header><Modal.Heading>{title}</Modal.Heading>{note}</Modal.Header>
+      <Modal.Header className="eu-dialog-header">
+        <Modal.Heading>{title}</Modal.Heading>
+        <Modal.CloseTrigger aria-label={closeLabel} />
+        {note}
+      </Modal.Header>
       <Modal.Body>{children}</Modal.Body>
       {actions && <Modal.Footer>{actions}</Modal.Footer>}
     </Modal.Dialog></Modal.Container>

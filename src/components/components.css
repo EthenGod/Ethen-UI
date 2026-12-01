@@ -47,12 +47,41 @@
     max-inline-size: 100%;
     margin-block-end: .85rem;
     padding: 0;
-    font-size: .9375rem;
+    font-size: var(--eu-type-heading, 1.125rem);
     font-weight: 600;
     overflow-wrap: anywhere;
   }
   .eu-field-group { display: grid; min-width: 0; gap: 1rem; }
   .eu-dialog-panel { min-inline-size: 0; }
+  .eu-dialog-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: .25rem .75rem;
+  }
+  .eu-dialog-header > :is(.drawer__heading, .modal__heading) {
+    line-height: 1.5rem;
+    overflow-wrap: anywhere;
+  }
+  .eu-dialog-header > .close-button {
+    position: relative;
+    inset: auto;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    margin-block: -.125rem;
+  }
+  .eu-dialog-header > p { grid-column: 1 / -1; }
+  @media (any-pointer: coarse) {
+    /* The visible button stays centred on the first title line. */
+    :where(.eu-theme) :is(.modal__close-trigger, .drawer__close-trigger)::after {
+      content: "";
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+  }
   .eu-dialog-panel :is(.drawer__body, .modal__body) {
     min-block-size: 0;
     overflow-y: auto;
@@ -118,7 +147,7 @@
 
   .eu-panel__title {
     margin: 0;
-    font-size: 0.9375rem;
+    font-size: var(--eu-type-heading, 1.125rem);
     line-height: 1.45;
     font-weight: 600;
     letter-spacing: -0.01em;
@@ -128,7 +157,7 @@
   .eu-panel__description,
   .eu-setting-row__description {
     margin: 0.35rem 0 0;
-    font-size: 0.8125rem;
+    font-size: var(--eu-type-body, .875rem);
     line-height: 1.6;
     color: var(--muted);
     overflow-wrap: anywhere;
@@ -180,40 +209,51 @@
     max-width: 100%;
   }
 
+  :is(.eu-status-badge, .eu-notice) {
+    --eu-feedback-tone: var(--accent-soft-foreground);
+    --eu-feedback-ink: color-mix(in srgb, var(--eu-feedback-tone) 80%, var(--foreground));
+  }
+
+  .eu-status-badge[data-tone="neutral"] { --eu-feedback-tone: var(--muted); }
+  :is(.eu-status-badge, .eu-notice)[data-tone="success"] { --eu-feedback-tone: var(--success-soft-foreground); }
+  :is(.eu-status-badge, .eu-notice)[data-tone="warning"] { --eu-feedback-tone: var(--warning-soft-foreground); }
+  :is(.eu-status-badge, .eu-notice)[data-tone="danger"] { --eu-feedback-tone: var(--danger-soft-foreground); }
+
   .eu-status-badge {
     max-width: 100%;
+    min-height: 22px;
+    padding-inline: .5rem;
     gap: 0.375rem;
+    color: var(--eu-feedback-ink);
+    background: color-mix(in srgb, var(--eu-feedback-tone) 11%, var(--surface));
   }
+
+  .eu-status-badge .chip__label { padding-inline: 0; }
 
   .eu-status-badge__dot {
     flex: none;
-    width: 0.3125rem;
-    height: 0.3125rem;
+    width: 0.375rem;
+    height: 0.375rem;
     border-radius: 50%;
     background: currentColor;
   }
 
   .eu-notice {
-    --eu-notice-color: var(--accent);
     display: flex;
     align-items: flex-start;
     gap: 0.75rem;
     min-width: 0;
     padding: 1rem;
-    border: 1px solid color-mix(in oklch, var(--eu-notice-color) 22%, var(--separator));
+    border: 1px solid color-mix(in srgb, var(--eu-feedback-tone) 20%, var(--separator));
     border-radius: var(--eu-radius-md, 0.75rem);
-    background: color-mix(in oklch, var(--eu-notice-color) 7%, var(--surface));
+    background: color-mix(in srgb, var(--eu-feedback-tone) 5%, var(--surface));
     color: var(--foreground);
   }
-
-  .eu-notice[data-tone="success"] { --eu-notice-color: var(--success); }
-  .eu-notice[data-tone="warning"] { --eu-notice-color: var(--warning); }
-  .eu-notice[data-tone="danger"] { --eu-notice-color: var(--danger); }
 
   .eu-notice__icon {
     flex: none;
     margin-block-start: 0.125rem;
-    color: var(--eu-notice-color);
+    color: var(--eu-feedback-ink);
   }
 
   .eu-notice__copy {
@@ -230,14 +270,14 @@
   }
 
   .eu-notice__description {
-    font-size: 0.8125rem;
+    font-size: var(--eu-type-body, .875rem);
     line-height: 1.6;
     overflow-wrap: anywhere;
   }
 
   .eu-notice__title + .eu-notice__description {
     margin-block-start: 0.25rem;
-    color: var(--muted);
+    color: color-mix(in srgb, var(--muted) 92%, var(--foreground));
   }
 
   .eu-notice__action {
@@ -268,7 +308,7 @@
   .eu-empty-state__title {
     margin: 0;
     max-width: 36ch;
-    font-size: 0.9375rem;
+    font-size: var(--eu-type-heading, 1.125rem);
     font-weight: 600;
     overflow-wrap: anywhere;
   }
@@ -303,7 +343,7 @@
   .eu-page-header__eyebrow {
     margin: 0 0 0.625rem;
     color: var(--muted);
-    font-size: 0.6875rem;
+    font-size: var(--eu-type-caption, .75rem);
     font-weight: 600;
     line-height: 1.4;
     letter-spacing: 0.12em;
@@ -313,7 +353,7 @@
 
   .eu-page-header__title {
     margin: 0;
-    font-size: clamp(1.5rem, 2.3vw, 2rem);
+    font-size: var(--eu-type-title, 1.75rem);
     font-weight: 600;
     line-height: 1.25;
     letter-spacing: -0.035em;

@@ -16,6 +16,11 @@
   --eu-radius-xl: 20px;
   --eu-space-panel: 24px;
   --eu-control-height: 40px;
+  --eu-type-caption: .75rem;
+  --eu-type-body: .875rem;
+  --eu-type-heading: 1.125rem;
+  --eu-type-title: 1.75rem;
+  --eu-control-font-size: var(--eu-type-body);
   --eu-fast: 150ms;
   --eu-enter: 250ms;
   --eu-exit: 200ms;
@@ -103,7 +108,7 @@
 .eu-theme[data-eu-mode="dark"][data-eu-accent="indigo"] { --eu-primary: #b0a9ff; --eu-primary-foreground: #221949; }
 .eu-theme[data-eu-mode="dark"][data-eu-accent="teal"] { --eu-primary: #68d7c8; --eu-primary-foreground: #102b28; }
 .eu-theme[data-eu-mode="dark"][data-eu-accent="rose"] { --eu-primary: #f49cba; --eu-primary-foreground: #3b1322; }
-.eu-theme[data-eu-density="compact"] { --eu-space-panel: 18px; --eu-control-height: 32px; }
+.eu-theme[data-eu-density="compact"] { --eu-space-panel: 18px; --eu-control-height: 32px; --eu-control-font-size: var(--eu-type-body); }
 .eu-theme :where(button, input, textarea, select) { font-family: inherit; }
 .eu-theme :where(a, button, input, textarea, [tabindex]):focus-visible { outline-offset: 3px; }
 .eu-theme :where(svg) { flex-shrink: 0; }
@@ -114,15 +119,21 @@
   height: var(--eu-control-height);
   min-height: var(--eu-control-height);
   border: 1px solid transparent;
-  border-radius: var(--eu-radius-md);
+  --eu-button-radius: var(--eu-radius-md);
+  border-radius: var(--eu-button-radius);
   padding-inline: 16px;
-  font-size: 13px;
+  font-size: var(--eu-control-font-size);
   font-weight: 550;
   letter-spacing: 0;
   transition: transform var(--eu-enter) var(--eu-spring), background-color var(--eu-fast) ease-out, border-color var(--eu-fast) ease-out, box-shadow var(--eu-fast) ease-out;
 }
-.eu-theme :where(.button--sm) { height: 32px; min-height: 32px; border-radius: var(--eu-radius-sm); padding-inline: 12px; font-size: 12px; }
-.eu-theme :where(.button--lg) { height: 44px; min-height: 44px; padding-inline: 20px; font-size: 14px; border-radius: 12px; }
+.eu-theme :where(.button--sm) { --eu-button-radius: var(--eu-radius-sm); height: 32px; min-height: 32px; padding-inline: 12px; font-size: 12px; }
+.eu-theme :where(.button--lg) { --eu-button-radius: 12px; height: 44px; min-height: 44px; padding-inline: 20px; font-size: 14px; }
+.eu-theme :where(.button-group .button) { border-radius: 0; }
+.eu-theme :where(.button-group--horizontal .button:first-child) { border-start-start-radius: var(--eu-button-radius); border-end-start-radius: var(--eu-button-radius); }
+.eu-theme :where(.button-group--horizontal .button:last-child) { border-start-end-radius: var(--eu-button-radius); border-end-end-radius: var(--eu-button-radius); }
+.eu-theme :where(.button-group--vertical .button:first-child) { border-start-start-radius: var(--eu-button-radius); border-start-end-radius: var(--eu-button-radius); }
+.eu-theme :where(.button-group--vertical .button:last-child) { border-end-start-radius: var(--eu-button-radius); border-end-end-radius: var(--eu-button-radius); }
 .eu-theme :where(.button--icon-only) { width: var(--eu-control-height); padding: 0; }
 .eu-theme :where(.button--icon-only.button--sm) { width: 32px; }
 .eu-theme :where(.button--icon-only.button--lg) { width: 44px; }
@@ -140,17 +151,31 @@
 }
 .eu-theme :where(.button--outline) { border-color: var(--eu-control-border); }
 .eu-theme :where(.button--ghost) { --button-fg: var(--eu-muted); }
-.eu-theme :where(.button):not(:disabled, [aria-disabled="true"], [data-pending="true"]):is(:active, [data-pressed="true"]) { transform: translateY(1px) scale(.985); }
+.eu-theme :where(.button:not(.button-group .button)):not(:disabled, [aria-disabled="true"], [data-pending="true"]):is(:active, [data-pressed="true"]) { transform: translateY(1px) scale(.985); }
 .eu-theme :where(.button):is(:disabled, [aria-disabled="true"]) { box-shadow: none; }
 .eu-theme :where(.button):is([data-focus-visible="true"], :focus-visible) { outline-offset: 3px; }
 
 .eu-theme :where(.input, .select__trigger, .search-field__group, .textarea) { border-radius: var(--eu-radius-md); }
 .eu-theme :where(.input, .select__trigger, .search-field__group) { min-height: var(--eu-control-height); }
-.eu-theme :where(.input, .select__trigger) { font-size: 13px; }
+.eu-theme :where(.modal__heading, .drawer__heading) { font-size: var(--eu-type-heading); }
+.eu-theme :where(.avatar__fallback) { font-size: var(--eu-type-body); }
+.eu-theme :where(.input, .select__trigger, .textarea, .search-field__input) { font-size: var(--eu-control-font-size); }
 .eu-theme[data-eu-density="compact"] :where(.input, .select__trigger) { height: var(--eu-control-height); }
 .eu-theme :where(.input[readonly]) { background: var(--eu-surface-secondary); color: var(--eu-muted); }
 .eu-theme :where(.label, [data-slot="label"]) { font-weight: 500; }
 .eu-theme :where(.checkbox__control), .eu-theme :where(.checkbox__control)::before { border-radius: 5px; }
+.eu-theme :where(.switch__content, .checkbox__content, .radio__content) { min-block-size: 24px; }
+@media (pointer: coarse) {
+  .eu-theme :where(.switch__content, .checkbox__content, .radio__content) { min-block-size: 44px; }
+}
+/* Keep disabled captions readable. The indicator carries the change in opacity. */
+.eu-theme :where(:is(.switch, .checkbox, .radio)[data-disabled="true"]) { opacity: 1; }
+.eu-theme :where(:is(.switch, .checkbox, .radio)[data-disabled="true"] :is(.switch__content, .checkbox__content, .radio__content, .label, .description, .field-error)) {
+  color: var(--eu-muted);
+  opacity: 1;
+}
+.eu-theme :where(:is(.switch, .checkbox, .radio)[data-disabled="true"] :is(.switch__control, .checkbox__control, .radio__control)) { opacity: .55; }
+.eu-theme :where(.switch[data-disabled="true"] .switch__thumb) { opacity: 1; }
 
 .eu-theme :where(.switch:not(.switch--sm):not(.switch--lg) .switch__control) { height: 22px; width: 40px; border-radius: 99px; }
 .eu-theme :where(.switch:not(.switch--sm):not(.switch--lg) .switch__thumb) { height: 18px; width: 18px; --switch-thumb-offset: calc(100% - 18px - 4px); border-radius: 50%; }
@@ -159,9 +184,25 @@
 .eu-theme :where(.switch[data-selected="true"] .switch__thumb) { background: #fff; }
 
 .eu-theme :where(.tabs:not(.tabs--secondary) > .tabs__list-container) { border: 1px solid var(--eu-border); border-radius: 11px; }
-.eu-theme :where(.tabs:not(.tabs--secondary) > .tabs__list-container .tabs__tab) { border-radius: 7px; height: 32px; font-size: 13px; }
+.eu-theme :where(.tabs:not(.tabs--secondary) > .tabs__list-container .tabs__tab) { border-radius: 7px; height: 32px; font-size: var(--eu-type-body); }
 .eu-theme :where(.tabs:not(.tabs--secondary) > .tabs__list-container .tabs__indicator) { border-radius: 7px; box-shadow: 0 1px 3px #10182812, 0 0 0 1px #10182805; }
 .eu-theme :where(.tabs__panel) { margin-top: 10px; }
+/* The changing height already reveals the text. Keep it legible during reversals. */
+.eu-theme :where(.accordion__panel) {
+  opacity: 1;
+  will-change: auto;
+  transition: height var(--eu-exit) var(--eu-ease-in);
+}
+.eu-theme :where(.accordion__panel[data-expanded]) {
+  transition-duration: var(--eu-enter);
+  transition-timing-function: var(--eu-ease-out);
+}
+/* React Aria's measured height remains the fallback. An intrinsic target also
+   tracks text wrapping when the parent is resized during expansion. */
+@supports (height: calc-size(auto, size)) {
+  .eu-theme :where(.accordion__panel) { height: 0; }
+  .eu-theme :where(.accordion__panel[data-expanded]) { height: calc-size(auto, size); }
+}
 .eu-theme :where(.card:not(.card--transparent)) { border: 1px solid var(--eu-border); border-radius: var(--eu-radius-lg); }
 .eu-theme :where(.card__title) { font-weight: 600; }
 .eu-theme :where(.select__popover, .popover, .combo-box__popover, .tooltip) { border: 1px solid var(--eu-border); border-radius: var(--eu-radius-lg); }
@@ -176,6 +217,51 @@
  * close arrives during entry. Older engines keep HeroUI's paired keyframes. */
 @supports (transition-behavior: allow-discrete) {
   @media (prefers-reduced-motion: no-preference) {
+    /* RAC can request exit before it clears the entering flag. Shared
+       transition targets let the browser reverse from the displayed frame. */
+    .eu-theme :is(.popover, .select__popover, .combo-box__popover, .tooltip) {
+      --eu-float-offset: 0 0;
+      transition-property: opacity, scale, translate;
+      transition-duration: var(--eu-enter);
+      transition-timing-function: var(--eu-ease-out);
+      &[data-placement='top'] { --eu-float-offset: 0 .25rem; }
+      &[data-placement='bottom'] { --eu-float-offset: 0 -.25rem; }
+      &[data-placement='left'] { --eu-float-offset: .25rem 0; }
+      &[data-placement='right'] { --eu-float-offset: -.25rem 0; }
+      &:is([data-entering], [data-exiting]) {
+        animation: none;
+        opacity: 0;
+        scale: .95;
+        translate: var(--eu-float-offset);
+      }
+      &[data-exiting] {
+        transition-duration: var(--eu-exit);
+        transition-timing-function: var(--eu-ease-in);
+      }
+      @starting-style { opacity: 0; scale: .95; translate: var(--eu-float-offset); }
+    }
+
+    /* Slide the panel by its own size. HeroUI keeps the separate transform
+       property for pointer-driven dismissal. */
+    .eu-theme .drawer__content {
+      --drawer-enter-ease: var(--eu-ease-out);
+      --drawer-exit-ease: var(--eu-ease-in);
+    }
+    .eu-theme .drawer__content[data-entering] { animation: none; }
+    .eu-theme .drawer__dialog {
+      --eu-drawer-offset: 0 100%;
+      transition-property: translate, transform;
+      &[data-placement='top'] { --eu-drawer-offset: 0 -100%; }
+      &[data-placement='left'] { --eu-drawer-offset: -100% 0; }
+      &[data-placement='right'] { --eu-drawer-offset: 100% 0; }
+    }
+    .eu-theme .drawer__content:is([data-entering], [data-exiting]) .drawer__dialog { translate: var(--eu-drawer-offset); }
+    @starting-style {
+      .eu-theme .drawer__content .drawer__dialog { translate: var(--eu-drawer-offset); }
+    }
+    .eu-theme .drawer__backdrop { transition-timing-function: var(--eu-ease-out); }
+    .eu-theme .drawer__backdrop[data-exiting] { transition-timing-function: var(--eu-ease-in); }
+
     .eu-theme .modal__backdrop { opacity: 1; transition: opacity 150ms var(--ease-out); }
     .eu-theme .modal__container {
       --eu-modal-entry-y: 0px;
@@ -212,12 +298,16 @@
 
 /* A slim rail and a distinct thumb, with the upstream 28px drag target retained. */
 .eu-theme :where(.slider[data-orientation="horizontal"] .slider__track) { height: 8px; margin-block: 12px; border-radius: 5px; }
-.eu-theme :where(.slider[data-orientation="horizontal"] .slider__fill) { height: 100%; border-radius: inherit; }
+.eu-theme :where(.slider[data-orientation="horizontal"] .slider__fill) { height: 100%; }
 .eu-theme :where(.slider[data-orientation="horizontal"] .slider__thumb) { height: 28px; width: 28px; background: transparent; border-radius: 50%; }
 .eu-theme :where(.slider[data-orientation="horizontal"] .slider__thumb)::after { height: 18px; width: 18px; border-radius: 50%; background: var(--eu-surface); border: 2px solid var(--eu-primary); box-shadow: 0 1px 3px #1018281a; }
 .eu-theme :where(.slider[data-orientation="horizontal"] .slider__thumb[data-dragging="true"])::after { scale: 1.12; box-shadow: 0 0 0 4px color-mix(in srgb, var(--eu-primary) 12%, transparent); }
 
 .eu-theme [data-reduce-motion="true"], .eu-theme[data-reduce-motion="true"] { --eu-fast: 0ms; --eu-enter: 0ms; --eu-exit: 0ms; }
+/* Theme resolves both the system preference and the in-app control here.
+   Keep press colour and the slider's drag ring without jumping in size. */
+.eu-theme[data-reduce-motion="true"] :is(.button, .drawer__trigger):is(:active, [data-pressed]) { transform: none; }
+.eu-theme[data-reduce-motion="true"] .slider__thumb[data-dragging="true"]::after { scale: 1; }
 .eu-theme[data-reduce-motion="true"] *, .eu-theme[data-reduce-motion="true"] *::before, .eu-theme[data-reduce-motion="true"] *::after {
   animation-duration: .001ms !important;
   animation-iteration-count: 1 !important;

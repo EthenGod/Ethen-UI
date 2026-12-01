@@ -7,7 +7,8 @@ import type { LibraryStyle } from './cards.js'
 import photo from '../samples/little-bahama-bank.jpg'
 import './reading.css'
 
-const GlassReadingFields = lazy(() => import('./reading-glass.js'))
+export const loadGlassReadingFields = () => import('./reading-glass.js')
+const GlassReadingFields = lazy(loadGlassReadingFields)
 const Transition = lazy(() => import('../../src/motion/content-transition.js').then(module => ({ default: module.ContentTransition })))
 
 export const sizes = [{ id: '14', label: '小号 · 14 px' }, { id: '16', label: '标准 · 16 px' }, { id: '20', label: '大号 · 20 px' }]
@@ -64,10 +65,10 @@ export function ReadingStudio({ library, settings, update }: ReadingFieldsProps 
   return <section className="eu-reading" aria-label="阅读排版试用">
     <ShellSurface className="eu-reading-spread">
       <div className="eu-reading-controls">
-        <Suspense fallback={<p role="status">正在加载玻璃控件…</p>}><Fields settings={settings} update={update} /></Suspense>
+        <Fields settings={settings} update={update} />
         <div className="eu-reading-actions">
-          <ShellButton variant="primary" size="md" isDisabled={!settings.title.trim()} onPress={() => setOverlay('dialog')}>阅读预览<ArrowUpRight size={15} /></ShellButton>
-          <ShellButton variant="secondary" size="md" onPress={() => { setDraft(settings); setOverlay('sheet') }}><SlidersHorizontal size={15} />版面设置</ShellButton>
+          <ShellButton data-gallery-focus="reading-preview" variant="primary" size="md" isDisabled={!settings.title.trim()} onPress={() => setOverlay('dialog')}>阅读预览<ArrowUpRight size={15} /></ShellButton>
+          <ShellButton data-gallery-focus="reading-layout" variant="secondary" size="md" onPress={() => { setDraft(settings); setOverlay('sheet') }}><SlidersHorizontal size={15} />版面设置</ShellButton>
         </div>
         <div className="eu-reading-summary" role="status" aria-live="polite">
           {!reducedMotion && (overlay === 'sheet' || hasAdjusted)
@@ -82,7 +83,7 @@ export function ReadingStudio({ library, settings, update }: ReadingFieldsProps 
     <ShellDialog open={overlay === 'sheet'} onOpenChange={open => changeOverlay('sheet', open)} title="版面设置"
       variant="sheet" closeLabel="关闭版面设置" className="eu-reading-sheet"
       actions={<ShellButton variant="primary" size="md" onPress={apply}>应用排版</ShellButton>}>
-      <Suspense fallback={<p role="status">正在加载玻璃控件…</p>}><Fields layout settings={draft} update={patch => setDraft(previous => ({ ...previous, ...patch }))} /></Suspense>
+      <Fields layout settings={draft} update={patch => setDraft(previous => ({ ...previous, ...patch }))} />
       <Proof settings={draft} />
     </ShellDialog>
   </section>

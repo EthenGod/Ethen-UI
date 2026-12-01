@@ -29,14 +29,14 @@ npm install ./vendor/ethengod-ui-0.1.0.tgz
 
 ```tsx
 import { useState } from 'react'
-import { Theme, Field, ToggleField, Button } from '@ethengod/ui'
+import { Theme, Field, ToggleField, Button, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 
-export function DefaultPreferences() {
+export function DefaultPreferences({ mode }: { mode?: ColorMode } = {}) {
   const [name, setName] = useState('Ethen')
   const [message, setMessage] = useState('')
   return (
-    <Theme>
+    <Theme mode={mode}>
       <div style={{ display: 'grid', gap: 16, padding: 24, maxWidth: 420 }}>
         <Field label="显示名称" value={name} onValueChange={setName} />
         <ToggleField label="启用通知" defaultSelected />
@@ -53,22 +53,23 @@ export function DefaultPreferences() {
 使用 `GlassTheme`、`Glass` 前缀组件和独立的 `glass.css`。按钮、字段、下拉、开关、滑块、分段选择、弹窗、抽屉与提示共用原库材质。玻璃主题可独立使用，无需在外层套默认 `Theme`。
 
 ```tsx
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import {
   GlassTheme, GlassSurface, GlassField, GlassSwitch, GlassButton,
 } from '@ethengod/ui/glass'
 import '@ethengod/ui/glass.css'
 
-export function GlassPreferences() {
+export function GlassPreferences({ mode }: { mode?: 'light' | 'dark' | 'system' } = {}) {
+  const notificationsId = useId()
   const [name, setName] = useState('Ethen')
   const [message, setMessage] = useState('')
   return (
-    <GlassTheme style={{ padding: 24, background: 'linear-gradient(135deg, #b8daf4, #e6ddd5)' }}>
+    <GlassTheme mode={mode} style={{ padding: 24, background: 'linear-gradient(135deg, var(--dk-bg), color-mix(in srgb, var(--dk-accent) 18%, var(--dk-bg)))' }}>
       <GlassSurface style={{ display: 'grid', gap: 16, padding: 24, maxWidth: 420 }}>
         <GlassField label="显示名称" value={name}
           onChange={event => setName(event.currentTarget.value)} />
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span>启用通知</span><GlassSwitch label="启用通知" defaultChecked />
+          <label htmlFor={notificationsId}>启用通知</label><GlassSwitch id={notificationsId} label="启用通知" defaultChecked />
         </div>
         <GlassButton onPress={() => setMessage(`已保存：${name}`)}>保存</GlassButton>
         <span role="status">{message}</span>

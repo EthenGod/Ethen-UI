@@ -1,6 +1,6 @@
 # 两套组件库视觉巡检
 
-基线为 `29d5e2c`，本机分支为 `work/gallery-controls`。对照报告在生成时记录当前本地提交。视觉取舍等 Ethen 复核。
+本轮巡检从本机 `29d5e2c` 开始，截图与测量保存在交付机器上。这批展厅和独立示例的采集清单没有记录提交号，重建报告时保留这一事实。私有 GitHub 快照 `02c8b44` 留有基线的产品源码。视觉取舍等 Ethen 复核。
 
 [本机展厅](http://127.0.0.1:4184/) · [前后截图与逐项覆盖表](http://127.0.0.1:4184/design-audit/) · [可操作补查页](http://127.0.0.1:4184/review/)
 
@@ -41,11 +41,18 @@
 | 玻璃开关旁的可见文字无响应；只读输入在悬停时像可编辑输入。 | 点击标签会切换对应开关，锁定项保持禁用。只读输入保留聚焦和复制，采用次要文字色。 |
 | 保存中和保存失败时，设置页徽标仍显示「有未保存更改」。 | 页头、状态说明与提交按钮跟随当前状态，重试后转入已保存。列表加载使用真实 Skeleton。 |
 
-## 在同一台机器复验
+## 复验当前构建
 
-1. 运行 `npm run verify`。它完成类型、单测、目录、包与离线展厅构建、示例编译、真实安装及运行时模块检查。
-2. 运行 `npm run review:build`，接着启动生产预览 `npm exec -- vite preview --host 127.0.0.1 --port 4184 --strictPort`。补查页位于 `/review/`。
-3. 运行 `npm run test:browser`，再分别运行 `npm run review:gallery`、`npm run review:examples` 和 `npm run review:journey`。本机可把 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指向已安装浏览器。Chromium 系的 Edge 可用同一用户流程脚本，末尾参数传 `edge` 来单独保存结果。
-4. `artifacts/design-audit/before/` 保存基线。需要重拍时，在独立目录构建基线源码与相同的测试页，把前两条巡检命令的地址和阶段分别指向它和 `before`。常规复验只更新 `after/`。运行 `npm run review:report` 生成 `out/design-audit/index.html` 和 `artifacts/design-audit/index.html`。这两个报告都可离线翻看原图。
+按交接说明运行 `npm ci`、`npm run verify`、`npm run review:build`，启动 4184 生产预览。另开终端运行 `npm run test:browser`。以下命令从当前 checkout 采集展厅、补查页和 HTTP 与离线用户流程。把每次的新结果写入单独目录。[启动命令](../../HANDOFF.md)
+
+```sh
+npm run review:gallery -- http://127.0.0.1:4184/ after . artifacts/recheck-audit
+npm run review:examples -- http://127.0.0.1:4184/review/ after . artifacts/recheck-audit
+npm run review:journey -- http://127.0.0.1:4184/ chrome artifacts/recheck-audit/after
+```
+
+另测 Edge 时，将 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指向 Edge 的可执行文件，把第三行的 `chrome` 改为 `edge`。运行用户流程的目录应含该版本的 `out/Ethen-UI-Preview.html`。
+
+做前后对照时，可复制交付机器的 `artifacts/design-audit/before/` 到本次证据目录，也可用相同的巡检脚本重拍基线。重拍需要在基线 checkout 构建展厅及同一组补查页，将前两条命令分别指向该服务的首页和 `/review/`，阶段改为 `before`，`.` 改为基线源码目录。两侧齐全后，运行 `npm run review:report -- artifacts/recheck-audit out/recheck-audit`，打开 `out/recheck-audit/index.html` 查看同名原图。
 
 本轮没有物理触屏、VoiceOver/NVDA、Safari、Firefox、移动 WebView、不同显示器的色彩或硬件性能测量。浏览器模拟能验证事件与布局，设备手感和视觉认可仍待实际设备及 Ethen 复核。

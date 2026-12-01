@@ -1,25 +1,21 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium, expect } from '@playwright/test'
 import { cases, coverage } from './design-coverage.mjs'
+import { captureBuild } from './design-capture-build.mjs'
 
 const [base = 'http://127.0.0.1:4184/', run = 'local', checkout] = process.argv.slice(2)
 assert.match(run, /^[a-z0-9-]+$/i)
 const root = new URL(base)
 const source = checkout && resolve(checkout)
-const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 const evidence = join('artifacts', 'motion-coverage', run)
 mkdirSync(evidence, { recursive: true })
 
 const catalog = JSON.parse(readFileSync('catalog.json', 'utf8'))
 const exportsByFixture = Object.fromEntries(coverage.map(([fixture, , names]) => [fixture, names.split(' ')]))
 assert.deepEqual(Object.values(exportsByFixture).flat().sort(), catalog.entries.map(entry => entry.name).sort())
-const revision = source && execFileSync('git', ['-c', 'safe.directory=' + source.replaceAll('\\', '/'),
-  '-C', source, 'rev-parse', '--verify', 'HEAD'], { encoding: 'utf8' }).trim()
-const report = { base: root.href, revision, build: {}, browser: '', exportsByFixture, visits: [], controls: [], listStates: [], entries: [], errors: [] }
+const report = { base: root.href, revision: null, build: {}, browser: '', exportsByFixture, visits: [], controls: [], listStates: [], entries: [], errors: [] }
 
 function reviewUrl(id, settings) {
   const url = new URL('review/', root)
@@ -254,6 +250,10 @@ const profiles = [
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
 try {
   report.browser = browser.version()
+  const verify = () => captureBuild(browser, root, source, ['index.html', 'review/index.html'])
+  const build = await verify()
+  report.revision = build.revision
+  report.build = build.entries
   for (const settings of profiles) {
     const context = await browser.newContext({ viewport: { width: settings.width, height: settings.height },
       reducedMotion: settings.reduced ? 'reduce' : 'no-preference', colorScheme: settings.mode, hasTouch: Boolean(settings.touch) })
@@ -261,14 +261,6 @@ try {
       const page = await context.newPage()
       page.setDefaultTimeout(6500)
       page.on('pageerror', e => report.errors.push(e.message))
-      if (!Object.keys(report.build).length) {
-        for (const file of ['index.html', 'review/index.html']) {
-          const res = await page.goto(new URL(file, root).href)
-          assert.equal(res.status(), 200)
-          report.build[file] = sha256(await res.body())
-          if (source) assert.equal(report.build[file], sha256(readFileSync(join(source, 'out', file))), 'Unexpected build for ' + file)
-        }
-      }
       if (!settings.manual) await inspectRoutes(page, settings)
       await checkControls(page, settings)
       await checkListStates(page, settings)
@@ -279,6 +271,7 @@ try {
     }
   }
   assert.deepEqual(report.errors, [])
+  assert.deepEqual(await verify(), build)
 } catch (error) {
   report.errors.push(String(error))
   throw error

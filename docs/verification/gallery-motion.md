@@ -1,6 +1,6 @@
 # 展厅动效与交互衔接
 
-本机工作分支为 `work/gallery-controls`。回放两侧记录了源码提交、生产入口、浏览器版本、画面尺寸、输入时间和合成帧时间。10 组录像可同步播放、切换 0.25× 速度，也可以逐帧检查。4184 回放和离线报告使用同一批本机录像。[打开动效对照](http://127.0.0.1:4184/motion-review/)
+本轮回放来自本机源码 `255d6e3` 与 `9be4a14`。两侧均记录了生产入口、浏览器版本、画面尺寸、输入时间和合成帧时间。10 组录像可同步播放、切换 0.25× 速度，也可以逐帧检查。4184 回放和离线报告使用同一批本机录像。[打开动效对照](http://127.0.0.1:4184/motion-review/)
 
 ## 改动与实测
 
@@ -19,7 +19,7 @@
 
 独立入口实际挂载了 37 个示例，每个都检查桌面浅色和 320px 深色系统减少动效。目录的 71 个运行时导出按真实消费位置登记，标签、分隔线等静态内容跟随其承载页面检查。另从 12 张默认卡、10 张玻璃卡、两套阅读和影集入口走操作路径。窄窗、矮窗、长文换行、滚动、键盘、触控模拟、系统与应用减少动效分项留有记录。[可操作示例](http://127.0.0.1:4184/review/)
 
-玻璃滑块以鼠标和触控模拟做了 8 次连续拖动，在 48 个位置读回控件数值。换肤时另测了慢载期间打开影集预览、源码抽屉和画幅菜单，检查最后的选值和键盘焦点。Chrome 执行全套交互，Edge 单独从 4184 和离线文件进入两套风格，操作阅读、影集、下载和滑块。[导出与示例覆盖](../../artifacts/motion-coverage/after/coverage.json) · [滑块测量](../../artifacts/motion-audit/glass/after/slider.json) · [样板测量](../../artifacts/motion-audit/samples/after/checks.json)
+玻璃滑块以鼠标和触控模拟做了 8 次连续拖动，在 48 个位置读回控件数值。换肤时另测了慢载期间打开影集预览、源码抽屉和画幅菜单，检查最后的选值和键盘焦点。Chrome 执行全套交互，Edge 单独从 4184 和离线文件进入两套风格，操作阅读、影集、下载和滑块。复验后可在本机 `artifacts/motion-coverage/after/coverage.json` 查导出与示例覆盖，在 `artifacts/motion-audit/glass/after/slider.json` 和 `artifacts/motion-audit/samples/after/checks.json` 查逐项测量。
 
 Chrome 在本机报告触屏能力时，React Aria 的 ComboBox 首次定位会等待潜在软键盘引起的视口变化。复核从选项实际绘出后检查命中、选择和回焦。录像依据浏览器交付的合成帧，导出的重复帧仅保持实测时长。Safari、Firefox、实体触屏、系统软键盘和读屏器待实机验证。
 
@@ -29,5 +29,5 @@ Chrome 在本机报告触屏能力时，React Aria 的 ComboBox 首次定位会�
 
 1. 运行 `npm run verify` 和 `npm run review:build`，启动本机生产预览。离线展厅是 `out/Ethen-UI-Preview.html`。
 2. 运行 `npm run test:browser` 和 `npm run review:motion -- http://127.0.0.1:4184/ .`。后一个命令依次复查组件、样板、组合和展厅，并把测量留在 `artifacts/`。可用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定本机 Chrome。
-3. 基线录像已保存在 `artifacts/motion-review/before/`。要复录某一侧，运行 `node scripts/design-motion-replay.mjs before|after <生产预览URL> <提交> <构建源码目录>`，将第一个参数选为其中一项。录制与封装使用本机 ffmpeg 和 ffprobe。
-4. 运行 `node scripts/design-motion-replay.mjs report` 生成对照页，再运行 `node scripts/design-motion-replay.mjs check http://127.0.0.1:4184/ .` 验证解码和播放控件。离线版可直接打开 `out/motion-review/index.html`。
+3. 原验收机器保留了 `artifacts/motion-review/` 下的两侧录像和采样清单。运行 `node scripts/design-motion-replay.mjs check http://127.0.0.1:4184/ .` 可从 HTTP 和离线文件复验该批录像的解码与播放控件。离线报告在 `out/motion-review/index.html`。
+4. 全新 checkout 可执行前两步。另录对照需要 ffmpeg 和 ffprobe。当前干净提交构建了主展厅和独立示例后，用 `node scripts/design-motion-replay.mjs after http://127.0.0.1:4184/ HEAD . artifacts/recheck-motion` 录制新的一侧。可复制原验收机器上的 `before/` 到本次证据目录，也可从本机原历史取出 `255d6e3`，单独构建并启动两个入口，将采集参数改为 `before`、基线网址、`255d6e3`、基线源码目录和本次证据目录。两侧使用同一浏览器版本。运行 `node scripts/design-motion-replay.mjs report artifacts/recheck-motion out/recheck-motion`，再用 `node scripts/design-motion-replay.mjs check http://127.0.0.1:4184/ . recheck-motion` 检查新报告的 HTTP 与离线播放。

@@ -1,25 +1,21 @@
 # Ethen UI
 
-> 打开展厅的 `/#default` 或 `/#glass`，首屏可编辑文档标题、调字号、打开阅读弹窗和版面抽屉。原影集封面仍在标题下的“交互样板”入口。[本机交接与复验](HANDOFF.md)
+打开本机展厅，首屏可编辑文档标题、调字号、打开阅读弹窗和版面抽屉。从「交互样板」进入影集封面。[默认展厅](http://127.0.0.1:4184/?mode=light#default) · [液态玻璃展厅](http://127.0.0.1:4184/?mode=dark#glass) · [交接与复验](HANDOFF.md)
 
 两套长期复用的 React 组件库：**默认风格**与**液态玻璃风格**。默认控件基于 HeroUI v3；玻璃控件延续 Desktop-UI-Kit 的材质、选中层与输入反馈。
 
-[打开组件展厅](https://ethen-ui-gallery.ethengod.chatgpt.site) · [组件手册](COMPONENTS.md) · [AI 接入](AI_INTEGRATION.md)
+[组件手册](COMPONENTS.md) · [AI 接入](AI_INTEGRATION.md) · [线上展厅](https://ethen-ui-gallery.ethengod.chatgpt.site)
 
 ## 安装
 
-包名为 `@ethengod/ui`，当前版本 0.1.0，尚未发布到公共 npm。线上展厅“接入项目”提供已部署版本 3 的安装包，不包含本次交接整理。继续开发请使用完整源码交接包；消费安装可在该源码根目录重新构建 tar（含源码、类型、样式和 AI 规范）：
+`@ethengod/ui` 由私有 tar 包安装。成品包声明 Node.js `>=22.12.0`，宿主提供 React 19 和 React DOM 19。本机生产展厅的「接入项目」提供该次构建的安装包，含源码、类型、样式和 AI 规范。自行打包时先按[开发与验证](#开发与验证)选择 Node 版本，再从源码根目录运行以下命令。
 
 ```sh
 npm ci
 npm pack
 ```
 
-把产物放到目标 React 19 项目的 `vendor/`，再安装实际文件：
-
-```sh
-npm install ./vendor/ethengod-ui-0.1.0.tgz
-```
+把产物放到目标 React 19 项目的 `vendor/`。在该项目根目录运行展厅「接入项目」显示的安装命令。自行打包时，安装路径使用 `npm pack` 输出的文件名。
 
 样式已编译。目标项目支持 ESM、JSX 与 CSS 导入即可，不需要为组件库再配置 Tailwind 插件。
 
@@ -110,24 +106,21 @@ npx --no-install ethen-ui find 设置 --json
 
 ## 开发与验证
 
-需要 Node.js 22.12+。以下命令在仓库根目录执行：
+从源码构建和测试时，锁文件内开发工具的 Node.js 版本范围为 `^22.22.2 || ^24.15.0 || >=26.0.0`，其中 jsdom 31.0.1 使用这个范围。本项目用 Node 24 验证，Windows 实测 24.22.1，GitHub Actions 实测 24.22.3。22 与 26 系列仅核对了引擎声明。
+
+在仓库根目录运行 `npm ci` 安装依赖。开发时用 `npm run dev`，检查交付版时构建并启动本机生产预览。
 
 ```sh
-npm run dev
-npm run typecheck
-npm test
-npm run build
-npm run check:catalog
-npm run check:examples
-npm run check:consumer
-npm run test:browser
+npm run verify
+npm run review:build
+npm exec -- vite preview --host 127.0.0.1 --port 4184 --strictPort
 ```
 
-展厅按两套风格浏览，支持搜索、交互预览和复制代码。组件包输出到 `dist/`，展示网页输出到 `out/`；本地重新构建后的安装包与规范输出到 `out/downloads/`；只有对应版本部署后，线上“接入项目”的下载才会更新。托管配置位于 `.openai/hosting.json`。
+完整构建生成 `dist/`、`out/` 和 `out/downloads/`。双击 `out/Ethen-UI-Preview.html` 可离线体验展厅与影集。独立示例使用 `/review/` 路径。[独立示例](http://127.0.0.1:4184/review/)
 
-`npm run verify` 包含类型、单测、构建、目录、24 段当前示例与真实消费者检查，不包含浏览器或视觉验收。`check:examples` 从当前展厅与 README 提取示例，只检查公开 dist 类型。
+`npm run verify` 运行类型检查、单测、构建、目录校验、示例编译和真实安装测试。示例从展厅、影集表单和本 README 提取，对照包的公开声明编译。
 
-`check:consumer` 将真实 tar 安装到库外项目，检查类型、构建、文档和运行时边界。浏览器检查需要 Playwright Chromium，或指定 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`。实际通过项和未验证环境以 [VALIDATION.md](VALIDATION.md) 为准。
+浏览器测试使用 Playwright Chromium。首次使用可运行 `npm exec -- playwright install chromium`，也可将 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指向本机 Chrome。另开终端运行 `npm run test:browser`。动效专项使用 `npm run review:motion -- http://127.0.0.1:4184/ .`。有效回放的保存位置和适用版本见[验证记录](VALIDATION.md)。
 
 ## 来源与许可
 

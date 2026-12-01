@@ -15,7 +15,7 @@
 
 ## 本机复验
 
-1. 在对应源码版本运行 `npm run verify`、`npm run review:build` 和 `npm run test:browser`。启动生产预览后可用 `/?mode=light#default` 或 `/?mode=dark#glass` 切入展厅，离线入口为 `out/Ethen-UI-Preview.html`。
-2. 在含本轮截图脚本的目录运行 `node scripts/design-component-polish.mjs before <基线预览网址> 7a90699 <基线源码目录>`。本机交付已保留基线图片，可直接复用。
-3. 运行 `node scripts/design-component-polish.mjs after <新版预览网址> <本机提交> <新版源码目录>`，然后运行 `node scripts/design-component-polish.mjs report`。脚本会核对源码提交、预览服务与本机的构建入口、两侧图片尺寸及哈希。报告可从 `out/component-polish/index.html` 或 `artifacts/component-polish/index.html` 打开。
-4. 从同一个生产预览运行 `node scripts/design-edge-review.mjs http://127.0.0.1:4184/ after artifacts/component-polish/glass-contrast`。各背景的原图与逐项文字对比度写入该目录的 `after/`。
+1. 在当前 checkout 运行 `npm run verify`、`npm run review:build` 和 `npm run test:browser`。启动生产预览后可用 `/?mode=light#default` 或 `/?mode=dark#glass` 进入展厅。离线入口为 `out/Ethen-UI-Preview.html`。[启动命令](../../HANDOFF.md)
+2. 在干净提交构建的 4184 展厅取新图，可运行 `node scripts/design-component-polish.mjs after http://127.0.0.1:4184/ HEAD . artifacts/recheck-polish`。脚本同时核对展厅和独立示例的构建入口。
+3. 原验收机器保留了 `artifacts/component-polish/before/`，可复制到本次证据目录。若要重拍历史基线，需取本机原历史中的 `7a90699`，在单独的 checkout 构建并启动展厅和独立示例，用第二步的脚本传入 `before`、基线网址、`7a90699`、基线源码目录及本次证据目录。两侧的浏览器版本须一致。
+4. 两侧齐全后运行 `node scripts/design-component-polish.mjs report artifacts/recheck-polish out/recheck-polish`，打开 `out/recheck-polish/index.html` 查看成对图片。另跑 `node scripts/design-edge-review.mjs http://127.0.0.1:4184/ after artifacts/recheck-polish/glass-contrast .`，可取三个背景上的逐项文字对比度。

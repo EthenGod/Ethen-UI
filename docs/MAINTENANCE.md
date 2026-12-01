@@ -85,7 +85,7 @@ Theme 与 GlassTheme 各自通过 PortalProvider 将浮层放入当前主题根�
 
 展厅用于选风格、看组件效果、试交互和取代码。`preview/main.tsx` 当前只接入 foundation 的 12 个展示条目和 glass-collection 的 10 个展示条目。它们是示例数量，不是公开组件数量。
 
-未接入当前页面的旧工作台、多分类 effects/recipes 预览在交接整理中移出活动源码，历史位置见 [HANDOFF.md](../HANDOFF.md)。库内 src/motion、src/layout、src/recipes 的公开能力保留，但网页没有完整展示它们；后续纳入展厅仍遵循两套风格分类。
+动效、分栏和页面组合的实跑示例位于 `/review/`。运行 `npm run verify` 后执行 `npm run review:build` 生成该页。对外展厅仍按默认和玻璃两种风格浏览。[历史旧预览位置](../HANDOFF.md#版本沿革)
 
 页面导航、搜索、卡片、操作和浮层通过 `preview/shell/` 使用所选风格的真实控件。玻璃背景持续存在，不在打开弹窗时临时覆盖整个视口。公共控件视觉应进入 `src/`，展厅专属样式只负责展示布局与场景。
 
@@ -103,8 +103,12 @@ registry 提供 AI 规则与默认设置页模板，不是已经托管的公共�
 | `out/` | 网页构建输出；不进入 npm 安装包 |
 | `out/downloads/` | `scripts/build-preview-downloads.mjs` 生成的安装包与文档下载 |
 | `catalog.json`、`registry/items/` | 由目录源和 registry 源生成；变更后保持同步 |
-| `artifacts/` | 临时验证产物，不作为源码或部署内容 |
-| `VALIDATION.md`、`docs/verification/results.json` | 实际验证记录与未覆盖环境；保持一致 |
+| `artifacts/` | 本机测试产物，含已交付报告的原始截图、录像、采样与索引。按实际用途区分归档和可重建的临时文件 |
+| `VALIDATION.md`、`docs/verification/` | 按提交记录验证范围。历史摘要保留原源码版本 |
+
+主展厅构建与已交付报告共用 `out/`。重新构建展厅时会更新自己的入口与资源，仅清理上次构建清单中内容未被修改的过期资源。独立示例由 `npm run review:build` 写入 `out/review/`。保存新一轮前后对照时，给采集脚本和报告生成器另传目录，保留原始图片、录像和清单。
+
+新截图与录像会核对服务返回的生产入口和对应 checkout 的 `out/`。构建开始与结束均为同一干净提交时，构建清单会记录该提交号。旧入口缺少构建清单时可记录入口摘要。重建报告沿用采集记录。最早一轮全量巡检的原始清单缺少版本，导出已有本机归档会保留当时的 HTML 与图片。
 
 修改忽略规则时，用 `git check-ignore --no-index -v -- <路径>` 同时核对本机产物和应保留的源码、示例、许可与构建配置，再用 `git ls-files -ci --exclude-standard` 核对已跟踪文件。Windows 上的目录和 registry 生成器写入 LF，`.gitattributes` 将这些 JSON 的检出行尾与生成结果对齐。
 
@@ -112,7 +116,7 @@ registry 提供 AI 规则与默认设置页模板，不是已经托管的公共�
 
 代码分块策略变更时同步核对 `scripts/offline-preview.mjs`；未重新验证的单文件离线流程不能继续标成可用。源码交接需包含锁文件与构建配置，不能把仅含部署输出的 Site 归档当作开发源码。
 
-Site 源码、GitHub 与在线部署分别核对版本，部署成功不代表 GitHub main 已更新。保留现有 `.openai/hosting.json` 站点身份；不能用较旧的远端文件覆盖较新的工作基线。
+本地源码、GitHub 提交和线上部署分别核对版本。私有 GitHub 快照保留源码、测试、文档、许可及构建所需素材。原站点绑定留在原维护环境。
 
 ## 修改后的核对
 

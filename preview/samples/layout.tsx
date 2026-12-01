@@ -17,6 +17,7 @@ export type SampleFocus = 'style' | 'preview' | 'source' | 'format' | Pick<HTMLI
 export interface SampleProps extends Omit<CoverFormProps, 'onPreview'> {
   library: LibraryStyle
   selectedLibrary: LibraryStyle
+  recovery?: ReactNode
   onLibraryChange: (library: LibraryStyle) => void
   onButtonStateChange: (state: ButtonState) => void
   galleryHref: string
@@ -60,7 +61,7 @@ function Sources({ glass, code }: { glass: boolean; code: string }) {
 }
 
 export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, galleryHref, onLibraryChange, onToggleMode, reduced,
-  onReducedChange, onButtonStateChange, savedFocus, ...form }: SampleProps & {
+  onReducedChange, onButtonStateChange, savedFocus, recovery, ...form }: SampleProps & {
     Form: ComponentType<CoverFormProps>; Overlay: ComponentType<OverlayProps>; code: string
   }) {
   const glass = library === 'glass'
@@ -122,6 +123,7 @@ export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, ga
           <h1>影集封面</h1>
           <ShellButton variant="secondary" onPress={() => setLayer('source')}><Code2 size={16} />查看实现</ShellButton>
         </div>
+        {recovery}
         <div className="eu-proof-spread">
           <ShellSurface className="eu-proof-settings" role="region" aria-label="封面设置">
             <h2>封面设置</h2>

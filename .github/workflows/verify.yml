@@ -23,3 +23,13 @@ jobs:
       - run: npm run verify
       - run: npx --no-install playwright install --with-deps chromium
       - run: npm run test:browser
+      - name: Verify recovery, drawer gestures and both gallery entry points
+        run: |
+          npm run review:build
+          python3 -m http.server 4184 --bind 127.0.0.1 --directory out &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --silent --show-error --fail --retry 10 --retry-connrefused http://127.0.0.1:4184/ --output /dev/null
+          node scripts/check-preview-recovery.mjs http://127.0.0.1:4184/
+          node scripts/motion-default-check.mjs http://127.0.0.1:4184/ after
+          npm run review:journey -- http://127.0.0.1:4184/ chrome artifacts/ci-journeys

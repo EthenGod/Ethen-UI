@@ -7,10 +7,11 @@ import { chromium, expect } from '@playwright/test'
 
 import { settledFrame } from './design-screenshot.mjs'
 import { measureType } from './design-type-measure.mjs'
+import { captureBuild } from './design-capture-build.mjs'
 
-const [base = 'http://127.0.0.1:4184/', phase = 'after'] = process.argv.slice(2)
+const [base = 'http://127.0.0.1:4184/', phase = 'after', checkout = '.', output = 'artifacts/design-audit'] = process.argv.slice(2)
 assert(['before', 'after'].includes(phase))
-const dir = resolve('artifacts/design-audit', phase)
+const dir = resolve(output, phase)
 mkdirSync(dir, { recursive: true })
 const shots = []
 const measurements = []
@@ -126,6 +127,8 @@ async function sample(page, library, size, mode, touch) {
   await title.fill('沿岸图志')
 }
 try {
+  const verify = () => captureBuild(browser, base, checkout, ['index.html'])
+  const build = await verify()
   for (const library of ['default', 'glass']) {
     for (const [size, [width, height]] of Object.entries(sizes)) {
       for (const mode of ['light', 'dark']) {
@@ -148,7 +151,6 @@ try {
       Object.keys(sizes).some(n => !['12','14','18','28'].includes(n)) || clipped.length || pageOverflow > 1)
     assert.equal(missed.length, 0, 'Review the recorded typography and bounds for: ' + missed.slice(0, 8).map(m => m.name).join(', '))
   }
-} finally {
-  await browser.close()
-  writeFileSync(join(dir, 'gallery.json'), JSON.stringify({ shots, measurements, typography, errors }, null, 2) + '\n')
-}
+  assert.deepEqual(await verify(), build)
+  writeFileSync(join(dir, 'gallery.json'), JSON.stringify({ ...build, shots, measurements, typography, errors }, null, 2) + '\n')
+} finally { await browser.close() }

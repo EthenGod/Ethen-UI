@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { cases, coverage } from './design-coverage.mjs'
+import { captureLabel, compareBuilds } from './design-capture-build.mjs'
 
-const root = resolve('artifacts/design-audit')
-const output = resolve('out/design-audit')
+const root = resolve(process.argv[2] || 'artifacts/design-audit')
+const output = resolve(process.argv[3] || 'out/design-audit')
 const json = path => JSON.parse(readFileSync(path, 'utf8'))
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
 const catalog = json('catalog.json').entries
@@ -18,7 +18,11 @@ for (const phase of ['before','after']) {
   assert.deepEqual([...gallery.errors,...fixtures.errors],[])
   assert(fixtures.cases.every(c => c.passed))
   assert.deepEqual(Object.keys(cases).sort(),[...new Set(fixtures.cases.map(c=>c.id))].sort())
-  evidence[phase] = { gallery, fixtures, shots:[...gallery.shots,...fixtures.shots] }
+  assert.equal(Boolean(gallery.entries), Boolean(fixtures.entries), 'Run gallery and fixture captures together')
+  assert.equal(gallery.revision, fixtures.revision, 'Gallery and fixture revisions differ')
+  if (gallery.entries) assert.equal(gallery.entries['index.html'], fixtures.entries['index.html'], 'Gallery changed between captures')
+  evidence[phase] = { gallery, fixtures, shots:[...gallery.shots,...fixtures.shots], revision:gallery.revision,
+    entries:gallery.entries && { ...gallery.entries, ...fixtures.entries } }
 }
 const { before, after } = evidence
 assert.deepEqual([...before.shots].sort(), [...after.shots].sort(), 'Each frame needs a baseline at the same size')
@@ -26,7 +30,8 @@ const snapshots = [...after.gallery.typography,...after.fixtures.typography]
 const sizes = [...new Set(snapshots.flatMap(m => Object.keys(m.sizes).map(Number)))].sort((a,b)=>a-b)
 assert.deepEqual(sizes,[12,14,18,28])
 assert(snapshots.every(s=>!s.clipped.length && s.pageOverflow <= 1))
-const revision = execFileSync('git',['rev-parse','--short','HEAD'],{encoding:'utf8'}).trim()
+compareBuilds(before, after)
+const oldBuild = captureLabel(before), newBuild = captureLabel(after)
 const shotLink = (name,label) => '<a href="#' + esc(name) + '" data-shot="' + esc(name) + '">' + esc(label) + '</a>'
 const caseLink = (id, label) => '<a data-case="' + esc(id) + '" href="../review/?case=' + esc(id) + '">' + esc(label) + '</a>'
 const index = new Map()
@@ -72,9 +77,9 @@ const html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name
 :root{color-scheme:light dark;--bg:#f3f5f7;--panel:#fff;--text:#20252d;--muted:#525f6d;--rule:#cdd4dd;--link:#155aab}
 @media(prefers-color-scheme:dark){:root{--bg:#13171c;--panel:#1e242c;--text:#eef2f6;--muted:#b0bac5;--rule:#434e5b;--link:#99c7ff}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 'Segoe UI','Microsoft YaHei',sans-serif}main{max-width:1360px;margin:auto;padding:24px clamp(14px,4vw,60px) 64px}h1{font-size:28px;margin:0}h2,summary{font-size:18px;font-weight:650}p{max-width:85ch;color:var(--muted)}a{color:var(--link);text-underline-offset:3px}nav,.tools{display:flex;gap:8px 16px;align-items:end;flex-wrap:wrap}nav a{min-height:40px;display:inline-flex;align-items:center}section,details{margin:18px 0;padding:clamp(14px,2.5vw,28px);border:1px solid var(--rule);border-radius:12px;background:var(--panel);min-width:0}section h2{margin:0 0 12px}.tools label{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:4px;color:var(--muted)}.tools select,.tools input,button{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:7px 10px;min-height:40px;max-width:100%}.tools select{width:100%;min-width:0}.tools label:last-of-type{flex:1 1 250px;min-width:0}.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}figure{margin:0;min-width:0}figcaption{color:var(--muted);padding-block:6px}figure img{width:100%;max-height:78vh;object-fit:contain;object-position:top center;display:block;background:var(--bg)}.compare[hidden]{display:none}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid var(--rule);text-align:start;padding:8px 10px;vertical-align:top}code{overflow-wrap:anywhere;font-size:12px}summary{cursor:pointer}li{margin-block:6px}:focus-visible{outline:2px solid var(--link);outline-offset:3px}@media(max-width:650px){.compare{grid-template-columns:1fr}.tools label{max-width:100%}main{padding-top:12px}}
-</style><main><h1>两套组件库设计巡检</h1><p>源码基线 29d5e2c · 本机 ${esc(revision)}。图片按相同入口、视口和交互步骤成对保存。点击图片可看原始像素。</p>
+</style><main><h1>两套组件库设计巡检</h1><p>调整前 ${esc(oldBuild)} · 调整后 ${esc(newBuild)}。图片按相同入口、视口和交互步骤成对保存。点击图片可看原始像素。</p>
 <nav><a data-home href="../#default">默认展厅</a><a data-home href="../#glass">液态玻璃展厅</a><a href="#exports">71 项导出覆盖表</a><a href="#programs">37 个可操作页面</a></nav>
-<section id="compare"><h2>前后截图</h2><div class="tools"><label>范围<select id="group"><option value="">全部</option>${groups.map(([label,regex])=>'<option value="'+esc(regex)+'">'+esc(label)+'</option>').join('')}</select></label><label>查找<input id="search" type="search" placeholder="例如：窄窗、玻璃、抽屉"></label><label>画面<select id="shot">${options}</select></label><button id="prev" aria-label="上一张">上一张</button><button id="next" aria-label="下一张">下一张</button></div><p id="count" aria-live="polite"></p><div class="compare">${['before','after'].map((id,i)=>'<figure><figcaption>'+(i?'修复后':'29d5e2c')+'</figcaption><a id="'+id+'-link"><img id="'+id+'" alt="'+(i?'修复后画面':'基线画面')+'"></a></figure>').join('')}</div></section>
+<section id="compare"><h2>前后截图</h2><div class="tools"><label>范围<select id="group"><option value="">全部</option>${groups.map(([label,regex])=>'<option value="'+esc(regex)+'">'+esc(label)+'</option>').join('')}</select></label><label>查找<input id="search" type="search" placeholder="例如：窄窗、玻璃、抽屉"></label><label>画面<select id="shot">${options}</select></label><button id="prev" aria-label="上一张">上一张</button><button id="next" aria-label="下一张">下一张</button></div><p id="count" aria-live="polite"></p><div class="compare">${['before','after'].map((id,i)=>'<figure><figcaption>'+(i?'修复后':esc(oldBuild))+'</figcaption><a id="'+id+'-link"><img id="'+id+'" alt="'+(i?'修复后画面':'基线画面')+'"></a></figure>').join('')}</div></section>
 <section><h2>改动对照</h2><ul>${findings.map(([k,d])=>'<li>'+shotLink(k,d)+'</li>').join('')}</ul><p>展厅与影集往返保留明暗、系统跟随、减少动效和玻璃场景。这项在本地网页与离线文件中逐步点击验证。</p></section>
 <details id="exports" open><summary>公开组件与 API · ${catalog.length} 项</summary><div class="scroll"><table><thead><tr><th>公开导出</th><th>风格</th><th>来源</th><th>观察与操作</th><th>实物入口</th></tr></thead><tbody>${exportRows}</tbody></table></div></details>
 <details id="programs"><summary>可运行示例和补查页 · ${Object.keys(cases).length} 项</summary><p>22 段卡片源码、2 个影集表单、2 段 README、2 段接入指南、3 段组件手册、1 个注册表模板，以及 5 个补查页面。手册片段接入最小受控状态。宽窗为 1180 × 780 浅色，窄窗为 320 × 700 深色触控，矮窗为 640 × 340 浅色减少动效。</p><div class="scroll"><table><tr><th>可操作入口</th><th>初始</th><th>操作后</th></tr>${programRows}</table></div></details>
@@ -99,6 +104,13 @@ for (const phase of ['before','after']) {
     copyFileSync(join(root,phase,file),join(output,phase,file))
   }
 }
-writeFileSync(join(root,'index.html'),html)
-writeFileSync(join(output,'index.html'),html)
-console.log('Coverage:', names.length, 'exports,', Object.keys(cases).length, 'programs,', after.shots.length, 'matched screenshot pairs; source', revision)
+// The original captures predate build receipts. Preserve their original
+// report, including the source labels recorded when it was first produced.
+const indexFile = join(root,'index.html')
+if (!before.entries && !after.entries && existsSync(indexFile)) {
+  copyFileSync(indexFile, join(output,'index.html'))
+} else {
+  writeFileSync(indexFile, html)
+  writeFileSync(join(output,'index.html'), html)
+}
+console.log('Coverage:', names.length, 'exports,', Object.keys(cases).length, 'programs,', after.shots.length, 'matched screenshot pairs')

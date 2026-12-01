@@ -1,17 +1,15 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium, expect } from '@playwright/test'
 import { settledFrame } from './design-screenshot.mjs'
+import { captureBuild } from './design-capture-build.mjs'
 
-const [base = 'http://127.0.0.1:4184/', phase = 'after', output = 'artifacts/scrollbar-review'] = process.argv.slice(2)
+const [base = 'http://127.0.0.1:4184/', phase = 'after', output = 'artifacts/scrollbar-review', checkout = '.'] = process.argv.slice(2)
 assert(['before','after'].includes(phase))
 const dir = resolve(output, phase)
 mkdirSync(dir, {recursive:true})
-const baseline = '6b78e354cfa1e8b26b22b96d4919a6b1a1b091ae'
-const revision = phase === 'before' ? baseline : execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()
-const result = { revision, phase, edges:[], contrast:[], scroll:[], modes:[], shots:[], errors:[] }
+const result = { phase, edges:[], contrast:[], scroll:[], modes:[], shots:[], errors:[] }
 const scenes = { ribbon:'蓝灰', blue:'海蓝', neutral:'银灰' }
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined
 
@@ -279,20 +277,25 @@ async function usagePanes(page) {
   }
 }
 
+let build
 for (const native of [false,true]) {
   const browser=await chromium.launch({executablePath,ignoreDefaultArgs:native?['--hide-scrollbars']:[]})
   try {
+    const verify = () => captureBuild(browser, base, checkout, ['index.html'])
+    if (!build) build = await verify()
+    else assert.deepEqual(await verify(), build)
     result.browser=browser.version()
     const page=await browser.newPage({viewport:{width:320,height:700},deviceScaleFactor:1,hasTouch:true})
     page.on('pageerror',e=>result.errors.push(e.message))
     await scrollbar(page,native)
     if (native) { await glassForms(page); await usagePanes(page); await fallback(page) }
+    assert.deepEqual(await verify(), build)
   } finally {
     await browser.close()
-    writeFileSync(join(dir,'measurements.json'),JSON.stringify(result,null,2)+'\n')
   }
 }
 assert.deepEqual(result.errors,[])
 const scores=result.contrast.flatMap(group=>group.scores.map(row=>({group:group.name,...row})))
 console.log(result.edges.length,'edge captures;',scores.length,'text measurements; minimum', Math.min(...scores.map(row=>row.min)).toFixed(2))
 if(phase==='after')assert.deepEqual(scores.filter(row=>row.min<4.5),[])
+writeFileSync(join(dir,'measurements.json'),JSON.stringify({ ...build, ...result },null,2)+'\n')

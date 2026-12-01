@@ -1,5 +1,8 @@
 @import './gallery/foundation.css';
 
+.eu-preview-load-notice { margin-block-end:16px; }
+.eu-preview-load-notice a { color:inherit; text-decoration:underline; text-underline-offset:.15em; }
+
 html { scroll-padding-top:100px; scrollbar-gutter:stable; }
 html:has(.eu-suite-shell) { --eu-gallery-scroll-inset:89px; scroll-padding-block-start:var(--eu-gallery-scroll-inset); }
 /* The browser paints the root scrollbar while scrolling and exposes its canvas

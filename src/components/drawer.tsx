@@ -13,6 +13,7 @@ interface Drag {
 
 function DrawerSurface({ attributes, render }: { attributes: ComponentProps<'section'>; render: DrawerDialogProps['render'] }) {
   const drag = useRef<Drag | null>(null)
+  const pressedPointer = useRef<number | null>(null)
   const draggable = Boolean(attributes.onPointerMove)
 
   // HeroUI removes its handlers when isDismissable changes. Cancel the
@@ -26,7 +27,27 @@ function DrawerSurface({ attributes, render }: { attributes: ComponentProps<'sec
     }
   }, [draggable])
 
+  // Before the drag threshold HeroUI hasn't taken capture. A release outside
+  // the panel can therefore be missed. End that press before forwarding a
+  // hover or another press, while preserving normal pointer-move callbacks.
+  function cancelMissedRelease(event: ReactPointerEvent<HTMLElement>) {
+    if (pressedPointer.current !== event.pointerId) return
+    pressedPointer.current = null
+    event.currentTarget.dispatchEvent(new PointerEvent('pointercancel', {
+      pointerId: event.pointerId, pointerType: event.pointerType, bubbles: true,
+    }))
+  }
+
+  function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
+    if (draggable && event.button === 0) {
+      cancelMissedRelease(event)
+      pressedPointer.current = event.pointerId
+    }
+    attributes.onPointerDown?.(event)
+  }
+
   function onPointerMove(event: ReactPointerEvent<HTMLElement>) {
+    if (event.buttons === 0) cancelMissedRelease(event)
     const element = event.currentTarget
     const restingTransform = element.style.transform
     attributes.onPointerMove?.(event)
@@ -46,11 +67,13 @@ function DrawerSurface({ attributes, render }: { attributes: ComponentProps<'sec
   }
 
   function onPointerUp(event: ReactPointerEvent<HTMLElement>) {
+    if (pressedPointer.current === event.pointerId) pressedPointer.current = null
     attributes.onPointerUp?.(event)
     restore(event)
   }
 
   function onPointerCancel(event: ReactPointerEvent<HTMLElement>) {
+    if (pressedPointer.current === event.pointerId) pressedPointer.current = null
     const cancel = attributes.onPointerCancel ?? drag.current?.cancel
     cancel?.(event)
     restore(event)
@@ -58,10 +81,13 @@ function DrawerSurface({ attributes, render }: { attributes: ComponentProps<'sec
 
   function onLostPointerCapture(event: ReactPointerEvent<HTMLElement>) {
     attributes.onLostPointerCapture?.(event)
-    if (event.target === event.currentTarget) restore(event)
+    if (event.target === event.currentTarget) {
+      if (pressedPointer.current === event.pointerId) pressedPointer.current = null
+      restore(event)
+    }
   }
 
-  const props = { ...attributes, onPointerMove, onPointerUp, onPointerCancel, onLostPointerCapture }
+  const props = { ...attributes, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onLostPointerCapture }
   return render ? render(props, undefined) : <section {...props} />
 }
 

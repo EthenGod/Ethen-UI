@@ -1,9 +1,9 @@
 // Run from this checkout. The URL must serve the production out/ of SOURCE.
-// node scripts/design-motion-replay.mjs before|after URL REVISION [SOURCE]
-// node scripts/design-motion-replay.mjs report
-// node scripts/design-motion-replay.mjs check URL [SOURCE]
+// node scripts/design-motion-replay.mjs before|after URL [REVISION [SOURCE [EVIDENCE]]]
+// node scripts/design-motion-replay.mjs report [EVIDENCE [OUTPUT]]
+// node scripts/design-motion-replay.mjs check URL [SOURCE [REPORT_DIRECTORY_NAME]]
 import assert from 'node:assert/strict'
-import { execFileSync, spawn } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -12,31 +12,12 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { chromium } from '@playwright/test'
 import { scenes } from './design-motion-replay-cases.mjs'
 import { settledFrame } from './design-screenshot.mjs'
+import { captureBuild } from './design-capture-build.mjs'
 
-const baseline = '255d6e38f36bd20be7e8c9bb14a606164d41c9e4'
-const evidence = resolve('artifacts/motion-review')
 const rate = 60
 const digest = data => createHash('sha256').update(data).digest('hex')
-const [phase, url, expected, checkout = '.'] = process.argv.slice(2)
-
-function sourceRevision(source, ref) {
-  return execFileSync('git', ['-c', 'safe.directory=' + source.replaceAll('\\', '/'), '-C', source,
-    'rev-parse', '--verify', ref + '^{commit}'], { encoding: 'utf8' }).trim()
-}
-
-async function verifyBuild(browser, origin, source) {
-  const page = await browser.newPage()
-  const entries = {}
-  try {
-    for (const name of ['index.html', 'review/index.html']) {
-      const response = await page.goto(new URL(name, origin).href)
-      assert.equal(response.status(), 200)
-      entries[name] = digest(await response.body())
-      assert.equal(entries[name], digest(readFileSync(join(source, 'out', name))), name + ' must match the served build')
-    }
-  } finally { await page.close() }
-  return entries
-}
+const [phase, url, expected, checkout, outputRoot] = process.argv.slice(2)
+const evidence = resolve((phase === 'report' ? url : outputRoot) || 'artifacts/motion-review')
 
 async function cropBox(scene, crop) {
   if (!crop) return { x: 0, y: 0, ...scene.viewport }
@@ -113,19 +94,16 @@ async function encode(file, clip, samples, duration) {
 }
 
 async function capture() {
-  assert(url && expected, 'Supply the production URL, source revision and optional checkout path')
-  const source = resolve(checkout), origin = new URL(url)
-  const revision = sourceRevision(source, 'HEAD')
-  assert.equal(revision, sourceRevision(source, expected))
-  if (phase === 'before') assert.equal(revision, baseline)
-  else assert.notEqual(revision, baseline)
+  assert(url, 'Supply the production URL and optional source revision, checkout and evidence directories')
+  const source = resolve(checkout || '.'), origin = new URL(url)
   const dir = join(evidence, phase)
   mkdirSync(dir, { recursive: true })
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
     ignoreDefaultArgs: ['--hide-scrollbars'] })
   const clips = {}, errors = []
   try {
-    const entries = await verifyBuild(browser, origin, source)
+    const verify = () => captureBuild(browser, origin, source, ['index.html','review/index.html'], expected)
+    const build = await verify()
     for (const scene of scenes) {
       const context = await browser.newContext({ viewport: scene.viewport, deviceScaleFactor: 1, colorScheme: scene.theme,
         hasTouch: scene.viewport.width === 320, reducedMotion: scene.reduced ? 'reduce' : 'no-preference' })
@@ -148,18 +126,19 @@ async function capture() {
       } finally { await context.close() }
     }
     assert.deepEqual(errors, [])
-    assert.equal(sourceRevision(source, 'HEAD'), revision)
-    assert.deepEqual(await verifyBuild(browser, origin, source), entries)
-    writeFileSync(join(dir, 'capture.json'), JSON.stringify({ revision, browser: browser.version(), entries, rate, clips }, null, 2) + '\n')
+    assert.deepEqual(await verify(), build)
+    writeFileSync(join(dir, 'capture.json'), JSON.stringify({ ...build, browser: browser.version(), rate, clips }, null, 2) + '\n')
   } finally { await browser.close() }
 }
 
 async function checkPlayer() {
   assert(url, 'Supply the local production preview URL')
   const source = resolve(expected || '.')
+  const directory = checkout || 'motion-review'
+  assert.match(directory, /^[a-zA-Z0-9_-]+$/, 'Use a report directory directly inside out/')
   const entries = [
-    ['http', new URL('motion-review/', url).href, { width: 1120, height: 760 }],
-    ['file', pathToFileURL(join(source, 'out/motion-review/index.html')).href, { width: 320, height: 700 }],
+    ['http', new URL(directory + '/', url).href, { width: 1120, height: 760 }],
+    ['file', pathToFileURL(join(source, 'out', directory, 'index.html')).href, { width: 320, height: 700 }],
   ]
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
     ignoreDefaultArgs: ['--hide-scrollbars'] })
@@ -201,6 +180,6 @@ async function checkPlayer() {
 if (phase === 'check') await checkPlayer()
 else if (phase === 'report') {
   const { generateReport } = await import('./design-motion-replay-page.mjs')
-  generateReport(evidence, baseline)
+  generateReport(evidence, resolve(expected || 'out/motion-review'))
 } else if (phase === 'before' || phase === 'after') await capture()
 else throw new Error('Expected before, after, report or check')

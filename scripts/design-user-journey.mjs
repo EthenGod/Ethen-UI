@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { basename, join, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium, expect } from '@playwright/test'
 
@@ -9,6 +9,8 @@ const base = process.argv[2] || 'http://127.0.0.1:4184/'
 const browserName = process.argv[3] || 'chrome'
 assert(['chrome','edge'].includes(browserName))
 const offline = pathToFileURL(resolve('out/Ethen-UI-Preview.html')).href
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
+const archiveName = `${pkg.name.replace(/^@/, '').replace('/', '-')}-${pkg.version}.tgz`
 const dir = resolve(process.argv[4] || 'artifacts/design-audit/after')
 mkdirSync(dir, { recursive: true })
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
@@ -37,6 +39,52 @@ async function dragSlider(page, session, glass) {
   await expect.poll(async () => Number(await input.inputValue())).toBeLessThan(value)
 }
 
+async function closeAfterScroll(page, session, viewport) {
+  const originalSize = page.viewportSize()
+  await page.setViewportSize(viewport)
+  const opener = page.getByRole('button', { name: '版面设置', exact: true })
+  const sheet = page.getByRole('dialog', { name: '版面设置' })
+  const close = sheet.getByRole('button', { name: '关闭版面设置' })
+  await opener.evaluate(button => button.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  const scrollY = await page.evaluate(() => window.scrollY)
+  await opener.tap()
+  // Take the two touch coordinates after the real close button is hittable.
+  await close.tap({ trial: true })
+  const body = await sheet.locator('.drawer__body, .dk-dialog-body').boundingBox()
+  const button = await close.boundingBox()
+  const trace = await close.evaluateHandle(node => {
+    const result = { touchHit: false, scrolled: 0, click: null }
+    const body = node.closest('[role="dialog"]').querySelector('.drawer__body, .dk-dialog-body')
+    node.addEventListener('pointerdown', event => {
+      result.touchHit = event.isTrusted && event.pointerType === 'touch'
+      result.scrolled = body.scrollTop
+    }, { once: true })
+    node.addEventListener('click', event => { result.click = event.isTrusted ? 'native' : 'compatibility' }, { capture: true, once: true })
+    return result
+  })
+  try {
+    const x = body.x + body.width * .6
+    await swipe(session, [x, body.y + body.height * .85], [x, body.y + body.height * .2])
+    // Tap during momentum. Chrome can suppress its click and React Aria then
+    // activates the same button via its touch fallback.
+    await page.touchscreen.tap(button.x + button.width / 2, button.y + button.height / 2)
+    await expect(sheet).toHaveCount(0)
+    const result = await trace.jsonValue()
+    assert(result.touchHit && result.scrolled > 0 && result.click, JSON.stringify(result))
+    await expect(opener, 'Focus after ' + result.click + ' drawer close').toBeFocused()
+    assert(Math.abs(await page.evaluate(() => window.scrollY) - scrollY) <= 1, 'Closing the drawer moved the page')
+    await page.keyboard.press('Enter')
+    await expect(sheet).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(sheet).toHaveCount(0)
+    await expect(opener).toBeFocused()
+    return { ...viewport, ...result }
+  } finally {
+    await trace.dispose()
+    await page.setViewportSize(originalSize)
+  }
+}
+
 async function navigate(entry, url, library) {
   const glass = library === 'glass'
   const context = await browser.newContext({ viewport: { width: 390, height: 720 }, colorScheme: 'dark', hasTouch: true, isMobile: true, acceptDownloads: true, offline: entry === 'offline' })
@@ -51,6 +99,8 @@ async function navigate(entry, url, library) {
     if (glass) await p.getByRole('navigation',{name:'组件库风格'}).getByText('液态玻璃',{exact:true}).tap()
     const shell = p.locator('.eu-suite-root')
     await expect(shell).toHaveAttribute('data-library', library)
+    const shortDrawer = await closeAfterScroll(p, session,
+      entry === 'http' ? { width: 640, height: 320 } : { width: 320, height: 340 })
     await p.getByRole('button', { name:'跟随系统主题' }).tap()
     await expect(shell).toHaveAttribute('data-eu-mode', 'dark')
     await p.getByText('减少动态效果', { exact:true }).tap()
@@ -82,10 +132,16 @@ async function navigate(entry, url, library) {
     await expect(shell).toHaveAttribute('data-eu-mode','light')
     const guide = p.getByRole('button',{name:'接入项目',exact:true})
     await guide.tap()
-    const link = p.getByRole('dialog').getByRole('link',{name:/下载组件库/})
+    const dialog = p.getByRole('dialog')
+    const link = dialog.getByRole('link',{name:/下载组件库/})
+    await expect(link).toHaveAttribute('href', './downloads/' + archiveName)
+    await expect(link.locator('small')).toHaveText('v' + pkg.version + ' · 含源码与规范')
+    await expect(dialog.locator('.eu-suite-install code')).toHaveText('npm install ./vendor/' + archiveName)
     const [download] = await Promise.all([p.waitForEvent('download'), link.tap()])
+    assert.equal(download.suggestedFilename(), archiveName)
     const sha = path => createHash('sha256').update(readFileSync(path)).digest('hex')
-    assert.equal(sha(await download.path()),sha(join('out/downloads',basename(download.suggestedFilename()))))
+    const downloadSha256 = sha(await download.path())
+    assert.equal(downloadSha256,sha(join('out/downloads',archiveName)))
     await p.keyboard.press('Escape'); await expect(guide).toBeFocused()
     const search = p.getByRole('searchbox',{name:'搜索组件'})
     await search.fill('不存在的展品')
@@ -111,7 +167,7 @@ async function navigate(entry, url, library) {
     await swipe(session,[165,635],[165,260])
     await expect.poll(() => p.evaluate(() => scrollY)).toBeGreaterThan(15)
     assert.deepEqual(external,[])
-    report.runs.push({ entry, library, passed:true, touchSlider:true, download:download.suggestedFilename(), externalRequests:external.length })
+    report.runs.push({ entry, library, passed:true, shortDrawer, touchSlider:true, download:archiveName, downloadSha256, externalRequests:external.length })
   } finally { await context.close() }
 }
 

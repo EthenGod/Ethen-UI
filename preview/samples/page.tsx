@@ -1,8 +1,8 @@
-import { lazy, startTransition, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { lazy, startTransition, Suspense, useEffect, useRef, useState } from 'react'
 import { DialogPanel } from '../../src/components/index.js'
 import { Theme } from '../../src/theme.js'
 import { initialPreferences, previewHref } from '../shell/preferences.js'
-import type { LibraryStyle } from '../gallery/cards.js'
+import { currentLibrary, initialDisplay, SkinLoadNotice, useLibraryRequest } from '../shell/library-request.js'
 import { SampleLayout, type OverlayProps, type SampleFocus, type SampleProps } from './layout.js'
 import { CoverForm } from './default-form.js'
 import type { ButtonState } from './model.js'
@@ -14,11 +14,6 @@ import './samples.css'
 const loadGlassSample = () => import('./glass.js')
 const GlassSample = lazy(loadGlassSample)
 const code = sampleSource(form, model, 'default')
-const currentLibrary = (): LibraryStyle => location.hash === '#glass' ? 'glass' : 'default'
-function subscribe(notify: () => void) {
-  window.addEventListener('hashchange', notify)
-  return () => window.removeEventListener('hashchange', notify)
-}
 
 function DefaultOverlay({ open, onOpenChange, title, sheet, children }: OverlayProps) {
   return <DialogPanel open={open} onOpenChange={onOpenChange} title={title} variant={sheet ? 'sheet' : 'dialog'}
@@ -28,8 +23,8 @@ function DefaultOverlay({ open, onOpenChange, title, sheet, children }: OverlayP
 }
 
 export default function SampleApp() {
-  const selectedLibrary = useSyncExternalStore(subscribe, currentLibrary)
-  const [library, setLibrary] = useState(currentLibrary)
+  const { requested: selectedLibrary, choose, loadFailed, returnToDefault } = useLibraryRequest('push')
+  const [library, setLibrary] = useState(initialDisplay)
   const [title, setTitle] = useState('Tidal Atlas')
   const [format, setFormat] = useState('3:2')
   const [initial] = useState(initialPreferences)
@@ -42,7 +37,7 @@ export default function SampleApp() {
     let stale = false
     let observer: MutationObserver | undefined
     function applyWhenClosed() {
-      if (stale) return
+      if (stale || currentLibrary() !== selectedLibrary) return
       const root = document.querySelector('.eu-proof-root')
       const dialog = root?.querySelector('[role="dialog"]')
       // Keep the current skin through the actual exit of a preview, source
@@ -58,19 +53,27 @@ export default function SampleApp() {
       observer?.disconnect()
       startTransition(() => setLibrary(selectedLibrary))
     }
-    if (selectedLibrary === 'glass') void loadGlassSample().then(applyWhenClosed, applyWhenClosed)
+    if (selectedLibrary === 'glass') void loadGlassSample().then(applyWhenClosed, () => {
+      if (stale || currentLibrary() !== 'glass') return
+      returnToDefault()
+      setLibrary('default')
+    })
     else applyWhenClosed()
     return () => { stale = true; observer?.disconnect() }
-  }, [library, selectedLibrary])
+  }, [library, selectedLibrary, returnToDefault])
+  const loading = <p className="eu-preview-loading" role="status">正在加载液态玻璃样板…</p>
+  if (!library) return loading
   const props: SampleProps = {
     library, selectedLibrary, title, format, buttonState, reduced, savedFocus,
     onTitleChange: setTitle, onFormatChange: setFormat, onButtonStateChange: setButtonState,
     onReducedChange: setReduced, onToggleMode: setMode,
     galleryHref: previewHref(library, false, { mode, reduced, scene: initial.scene }),
-    onLibraryChange: value => { location.hash = value },
+    onLibraryChange: choose,
+    recovery: library === 'default' && loadFailed && <SkinLoadNotice retry={() => { savedFocus.current = 'style'; choose('glass') }} pending={selectedLibrary === 'glass'}
+      freshHref={previewHref('glass', true, { mode, reduced, scene: initial.scene })} />,
   }
   return <Theme className="eu-proof-root" mode={mode} motion={reduced ? 'reduced' : 'system'} data-library={library}>
-    <Suspense fallback={<p className="eu-proof-loading" role="status">正在加载液态玻璃样板…</p>}>
+    <Suspense fallback={loading}>
       {library === 'glass' ? <GlassSample {...props} />
         : <SampleLayout {...props} Form={CoverForm} Overlay={DefaultOverlay} code={code} />}
     </Suspense>

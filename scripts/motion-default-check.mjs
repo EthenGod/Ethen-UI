@@ -220,6 +220,23 @@ async function checkDrawerGesture(placement) {
     return coordinate()
   }
 
+  if (horizontal) {
+    const origin = await open('veto')
+    const box = await panel.boundingBox()
+    const heading = await panel.locator('.drawer__header').boundingBox()
+    const edge = placement === 'right' ? box.x + 2 : box.x + box.width - 2
+    const y = heading.y + heading.height - 3
+    await page.mouse.move(edge, y)
+    await page.mouse.down()
+    await page.mouse.move(edge - direction * 50, y)
+    await page.mouse.up()
+    await page.mouse.move(edge + direction * 74, y)
+    await page.mouse.move(edge + direction * 145, y)
+    result.hoverAfterRelease = Math.abs(await coordinate() - origin)
+    assert(result.hoverAfterRelease < 1, placement + ' followed a released pointer')
+    await expect(requests).toHaveAttribute('data-close-requests', '0')
+  }
+
   const lockedOrigin = await open('lock')
   await drag(.12)
   await expect(panel).toHaveAttribute('data-consumer-cancel', 'mouse')

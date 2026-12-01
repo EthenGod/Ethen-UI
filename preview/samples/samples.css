@@ -122,7 +122,6 @@
 .eu-proof-code-head h3 { font-size: var(--eu-preview-heading); }
 .eu-proof-sources pre { width: 100%; max-height: 48dvh; overflow: auto; padding: 14px; margin: 0; border-radius: 8px; background: var(--eu-surface-secondary); font: 12px/1.6 ui-monospace, Consolas, monospace; user-select: text; }
 .eu-proof-glass .eu-proof-sources pre { background: color-mix(in srgb, var(--dk-bg) 73%, transparent); }
-.eu-proof-loading { padding: 28px; }
 @media (max-width: 770px) {
   .eu-proof-header, .eu-proof-main { width: calc(100% - 40px); }
   .eu-proof-spread { grid-template-columns: minmax(0, 1fr) minmax(245px, .87fr); gap: 17px; }

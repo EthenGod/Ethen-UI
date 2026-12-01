@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { captureLabel, compareBuilds } from './design-capture-build.mjs'
 
-const root = resolve('artifacts/scrollbar-review')
-const output = resolve('out/scrollbar-review')
+const root = resolve(process.argv[2] || 'artifacts/scrollbar-review')
+const output = resolve(process.argv[3] || 'out/scrollbar-review')
 const read = phase => JSON.parse(readFileSync(join(root, phase, 'measurements.json'), 'utf8'))
 const before = read('before'), after = read('after')
 assert.deepEqual(before.shots.toSorted(), after.shots.toSorted())
 assert.deepEqual([...before.errors, ...after.errors], [])
 assert.equal(after.edges.length, 6)
 assert.equal(after.scroll.length, 2)
-assert.equal(before.revision.slice(0, 7), '6b78e35')
-assert.match(after.revision, /^[a-f0-9]{40}$/)
+compareBuilds(before, after)
 for (const capture of [before, after]) {
   const opaque = capture.fallback.opaque
   assert.deepEqual(opaque.map(row => row.mode), ['light','dark'])
@@ -49,7 +49,7 @@ const contrastRows = Object.entries(scenes).map(([scene, label]) => {
   return '<tr><th scope="row"><a href="#' + lowest.view + '">' + label + '</a></th><td>' + scores.length + '</td><td>' +
     lowest.min.toFixed(2) + '∶1</td><td>' + lowest.text + '</td></tr>'
 }).join('')
-const [oldVersion, newVersion] = [before, after].map(data => data.revision.slice(0, 7))
+const [oldVersion, newVersion] = [before, after].map(captureLabel)
 const html = `<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>320px 展厅复核 · Ethen UI</title><style>
 *{box-sizing:border-box}html{color-scheme:light dark}body{margin:0;background:Canvas;color:CanvasText;font:14px/1.6 "Segoe UI","Microsoft YaHei UI",sans-serif}

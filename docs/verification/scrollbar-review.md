@@ -1,6 +1,6 @@
 # 320px 展厅定点复核
 
-基线为 `6b78e35`。前后两次均在同一台 Windows 的 Chrome 158.0.8127.89、320 × 700、DPR 1 下取样。报告在拍摄时绑定对应提交，包含 47 组同名 PNG，可点击看原图。[前后对照](http://127.0.0.1:4184/scrollbar-review/) · [深色玻璃展厅](http://127.0.0.1:4184/?mode=dark#glass)
+本轮从本机 `6b78e35` 检查到 `7a90699`，这两个提交号保存在原始测量清单中。两侧都在同一台 Windows 的 Chrome 158.0.8127.89、320 × 700、DPR 1 下取样。报告包含 47 组同名 PNG，可点击看原图。[前后对照](http://127.0.0.1:4184/scrollbar-review/) · [深色玻璃展厅](http://127.0.0.1:4184/?mode=dark#glass)
 
 ## 右侧 15px
 
@@ -30,6 +30,6 @@
 
 ## 复验
 
-1. 在本机工作分支运行 `npm run verify` 和 `npm run test:browser`。如需运行独立的复制示例，接着运行 `npm run review:build`，打开展厅旁的 `/review/`。
-2. 从基线构建取图时，使用当前测试脚本并将第二个参数设为 `before`。例如 `node scripts/design-edge-review.mjs http://127.0.0.1:4183/ before`。平时可沿用已保存的基线证据。
-3. 在当前提交对应的生产预览运行 `node scripts/design-edge-review.mjs http://127.0.0.1:4184/ after`，然后运行 `node scripts/design-edge-report.mjs`。两个脚本使用 `artifacts/scrollbar-review/`，第二个脚本也生成可随展厅打开的 `out/scrollbar-review/index.html`。可用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定本机 Chrome。
+1. 按交接说明启动生产展厅及独立示例页，再运行 `npm run test:browser`。可用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定本机 Chrome。[启动命令](../../HANDOFF.md)
+2. 新一轮测量另用目录。从当前 checkout 运行 `node scripts/design-edge-review.mjs http://127.0.0.1:4184/ after artifacts/recheck-scrollbar .`。脚本核对展厅入口与该 checkout 的生产构建，测量与原图写入 `artifacts/recheck-scrollbar/after/`。
+3. 原交付机器保留了 `artifacts/scrollbar-review/before/`，可复制到本轮证据目录。若重拍这轮历史基线，需从本机原历史单独构建并启动 `6b78e35`，将第二步的地址改为基线展厅，`after` 改为 `before`，最后的 `.` 改为基线 checkout 路径。两侧齐全后运行 `node scripts/design-edge-report.mjs artifacts/recheck-scrollbar out/recheck-scrollbar`，打开 `out/recheck-scrollbar/index.html`。

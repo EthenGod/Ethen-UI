@@ -23,6 +23,7 @@ test-results/
 !.env.sample
 
 # 本机工具状态、系统文件、临时日志与备份
+/.openai/
 /.codex/
 /.vs/
 .DS_Store

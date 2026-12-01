@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { scenes } from './design-motion-replay-cases.mjs'
+import { captureLabel, compareBuilds } from './design-capture-build.mjs'
 
 function verifyVideo(path, clip, rate) {
   const bytes = readFileSync(path)
@@ -18,13 +19,10 @@ function verifyVideo(path, clip, rate) {
   assert(clip.frameTimes.length >= 3)
 }
 
-export function generateReport(root, baseline) {
-  const output = resolve('out/motion-review')
+export function generateReport(root, output = resolve('out/motion-review')) {
   const records = Object.fromEntries(['before', 'after'].map(phase =>
     [phase, JSON.parse(readFileSync(join(root, phase, 'capture.json'), 'utf8'))]))
-  assert.equal(records.before.revision, baseline)
-  assert.match(records.after.revision, /^[a-f0-9]{40}$/)
-  assert.notEqual(records.after.revision, baseline)
+  compareBuilds(records.before, records.after)
   assert.equal(records.before.browser, records.after.browser)
   assert.equal(records.before.rate, records.after.rate)
   const names = scenes.map(scene => scene.id)
@@ -50,7 +48,7 @@ export function generateReport(root, baseline) {
 export function renderPage(records) {
   const options = scenes.map(({ id, name }) => '<option value="' + id + '">' + name + '</option>').join('')
   const figures = Object.entries(records).map(([phase, record]) => `<figure data-phase="${phase}">
-<figcaption><strong>${phase === 'before' ? '调整前' : '调整后'}</strong> <code>${record.revision.slice(0, 7)}</code>
+<figcaption><strong>${phase === 'before' ? '调整前' : '调整后'}</strong> <code>${captureLabel(record)}</code>
 <a class="original">原视频</a></figcaption><video muted playsinline preload="auto"></video><p class="outcome note" hidden></p></figure>`).join('')
   const data = JSON.stringify(records).replaceAll('<', '\\u003c')
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">

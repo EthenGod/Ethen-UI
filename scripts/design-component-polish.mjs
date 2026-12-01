@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium, expect } from '@playwright/test'
 import { settledFrame } from './design-screenshot.mjs'
+import { captureBuild, captureLabel, compareBuilds } from './design-capture-build.mjs'
 
-const baseline = '7a90699c062d2113bfe0d4714431c788de72d099'
-const root = resolve('artifacts/component-polish')
 const windows = { wide: { width:1280, height:900 }, narrow: { width:320, height:700 } }
 const scenes = {
   'default-selection':'默认 · 开关与复选框',
@@ -24,27 +22,11 @@ const scenes = {
 const modes = ['light','dark']
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 const fileName = (id, size, mode) => id + '-' + size + '-' + mode + '.png'
-const [action, url, expectedRevision, sourceRoot = '.'] = process.argv.slice(2)
-
-async function checkBuild(origin, source, browser) {
-  const options = ['-c', 'safe.directory=' + source.replaceAll('\\','/'), '-C', source, 'rev-parse', '--verify']
-  const revision = ref => execFileSync('git', [...options, ref + '^{commit}'], { encoding:'utf8' }).trim()
-  assert.equal(revision(expectedRevision), revision('HEAD'), 'The checked-out build must match the requested revision')
-  const entries = {}
-  const probe = await browser.newPage()
-  try {
-    for (const file of ['index.html','review/index.html']) {
-      const response = await probe.goto(new URL(file, origin).href)
-      assert.equal(response.status(), 200)
-      entries[file] = hash(await response.body())
-      assert.equal(entries[file], hash(readFileSync(join(source,'out',file))), 'The served build differs from out/' + file)
-    }
-  } finally { await probe.close() }
-  return { revision:revision('HEAD'), entries }
-}
+const [action, url, expectedRevision, sourceRoot = '.', outputRoot] = process.argv.slice(2)
+const root = resolve((action === 'report' ? url : outputRoot) || 'artifacts/component-polish')
 
 async function capture(phase) {
-  assert(url && expectedRevision, 'Usage: node scripts/design-component-polish.mjs before|after URL COMMIT [BUILD_CHECKOUT]')
+  assert(url, 'Usage: node scripts/design-component-polish.mjs before|after URL [COMMIT [BUILD_CHECKOUT [EVIDENCE]]]')
   const origin = new URL(url)
   const source = resolve(sourceRoot)
   const dir = join(root, phase)
@@ -53,9 +35,8 @@ async function capture(phase) {
     ignoreDefaultArgs:['--hide-scrollbars'] })
   const shots = {}, errors = []
   try {
-    const build = await checkBuild(origin, source, browser)
-    if (phase === 'before') assert.equal(build.revision, baseline)
-    else assert.notEqual(build.revision, baseline)
+    const verify = () => captureBuild(browser, origin, source, ['index.html','review/index.html'], expectedRevision)
+    const build = await verify()
     for (const [size, viewport] of Object.entries(windows)) for (const mode of modes) {
       const context = await browser.newContext({ viewport, deviceScaleFactor:1, colorScheme:mode, hasTouch:size === 'narrow' })
       try {
@@ -141,19 +122,17 @@ async function capture(phase) {
       console.log(phase, size, mode, Object.keys(shots).length)
     }
     assert.deepEqual(errors, [])
-    assert.deepEqual(await checkBuild(origin, source, browser), build, 'The preview changed during capture')
+    assert.deepEqual(await verify(), build, 'The preview changed during capture')
     assert.equal(Object.keys(shots).length, Object.keys(scenes).length * 4)
     writeFileSync(join(dir, 'capture.json'), JSON.stringify({ ...build, browser:browser.version(), windows, shots }, null, 2) + '\n')
   } finally { await browser.close() }
 }
 
 function report() {
-  const out = resolve('out/component-polish')
+  const out = resolve(expectedRevision || 'out/component-polish')
   const read = phase => JSON.parse(readFileSync(join(root, phase, 'capture.json'), 'utf8'))
   const records = { before:read('before'), after:read('after') }
-  assert.equal(records.before.revision, baseline)
-  assert.match(records.after.revision, /^[a-f0-9]{40}$/)
-  assert.notEqual(records.after.revision, baseline)
+  compareBuilds(records.before, records.after)
   assert.equal(records.before.browser, records.after.browser, 'Use the same browser for both captures')
   for (const [phase, record] of Object.entries(records)) {
     assert.deepEqual(record.windows, windows)
@@ -173,7 +152,7 @@ function report() {
   const views = Object.entries(windows).flatMap(([size, v]) => modes.map(mode =>
     '<option value="' + size + '-' + mode + '">' + v.width + ' × ' + v.height + ' · ' + (mode === 'dark' ? '深色' : '浅色') + '</option>')).join('')
   const captions = Object.entries(records).map(([phase,r]) => '<figure><figcaption>' + (phase === 'before' ? '修改前' : '修改后') +
-    ' · ' + r.revision.slice(0,7) + '</figcaption><a id="' + phase + '"><img alt=""></a></figure>').join('')
+    ' · ' + captureLabel(r) + '</figcaption><a id="' + phase + '"><img alt=""></a></figure>').join('')
   const html = `<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>组件细节对照 · Ethen UI</title><style>
 *{box-sizing:border-box}html{color-scheme:light dark}body{margin:0;background:Canvas;color:CanvasText;font:14px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif}

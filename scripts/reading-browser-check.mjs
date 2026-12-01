@@ -56,10 +56,21 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
     await check('reading-' + library + '-layout-and-guide-scroll', async () => {
       await fresh(1440, 900, baseUrl + '#' + library)
       await title.waitFor()
-      await page.emulateMedia({ reducedMotion: 'reduce' })
       const layouts = []
       const section = page.locator('#components')
       const skip = page.getByRole('link', { name: '跳到组件展示' })
+      const skipGap = () => section.evaluate(node => node.getBoundingClientRect().top - document.querySelector('.eu-suite-header').getBoundingClientRect().bottom)
+      async function followSkip() {
+        await skip.focus()
+        await skip.press('Enter')
+        await expect(section).toBeFocused()
+        assert.equal(new URL(page.url()).hash, '#' + library)
+      }
+      await followSkip()
+      // With ordinary motion the viewport travels after focus has already moved.
+      await expect.poll(async () => Math.abs(await skipGap() - 14), { message: 'Smooth skip must land 8–20px below the header' }).toBeLessThanOrEqual(6)
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+      await page.emulateMedia({ reducedMotion: 'reduce' })
       for (const width of [1440, 800, 650, 390, 320]) {
         await page.setViewportSize({ width, height: 700 })
         const layout = await page.evaluate(() => {
@@ -83,10 +94,8 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
           assert(Math.abs(first.top - second.top) <= 1 && Math.abs(first.width - second.width) <= 1, 'Reading actions are misaligned at ' + width)
           assert(layout.actions.every(action => action.height >= 44 && action.lines === 1), 'Reading actions wrap or shrink at ' + width)
         }
-        await skip.focus()
-        await skip.press('Enter')
-        await expect(section).toBeFocused()
-        const gap = await section.evaluate(node => node.getBoundingClientRect().top - document.querySelector('.eu-suite-header').getBoundingClientRect().bottom)
+        await followSkip()
+        const gap = await skipGap()
         assert(gap >= 8 && gap <= 20, 'Skip link left a gap of ' + gap + 'px at ' + width)
         layouts.push({ width, centerOffset: layout.centerOffset, skipGap: gap })
       }

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { ArrowUpRight, Check, SlidersHorizontal } from 'lucide-react'
 import { Field, FieldGroup, SelectField } from '../../src/components/index.js'
 import { useTheme } from '../../src/theme.js'
@@ -9,7 +9,11 @@ import './reading.css'
 
 export const loadGlassReadingFields = () => import('./reading-glass.js')
 const GlassReadingFields = lazy(loadGlassReadingFields)
-const Transition = lazy(() => import('../../src/motion/content-transition.js').then(module => ({ default: module.ContentTransition })))
+const Transition = lazy(() => import('../../src/motion/content-transition.js').then(
+  module => ({ default: module.ContentTransition }),
+  // The text remains useful when a stale page can no longer fetch its optional animation.
+  () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }),
+))
 
 export const sizes = [{ id: '14', label: '小号 · 14 px' }, { id: '16', label: '标准 · 16 px' }, { id: '20', label: '大号 · 20 px' }]
 export const spacings = [{ id: '1.45', label: '紧凑' }, { id: '1.7', label: '标准' }, { id: '2', label: '宽松' }]

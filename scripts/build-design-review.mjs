@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { build } from 'vite'
 import react from '@vitejs/plugin-react'
+import { previewBuildRecord } from './preview-build-record.mjs'
 
 // check:examples extracted these exact programs from the published source panes
 // and README. Only this optional review build imports them all into one entry.
@@ -26,5 +27,5 @@ const guide = readFileSync('preview/main.tsx', 'utf8').split('function UsageGuid
 const strings = [...guide.matchAll(/^\s*[?:]\s*("(?:\\.|[^"\\])*")/gm)]
 assert.equal(strings.length, 2, 'Update the review harness when the guide source changes.')
 strings.forEach((match, index) => writeFileSync(resolve(programs, 'guide-' + (index ? 'default' : 'glass') + '.tsx'), JSON.parse(match[1]) + '\n'))
-await build({ configFile: false, root: resolve('tests/design'), base: './', plugins: [react()],
-  build: { outDir: resolve('out/review'), emptyOutDir: true } })
+await build({ configFile: false, root: resolve('tests/design'), base: './', plugins: [react(), previewBuildRecord()],
+  build: { outDir: resolve('out/review'), emptyOutDir: false } })

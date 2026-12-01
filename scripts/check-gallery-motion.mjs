@@ -6,6 +6,7 @@ const [url = 'http://127.0.0.1:4184/', checkout = '.'] = process.argv.slice(2)
 const suites = [
   ['design-motion-coverage.mjs', url, 'after', checkout],
   ['design-motion-shell.mjs', url],
+  ['check-preview-recovery.mjs', url],
   ['motion-default-check.mjs', url, 'after'],
   ['motion-glass-check.mjs', url, 'after'],
   ['motion-samples-check.mjs', url, 'after'],

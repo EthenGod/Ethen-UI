@@ -5,10 +5,11 @@ import { chromium, expect } from '@playwright/test'
 
 import { settledFrame } from './design-screenshot.mjs'
 import { measureType } from './design-type-measure.mjs'
+import { captureBuild } from './design-capture-build.mjs'
 
-const [base = 'http://127.0.0.1:4184/review/', phase = 'after'] = process.argv.slice(2)
+const [base = 'http://127.0.0.1:4184/review/', phase = 'after', checkout = '.', output = 'artifacts/design-audit'] = process.argv.slice(2)
 assert(['before', 'after'].includes(phase))
-const dir = resolve('artifacts/design-audit', phase)
+const dir = resolve(output, phase)
 mkdirSync(dir, { recursive: true })
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
 const report = { shots: [], cases: [], errors: [], themes: [], overrides: [], typography: [], geometry: [] }
@@ -133,6 +134,8 @@ async function exercise(page, id, shot, touch, size, mode) {
   } else throw new Error('Map the new review case: ' + id)
 }
 try {
+  const verify = () => captureBuild(browser, new URL('../', base), checkout, ['index.html', 'review/index.html'])
+  const build = await verify()
   for (const [size, width, height, mode] of [['wide', 1180, 780, 'light'], ['narrow', 320, 700, 'dark'], ['short', 640, 340, 'light']]) {
     const context = await browser.newContext({ viewport: { width, height }, colorScheme: mode, reducedMotion: size === 'short' ? 'reduce' : 'no-preference', hasTouch: size === 'narrow' })
     const page = await context.newPage()
@@ -189,9 +192,8 @@ try {
       Object.keys(m.sizes).some(n => !['12','14','18','28'].includes(n)))
     assert.equal(bad.length, 0, bad.slice(0, 8).map(m => m.name).join(', '))
   }
-} finally {
-  await browser.close()
-  writeFileSync(join(dir, 'fixtures.json'), JSON.stringify(report, null, 2) + '\n')
-}
+  assert.deepEqual(await verify(), build)
+  writeFileSync(join(dir, 'fixtures.json'), JSON.stringify({ ...build, ...report }, null, 2) + '\n')
+} finally { await browser.close() }
 console.log(report.cases.filter(c => c.passed).length, '/', report.cases.length, 'passed;', report.shots.length, 'screenshots')
 if (report.cases.some(c => !c.passed) || report.errors.length) process.exitCode = 1

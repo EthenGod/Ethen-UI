@@ -1,6 +1,6 @@
 # 项目地图
 
-接手从 [HANDOFF.md](HANDOFF.md) 开始；当前视觉未通过验收。运行时源码、展厅、生成目录和验证产物分开维护。
+接手前核对本机展厅与源码提交。[项目交接](HANDOFF.md)
 
 | 路径 | 职责 |
 | --- | --- |
@@ -20,13 +20,14 @@
 | src/motion/ | 按需动效、来源与许可证 |
 | preview/main.tsx、preview/preview.css | 两套风格的展厅入口、搜索、预览与代码 |
 | preview/shell/ | 两套真实组件驱动的导航、搜索、卡片与浮层；玻璃整页材质 |
-| preview/gallery/ | 仅当前默认 12 / 玻璃 10 个示例与共享卡片、类型 |
+| preview/gallery/ | 默认 12 张卡、玻璃 10 张卡、阅读首屏及共享卡片与类型 |
 | preview/samples/ | 本地“影集封面”双风格评审页、照片、可复制表单和浮层 |
 | preview/shell/inspector-portals.tsx | 展厅详情与内层示例共用的 Portal 容器 |
 | preview/gallery/reading.tsx、reading-glass.tsx、reading.css | 默认与玻璃展厅的首屏试用和实时排版稿 |
 | src/components/field-group.tsx、dialog-panel.tsx | 公开的默认表单分组和受控弹窗、抽屉 |
-| docs/verification/reading-gallery.md | 本轮四处来源与真实浏览器复验 |
-| .openai/hosting.json | 现有站点身份与 out 静态输出 |
+| src/components/drawer.tsx | 默认受控抽屉的拖动取消、退场与重开适配 |
+| tests/design/、scripts/build-design-review.mjs | `/review/` 独立巡检入口、消费示例与页面组合 |
+| scripts/check-gallery-motion.mjs、scripts/design-motion-replay.mjs | 组件与样板动效检查，前后录像和播放器 |
 | scripts/catalog-data.mjs、docs/catalog.schema.json | 风格、用途、入口、状态与来源的机器契约 |
 | catalog.json | 生成后的公共导出索引，含 default / glass 两套 library |
 | registry/ | AI 规则与默认设置页接入模板 |
@@ -35,7 +36,7 @@
 | scripts/build-preview-downloads.mjs | 由当前构建生成消费 tar 与下载文档 |
 | HANDOFF.md、docs/handoff/ | 项目现状、版本、未完成问题与接续任务 |
 | docs/MAINTENANCE.md | API、主题、浮层、来源与目录的长期维护约定 |
-| VALIDATION.md、docs/verification/ | 当前整理复验和绑定 5ad9538 基线的历史结果 |
+| VALIDATION.md、docs/verification/ | 按源码记录的工程、视觉走查与浏览器结果 |
 | docs/licenses/ | 依赖与改编代码的许可声明 |
 
 组件包输出到 dist/，展示网页输出到 out/。验证产物放 artifacts/，不作为源代码提交。修改公开 API 时同步类型、目录、手册和消费样例。

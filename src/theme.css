@@ -152,6 +152,12 @@
 .eu-theme :where(.button--outline) { border-color: var(--eu-control-border); }
 .eu-theme :where(.button--ghost) { --button-fg: var(--eu-muted); }
 .eu-theme :where(.button:not(.button-group .button)):not(:disabled, [aria-disabled="true"], [data-pending="true"]):is(:active, [data-pressed="true"]) { transform: translateY(1px) scale(.985); }
+/* A quick touch can cancel the press colour and transform in the same frame.
+   React Aria's transition tracker then holds focus after a scroll-interrupted
+   tap. Paint the press colour immediately and animate the press movement. */
+@media (any-pointer: coarse) {
+  .eu-theme :where(.button):is(:active, [data-pressed="true"]) { transition-property: transform; }
+}
 .eu-theme :where(.button):is(:disabled, [aria-disabled="true"]) { box-shadow: none; }
 .eu-theme :where(.button):is([data-focus-visible="true"], :focus-visible) { outline-offset: 3px; }
 

@@ -50,6 +50,16 @@ describe('optional motion', () => {
     expect(media.activeListeners()).toBe(0)
   })
 
+  it('removes the outgoing state synchronously with motion reduced', () => {
+    const content = (state: string) => <MotionProvider reducedMotion="always"><ContentTransition stateKey={state}>
+      <button>{state}</button></ContentTransition></MotionProvider>
+    const view = render(content('初稿'))
+    view.rerender(content('已应用'))
+    expect(screen.queryByText('初稿')).toBeNull()
+    expect(screen.getByRole('button', { name: '已应用' })).toBeEnabled()
+    expect(view.container.querySelector('[inert]')).toBeNull()
+  })
+
   it('makes an outgoing panel inert while the next action is already available', async () => {
     const view = render(<ContentTransition stateKey="old"><button>旧状态操作</button></ContentTransition>)
     view.rerender(<ContentTransition stateKey="new"><button>新状态操作</button></ContentTransition>)

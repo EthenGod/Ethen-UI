@@ -1,80 +1,209 @@
-import { StrictMode, useEffect, useState } from 'react'
+import { StrictMode, Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowRight, ArrowUpRight, Bot, Box, Check, ChevronRight, Code2, Droplets, Layers, LayoutDashboard, Monitor, Moon, PanelsTopLeft, Settings2, SlidersHorizontal, Sparkles, Sun } from 'lucide-react'
-import catalog from '../catalog.json'
-import { Button, Field, Panel, SearchInput, SelectField, ToggleField } from '../src/components/index.js'
-import { Theme, type Accent, type ColorMode, type Density } from '../src/theme.js'
-import { AppShell } from '../src/recipes/index.js'
-import { MotionProvider } from '../src/motion/index.js'
-import { AiDemo, ComponentsDemo, GlassDemo, MotionDemo, RecipesDemo } from './demo-sections.js'
+import { ArrowUpRight, Check, Code2, Download, Droplets, Layers2, Moon, Sun } from 'lucide-react'
+import { name as packageName, version as packageVersion } from '../package.json'
+import { Theme, useTheme, type ColorMode } from '../src/theme.js'
+import { Notice } from '../src/components/index.js'
+import { foundationDemos } from './gallery/foundation.js'
+import { initialReading, loadGlassReadingFields, ReadingStudio } from './gallery/reading.js'
+import { CollectionBrowser, type InspectMode, type LibraryStyle } from './gallery/cards.js'
+import { ShellButton, ShellDialog, ShellSegmented, ShellSurface, ShellToggle } from './shell/skin.js'
+import { currentLibrary, initialDisplay, SkinLoadNotice, useLibraryRequest } from './shell/library-request.js'
+import { initialPreferences, previewHref } from './shell/preferences.js'
+import { Brand, CopyCode } from './shell/shared.js'
+import type { ShowcaseItem } from './gallery/types.js'
 import '../src/styles.css'
-import '../src/glass/glass.css'
 import './preview.css'
 
-const coreComponentCount = catalog.entries.filter(entry => entry.category === 'primitive' || entry.category === 'composition').length
+const SampleApp = lazy(() => import('./samples/page.js').catch(() => ({ default: SampleUnavailable })))
+const loadGlassCollection = () => import('./gallery/glass-collection.js')
+const GlassCollection = lazy(loadGlassCollection)
+const loadGlassSkin = () => Promise.all([import('./shell/glass-skin.js'), loadGlassCollection(), loadGlassReadingFields()]).then(([skin]) => skin)
+const GlassSkin = lazy(loadGlassSkin)
+const loading = <p className="eu-preview-loading" role="status">正在加载预览…</p>
+const repository = 'https://github.com/EthenGod/Ethen-UI'
+const archiveName = `${packageName.replace(/^@/, '').replace('/', '-')}-${packageVersion}.tgz`
+const order = ['buttons', 'fields', 'selection', 'select', 'tabs', 'slider', 'card', 'popover', 'modal', 'feedback', 'accordion', 'resizable']
+const defaultItems = order.flatMap(id => foundationDemos.filter(item => item.id === id))
+const libraryNames = { default: '默认风格组件库', glass: '液态玻璃组件库' } as const
+const collectionOptions = [{ value: 'default', label: '默认风格', icon: <Layers2 size={15} /> }, { value: 'glass', label: '液态玻璃', icon: <Droplets size={15} /> }]
+const viewOptions = [{ value: 'preview', label: '效果预览' }, { value: 'code', label: '最小用法' }]
 
-const navigation = [
-  { id: 'overview', label: '总览', icon: <LayoutDashboard /> },
-  { id: 'components', label: '基础组件', icon: <Box />, badge: String(coreComponentCount) },
-  { id: 'recipes', label: '页面组合', icon: <PanelsTopLeft /> },
-  { id: 'motion', label: '动效', icon: <Sparkles /> },
-  { id: 'glass', label: '玻璃材质', icon: <Droplets /> },
-  { id: 'ai', label: 'AI 接入', icon: <Bot /> },
-]
-
-function Brand() {
-  return <div className="eu-demo-brand"><div className="eu-demo-brand-symbol" aria-hidden="true"><i /><i /><i /><i /></div><span>Ethen<span>UI</span></span><small>0.1</small></div>
+function SampleUnavailable() {
+  const preferences = initialPreferences()
+  return <Theme mode={preferences.mode}><main className="eu-preview-loading"><Notice title="影集样板未能加载"
+    className="eu-preview-load-notice" tone="warning" action={<ShellButton variant="secondary" onPress={() => location.reload()}>重新加载影集</ShellButton>}>
+    <a href={previewHref('default', false, preferences)}>返回组件目录</a>
+  </Notice></main></Theme>
 }
 
-function LivePreview() {
-  const [name, setName] = useState('我的工作空间')
-  const [location, setLocation] = useState<string | null>('overview')
-  const [autosave, setAutosave] = useState(true)
-  const [saved, setSaved] = useState(false)
-  return <Panel className="eu-demo-live-panel" title="试着点一点" description="一套控件，恰到好处的反馈。" action={<span className="eu-demo-live-label"><i />交互预览</span>}>
-    <div className="eu-demo-live-fields"><Field label="工作空间名称" value={name} onValueChange={value => { setName(value); setSaved(false) }} error={!name.trim() ? '给工作空间起个名字吧' : undefined} /><SelectField label="打开后显示" value={location} onValueChange={value => { setLocation(value); setSaved(false) }} items={[{ id: 'overview', label: '项目概览' }, { id: 'recent', label: '最近使用' }, { id: 'blank', label: '空白工作区' }]} /></div>
-    <div className="eu-demo-divider" /><ToggleField label="自动保存更改" description="每次调整，都被妥善保留。" isSelected={autosave} onChange={value => { setAutosave(value); setSaved(false) }} />
-    <div className="eu-demo-live-footer"><span role="status">{saved ? '偏好已更新' : '随当前主题一起变化'}</span><Button size="sm" isDisabled={!name.trim()} onPress={() => setSaved(true)}>{saved ? <Check size={15} /> : <Settings2 size={15} />}{saved ? '已保存' : '更新偏好'}</Button></div>
-  </Panel>
+function ActiveSkin({ library, children }: { library: LibraryStyle; children: ReactNode }) {
+  const { resolvedMode, reducedMotion } = useTheme()
+  return <Suspense fallback={loading}>
+    {library === 'glass' ? <GlassSkin mode={resolvedMode} reduced={reducedMotion}>{children}</GlassSkin> : children}
+  </Suspense>
 }
 
-function Overview({ navigate, openRecipe, accent, onAccentChange }: { navigate: (id: string) => void; openRecipe: (id: string) => void; accent: Accent; onAccentChange: (accent: Accent) => void }) {
-  return <div className="eu-demo-page eu-demo-overview">
-    <div className="eu-demo-overview-heading"><div><p className="eu-demo-eyebrow"><span />YOUR INTERFACE, READY.</p><h1>好界面，从这里开始。</h1><p>熟悉的控件，自然的交互。<br className="eu-demo-mobile-break" />把时间留给你的下一个想法。</p></div><div className="eu-demo-heading-actions"><Button variant="secondary" onPress={() => navigate('recipes')}>查看页面组合</Button><Button onPress={() => navigate('components')}>浏览组件<ArrowRight size={16} /></Button></div></div>
-    <div className="eu-demo-stat-grid">{[
-      { label: '基础与组合控件', value: coreComponentCount, note: 'HeroUI 的可靠基础', icon: Box },
-      { label: '完整页面结构', value: '04', note: '从框架到详情抽屉', icon: PanelsTopLeft },
-      { label: '统一主题色', value: '03', note: '明暗与密度一起适配', icon: PaletteIcon },
-      { label: '独立扩展入口', value: '02', note: '动效和玻璃按需启用', icon: Sparkles },
-    ].map(item => <div className="eu-demo-stat" key={item.label}><div><span>{item.label}</span><item.icon size={17} /></div><strong>{item.value}</strong><p>{item.note}</p></div>)}</div>
-    <div className="eu-demo-overview-grid"><LivePreview /><div className="eu-demo-system-card"><div className="eu-demo-system-top"><span className="eu-demo-system-label"><Layers size={15} />ONE DESIGN LANGUAGE</span><span className="eu-demo-system-mark">E.</span></div><h2>组合起来，<br />就是你的界面。</h2><p>主题、控件、页面与动效，<br />在同一套规范里协作。</p><div className="eu-demo-system-stack" aria-hidden="true"><div><span><Box size={15} />基础控件</span><small>HeroUI</small></div><div><span><PanelsTopLeft size={15} />页面结构</span><small>Ethen UI</small></div><div><span><Sparkles size={15} />交互动效</span><small>按需加载</small></div></div><button type="button" className="eu-demo-system-link" onClick={() => navigate('ai')}>了解如何接入<ArrowUpRight size={16} /></button></div></div>
-    <div className="eu-demo-section-heading"><div><h2>从一个完整页面开始</h2><p>常用结构已经整理好，连接业务就能继续。</p></div><Button variant="ghost" size="sm" onPress={() => navigate('recipes')}>查看全部<ArrowRight size={15} /></Button></div>
-    <div className="eu-demo-recipe-cards">{[
-      { id: 'settings', name: '设置中心', text: '偏好、校验与保存状态', icon: Settings2 },
-      { id: 'list', name: '资源列表', text: '搜索、筛选与详情查看', icon: Layers },
-      { id: 'workspace', name: '工作空间', text: '可调整的多栏布局', icon: PanelsTopLeft },
-    ].map(item => <button type="button" key={item.id} className="eu-demo-recipe-card" onClick={() => openRecipe(item.id)}><div className={`eu-demo-miniature eu-demo-miniature-${item.id}`} aria-hidden="true"><div className="eu-demo-mini-nav"><i /><i /><i /></div><div className="eu-demo-mini-content"><b /><span /><span /><span /></div>{item.id === 'settings' && <div className="eu-demo-mini-switches"><i /><i /></div>}{item.id === 'list' && <div className="eu-demo-mini-badges"><i /><i /><i /></div>}</div><div className="eu-demo-recipe-card-copy"><span><item.icon size={17} />{item.name}</span><ChevronRight size={16} /><p>{item.text}</p></div></button>)}</div>
-    <div className="eu-demo-bottom-bar"><div><span className="eu-demo-soft-icon"><PaletteIcon size={18} /></span><div><strong>让它更像你的界面。</strong><p>试试不同的强调色，所有组件会一起响应。</p></div></div><div className="eu-demo-accent-picker" role="group" aria-label="选择强调色">{([{ id: 'indigo', label: '鸢尾紫', color: '#635bdf' }, { id: 'teal', label: '松石绿', color: '#087d73' }, { id: 'rose', label: '蔷薇粉', color: '#bd3864' }] as const).map(item => <button key={item.id} type="button" title={item.label} aria-label={item.label} aria-pressed={accent === item.id} style={{ backgroundColor: item.color }} onClick={() => onAccentChange(item.id)}>{accent === item.id && <Check size={13} />}</button>)}</div></div>
-  </div>
+
+function Inspector({ item, open, tab, onTab, onOpenChange }: { item: ShowcaseItem | null; open: boolean; tab: InspectMode; onTab: (tab: InspectMode) => void; onOpenChange: (open: boolean) => void }) {
+  const Preview = item?.Preview
+  // The last item stays mounted until the actual overlay completes its own exit.
+  return <ShellDialog open={open} onOpenChange={onOpenChange} title={item?.title ?? ''} description={item?.name} closeLabel="关闭组件详情">
+    <div className="eu-suite-inspector-toolbar"><ShellSegmented label="详情视图" className="eu-suite-view-tabs" value={tab} options={viewOptions} onChange={value => onTab(value as InspectMode)} />{tab === 'code' && item && <CopyCode code={item.code} />}</div>
+    {tab === 'preview' && Preview
+      ? <div className={'eu-show-stage eu-suite-enlarged ' + (item?.stageClassName ?? '')}><Preview /></div>
+      : <pre className="eu-suite-code" tabIndex={0} aria-label={(item?.name ?? '') + ' 最小用法'}><code>{item?.code}</code></pre>}
+    {tab === 'preview' && <p className="eu-suite-inspector-note">{item?.description}</p>}
+  </ShellDialog>
+}
+function UsageGuide({ library, open, onOpenChange }: { library: LibraryStyle; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const code = library === 'glass'
+    ? "import { GlassTheme, GlassButton, type GlassThemeProps } from '@ethengod/ui/glass'\nimport '@ethengod/ui/glass.css'\n\nexport function App({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {\n  return (\n    <GlassTheme mode={mode}>\n      <GlassButton onPress={() => alert('已完成')}>\n        继续\n      </GlassButton>\n    </GlassTheme>\n  )\n}"
+    : "import { Theme, Button, type ColorMode } from '@ethengod/ui'\nimport '@ethengod/ui/styles.css'\n\nexport function App({ mode }: { mode?: ColorMode } = {}) {\n  return (\n    <Theme mode={mode} accent=\"blue\">\n      <Button onPress={() => alert('已完成')}>\n        继续\n      </Button>\n    </Theme>\n  )\n}"
+  return <ShellDialog open={open} onOpenChange={onOpenChange} title={libraryNames[library]} description="接入项目" closeLabel="关闭使用指南">
+    <div className="eu-suite-install">
+      <h3>安装</h3><p>下载组件库，将安装包放入项目的 vendor 目录。</p>
+      <a className="eu-suite-download" href={`./downloads/${archiveName}`} download>
+        <Download size={17} /><span>下载组件库<small>v{packageVersion} · 含源码与规范</small></span><ArrowUpRight size={16} />
+      </a>
+      <pre><code>npm install ./vendor/{archiveName}</code></pre>
+    </div>
+    <div className="eu-suite-guide-code-title"><h3>最小用法</h3><CopyCode code={code} /></div><pre className="eu-suite-code" tabIndex={0} aria-label="接入项目最小用法"><code>{code}</code></pre>
+    <div className="eu-suite-guide-links"><a href="./downloads/README.md" download>使用文档<Download size={14} /></a><a href="./downloads/AI_INTEGRATION.md" download>AI 接入规范<Download size={14} /></a></div>
+  </ShellDialog>
 }
 
-function PaletteIcon({ size = 17 }: { size?: number }) { return <SlidersHorizontal size={size} /> }
-
+function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scene, setScene }: { library: LibraryStyle | null; setLibrary: (style: LibraryStyle) => void; mode: ColorMode; setMode: (value: ColorMode) => void; reduced: boolean; setReduced: (value: boolean) => void; scene: string; setScene: (value: string) => void }) {
+  // State lives above the lazy skin, including retained content during overlay exits.
+  const [query, setQuery] = useState('')
+  const { requested: requestedLibrary, choose: requestLibrary, loadFailed, returnToDefault } = useLibraryRequest('replace')
+  const [reading, setReading] = useState(initialReading)
+  const [inspected, setInspected] = useState<ShowcaseItem | null>(null)
+  const [inspectorOpen, setInspectorOpen] = useState(false)
+  const [inspectorTab, setInspectorTab] = useState<InspectMode>('preview')
+  const [guideOpen, setGuideOpen] = useState(false)
+  const shell = useRef<HTMLDivElement | null>(null)
+  const focusOrigin = useRef<HTMLElement | null>(null)
+  const restore = useRef<{ selector: string; selection?: Pick<HTMLInputElement, 'selectionStart' | 'selectionEnd' | 'selectionDirection'> } | null>(null)
+  const attachShell = useCallback((node: HTMLDivElement | null) => {
+    shell.current = node
+    if (!node || !restore.current) return
+    const { selector, selection } = restore.current
+    restore.current = null
+    const target = node.querySelector<HTMLElement>(selector)
+    target?.focus({ preventScroll: true })
+    if (target instanceof HTMLInputElement && selection) {
+      target.setSelectionRange(selection.selectionStart, selection.selectionEnd, selection.selectionDirection ?? 'none')
+    }
+  }, [])
+  const { resolvedMode } = useTheme()
+  useEffect(() => { if (library) document.title = libraryNames[library] + ' — Ethen UI' }, [library])
+  useEffect(() => {
+    const sync = () => {
+      if (!['#default', '#glass'].includes(window.location.hash)) return
+      focusOrigin.current = shell.current?.contains(document.activeElement) && document.activeElement instanceof HTMLElement
+        ? document.activeElement : null
+      setInspectorOpen(false)
+      setGuideOpen(false)
+    }
+    window.addEventListener('hashchange', sync)
+    return () => window.removeEventListener('hashchange', sync)
+  }, [])
+  useEffect(() => {
+    if (library === requestedLibrary) return
+    let stale = false
+    let observer: MutationObserver | undefined
+    function applyWhenClosed() {
+      if (stale || currentLibrary() !== requestedLibrary) return
+      const root = shell.current?.closest('.eu-suite-root')
+      // A user can open a panel in the displayed skin while the next chunk loads.
+      // Retain that whole skin until its last dialog actually unmounts.
+      if (root?.querySelector('[role="dialog"]')) {
+        if (!observer) {
+          observer = new MutationObserver(applyWhenClosed)
+          observer.observe(root, { childList: true, subtree: true })
+        }
+        return
+      }
+      observer?.disconnect()
+      const origin = focusOrigin.current
+      if (origin?.dataset.galleryFocus) {
+        restore.current = { selector: '[data-gallery-focus="' + CSS.escape(origin.dataset.galleryFocus) + '"]' }
+      } else if (origin instanceof HTMLInputElement && origin.closest('.eu-reading-controls')) {
+        const { selectionStart, selectionEnd, selectionDirection } = origin
+        restore.current = { selector: '.eu-reading-controls input:not([type="hidden"])', selection: { selectionStart, selectionEnd, selectionDirection } }
+      } else if (origin) {
+        restore.current = { selector: '.eu-suite-libraries button:is([aria-pressed="true"],[aria-checked="true"])' }
+      }
+      startTransition(() => { setLibrary(requestedLibrary); setQuery('') })
+    }
+    if (requestedLibrary === 'glass') void loadGlassSkin().then(applyWhenClosed, () => {
+      if (stale || currentLibrary() !== 'glass') return
+      returnToDefault()
+      setLibrary('default')
+    })
+    else applyWhenClosed()
+    return () => { stale = true; observer?.disconnect() }
+  }, [library, requestedLibrary, returnToDefault, setLibrary])
+  function choose(next: LibraryStyle) {
+    if (next === requestedLibrary) return
+    focusOrigin.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    requestLibrary(next)
+    if (next === library) {
+      restore.current = null
+      setLibrary(next)
+    }
+  }
+  function inspect(item: ShowcaseItem, tab: InspectMode) { setInspected(item); setInspectorTab(tab); setInspectorOpen(true) }
+  if (!library) return loading
+  return <ActiveSkin library={library}><div ref={attachShell} className="eu-suite-shell" onFocusCapture={event => {
+    if (requestedLibrary !== library && !event.target.closest('[role="dialog"]')) focusOrigin.current = event.target
+  }}>
+    <a className="eu-suite-skip" href="#components" onClick={event => {
+      event.preventDefault()
+      const section = document.getElementById('components')
+      // A system preference change can precede React's media-query notification.
+      const instant = reduced || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      section?.focus({ preventScroll: true })
+      section?.scrollIntoView({ behavior: instant ? 'instant' : 'smooth', block: 'start' })
+    }}>跳到组件展示</a>
+    <header className="eu-suite-header">{library === 'glass' && <ShellSurface aria-hidden="true" className="eu-suite-header-material" />}<div className="eu-suite-header-inner">
+      <a href="#default" className="eu-suite-brand" aria-label="Ethen UI 首页" onClick={event => { event.preventDefault(); choose('default'); window.scrollTo({ top: 0 }) }}><Brand /></a>
+      <nav className="eu-suite-libraries" aria-label="组件库风格"><ShellSegmented label="组件库风格" value={requestedLibrary} options={collectionOptions} onChange={value => choose(value as LibraryStyle)} /></nav>
+      <div className="eu-suite-header-actions">
+        <ShellButton variant="secondary" data-gallery-focus="guide" className="eu-suite-doc-button" onPress={() => setGuideOpen(true)}>接入项目<ArrowUpRight size={14} /></ShellButton>
+        <ShellButton isIconOnly className="eu-suite-icon-button" aria-label={resolvedMode === 'dark' ? '切换浅色模式' : '切换深色模式'} onPress={() => setMode(resolvedMode === 'dark' ? 'light' : 'dark')}>{resolvedMode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</ShellButton>
+        <a href={repository} target="_blank" rel="noreferrer" className="eu-suite-repository" aria-label="打开 GitHub 仓库"><Code2 size={18} /></a>
+      </div>
+    </div></header>
+    <main className="eu-suite-main" aria-busy={requestedLibrary !== library || undefined}>
+      <section className="eu-suite-intro" aria-labelledby="collection-title">
+        <div><h1 id="collection-title">{library === 'default' ? '默认风格' : '液态玻璃'}<span>组件库</span></h1>
+          <a className="eu-suite-sample-link" href={previewHref(library, true, { mode, reduced, scene })}>交互样板<ArrowUpRight size={14} /></a>
+        </div>
+        {library === 'glass' && <div className="eu-suite-scenes" role="group" aria-label="玻璃背景"><span>背景</span>{[{ id: 'ribbon', label: '蓝灰' }, { id: 'blue', label: '海蓝' }, { id: 'neutral', label: '银灰' }].map(item => <ShellButton isIconOnly variant="secondary" key={item.id} className="eu-suite-scene" aria-label={item.label + '背景'} title={item.label} aria-pressed={scene === item.id} onPress={() => setScene(item.id)}><span className={'eu-suite-swatch eu-suite-scene-' + item.id}>{scene === item.id && <Check size={13} />}</span></ShellButton>)}</div>}
+      </section>
+      {library === 'default' && loadFailed && <SkinLoadNotice retry={() => choose('glass')} pending={requestedLibrary === 'glass'} freshHref={previewHref('glass', false, { mode, reduced, scene })} />}
+      <ReadingStudio library={library} settings={reading} update={patch => setReading(previous => ({ ...previous, ...patch }))} />
+      <section id="components" className="eu-suite-components" data-filtering={query.trim() ? '' : undefined} tabIndex={-1} aria-label={libraryNames[library]}>
+        {library === 'glass'
+          ? <GlassCollection query={query} onQueryChange={setQuery} onInspect={inspect} />
+          : <CollectionBrowser library="default" items={defaultItems} query={query} onQueryChange={setQuery} onInspect={inspect} />}
+      </section>
+      <footer className="eu-suite-footer"><span>Ethen UI <span>/</span> {library === 'default' ? '默认风格' : '液态玻璃'}</span><div><ShellToggle label="减少动态效果" checked={reduced} onChange={setReduced} /><ShellButton aria-pressed={mode === 'system'} onPress={() => setMode('system')}>跟随系统主题</ShellButton></div></footer>
+    </main>
+    <Inspector item={inspected} open={inspectorOpen} tab={inspectorTab} onTab={setInspectorTab} onOpenChange={setInspectorOpen} />
+    <UsageGuide library={library} open={guideOpen} onOpenChange={setGuideOpen} />
+  </div></ActiveSkin>
+}
 function PreviewApp() {
-  const [page, setPage] = useState('overview')
-  const [recipe, setRecipe] = useState('settings')
-  const [mode, setMode] = useState<ColorMode>('system')
-  const [density, setDensity] = useState<Density>('comfortable')
-  const [accent, setAccent] = useState<Accent>('indigo')
-  const [reducedMotion, setReducedMotion] = useState(false)
-  const [search, setSearch] = useState('')
-  const activePage = navigation.find(item => item.id === page) ?? navigation[0]
-  useEffect(() => { document.title = `${activePage.label} — Ethen UI` }, [activePage.label])
-  function navigate(id: string) { setPage(id); if (id !== 'components') setSearch('') }
-  function openRecipe(id: string) { setRecipe(id); navigate('recipes') }
-  return <Theme className="eu-preview-root" mode={mode} density={density} accent={accent} motion={reducedMotion ? 'reduced' : 'system'}><MotionProvider reducedMotion={reducedMotion ? 'always' : 'user'}><AppShell brand={<Brand />} items={navigation} activeItem={page} onNavigate={navigate} footer={<><div className="eu-demo-sidebar-note"><span><Code2 size={17} /></span><strong>为你的下一个项目</strong><p>从一致的界面开始。</p><button type="button" onClick={() => navigate('ai')}>接入指南<ArrowUpRight size={14} /></button></div><div className="eu-demo-sidebar-bottom"><span className="eu-demo-avatar">E</span><div><strong>个人组件工作台</strong><span>Ethen UI / v0.1.0</span></div><i title="本地交互预览" /></div></>}
-    header={<><div className="eu-demo-breadcrumb"><span>工作台</span><ChevronRight size={12} /><strong>{activePage.label}</strong></div><div className="eu-demo-toolbar"><SearchInput className="eu-demo-global-search" label="搜索组件" placeholder="搜索组件…" value={search} onValueChange={value => { setSearch(value); if (value) setPage('components') }} /><div className="eu-demo-mode-picker" role="group" aria-label="显示模式">{([{ id: 'light', label: '浅色模式', icon: Sun }, { id: 'dark', label: '深色模式', icon: Moon }, { id: 'system', label: '跟随系统', icon: Monitor }] as const).map(item => <button key={item.id} type="button" aria-label={item.label} title={item.label} aria-pressed={mode === item.id} onClick={() => setMode(item.id)}><item.icon size={15} /></button>)}</div><Button isIconOnly size="sm" variant={density === 'compact' ? 'secondary' : 'ghost'} aria-label="紧凑布局" aria-pressed={density === 'compact'} onPress={() => setDensity(value => value === 'compact' ? 'comfortable' : 'compact')}><SlidersHorizontal size={16} /></Button><Button isIconOnly size="sm" variant={reducedMotion ? 'secondary' : 'ghost'} aria-label="减少动态效果" aria-pressed={reducedMotion} onPress={() => setReducedMotion(value => !value)}><Sparkles size={16} /></Button></div></>}
-  >{page === 'overview' ? <Overview navigate={navigate} openRecipe={openRecipe} accent={accent} onAccentChange={setAccent} /> : page === 'components' ? <ComponentsDemo search={search} onClear={() => setSearch('')} /> : page === 'recipes' ? <RecipesDemo selectedTab={recipe} onTabChange={setRecipe} /> : page === 'motion' ? <MotionDemo /> : page === 'glass' ? <GlassDemo /> : <AiDemo />}<footer className="eu-demo-page-footer"><span>Ethen UI</span><span>Build with intention.</span></footer></AppShell></MotionProvider></Theme>
+  const [library, setLibrary] = useState(initialDisplay)
+  const [initial] = useState(initialPreferences)
+  const [mode, setMode] = useState(initial.mode)
+  const [reduced, setReduced] = useState(initial.reduced)
+  const [scene, setScene] = useState(initial.scene)
+  return <Theme className="eu-suite-root" data-library={library} data-scene={scene} mode={mode} accent="blue" motion={reduced ? 'reduced' : 'system'}><Gallery library={library} setLibrary={setLibrary} mode={mode} setMode={setMode} reduced={reduced} setReduced={setReduced} scene={scene} setScene={setScene} /></Theme>
 }
-
-createRoot(document.getElementById('root')!).render(<StrictMode><PreviewApp /></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode>{new URLSearchParams(location.search).has('sample')
+  ? <Suspense fallback={loading}><SampleApp /></Suspense>
+  : <PreviewApp />}</StrictMode>)

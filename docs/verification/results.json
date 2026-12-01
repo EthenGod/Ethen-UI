@@ -1,10 +1,19 @@
 {
-  "date": "2026-11-29",
+  "recordType": "historical-summary",
+  "sourceCommit": "5ad953892ef2f01e4d9c1fd7224cfe23a167484c",
+  "rawBrowserArtifactsArchived": false,
+  "visualAcceptance": {
+    "status": "rejected",
+    "date": "2026-11-30",
+    "reason": "用户反馈效果仍不满意，要求整理项目交接；工程通过不等于视觉认可。"
+  },
+  "date": "2026-11-30",
+  "timezone": "Asia/Hong_Kong",
   "version": "0.1.0",
   "environment": {
     "node": "24.22.3",
     "npm": "11.19.1",
-    "browser": "158.0.8127.0",
+    "browser": "Chromium (CUA managed browser)",
     "platform": "Linux"
   },
   "typecheck": {
@@ -12,13 +21,18 @@
     "command": "npm run typecheck"
   },
   "unitTests": {
-    "files": 5,
-    "passed": 32,
+    "files": 7,
+    "passed": 45,
     "failed": 0,
     "command": "npm test"
   },
   "catalog": {
-    "publicExports": 61,
+    "publicExports": 69,
+    "libraries": [
+      "default",
+      "glass"
+    ],
+    "glassExports": 11,
     "registryItems": 2,
     "passed": true
   },
@@ -32,197 +46,195 @@
       "registry settings starter typechecked against installed package",
       "installed catalog CLI search",
       "production Vite build without a Tailwind plugin",
+      "independent glass consumer uses glass.css only",
+      "all new glass control props typechecked against installed package",
       "packaged AI documentation and source notices",
       "no motion, glass or resizable runtime in basic consumer"
     ],
-    "exports": 61,
+    "exports": 69,
     "modules": 306
   },
+  "gallery": {
+    "examples": 22,
+    "collections": {
+      "default": 12,
+      "glass": 10
+    },
+    "dependencyChanges": false,
+    "snippetTypes": {
+      "gallery": 22,
+      "readme": 2,
+      "diagnostics": 0,
+      "target": "Compiled dist declarations; strict; noUncheckedSideEffectImports; no source or ambient CSS fallback"
+    }
+  },
   "browser": {
-    "summary": {
-      "total": 12,
-      "passed": 12,
-      "failed": 0
+    "method": "CUA manual interaction; managed Chromium; real rAF observation fixture",
+    "productionAssetsVerified": true,
+    "productionEntry": "assets/index-CYkuDAA8.js",
+    "automatedScript": {
+      "scenarios": 22,
+      "syntaxChecked": true,
+      "executed": false
     },
     "checks": [
       {
-        "name": "overview-theme-and-density",
+        "name": "default-overlay-exit-pair",
         "passed": true,
         "evidence": {
-          "regularHeight": 40,
-          "compactHeight": 32,
-          "borderWidth": 1
-        }
-      },
-      {
-        "name": "component-search-and-actions",
-        "passed": true,
-        "evidence": {
-          "galleryPanels": 6
-        }
-      },
-      {
-        "name": "settings-save-failure-success-reset",
-        "passed": true
-      },
-      {
-        "name": "list-search-filter-async-and-drawer",
-        "passed": true,
-        "evidence": {
-          "x": 980,
-          "width": 460,
-          "viewport": 1440
-        }
-      },
-      {
-        "name": "resizable-keyboard-and-navigation",
-        "passed": true,
-        "evidence": {
-          "before": 330.296875,
-          "after": 440.40625
-        }
-      },
-      {
-        "name": "motion-controls-and-reduced-preference",
-        "passed": true,
-        "evidence": {
-          "appPreference": "verified",
-          "systemPreference": "verified"
-        }
-      },
-      {
-        "name": "glass-runtime-toggle-and-unmount",
-        "passed": true,
-        "evidence": {
-          "opticsSupported": true,
-          "enabledFilters": 2,
-          "filtersAfterUnmount": 0,
-          "materialLayout": {
-            "cardBackground": "rgba(0, 0, 0, 0)",
-            "backdropFilter": "url(\"#dk-rim-1\") saturate(1.45)",
-            "miniPosition": "absolute",
-            "miniWidth": 156,
-            "stageWidth": 1120
-          }
-        }
-      },
-      {
-        "name": "ai-guide-and-copy",
-        "passed": true
-      },
-      {
-        "name": "mobile-390-all-sections-and-drawer",
-        "passed": true,
-        "evidence": {
-          "viewports": [
-            {
-              "viewport": 390,
-              "document": 390
-            },
-            {
-              "viewport": 390,
-              "document": 390
-            },
-            {
-              "viewport": 390,
-              "document": 390
-            },
-            {
-              "viewport": 390,
-              "document": 390
-            },
-            {
-              "viewport": 390,
-              "document": 390
-            },
-            {
-              "viewport": 390,
-              "document": 390
-            },
-            {
-              "viewport": 390,
-              "document": 390
-            },
-            {
-              "viewport": 390,
-              "document": 390
-            },
-            {
-              "viewport": 390,
-              "document": 390
-            }
+          "beforeDurationsMs": [
+            100,
+            200
           ],
-          "drawer": {
-            "x": 24,
-            "width": 366,
-            "viewport": 390
-          }
-        }
-      },
-      {
-        "name": "mobile-320-all-sections-and-drawer",
-        "passed": true,
-        "evidence": {
-          "viewports": [
-            {
-              "viewport": 320,
-              "document": 320
-            },
-            {
-              "viewport": 320,
-              "document": 320
-            },
-            {
-              "viewport": 320,
-              "document": 320
-            },
-            {
-              "viewport": 320,
-              "document": 320
-            },
-            {
-              "viewport": 320,
-              "document": 320
-            },
-            {
-              "viewport": 320,
-              "document": 320
-            },
-            {
-              "viewport": 320,
-              "document": 320
-            },
-            {
-              "viewport": 320,
-              "document": 320
-            },
-            {
-              "viewport": 320,
-              "document": 320
-            }
+          "afterDurationsMs": [
+            100,
+            100
           ],
-          "drawer": {
-            "x": 24,
-            "width": 296,
-            "viewport": 320
+          "productionBackdropOpacity": [
+            1,
+            1,
+            1,
+            0.559326,
+            0.315071,
+            0.160617,
+            0.0657101
+          ],
+          "unmounted": true,
+          "stableRootWidth": 1348,
+          "stableScrollY": 829
+        }
+      },
+      {
+        "name": "glass-dialog-sheet-exit-material-and-scroll-lock",
+        "passed": true,
+        "evidence": {
+          "devExitFrames": [
+            6,
+            7
+          ],
+          "lensOpacity": "1",
+          "sameSVGFilterThroughoutSamples": true,
+          "lockUntilUnmount": true,
+          "productionNarrowExitFrames": [
+            4,
+            4
+          ],
+          "productionRootWidth": 305
+        }
+      },
+      {
+        "name": "shared-portal-nested-dialog-and-focus",
+        "passed": true,
+        "evidence": {
+          "production": true,
+          "inspectorWidth": 840,
+          "overlayViewport": [
+            1348,
+            936
+          ],
+          "hostInert": false,
+          "inactiveOuterInert": true,
+          "activeInnerInert": false,
+          "firstEscapeFocus": "新建项目",
+          "secondEscapeFocus": "放大 GlassDialog 预览",
+          "overlaysAfterSecondEscape": 0
+        }
+      },
+      {
+        "name": "default-inspector-focus",
+        "passed": true,
+        "evidence": {
+          "focusAfterClose": "查看 Button 代码"
+        }
+      },
+      {
+        "name": "glass-guide-clipboard",
+        "passed": true,
+        "evidence": {
+          "readClipboard": true,
+          "contains": [
+            "GlassTheme",
+            "GlassButton",
+            "@ethengod/ui/glass.css"
+          ]
+        }
+      },
+      {
+        "name": "production-glass-search",
+        "passed": true,
+        "evidence": {
+          "query": "滑块",
+          "matchingCards": 1,
+          "afterClear": 10,
+          "focusAfterClear": "search input"
+        }
+      },
+      {
+        "name": "production-reduced-motion",
+        "passed": true,
+        "evidence": {
+          "glassThemes": 12,
+          "reducedThemes": 12,
+          "optionalFilters": 0
+        }
+      },
+      {
+        "name": "both-collections-responsive",
+        "passed": true,
+        "evidence": {
+          "method": "Same-origin iframe, not physical touch device",
+          "width390": {
+            "client": 375,
+            "scroll": 375
+          },
+          "width320": {
+            "client": 305,
+            "scroll": 305
+          },
+          "glassInspector320": {
+            "left": 12,
+            "right": 293,
+            "width": 281
+          },
+          "sheet320": {
+            "left": 8,
+            "width": 289,
+            "top": 8,
+            "bottom": 886,
+            "radius": 16
           }
         }
       },
       {
-        "name": "standalone-file-navigation",
+        "name": "dark-glass-sheet",
         "passed": true,
         "evidence": {
-          "protocol": "file:",
-          "sections": 6
+          "environment": "development preview",
+          "width": 480,
+          "verticalGaps": 16,
+          "radius": 16,
+          "SVGOptics": true
         }
-      },
-      {
-        "name": "no-browser-runtime-errors",
-        "passed": true
       }
     ],
-    "pageErrors": [],
-    "consoleErrors": [],
-    "failedRequests": []
-  }
+    "logObservation": "Recent sample contained only browser extension metadata errors; not a complete collection.",
+    "standaloneFileProtocolRetested": false,
+    "systemReducedMotionRetested": false,
+    "frameSamplingLimit": "Intermittent browser scheduling gaps; samples verify state continuity and unmount, not sustained frame rate."
+  },
+  "offline": {
+    "singleBundle": true,
+    "singleStylesheet": true,
+    "externalModuleImports": 0,
+    "externalStyleReferences": 0,
+    "fileProtocolTested": false
+  },
+  "limitations": [
+    "Chromium only; no Safari/Firefox or desktop WebView matrix",
+    "Responsive iframe checks do not cover physical touch hardware",
+    "22-scenario browser automation prepared but not executed",
+    "Standalone HTML built, file protocol not tested",
+    "Gallery main bundle exceeds 500kB warning threshold",
+    "WebKit pending behavior covered by component simulation, not Safari hardware"
+  ]
 }

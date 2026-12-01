@@ -1,0 +1,23 @@
+import { ArrowUpRight, Hourglass } from 'lucide-react'
+import { GlassButton, GlassField, GlassSelect } from '../../src/glass/index.js'
+import { formats, type CoverFormProps } from './model.js'
+
+export function CoverForm({ title, format, buttonState, onTitleChange, onFormatChange, onPreview }: CoverFormProps) {
+  const error = title.trim() ? undefined : '请输入封面标题'
+  const pending = buttonState === 'pending'
+  return <form className="eu-proof-fields" onSubmit={event => {
+    event.preventDefault()
+    if (!error && buttonState === 'ready') onPreview()
+  }}>
+    <GlassField label="封面标题" value={title} maxLength={40} error={error}
+      onChange={event => onTitleChange(event.currentTarget.value)} />
+    <GlassSelect label="封面画幅" value={format}
+      onChange={event => onFormatChange(event.currentTarget.value)}>
+      {formats.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+    </GlassSelect>
+    <GlassButton type="submit" variant="primary" pending={pending}
+      isDisabled={Boolean(error) || buttonState === 'disabled'}>
+      {pending ? <>准备预览<Hourglass size={16} aria-hidden="true" /></> : <>预览封面<ArrowUpRight size={16} aria-hidden="true" /></>}
+    </GlassButton>
+  </form>
+}

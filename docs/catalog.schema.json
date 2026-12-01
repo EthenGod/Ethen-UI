@@ -2,20 +2,32 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Ethen UI public catalog",
   "type": "object",
-  "required": ["schemaVersion", "package", "version", "requirements", "defaults", "readingOrder", "selectionRules", "entries"],
+  "required": ["schemaVersion", "package", "version", "requirements", "libraries", "defaults", "readingOrder", "selectionRules", "entries"],
   "properties": {
     "schemaVersion": {"const": 1},
     "package": {"const": "@ethengod/ui"},
     "version": {"type": "string"},
     "requirements": {"type": "object"},
+    "libraries": {"type": "array", "minItems": 2, "maxItems": 2, "items": {
+      "type": "object", "required": ["id", "label", "import", "provider", "styles", "recommended"],
+      "properties": {
+        "id": {"enum": ["default", "glass"]},
+        "label": {"type": "string"},
+        "import": {"type": "string"},
+        "provider": {"type": "string"},
+        "styles": {"type": "array", "items": {"type": "string"}},
+        "recommended": {"type": "array", "items": {"type": "string"}}
+      }
+    }},
     "defaults": {"type": "object"},
     "readingOrder": {"type": "array", "items": {"type": "string"}},
     "selectionRules": {"type": "array", "items": {"type": "string"}},
     "entries": {"type": "array", "minItems": 1, "items": {
       "type": "object",
-      "required": ["name", "category", "status", "import", "styles", "useWhen", "source", "sourcePath", "docs"],
+      "required": ["name", "library", "category", "status", "import", "styles", "useWhen", "source", "sourcePath", "docs"],
       "properties": {
         "name": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]+$"},
+        "library": {"enum": ["default", "glass"]},
         "category": {"enum": ["primitive", "composition", "provider", "hook", "recipe", "layout", "motion", "glass"]},
         "status": {"enum": ["available", "experimental"]},
         "import": {"type": "string", "pattern": "^@ethengod/ui(/(motion|glass|recipes|layout))?$"},

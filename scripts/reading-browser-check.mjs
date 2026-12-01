@@ -1,0 +1,282 @@
+import assert from 'node:assert/strict'
+import { expect } from '@playwright/test'
+
+// Hit the actual close control on the frame where the scrim is partially
+// visible. Clicking after Playwright waits for a settled modal misses this case.
+async function interruptEntrance(trigger, library, sheet) {
+  const probe = await trigger.evaluateHandle((button, { library, sheet }) => ({ finished: new Promise(resolve => {
+    const rootSelector = library === 'glass' ? '.eu-glass-overlay' : sheet ? '.drawer__backdrop' : '.modal__backdrop'
+    const start = performance.now()
+    let before = null
+    const after = []
+    function sample() {
+      const overlay = document.querySelector(rootSelector)
+      const shade = library === 'glass' ? overlay?.querySelector('.eu-glass-shade') : overlay
+      if (shade) {
+        const opacity = Number(getComputedStyle(shade).opacity)
+        const close = overlay.querySelector('button[aria-label^="关闭"]')
+        if (before === null && opacity > .38 && opacity < .78 && close) {
+          before = opacity
+          close.focus({ preventScroll: true })
+          close.click()
+        } else if (before !== null && overlay.hasAttribute('data-exiting')) {
+          after.push(opacity)
+        }
+      }
+      if (before !== null && !overlay) resolve({ before, after })
+      else if (performance.now() - start > 1600) {
+        overlay?.querySelector('button[aria-label^="关闭"]')?.click()
+        resolve({ before, after, timedOut: true })
+      } else requestAnimationFrame(sample)
+    }
+    requestAnimationFrame(sample)
+  }) }), { library, sheet })
+  try {
+    await trigger.click()
+    return await probe.evaluate(state => state.finished)
+  } finally { await probe.dispose() }
+}
+
+export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, screenshot, traceOverlayExit,
+  assertFloatingSheet, assertFocusTrapped, assertDialogFits, noOverflow }) {
+  const studio = page.getByRole('region', { name: '阅读排版试用' })
+  const title = studio.getByRole('textbox', { name: '文档标题' })
+  const button = name => studio.getByRole('button', { name, exact: true })
+  const dialog = name => page.getByRole('dialog', { name, exact: true })
+  const proof = studio.getByRole('article', { name: '排版样张' })
+  async function chooseLast(scope, label, library) {
+    const picker = library === 'glass' ? scope.getByRole('combobox', { name: label })
+      : scope.getByRole('button', { name: new RegExp(label) })
+    await picker.focus()
+    await page.keyboard.press('Space')
+    await page.keyboard.press('End')
+    await page.keyboard.press('Enter')
+  }
+  for (const library of ['default', 'glass']) {
+    await check('reading-' + library + '-layout-and-guide-scroll', async () => {
+      await fresh(1440, 900, baseUrl + '#' + library)
+      await title.waitFor()
+      const layouts = []
+      const section = page.locator('#components')
+      const skip = page.getByRole('link', { name: '跳到组件展示' })
+      const skipGap = () => section.evaluate(node => node.getBoundingClientRect().top - document.querySelector('.eu-suite-header').getBoundingClientRect().bottom)
+      async function followSkip() {
+        await skip.focus()
+        await skip.press('Enter')
+        await expect(section).toBeFocused()
+        assert.equal(new URL(page.url()).hash, '#' + library)
+      }
+      await followSkip()
+      // With ordinary motion the viewport travels after focus has already moved.
+      await expect.poll(async () => Math.abs(await skipGap() - 14), { message: 'Smooth skip must land 8–20px below the header' }).toBeLessThanOrEqual(6)
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      for (const width of [1440, 800, 650, 390, 320]) {
+        await page.setViewportSize({ width, height: 700 })
+        const layout = await page.evaluate(() => {
+          const header = document.querySelector('.eu-suite-header-inner').getBoundingClientRect()
+          const nav = document.querySelector('.eu-suite-libraries')
+          const track = nav.querySelector('.toggle-button-group, .dk-segments').getBoundingClientRect()
+          const actions = [...document.querySelectorAll('.eu-reading-actions button')].map(button => {
+            const { top, width, height } = button.getBoundingClientRect()
+            const text = document.createTreeWalker(button, NodeFilter.SHOW_TEXT).nextNode()
+            const range = document.createRange()
+            range.selectNodeContents(text)
+            return { top, width, height, lines: range.getClientRects().length }
+          })
+          return { centerOffset: (track.left + track.right - header.left - header.right) / 2,
+            unusedTrackWidth: nav.clientWidth - track.width, actions }
+        })
+        assert(Math.abs(layout.centerOffset) <= 1, 'Style switch is off center at ' + width)
+        if (width <= 720) assert(Math.abs(layout.unusedTrackWidth) <= 1, 'Style switch leaves an empty track at ' + width)
+        if ([800, 390, 320].includes(width)) {
+          const [first, second] = layout.actions
+          assert(Math.abs(first.top - second.top) <= 1 && Math.abs(first.width - second.width) <= 1, 'Reading actions are misaligned at ' + width)
+          assert(layout.actions.every(action => action.height >= 44 && action.lines === 1), 'Reading actions wrap or shrink at ' + width)
+        }
+        await followSkip()
+        const gap = await skipGap()
+        assert(gap >= 8 && gap <= 20, 'Skip link left a gap of ' + gap + 'px at ' + width)
+        layouts.push({ width, centerOffset: layout.centerOffset, skipGap: gap })
+      }
+
+      const guideButton = page.getByRole('button', { name: '接入项目' })
+      const guide = page.getByRole('dialog')
+      const guides = []
+      for (const size of [{ width: 320, height: 568 }, { width: 640, height: 340 }]) {
+        await page.setViewportSize(size)
+        await guideButton.click()
+        await expect(guide).toBeVisible()
+        const bounds = await guide.evaluate(node => {
+          const overlay = node.closest('.modal__backdrop, .eu-glass-overlay').getBoundingClientRect()
+          const surface = (node.closest('.dk-dialog') ?? node).getBoundingClientRect()
+          const install = node.querySelector('.eu-suite-install pre')
+          return { left: surface.left - overlay.left, right: overlay.right - surface.right, overflow: install.scrollWidth - install.clientWidth }
+        })
+        assert(bounds.left >= 11 && bounds.right >= 11, 'Guide lost its side gutters')
+        assert(bounds.overflow <= 1, 'Install command is clipped')
+        const body = guide.locator('.modal__body, .dk-dialog-body')
+        const bodyHeight = await body.evaluate(node => node.clientHeight)
+        assert(bodyHeight >= size.height / 2, 'Guide chrome leaves less than half the viewport for content')
+        const footer = guide.getByRole('link', { name: 'AI 接入规范' })
+        await guide.getByRole('heading', { name: '安装', exact: true }).hover()
+        await page.mouse.wheel(0, 1600)
+        await expect(footer).toBeInViewport({ ratio: 1 })
+        await page.keyboard.press('Escape')
+        await expect(guide).toHaveCount(0)
+        await expect(guideButton).toBeFocused()
+        guides.push({ ...size, ...bounds, bodyHeight })
+      }
+      return { layouts, guides }
+    })
+    await check('reading-' + library + '-form-keyboard-save-cancel', async () => {
+      await fresh(1440, 920, baseUrl + '#' + library)
+      await title.waitFor()
+      await proof.locator('img').evaluate(image => image.decode())
+      const initialAssets = await page.evaluate(() => performance.getEntriesByType('resource')
+        .filter(entry => new URL(entry.name, location.href).pathname.endsWith('.js'))
+        .map(entry => ({ name: new URL(entry.name, location.href).pathname.split('/').at(-1), bytes: entry.encodedBodySize })))
+      if (library === 'default') assert(!initialAssets.some(asset => /glass[-.]/.test(asset.name)), 'Default gallery loaded a glass chunk')
+      assert(!initialAssets.some(asset => asset.name.startsWith('content-transition-')), 'Status motion should load on interaction')
+      await screenshot('reading-' + library + '-desktop.png')
+      await title.fill(' ')
+      await expect(title).toHaveAttribute('aria-invalid', 'true')
+      await expect(button('阅读预览')).toBeDisabled()
+      await title.fill('海岸图志')
+      await chooseLast(studio, '正文字号', library)
+      await expect(proof.locator('.eu-reading-text > div')).toHaveCSS('font-size', '20px')
+      await button('版面设置').click()
+      const sheet = dialog('版面设置')
+      await assertFocusTrapped(sheet)
+      await chooseLast(sheet, '正文行距', library)
+      await sheet.getByRole('switch', { name: '显示图片署名' }).press('Space')
+      await sheet.getByRole('button', { name: '取消', exact: true }).click()
+      await expect(proof.locator('figcaption')).toBeVisible()
+      await expect(button('版面设置')).toBeFocused()
+      await button('版面设置').click()
+      await expect(sheet.getByRole('switch', { name: '显示图片署名' })).toBeChecked()
+      await chooseLast(sheet, '正文行距', library)
+      await sheet.getByText('显示图片署名', { exact: true }).click()
+      await sheet.getByRole('button', { name: '应用排版' }).click()
+      await expect(proof.locator('figcaption')).toHaveCount(0)
+      await expect(studio.getByRole('status')).toContainText('宽松行距')
+      await expect(button('版面设置')).toBeFocused()
+      await button('阅读预览').click()
+      await expect(dialog('阅读预览').getByRole('heading', { name: '海岸图志' })).toBeVisible()
+      await dialog('阅读预览').getByRole('button', { name: '关闭阅读预览' }).click()
+      await expect(button('阅读预览')).toBeFocused()
+      const other = library === 'glass' ? '默认风格' : '液态玻璃'
+      await page.getByRole('navigation', { name: '组件库风格' }).getByText(other, { exact: true }).click()
+      await expect(title).toHaveValue('海岸图志')
+      await expect(proof.locator('.eu-reading-text > div')).toHaveCSS('line-height', '40px')
+      return { initialAssets }
+    })
+    await check('reading-' + library + '-narrow-exit-and-reopen', async () => {
+      await fresh(320, 700, baseUrl + '#' + library)
+      await title.waitFor()
+      await expect(button('阅读预览')).toBeInViewport({ ratio: 1 })
+      await expect(button('版面设置')).toBeInViewport({ ratio: 1 })
+      await noOverflow()
+      await screenshot('reading-' + library + '-320.png')
+      const evidence = []
+      for (const [name, sheet] of [['阅读预览', false], ['版面设置', true]]) {
+        const trigger = button(name)
+        const surface = dialog(name)
+        const result = await traceOverlayExit({ trigger, dialog: surface, kind: library, drawer: sheet, close: () => page.keyboard.press('Escape') })
+        evidence.push({ panel: name, exitFrames: result.observedExitFrames })
+        await trigger.click()
+        if (sheet && library === 'glass') await assertFloatingSheet(surface.locator('..'))
+        else await assertDialogFits(surface)
+        await page.keyboard.press('Escape')
+        await trigger.click()
+        await expect(surface).toHaveCount(1)
+        await surface.getByRole('button', { name: '关闭' + name, exact: true }).click()
+        await expect(surface).toHaveCount(0)
+        await expect(trigger).toBeFocused()
+      }
+      return { width: 320, panels: evidence }
+    })
+    await check('reading-' + library + '-escape-before-first-paint', async () => {
+      await fresh(390, 844, baseUrl + '#' + library)
+      await title.fill('即时关闭校样')
+      const panels = []
+      for (const name of ['阅读预览', '版面设置']) {
+        const trigger = button(name)
+        // Deliver Escape to the actual focus owner in the first commit, even
+        // when React Aria is still waiting to reveal a keyboard-sized viewport.
+        const firstCommit = await page.evaluateHandle(() => ({ result: new Promise(resolve => {
+          const observer = new MutationObserver(() => {
+            const panel = document.querySelector('[role="dialog"]')
+            if (!panel) return
+            observer.disconnect()
+            clearTimeout(timeout)
+            const target = document.activeElement
+            const focusInPanel = panel.contains(target)
+            target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }))
+            resolve({ focusInPanel })
+          })
+          const timeout = setTimeout(() => { observer.disconnect(); resolve({ focusInPanel: false }) }, 3000)
+          observer.observe(document.body, { childList: true, subtree: true })
+        }) }))
+        try {
+          await trigger.click()
+          const result = await firstCommit.evaluate(state => state.result)
+          assert(result.focusInPanel, 'Escape should reach the focused overlay')
+          await expect(dialog(name)).toHaveCount(0)
+          await expect(trigger).toBeFocused()
+          panels.push(name)
+        } finally { await firstCommit.dispose() }
+      }
+      return { width: 390, panels }
+    })
+    await check('reading-' + library + '-dismiss-during-entrance', async () => {
+      await fresh(1000, 800, baseUrl + '#' + library)
+      await title.waitFor()
+      const panels = []
+      for (const [name, sheet] of [['阅读预览', false], ['版面设置', true]]) {
+        const trigger = button(name)
+        const surface = dialog(name)
+        await trigger.click()
+        await surface.getByRole('button', { name: '关闭' + name }).click()
+        await expect(surface).toHaveCount(0)
+        await expect(trigger).toBeFocused()
+        let trace
+        // Warm up the compositing surface if the first paint skipped the entire
+        // entry. A missed interval contributes no evidence and cannot pass.
+        for (let attempt = 0; attempt < 3; attempt++) {
+          trace = await interruptEntrance(trigger, library, sheet)
+          await expect(surface).toHaveCount(0)
+          if (!trace.timedOut && trace.after.length) break
+        }
+        assert(trace.before !== null && trace.after.length > 0 && !trace.timedOut, 'Did not sample an interrupted entry: ' + JSON.stringify(trace))
+        const rise = Math.max(0, Math.max(...trace.after) - trace.before)
+        assert(rise < .12, 'Shade jumped brighter at reversal: ' + JSON.stringify(trace))
+        await expect(trigger).toBeFocused()
+        panels.push({ name, before: trace.before, maximumRise: rise, observedExitFrames: trace.after.length })
+      }
+      return { panels }
+    })
+    await check('reading-' + library + '-reduced-dark-offline', async () => {
+      const requests = []
+      const record = req => { if (/^https?:/.test(req.url())) requests.push(req.url()) }
+      page.on('request', record)
+      try {
+        await fresh(390, 844, offlineUrl + '#' + library)
+        await title.waitFor()
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await page.getByRole('button', { name: '切换深色模式' }).click()
+        await button('版面设置').click()
+        const sheet = dialog('版面设置')
+        await expect(sheet).toBeVisible()
+        await expect.poll(() => sheet.evaluate(node => node.closest('.eu-glass-overlay, .drawer__backdrop')
+          .getAnimations({ subtree: true }).filter(a => a.playState === 'running').length)).toBe(0)
+        await screenshot('reading-' + library + '-390-sheet.png')
+        await sheet.getByRole('button', { name: '应用排版' }).click()
+        await expect(button('版面设置')).toBeFocused()
+        await noOverflow()
+        assert.deepEqual(requests, [])
+        return { width: 390, reducedMotion: true, externalRequests: requests.length }
+      } finally { page.off('request', record) }
+    })
+  }
+}

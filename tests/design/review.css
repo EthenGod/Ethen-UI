@@ -1,0 +1,15 @@
+body { margin: 0; }
+.eu-review-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; padding: 10px 16px; border-bottom: 1px solid #dce1e7; background: #fff; color: #20252d; font: 14px/1.5 system-ui, sans-serif; }
+.eu-review-nav[data-mode="dark"] { color-scheme: dark; background: #1c2026; color: #e7eaf0; border-color: #39414b; }
+.eu-review-nav a { color: inherit; text-underline-offset: 3px; }
+.eu-review-program { width: min(100%, 720px); box-sizing: border-box; margin: 0 auto; padding: clamp(12px, 3vw, 28px); }
+.eu-review-nav select { max-width: min(60vw, 320px); }
+[data-review-case] { display: flow-root; min-block-size: 100dvh; }
+.eu-review-frame { max-width: 640px; margin: 20px auto; }
+.eu-review-frame.eu-review-grid, .eu-review-glass { padding: 20px; }
+.eu-review-glass { display: flow-root; min-height: 75dvh; background: linear-gradient(128deg, #d7e5e0, #b6cde6 50%, #edddd1); }
+.eu-review-glass[data-dk-mode="dark"] { background: linear-gradient(128deg, #192a2b, #223752 50%, #342c33); }
+.eu-review-grid,.eu-review-cover form { display: grid; gap: 16px; }
+.eu-review-cover { padding: 18px; max-width: 480px; }
+.eu-review-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.eu-review-beam { position: relative; padding: 16px; border: 1px solid var(--eu-border); border-radius: var(--eu-radius-md); }

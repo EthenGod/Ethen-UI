@@ -2,8 +2,10 @@
 
 import { useMemo, type ReactNode } from 'react'
 import { SearchX } from 'lucide-react'
-import { Button, EmptyState, Notice, PageHeader, SearchInput, SelectField } from '../components/index.js'
+import { Button, EmptyState, Notice, PageHeader, SearchInput, SelectField, Skeleton } from '../components/index.js'
 import { cn } from '../lib/cn.js'
+import { useTheme } from '../theme.js'
+import { DataListRows } from './data-list-rows.js'
 
 export interface ListFilter<T> {
   value: string
@@ -47,6 +49,8 @@ export function DataListPage<T>({ title, description, items, getKey, getSearchTe
     return matchesQuery && matchesFilter
   }), [items, query, getSearchText, filter, allValue])
 
+  const { reducedMotion } = useTheme()
+
   const clearFilters = () => {
     onSearchChange('')
     filter?.onChange(allValue)
@@ -63,7 +67,10 @@ export function DataListPage<T>({ title, description, items, getKey, getSearchTe
       <div className="eu-data-results" aria-busy={loading}>
         {loading ? (
           <div className="eu-data-skeleton" aria-label="正在加载列表">
-            {[0, 1, 2, 3].map(index => <div key={index} className="eu-data-skeleton-row" aria-hidden="true"><span /><div><i /><i /></div></div>)}
+            {Array.from({ length: Math.min(filtered.length || 4, 4) }, (_, index) => <div key={index}
+              className="eu-data-skeleton-row" aria-hidden="true" style={{ height: `var(--eu-loading-row-${index}, auto)` }}>
+              <Skeleton className="eu-data-skeleton-thumb" /><div className="eu-data-skeleton-lines"><Skeleton /><Skeleton /></div>
+            </div>)}
           </div>
         ) : error ? (
           <Notice tone="danger" title="无法载入内容" action={onRetry && <Button size="sm" variant="secondary" onPress={onRetry}>重试</Button>}>{error}</Notice>
@@ -73,12 +80,12 @@ export function DataListPage<T>({ title, description, items, getKey, getSearchTe
         ) : (
           <div className="eu-data-list-container">
             {listHeader && <div className="eu-data-list-heading" aria-hidden="true">{listHeader}</div>}
-            <ul className="eu-data-list" aria-label={title}>
+            <DataListRows label={title} reduced={reducedMotion}>
               {filtered.map(item => {
                 const key = getKey(item)
                 return <li key={key}><button type="button" className="eu-data-row" data-selected={key === selectedKey} aria-current={key === selectedKey ? 'true' : undefined} onClick={() => onSelect(item)}>{renderItem(item)}</button></li>
               })}
-            </ul>
+            </DataListRows>
           </div>
         )}
       </div>

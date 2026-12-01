@@ -7,11 +7,50 @@
     "react": "^19.0.0",
     "module": "ESM",
     "styles": "@ethengod/ui/styles.css",
+    "stylesScope": "default-only; use libraries[].styles for the selected library",
     "installation": "private-tarball"
   },
+  "libraries": [
+    {
+      "id": "default",
+      "label": "默认风格组件库",
+      "import": "@ethengod/ui",
+      "provider": "Theme",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "recommended": [
+        "Button",
+        "Field",
+        "ToggleField",
+        "SelectField",
+        "Panel",
+        "Modal"
+      ]
+    },
+    {
+      "id": "glass",
+      "label": "液态玻璃风格组件库",
+      "import": "@ethengod/ui/glass",
+      "provider": "GlassTheme",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "recommended": [
+        "GlassButton",
+        "GlassField",
+        "GlassSwitch",
+        "GlassSelect",
+        "GlassSlider",
+        "GlassSegmented",
+        "GlassDialog"
+      ]
+    }
+  ],
   "defaults": {
+    "library": "default",
     "mode": "system",
-    "accent": "indigo",
+    "accent": "blue",
     "density": "comfortable",
     "motion": "system"
   },
@@ -22,14 +61,17 @@
     "RECIPES.md"
   ],
   "selectionRules": [
-    "先找 recipe，再用 composition，最后组合 primitive。",
-    "动效、分栏和玻璃使用独立入口。",
+    "先选择 default 或 glass；已有项目保持原风格。",
+    "default 使用 Theme 与默认控件；glass 使用 GlassTheme 与 Glass 前缀控件。不要混用两套状态属性。",
+    "默认风格中先找 recipe，再用 composition，最后组合 primitive；玻璃风格先找对应 Glass 控件。",
+    "category 是技术分类，不是第三套视觉风格；motion、layout、recipes 仅为按需技术入口。",
     "复用既有的业务状态、校验与请求；组件库不提供后端。",
     "真实导出和类型是 API 依据；不要从其他库类推参数。"
   ],
   "entries": [
     {
       "name": "Accordion",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -52,6 +94,7 @@
     },
     {
       "name": "Avatar",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -74,6 +117,7 @@
     },
     {
       "name": "Button",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -96,6 +140,7 @@
     },
     {
       "name": "ButtonGroup",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -118,6 +163,7 @@
     },
     {
       "name": "Card",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -140,6 +186,7 @@
     },
     {
       "name": "Checkbox",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -162,6 +209,7 @@
     },
     {
       "name": "CheckboxGroup",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -184,6 +232,7 @@
     },
     {
       "name": "Chip",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -206,6 +255,7 @@
     },
     {
       "name": "ComboBox",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -228,6 +278,7 @@
     },
     {
       "name": "Description",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -250,6 +301,7 @@
     },
     {
       "name": "Drawer",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -272,6 +324,7 @@
     },
     {
       "name": "FieldError",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -294,6 +347,7 @@
     },
     {
       "name": "Form",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -316,6 +370,7 @@
     },
     {
       "name": "Input",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -338,6 +393,7 @@
     },
     {
       "name": "Label",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -360,6 +416,7 @@
     },
     {
       "name": "ListBox",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -382,6 +439,7 @@
     },
     {
       "name": "Modal",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -404,6 +462,7 @@
     },
     {
       "name": "Popover",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -426,6 +485,7 @@
     },
     {
       "name": "ProgressBar",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -448,6 +508,7 @@
     },
     {
       "name": "Radio",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -470,6 +531,7 @@
     },
     {
       "name": "RadioGroup",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -492,6 +554,7 @@
     },
     {
       "name": "Select",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -514,6 +577,7 @@
     },
     {
       "name": "Separator",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -536,6 +600,7 @@
     },
     {
       "name": "Skeleton",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -558,6 +623,7 @@
     },
     {
       "name": "Slider",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -580,6 +646,7 @@
     },
     {
       "name": "Spinner",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -602,6 +669,7 @@
     },
     {
       "name": "Switch",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -624,6 +692,7 @@
     },
     {
       "name": "Tabs",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -646,6 +715,7 @@
     },
     {
       "name": "TextArea",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -668,6 +738,7 @@
     },
     {
       "name": "TextField",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -690,6 +761,7 @@
     },
     {
       "name": "Tooltip",
+      "library": "default",
       "category": "primitive",
       "status": "available",
       "import": "@ethengod/ui",
@@ -712,6 +784,7 @@
     },
     {
       "name": "Field",
+      "library": "default",
       "category": "composition",
       "status": "available",
       "import": "@ethengod/ui",
@@ -729,7 +802,46 @@
       "example": "<Field label=\"名称\" name=\"name\" value={name} onValueChange={setName} />"
     },
     {
+      "name": "FieldGroup",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "有组名的原生表单分组 fieldset legend form",
+      "source": {
+        "name": "shadcn/ui",
+        "version": "0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4",
+        "license": "MIT"
+      },
+      "sourcePath": "src/components/field-group.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<FieldGroup legend=\"基本资料\"><Field label=\"名称\" name=\"name\" /></FieldGroup>"
+    },
+    {
+      "name": "DialogPanel",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "自带标题和操作区的受控弹窗或右侧抽屉 modal dialog drawer",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/dialog-panel.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<DialogPanel variant=\"sheet\" open={open} onOpenChange={setOpen} title=\"设置\">{children}</DialogPanel>"
+    },
+    {
       "name": "ToggleField",
+      "library": "default",
       "category": "composition",
       "status": "available",
       "import": "@ethengod/ui",
@@ -748,6 +860,7 @@
     },
     {
       "name": "SelectField",
+      "library": "default",
       "category": "composition",
       "status": "available",
       "import": "@ethengod/ui",
@@ -769,6 +882,7 @@
     },
     {
       "name": "SearchInput",
+      "library": "default",
       "category": "composition",
       "status": "available",
       "import": "@ethengod/ui",
@@ -787,6 +901,7 @@
     },
     {
       "name": "Panel",
+      "library": "default",
       "category": "composition",
       "status": "available",
       "import": "@ethengod/ui",
@@ -805,6 +920,7 @@
     },
     {
       "name": "SettingRow",
+      "library": "default",
       "category": "composition",
       "status": "available",
       "import": "@ethengod/ui",
@@ -825,6 +941,7 @@
     },
     {
       "name": "StatusBadge",
+      "library": "default",
       "category": "composition",
       "status": "available",
       "import": "@ethengod/ui",
@@ -843,6 +960,7 @@
     },
     {
       "name": "Notice",
+      "library": "default",
       "category": "composition",
       "status": "available",
       "import": "@ethengod/ui",
@@ -861,6 +979,7 @@
     },
     {
       "name": "EmptyState",
+      "library": "default",
       "category": "composition",
       "status": "available",
       "import": "@ethengod/ui",
@@ -879,6 +998,7 @@
     },
     {
       "name": "PageHeader",
+      "library": "default",
       "category": "composition",
       "status": "available",
       "import": "@ethengod/ui",
@@ -897,13 +1017,14 @@
     },
     {
       "name": "Theme",
+      "library": "default",
       "category": "provider",
       "status": "available",
       "import": "@ethengod/ui",
       "styles": [
         "@ethengod/ui/styles.css"
       ],
-      "useWhen": "统一明暗、颜色、密度与弹层作用域 theme portal",
+      "useWhen": "默认风格的明暗、颜色、密度与弹层作用域 default theme portal",
       "source": {
         "name": "Ethen UI",
         "version": "0.1.0",
@@ -911,13 +1032,14 @@
       },
       "sourcePath": "src/theme.tsx",
       "docs": "DESIGN.md",
-      "example": "<Theme mode=\"system\" accent=\"indigo\" density=\"comfortable\">{children}</Theme>",
+      "example": "<Theme mode=\"system\" accent=\"blue\" density=\"comfortable\">{children}</Theme>",
       "constraints": [
         "不要对 Theme 或祖先应用 transform/filter；固定弹层需要可靠的包含块。"
       ]
     },
     {
       "name": "useTheme",
+      "library": "default",
       "category": "hook",
       "status": "available",
       "import": "@ethengod/ui",
@@ -935,6 +1057,7 @@
     },
     {
       "name": "useThemeContainer",
+      "library": "default",
       "category": "hook",
       "status": "available",
       "import": "@ethengod/ui",
@@ -952,6 +1075,7 @@
     },
     {
       "name": "AppShell",
+      "library": "default",
       "category": "recipe",
       "status": "available",
       "import": "@ethengod/ui/recipes",
@@ -972,6 +1096,7 @@
     },
     {
       "name": "SettingsPage",
+      "library": "default",
       "category": "recipe",
       "status": "available",
       "import": "@ethengod/ui/recipes",
@@ -994,6 +1119,7 @@
     },
     {
       "name": "DataListPage",
+      "library": "default",
       "category": "recipe",
       "status": "available",
       "import": "@ethengod/ui/recipes",
@@ -1015,6 +1141,7 @@
     },
     {
       "name": "DetailDrawer",
+      "library": "default",
       "category": "recipe",
       "status": "available",
       "import": "@ethengod/ui/recipes",
@@ -1035,6 +1162,7 @@
     },
     {
       "name": "ResizablePanelGroup",
+      "library": "default",
       "category": "layout",
       "status": "available",
       "import": "@ethengod/ui/layout",
@@ -1056,6 +1184,7 @@
     },
     {
       "name": "ResizablePanel",
+      "library": "default",
       "category": "layout",
       "status": "available",
       "import": "@ethengod/ui/layout",
@@ -1077,6 +1206,7 @@
     },
     {
       "name": "ResizableHandle",
+      "library": "default",
       "category": "layout",
       "status": "available",
       "import": "@ethengod/ui/layout",
@@ -1098,6 +1228,7 @@
     },
     {
       "name": "MotionProvider",
+      "library": "default",
       "category": "provider",
       "status": "available",
       "import": "@ethengod/ui/motion",
@@ -1118,6 +1249,7 @@
     },
     {
       "name": "useReducedMotionPreference",
+      "library": "default",
       "category": "hook",
       "status": "available",
       "import": "@ethengod/ui/motion",
@@ -1135,6 +1267,7 @@
     },
     {
       "name": "Reveal",
+      "library": "default",
       "category": "motion",
       "status": "available",
       "import": "@ethengod/ui/motion",
@@ -1153,6 +1286,7 @@
     },
     {
       "name": "StaggerList",
+      "library": "default",
       "category": "motion",
       "status": "available",
       "import": "@ethengod/ui/motion",
@@ -1173,6 +1307,7 @@
     },
     {
       "name": "AnimatedNumber",
+      "library": "default",
       "category": "motion",
       "status": "available",
       "import": "@ethengod/ui/motion",
@@ -1190,6 +1325,7 @@
     },
     {
       "name": "ContentTransition",
+      "library": "default",
       "category": "motion",
       "status": "available",
       "import": "@ethengod/ui/motion",
@@ -1207,6 +1343,7 @@
     },
     {
       "name": "BorderBeam",
+      "library": "default",
       "category": "motion",
       "status": "available",
       "import": "@ethengod/ui/motion",
@@ -1228,14 +1365,14 @@
     },
     {
       "name": "GlassTheme",
+      "library": "glass",
       "category": "glass",
       "status": "experimental",
       "import": "@ethengod/ui/glass",
       "styles": [
-        "@ethengod/ui/styles.css",
         "@ethengod/ui/glass.css"
       ],
-      "useWhen": "玻璃材质的独立主题与可选交互运行时 glass theme",
+      "useWhen": "液态玻璃风格的独立主题、浮层容器与可选交互运行时 glass theme",
       "source": {
         "name": "Desktop-UI-Kit",
         "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
@@ -1243,22 +1380,220 @@
       },
       "sourcePath": "src/glass/index.ts",
       "docs": "COMPONENTS.md",
+      "example": "<GlassTheme mode=\"system\" motion=\"system\">{children}</GlassTheme>",
       "constraints": [
-        "依赖目标浏览器的 SVG backdrop-filter 支持，保留静态材质回退。",
-        "GlassTheme effects=false 或减少动画时关闭可选运行时。",
-        "新项目先采用普通表面，再按需要启用材质。"
+        "独立使用时只需 glass.css；mode 不自动继承外层 Theme，联动时显式传入。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassButton",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "液态玻璃按钮，主要、描边、轻量与等待状态 glass button action",
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassButton onPress={save} pending={pending}>保存</GlassButton>",
+      "constraints": [
+        "使用 onPress、isDisabled；等待状态首选 pending，也兼容 React Aria 的 isPending，两者任一为 true 时进入等待状态。以公开类型为准。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassField",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "液态玻璃风格单行输入、标签、说明与错误 glass input field form",
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassField label=\"名称\" value={name} onChange={event => setName(event.currentTarget.value)} />",
+      "constraints": [
+        "使用原生 input 的 value/defaultValue、onChange、disabled、required；不是 onValueChange。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassSelect",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "液态玻璃下拉选择，支持独立菜单材质 glass select dropdown",
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassSelect label=\"语言\" value={language} onChange={event => setLanguage(event.currentTarget.value)}><option value=\"zh\">中文</option><option value=\"en\">English</option></GlassSelect>",
+      "constraints": [
+        "children 使用 option，onChange 接收原生 change 事件。description 与 error 关联原生 select，ref 指向 select。",
+        "增强下拉材质依赖浏览器的 base-select 支持；不支持时保留原生选择器。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassSwitch",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "液态玻璃即时布尔切换 glass switch toggle settings",
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassSwitch label=\"启用通知\" checked={enabled} onCheckedChange={setEnabled} />",
+      "constraints": [
+        "label 是可访问名称。可见标签通过 htmlFor 关联开关的 id。",
+        "使用 checked/defaultChecked、onCheckedChange(boolean)、disabled、pending；不要混用 ToggleField 的 isSelected。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassSlider",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "带液态玻璃拇指的范围数值输入 glass slider range",
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassSlider label=\"音量\" value={volume} onValueChange={setVolume} min={0} max={100} unit=\"%\" />",
+      "constraints": [
+        "value 与 onValueChange 使用 number；min/max/step 沿用原生数值语义。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassSegmented",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "单块玻璃选中层跟随的互斥选择 glass segmented selection",
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassSegmented label=\"视图\" value={view} onChange={setView} options={[{value:\"list\",label:\"列表\"},{value:\"grid\",label:\"网格\"}]} />",
+      "constraints": [
+        "选项使用 value/label/disabled；onChange 接收选项值。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassDialog",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "液态玻璃弹窗或四边留空的圆角抽屉 glass modal dialog drawer sheet",
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassDialog title=\"详情\" variant=\"sheet\" trigger=\"打开详情\">{children}</GlassDialog>",
+      "constraints": [
+        "trigger 可省略；提供时是按钮内容（文字或图标片段），不能传入另一个 button。",
+        "variant 为 dialog 或 sheet；受控时配合 open 与 onOpenChange，省略 trigger 可接外部触发器。",
+        "className 作用于材质面板；hideFooter 隐藏内置页脚，closeButtonLabel 命名右上关闭按钮。",
+        "嵌套时可用 portalContainer 指向未变形且带同一玻璃主题的稳定宿主，两层共同使用。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassTooltip",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "液态玻璃辅助说明浮层 glass tooltip",
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassTooltip label=\"保存更改\"><GlassButton>保存</GlassButton></GlassTooltip>",
+      "constraints": [
+        "children 提供一个可聚焦触发器；提示不能代替控件自身标签。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
       ]
     },
     {
       "name": "GlassSurface",
+      "library": "glass",
       "category": "glass",
       "status": "experimental",
       "import": "@ethengod/ui/glass",
       "styles": [
-        "@ethengod/ui/styles.css",
         "@ethengod/ui/glass.css"
       ],
-      "useWhen": "有背景层次的玻璃表面 glass material surface",
+      "useWhen": "有背景层次的玻璃表面与内容容器 glass material surface",
       "source": {
         "name": "Desktop-UI-Kit",
         "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
@@ -1266,22 +1601,22 @@
       },
       "sourcePath": "src/glass/index.ts",
       "docs": "COMPONENTS.md",
+      "example": "<GlassSurface>{children}</GlassSurface>",
       "constraints": [
-        "依赖目标浏览器的 SVG backdrop-filter 支持，保留静态材质回退。",
-        "GlassTheme effects=false 或减少动画时关闭可选运行时。",
-        "新项目先采用普通表面，再按需要启用材质。"
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
       ]
     },
     {
       "name": "GlassSelection",
+      "library": "glass",
       "category": "glass",
       "status": "experimental",
       "import": "@ethengod/ui/glass",
       "styles": [
-        "@ethengod/ui/styles.css",
         "@ethengod/ui/glass.css"
       ],
-      "useWhen": "按钮组的可移动玻璃选中层 glass selection",
+      "useWhen": "为自定义按钮组提供单块可移动玻璃选中层 glass selection",
       "source": {
         "name": "Desktop-UI-Kit",
         "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
@@ -1290,9 +1625,10 @@
       "sourcePath": "src/glass/index.ts",
       "docs": "COMPONENTS.md",
       "constraints": [
-        "依赖目标浏览器的 SVG backdrop-filter 支持，保留静态材质回退。",
-        "GlassTheme effects=false 或减少动画时关闭可选运行时。",
-        "新项目先采用普通表面，再按需要启用材质。"
+        "常规互斥选择优先用 GlassSegmented。",
+        "底层用法将 GlassSelection 放入 position:relative 的按钮组，按钮用 aria-selected 或 aria-checked 表达选择。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
       ]
     }
   ]

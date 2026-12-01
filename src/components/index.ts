@@ -10,7 +10,6 @@ export {
   Chip,
   ComboBox,
   Description,
-  Drawer,
   FieldError,
   Form,
   Input,
@@ -46,7 +45,10 @@ export type {
   TabsProps,
 } from "@heroui/react";
 
+export { Drawer } from "./drawer.js";
 export { Field, ToggleField, SelectField, SearchInput } from "./fields.js";
+export { FieldGroup, type FieldGroupProps } from "./field-group.js";
+export { DialogPanel, type DialogPanelProps } from "./dialog-panel.js";
 export type { FieldProps, ToggleFieldProps, SelectFieldProps, SelectFieldItem, SearchInputProps } from "./fields.js";
 
 export { Panel, SettingRow, StatusBadge, Notice, EmptyState, PageHeader } from "./display.js";

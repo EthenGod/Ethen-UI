@@ -1,0 +1,189 @@
+/* React Aria behavior adapted to Desktop-UI-Kit's material DOM. */
+.eu-glass-theme {
+  min-width: 0;
+  color: var(--dk-text);
+  font: var(--dk-body)/1.5 var(--dk-font);
+}
+@scope (.eu-glass-theme) to ([data-dk-theme]) {
+  .dk-muted { color: var(--dk-muted); font-size: var(--dk-caption); }
+  .dk-error { color: var(--eu-glass-error, #b42318); }
+  .eu-glass-required { margin-inline-start: .2em; color: var(--eu-glass-error, #b42318); }
+  :scope[data-dk-mode='dark'] { --eu-glass-error: #ff9b91; }
+  .dk-field > label, .dk-segmented > legend, .dk-range-heading > label {
+    color: var(--dk-text);
+    font-size: var(--dk-body);
+    line-height: 20px;
+    font-weight: 500;
+  }
+  .dk-field:has(:is(input, select):disabled) > label { color: var(--dk-muted); }
+  .dk-field :is(input, select)[aria-invalid='true'] { border-color: var(--eu-glass-error, #b42318); }
+  .dk-field :is(input, select)[aria-invalid='true']:focus { --dk-field-ring: var(--eu-glass-error, #b42318); }
+  .dk-field :is(.dk-muted, .dk-error) { font-size: var(--dk-caption); line-height: 1.45; overflow-wrap: anywhere; }
+  .dk-field input[readonly] { color:var(--dk-muted); }
+
+  /* The upstream text input was opaque. This glass-field extension keeps native
+     editing and uses a CSS material only; it does not add a refraction surface. */
+  @supports (backdrop-filter: blur(1px)) {
+    @media screen and (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
+      .dk-field input {
+        background: color-mix(in srgb, var(--dk-surface) 32%, transparent);
+        backdrop-filter: blur(var(--dk-glass-control-blur, 4px)) saturate(145%);
+        border-color: color-mix(in srgb, var(--dk-control-border) 50%, transparent);
+        box-shadow: inset 0 0 0 1px var(--dk-glass-edge), 0 2px 6px #00000006;
+      }
+      .dk-field input:enabled:hover:not(:focus, [readonly], [aria-invalid='true']) {
+        background: color-mix(in srgb, var(--dk-surface) 38%, transparent);
+        border-color: var(--dk-hover-border);
+      }
+    }
+  }
+  .dk-button[data-variant='primary'][data-size='default'] { font-size: var(--dk-body); }
+  .dk-button[data-focus-visible] {
+    outline: 2px solid var(--dk-focus);
+    outline-offset: 3px;
+  }
+  .eu-glass-switch { display: inline-flex; position: relative; flex: none; vertical-align: middle; cursor: pointer; }
+  .eu-glass-switch[data-disabled] { cursor: default; }
+  .dk-switch[data-focus-visible] { outline: 2px solid var(--dk-focus); outline-offset: 3px; }
+  .eu-glass-switch[data-pressed]:not([data-disabled]) .dk-thumb { --dk-thumb-scale: var(--dk-thumb-press); }
+
+  /* The overlay remains fully opaque as a compositing layer. Its separate shade fades. */
+  .eu-glass-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: block;
+    background: transparent;
+  }
+  .eu-glass-shade {
+    position: absolute;
+    inset: 0;
+    background: rgb(15 23 42 / 24%);
+    pointer-events: none;
+  }
+  .eu-glass-overlay[data-entering] > .eu-glass-shade { animation: eu-glass-shade-in var(--dk-enter) ease-out both; }
+  .eu-glass-overlay[data-exiting] > .eu-glass-shade { animation: eu-glass-shade-out var(--dk-exit) ease-in both; }
+  .dk-dialog {
+    z-index: 1001;
+    overflow: hidden;
+    opacity: 1;
+    transition: none;
+  }
+  /* Match the original sheet selector's specificity: its Base UI transition
+     must not also run when React Aria removes the retained keyframe. */
+  .dk-dialog[data-variant='sheet'] { transition: none; }
+  .eu-glass-dialog-content {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    max-height: inherit;
+    outline: none;
+  }
+  .dk-dialog-header {
+    --eu-glass-close-size: 32px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .dk-dialog-header > div { min-width: 0; }
+  .dk-dialog[data-variant] .dk-dialog-header h2 { margin: 0; font-size: 1.125rem; line-height: 1.5rem; }
+  /* Refraction can put a bright patch of page content behind this small caption. */
+  :scope[data-dk-mode='dark'] .dk-dialog-header p { color: var(--dk-text); }
+  .dk-dialog-header > .dk-button {
+    flex: none;
+    inline-size: var(--eu-glass-close-size);
+    block-size: var(--eu-glass-close-size);
+    margin-block: calc((1.5rem - var(--eu-glass-close-size)) / 2);
+    margin-inline-end: calc((16px - var(--eu-glass-close-size)) / 2);
+  }
+  @media (any-pointer: coarse) {
+    .dk-dialog-header { --eu-glass-close-size: 44px; }
+  }
+  .dk-dialog-body {
+    overflow: auto;
+    min-height: 0;
+    padding: 0 20px 20px;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--dk-scroll-ink) transparent;
+  }
+  .dk-dialog[data-variant='sheet'] .dk-dialog-body { padding-inline: var(--dk-sheet-inset, 24px); }
+  .dk-dialog-actions { background: transparent; }
+  .dk-dialog[data-entering] { animation: eu-glass-dialog-in var(--dk-enter) var(--dk-spring) both; }
+  .dk-dialog[data-exiting] { animation: eu-glass-dialog-out var(--dk-exit) ease-in both; }
+  .dk-dialog[data-variant='sheet'][data-entering] { animation-name: eu-glass-sheet-in; }
+  .dk-dialog[data-variant='sheet'][data-exiting] { animation-name: eu-glass-sheet-out; }
+  .dk-tooltip {
+    --eu-glass-tooltip-offset: translateY(3px);
+    z-index: 1100;
+    max-width: min(260px, calc(100vw - 32px));
+    opacity: 1;
+    transform-origin: var(--trigger-anchor-point, center);
+    transition: transform var(--dk-fast) ease-out;
+  }
+  .dk-tooltip[data-placement='bottom'] { --eu-glass-tooltip-offset: translateY(-3px); }
+  .dk-tooltip[data-placement='left'] { --eu-glass-tooltip-offset: translateX(3px); }
+  .dk-tooltip[data-placement='right'] { --eu-glass-tooltip-offset: translateX(-3px); }
+  .dk-tooltip:is([data-entering], [data-exiting]) { transform: var(--eu-glass-tooltip-offset) scale(.97); }
+  .dk-tooltip[data-exiting] { transition-timing-function: ease-in; }
+
+  @keyframes eu-glass-shade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes eu-glass-shade-out { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes eu-glass-dialog-in { from { transform: translateY(8px) scale(.97); } to { transform: translateY(0) scale(1); } }
+  @keyframes eu-glass-dialog-out { from { transform: translateY(0) scale(1); } to { transform: translateY(8px) scale(.97); } }
+  @keyframes eu-glass-sheet-in { from { transform: translateX(calc(100% + var(--dk-sheet-gap))); } to { transform: translateX(0); } }
+  @keyframes eu-glass-sheet-out { from { transform: translateX(0); } to { transform: translateX(calc(100% + var(--dk-sheet-gap))); } }
+
+  /* Start once at mount. A change of direction reuses the current painted
+     shade and position. The backdrop filter and optical lens never fade. */
+  @supports (transition-behavior: allow-discrete) {
+    @media (prefers-reduced-motion: no-preference) {
+      .eu-glass-shade { opacity: 1; transition: opacity var(--dk-enter) ease-out; }
+      .eu-glass-overlay:is([data-entering], [data-exiting]) > .eu-glass-shade { animation: none; }
+      .eu-glass-overlay[data-exiting] > .eu-glass-shade { opacity: 0; transition: opacity var(--dk-exit) ease-in; }
+      .dk-dialog[data-variant] {
+        --eu-glass-panel-start: translateY(8px) scale(.97);
+        transform: none;
+        transition: transform var(--dk-enter) var(--dk-spring);
+      }
+      .dk-dialog[data-variant='sheet'] { --eu-glass-panel-start: translateX(calc(100% + var(--dk-sheet-gap))); }
+      .dk-dialog[data-variant]:is([data-entering], [data-exiting]) { animation: none; }
+      .dk-dialog[data-variant][data-entering]:not([data-exiting]) { transform: var(--eu-glass-panel-start); }
+      .dk-dialog[data-variant][data-exiting] { transform: var(--eu-glass-panel-start); transition: transform var(--dk-exit) ease-in; }
+      @starting-style {
+        .eu-glass-shade { opacity: 0; }
+        .dk-dialog[data-variant] { transform: var(--eu-glass-panel-start); }
+      }
+    }
+  }
+
+  :scope[data-eu-glass-reduced='true'] {
+    --dk-fast: 0ms;
+    --dk-enter: 0ms;
+    --dk-exit: 0ms;
+    --dk-slide: 0ms;
+  }
+  :scope[data-eu-glass-reduced='true'] :is(.dk-button, .dk-switch, .dk-thumb, .dk-selection-pane, .dk-slider-thumb, .dk-dialog, .dk-tooltip) {
+    transition: none !important;
+    animation: none !important;
+  }
+  :scope[data-eu-glass-reduced='true'] .eu-glass-shade { animation: none !important; }
+  :scope[data-eu-glass-reduced='true'] :is(.dk-button:active, .dk-tooltip) { transform: none !important; }
+  :scope[data-eu-glass-reduced='true'] .dk-slider-control.is-scrubbing .dk-slider-thumb { scale: 1; }
+  :scope[data-eu-glass-reduced='true'] .dk-thumb { --dk-thumb-scale: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    .dk-dialog, .dk-tooltip, .eu-glass-shade { animation: none !important; }
+    .dk-button, .dk-switch, .dk-thumb { transition: none !important; }
+  }
+  @media (forced-colors: active) {
+    .dk-field :is(input, select), .dk-dialog, .dk-tooltip { background: Canvas; color: CanvasText; border-color: ButtonText; }
+    .eu-glass-shade { background: Canvas; opacity: .8; }
+    .dk-switch { background: ButtonFace; border-color: ButtonText; forced-color-adjust: none; }
+    .dk-switch[data-checked] { background: Highlight; }
+    .dk-thumb { background: ButtonText; }
+    .dk-switch[data-checked] .dk-thumb { background: HighlightText; }
+  }
+}

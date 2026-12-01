@@ -1,105 +1,127 @@
 # Ethen UI
 
-长期复用的 React UI 组件库。HeroUI 提供基础控件，shadcn/ui 提供可调整分栏，Motion Primitives 与 Magic UI 提供精选动效。桌面设置布局与玻璃材质来自自己的 Desktop UI Kit。
+打开本机展厅，首屏可编辑文档标题、调字号、打开阅读弹窗和版面抽屉。从「交互样板」进入影集封面。[默认展厅](http://127.0.0.1:4184/?mode=light#default) · [液态玻璃展厅](http://127.0.0.1:4184/?mode=dark#glass) · [交接与复验](HANDOFF.md)
 
-**一个默认视觉体系，四套完整页面组合，独立的动效和玻璃入口。**
+两套长期复用的 React 组件库：**默认风格**与**液态玻璃风格**。默认控件基于 HeroUI v3；玻璃控件延续 Desktop-UI-Kit 的材质、选中层与输入反馈。
 
-独立仓库地址：[EthenGod/Ethen-UI](https://github.com/EthenGod/Ethen-UI)。组件库位于仓库根目录，下列开发与构建命令均在此执行。
+[组件手册](COMPONENTS.md) · [AI 接入](AI_INTEGRATION.md) · [线上展厅](https://ethen-ui-gallery.ethengod.chatgpt.site)
 
-## 预览与开发
+## 安装
 
-开发与构建需要 Node.js 22.12+；本次在 Node.js 24.22.3 验证。
+`@ethengod/ui` 由私有 tar 包安装。成品包声明 Node.js `>=22.12.0`，宿主提供 React 19 和 React DOM 19。本机生产展厅的「接入项目」提供该次构建的安装包，含源码、类型、样式和 AI 规范。自行打包时先按[开发与验证](#开发与验证)选择 Node 版本，再从源码根目录运行以下命令。
 
 ```sh
 npm ci
-npm run dev
-```
-
-预览包括总览、组件、页面组合、动效、玻璃和 AI 接入。可以切换明暗、密度和减少动态效果，操作真实的保存、搜索、筛选和详情抽屉。
-
-```sh
-npm run build
-```
-
-构建输出：`dist/` 为可安装组件；`preview-dist/` 为网页；`preview-dist/Ethen-UI-Preview.html` 为可直接打开的离线预览。
-
-## 安装到自己的项目
-
-这是私有组件库，目前使用 tar 包交付。包名尚未发布到公共 npm。
-
-在组件库中：
-
-```sh
 npm pack
 ```
 
-在目标 React 19 项目中，安装实际生成的文件：
+把产物放到目标 React 19 项目的 `vendor/`。在该项目根目录运行展厅「接入项目」显示的安装命令。自行打包时，安装路径使用 `npm pack` 输出的文件名。
 
-```sh
-npm install ./vendor/ethengod-ui-0.1.0.tgz
-```
+样式已编译。目标项目支持 ESM、JSX 与 CSS 导入即可，不需要为组件库再配置 Tailwind 插件。
 
-基础样式已编译。目标项目使用支持 ESM、JSX 和 CSS 导入的构建工具即可，不需要再配置 Tailwind 插件来编译库的样式。
+## 默认风格
+
+使用 `Theme`、普通组件名称和 `styles.css`。默认蓝色强调、中性表面、常规 40px 控件；明暗跟随系统。
 
 ```tsx
-import { Theme, Panel, Field, ToggleField, Button } from '@ethengod/ui'
+import { useState } from 'react'
+import { Theme, Field, ToggleField, Button, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 
-export function Preferences() {
+export function DefaultPreferences({ mode }: { mode?: ColorMode } = {}) {
+  const [name, setName] = useState('Ethen')
+  const [message, setMessage] = useState('')
   return (
-    <Theme mode="system" accent="indigo" density="comfortable">
-      <Panel title="基本设置">
-        <Field label="显示名称" name="displayName" defaultValue="Ethen" />
-        <ToggleField label="启用通知" name="notifications" defaultSelected />
-        <Button type="button">完成</Button>
-      </Panel>
+    <Theme mode={mode}>
+      <div style={{ display: 'grid', gap: 16, padding: 24, maxWidth: 420 }}>
+        <Field label="显示名称" value={name} onValueChange={setName} />
+        <ToggleField label="启用通知" defaultSelected />
+        <Button onPress={() => setMessage(`已保存：${name}`)}>保存</Button>
+        <span role="status">{message}</span>
+      </div>
     </Theme>
   )
 }
 ```
 
-表单的值、保存回调和请求仍由应用管理。完整示例见 [SettingsStarter](registry/settings-starter.tsx)。
+## 液态玻璃风格
 
-## 入口
+使用 `GlassTheme`、`Glass` 前缀组件和独立的 `glass.css`。按钮、字段、下拉、开关、滑块、分段选择、弹窗、抽屉与提示共用原库材质。玻璃主题可独立使用，无需在外层套默认 `Theme`。
+
+```tsx
+import { useId, useState } from 'react'
+import {
+  GlassTheme, GlassSurface, GlassField, GlassSwitch, GlassButton,
+} from '@ethengod/ui/glass'
+import '@ethengod/ui/glass.css'
+
+export function GlassPreferences({ mode }: { mode?: 'light' | 'dark' | 'system' } = {}) {
+  const notificationsId = useId()
+  const [name, setName] = useState('Ethen')
+  const [message, setMessage] = useState('')
+  return (
+    <GlassTheme mode={mode} style={{ padding: 24, background: 'linear-gradient(135deg, var(--dk-bg), color-mix(in srgb, var(--dk-accent) 18%, var(--dk-bg)))' }}>
+      <GlassSurface style={{ display: 'grid', gap: 16, padding: 24, maxWidth: 420 }}>
+        <GlassField label="显示名称" value={name}
+          onChange={event => setName(event.currentTarget.value)} />
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <label htmlFor={notificationsId}>启用通知</label><GlassSwitch id={notificationsId} label="启用通知" defaultChecked />
+        </div>
+        <GlassButton onPress={() => setMessage(`已保存：${name}`)}>保存</GlassButton>
+        <span role="status">{message}</span>
+      </GlassSurface>
+    </GlassTheme>
+  )
+}
+```
+
+光学增强依赖浏览器支持。`GlassTheme effects={false}` 保留静态材质并关闭可选运行时。两套控件的状态属性不同，切换风格时按 [接口对照](COMPONENTS.md#两套接口不要混用) 调整。
+
+## 技术入口
+
+界面只选默认或液态玻璃风格。以下子路径用于按需加载，不是额外视觉分类。
 
 | 导入 | 内容 |
 | --- | --- |
-| `@ethengod/ui` | HeroUI 基础组件、Field、Panel、SettingRow 等自有组合、Theme |
-| `@ethengod/ui/recipes` | AppShell、SettingsPage、DataListPage、DetailDrawer |
-| `@ethengod/ui/layout` | ResizablePanelGroup、ResizablePanel、ResizableHandle |
-| `@ethengod/ui/motion` | MotionProvider、Reveal、StaggerList、AnimatedNumber、ContentTransition、BorderBeam |
-| `@ethengod/ui/glass` | GlassTheme、GlassSurface、GlassSelection |
-| `@ethengod/ui/styles.css` | 已编译的基础、页面组合和动效样式 |
-| `@ethengod/ui/glass.css` | 玻璃的独立样式，使用玻璃时再导入 |
+| `@ethengod/ui` | 默认 Theme、HeroUI 基础组件、字段和内容组合 |
+| `@ethengod/ui/glass` | 玻璃主题、控件、浮层与底层材质 |
+| `@ethengod/ui/recipes` | 默认风格的 AppShell、SettingsPage、DataListPage、DetailDrawer |
+| `@ethengod/ui/layout` | 可调整分栏 |
+| `@ethengod/ui/motion` | 按需使用的入场、内容过渡、连续数字等动效 |
+| `@ethengod/ui/styles.css` | 默认、页面组合、分栏与动效样式 |
+| `@ethengod/ui/glass.css` | 独立玻璃样式 |
 
-基础入口不导入 Motion、分栏或玻璃运行时。可选功能分别导入。安装依赖的体积与浏览器实际加载的体积不同，验证结果见 `VALIDATION.md`。
+普通入口不导入玻璃、Motion 或分栏运行时。保存请求和业务数据由应用提供。默认设置页的完整接入见 [SettingsStarter](registry/settings-starter.tsx)。
 
 ## 让 AI 使用
 
-把 [AI_INTEGRATION.md](AI_INTEGRATION.md) 交给 AI。它先查 [catalog.json](catalog.json)，优先使用完整页面组合，沿用默认主题、交互和动效。
+先让 AI 读取 [AI_INTEGRATION.md](AI_INTEGRATION.md) 与 [catalog.json](catalog.json)，确认 `default` 或 `glass`。目录中的 `library` 表示风格归属，`category` 仅表示组件、主题、动效等技术类型。
 
 ```sh
-npm run catalog -- 设置
-npm run catalog -- overlay
+npx --no-install ethen-ui find Glass
+npx --no-install ethen-ui find 设置 --json
 ```
 
-在安装了组件包的新项目内，也可以使用 `npx --no-install ethen-ui find 设置`。命令读取随包目录，不联网搜索。
+命令读取已安装包的目录，不联网查询。设计约定见 [DESIGN.md](DESIGN.md)，维护路径见 [PROJECT_MAP.md](PROJECT_MAP.md)。
 
-人类阅读：[组件手册](COMPONENTS.md)、[页面组合](RECIPES.md)、[设计规范](DESIGN.md)。维护入口：[项目地图](PROJECT_MAP.md)、[已验证经验](HANDOFF.md)。
+## 开发与验证
 
-## 验证
+从源码构建和测试时，锁文件内开发工具的 Node.js 版本范围为 `^22.22.2 || ^24.15.0 || >=26.0.0`，其中 jsdom 31.0.1 使用这个范围。本项目用 Node 24 验证，Windows 实测 24.22.1，GitHub Actions 实测 24.22.3。22 与 26 系列仅核对了引擎声明。
+
+在仓库根目录运行 `npm ci` 安装依赖。开发时用 `npm run dev`，检查交付版时构建并启动本机生产预览。
 
 ```sh
-npm run typecheck
-npm test
-npm run build
-npm run check:catalog
-npm run check:consumer
-npm run test:browser
+npm run verify
+npm run review:build
+npm exec -- vite preview --host 127.0.0.1 --port 4184 --strictPort
 ```
 
-`check:consumer` 将真实 tar 包安装到库外项目，检查类型、构建、文档和可选运行时边界。浏览器检查使用构建后的预览，首次运行需安装 Playwright Chromium，或设置 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`。
+完整构建生成 `dist/`、`out/` 和 `out/downloads/`。双击 `out/Ethen-UI-Preview.html` 可离线体验展厅与影集。独立示例使用 `/review/` 路径。[独立示例](http://127.0.0.1:4184/review/)
+
+`npm run verify` 运行类型检查、单测、构建、目录校验、示例编译和真实安装测试。示例从展厅、影集表单和本 README 提取，对照包的公开声明编译。
+
+浏览器测试使用 Playwright Chromium。首次使用可运行 `npm exec -- playwright install chromium`，也可将 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指向本机 Chrome。另开终端运行 `npm run test:browser`。动效专项使用 `npm run review:motion -- http://127.0.0.1:4184/ .`。有效回放的保存位置和适用版本见[验证记录](VALIDATION.md)。
 
 ## 来源与许可
 
-项目采用 GPL-3.0-only，延续迁入材质的许可。HeroUI 为 Apache-2.0；shadcn/ui、Motion Primitives 与 Magic UI 所采用部分为 MIT。具体来源、固定版本、改动和完整声明见 [THIRD-PARTY.md](THIRD-PARTY.md)。Animate UI、React Bits 与 Aceternity 保留为候选来源，本版本未复制其受限组件源码。
+项目采用 GPL-3.0-only，保留 Desktop-UI-Kit 的来源与许可。HeroUI、shadcn/ui、Motion Primitives、Magic UI 和其他依赖保留各自声明，详见 [THIRD-PARTY.md](THIRD-PARTY.md)。

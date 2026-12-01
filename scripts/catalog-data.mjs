@@ -23,7 +23,7 @@ const primitives = {
 }
 const kebab = name => name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()
 function entry(name, category, path, useWhen, options = {}) {
-  return { name, category, status: 'available', import: '@ethengod/ui' + (path ? '/' + path : ''), styles: ['@ethengod/ui/styles.css'], useWhen,
+  return { name, library: path === 'glass' ? 'glass' : 'default', category, status: 'available', import: '@ethengod/ui' + (path ? '/' + path : ''), styles: ['@ethengod/ui/styles.css'], useWhen,
     source: own, sourcePath: path ? `src/${path}/index.${path === 'layout' ? 'tsx' : 'ts'}` : 'src/components/index.ts',
     docs: category === 'recipe' ? 'RECIPES.md' : 'COMPONENTS.md', ...options }
 }
@@ -33,6 +33,8 @@ const items = [
     constraints: ['使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。'],
   })),
   entry('Field', 'composition', '', '常规单行表单字段，标签、说明和错误 text input form', { example: '<Field label="名称" name="name" value={name} onValueChange={setName} />' }),
+  entry('FieldGroup', 'composition', '', '有组名的原生表单分组 fieldset legend form', { source: { name: 'shadcn/ui', version: '0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4', license: 'MIT' }, sourcePath: 'src/components/field-group.tsx', example: '<FieldGroup legend="基本资料"><Field label="名称" name="name" /></FieldGroup>' }),
+  entry('DialogPanel', 'composition', '', '自带标题和操作区的受控弹窗或右侧抽屉 modal dialog drawer', { sourcePath: 'src/components/dialog-panel.tsx', example: '<DialogPanel variant="sheet" open={open} onOpenChange={setOpen} title="设置">{children}</DialogPanel>' }),
   entry('ToggleField', 'composition', '', '带标签和说明的布尔偏好设置 settings switch', { example: '<ToggleField label="启用通知" isSelected={enabled} onChange={setEnabled} />' }),
   entry('SelectField', 'composition', '', '普通单选字段，统一标签与错误 single select', { example: '<SelectField label="语言" items={[{id:"zh",label:"中文"}]} value={language} onValueChange={setLanguage} />', constraints: ['value 与 onValueChange 使用 string | null；不是 selectedKeys。'] }),
   entry('SearchInput', 'composition', '', '搜索文本与清除 search clear', { example: '<SearchInput label="搜索项目" value={query} onValueChange={setQuery} />' }),
@@ -42,7 +44,7 @@ const items = [
   entry('Notice', 'composition', '', '成功、说明、警告或错误反馈 notice alert status', { example: '<Notice tone="danger" title="保存失败">{error}</Notice>' }),
   entry('EmptyState', 'composition', '', '无数据与无匹配结果 empty state', { example: '<EmptyState title="没有匹配的项目" description="试试其他关键词" />' }),
   entry('PageHeader', 'composition', '', '统一页面标题说明和操作 page header', { example: '<PageHeader title="设置" description="管理工作空间偏好" />' }),
-  entry('Theme', 'provider', '', '统一明暗、颜色、密度与弹层作用域 theme portal', { sourcePath: 'src/theme.tsx', docs: 'DESIGN.md', example: '<Theme mode="system" accent="indigo" density="comfortable">{children}</Theme>', constraints: ['不要对 Theme 或祖先应用 transform/filter；固定弹层需要可靠的包含块。'] }),
+  entry('Theme', 'provider', '', '默认风格的明暗、颜色、密度与弹层作用域 default theme portal', { sourcePath: 'src/theme.tsx', docs: 'DESIGN.md', example: '<Theme mode="system" accent="blue" density="comfortable">{children}</Theme>', constraints: ['不要对 Theme 或祖先应用 transform/filter；固定弹层需要可靠的包含块。'] }),
   entry('useTheme', 'hook', '', '读取最近 Theme 的解析模式和减少动画偏好 theme preference', { sourcePath: 'src/theme.tsx', docs: 'DESIGN.md' }),
   entry('useThemeContainer', 'hook', '', '自定义第三方浮层接入当前 Theme 的容器 portal container', { sourcePath: 'src/theme.tsx', docs: 'DESIGN.md' }),
   entry('AppShell', 'recipe', 'recipes', '应用框架，侧栏、导航、顶栏和窄窗菜单 app shell navigation', { constraints: ['items、activeItem、onNavigate 由应用管理；不绑定路由库。'] }),
@@ -63,16 +65,33 @@ const items = [
   ].map(([name, useWhen, file]) => entry(name, 'motion', 'motion', useWhen, { sourcePath: `src/motion/${file}`, source: { name: 'Motion Primitives', revision: '120f64f6ca60348e251f929e9c81f11ccbe45eda', license: 'MIT' } })),
   entry('BorderBeam', 'motion', 'motion', '少量强调卡片的可选边缘光效 decorative border beam', { sourcePath: 'src/motion/border-beam.tsx', source: { name: 'Magic UI', revision: '1278d872938a718a27fd026da314f3c0f48d85e6', license: 'MIT' }, constraints: ['装饰用途；不能承载状态或唯一信息。','离屏、隐藏与减少动画时停止。'] }),
   ...[
-    ['GlassTheme', '玻璃材质的独立主题与可选交互运行时 glass theme'],
-    ['GlassSurface', '有背景层次的玻璃表面 glass material surface'],
-    ['GlassSelection', '按钮组的可移动玻璃选中层 glass selection'],
-  ].map(([name, useWhen]) => entry(name, 'glass', 'glass', useWhen, { status: 'experimental', styles: ['@ethengod/ui/styles.css', '@ethengod/ui/glass.css'], source: { name: 'Desktop-UI-Kit', revision: '6e2c8a657069e7e8a73dc69a2fae6f25241def5b', license: 'GPL-3.0-only' }, constraints: ['依赖目标浏览器的 SVG backdrop-filter 支持，保留静态材质回退。','GlassTheme effects=false 或减少动画时关闭可选运行时。','新项目先采用普通表面，再按需要启用材质。'] })),
+    ['GlassTheme', '液态玻璃风格的独立主题、浮层容器与可选交互运行时 glass theme', { example: '<GlassTheme mode="system" motion="system">{children}</GlassTheme>', constraints: ['独立使用时只需 glass.css；mode 不自动继承外层 Theme，联动时显式传入。'] }],
+    ['GlassButton', '液态玻璃按钮，主要、描边、轻量与等待状态 glass button action', { example: '<GlassButton onPress={save} pending={pending}>保存</GlassButton>', constraints: ['使用 onPress、isDisabled；等待状态首选 pending，也兼容 React Aria 的 isPending，两者任一为 true 时进入等待状态。以公开类型为准。'] }],
+    ['GlassField', '液态玻璃风格单行输入、标签、说明与错误 glass input field form', { example: '<GlassField label="名称" value={name} onChange={event => setName(event.currentTarget.value)} />', constraints: ['使用原生 input 的 value/defaultValue、onChange、disabled、required；不是 onValueChange。'] }],
+    ['GlassSelect', '液态玻璃下拉选择，支持独立菜单材质 glass select dropdown', { example: '<GlassSelect label="语言" value={language} onChange={event => setLanguage(event.currentTarget.value)}><option value="zh">中文</option><option value="en">English</option></GlassSelect>', constraints: ['children 使用 option，onChange 接收原生 change 事件。description 与 error 关联原生 select，ref 指向 select。','增强下拉材质依赖浏览器的 base-select 支持；不支持时保留原生选择器。'] }],
+    ['GlassSwitch', '液态玻璃即时布尔切换 glass switch toggle settings', { example: '<GlassSwitch label="启用通知" checked={enabled} onCheckedChange={setEnabled} />', constraints: ['label 是可访问名称。可见标签通过 htmlFor 关联开关的 id。','使用 checked/defaultChecked、onCheckedChange(boolean)、disabled、pending；不要混用 ToggleField 的 isSelected。'] }],
+    ['GlassSlider', '带液态玻璃拇指的范围数值输入 glass slider range', { example: '<GlassSlider label="音量" value={volume} onValueChange={setVolume} min={0} max={100} unit="%" />', constraints: ['value 与 onValueChange 使用 number；min/max/step 沿用原生数值语义。'] }],
+    ['GlassSegmented', '单块玻璃选中层跟随的互斥选择 glass segmented selection', { example: '<GlassSegmented label="视图" value={view} onChange={setView} options={[{value:"list",label:"列表"},{value:"grid",label:"网格"}]} />', constraints: ['选项使用 value/label/disabled；onChange 接收选项值。'] }],
+    ['GlassDialog', '液态玻璃弹窗或四边留空的圆角抽屉 glass modal dialog drawer sheet', { example: '<GlassDialog title="详情" variant="sheet" trigger="打开详情">{children}</GlassDialog>', constraints: ['trigger 可省略；提供时是按钮内容（文字或图标片段），不能传入另一个 button。','variant 为 dialog 或 sheet；受控时配合 open 与 onOpenChange，省略 trigger 可接外部触发器。','className 作用于材质面板；hideFooter 隐藏内置页脚，closeButtonLabel 命名右上关闭按钮。','嵌套时可用 portalContainer 指向未变形且带同一玻璃主题的稳定宿主，两层共同使用。'] }],
+    ['GlassTooltip', '液态玻璃辅助说明浮层 glass tooltip', { example: '<GlassTooltip label="保存更改"><GlassButton>保存</GlassButton></GlassTooltip>', constraints: ['children 提供一个可聚焦触发器；提示不能代替控件自身标签。'] }],
+    ['GlassSurface', '有背景层次的玻璃表面与内容容器 glass material surface', { example: '<GlassSurface>{children}</GlassSurface>' }],
+    ['GlassSelection', '为自定义按钮组提供单块可移动玻璃选中层 glass selection', { constraints: ['常规互斥选择优先用 GlassSegmented。','底层用法将 GlassSelection 放入 position:relative 的按钮组，按钮用 aria-selected 或 aria-checked 表达选择。'] }],
+  ].map(([name, useWhen, options]) => entry(name, 'glass', 'glass', useWhen, {
+    status: 'experimental', styles: ['@ethengod/ui/glass.css'],
+    source: { name: 'Desktop-UI-Kit', revision: '6e2c8a657069e7e8a73dc69a2fae6f25241def5b', license: 'GPL-3.0-only' },
+    ...options,
+    constraints: [...(options.constraints ?? []), '位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。', 'GlassTheme effects=false 或减少动画时关闭可选运行时。'],
+  })),
 ]
 export const catalog = {
   $schema: './docs/catalog.schema.json', schemaVersion: 1, package: pkg.name, version: pkg.version,
-  requirements: { react: pkg.peerDependencies.react, module: 'ESM', styles: '@ethengod/ui/styles.css', installation: 'private-tarball' },
-  defaults: { mode: 'system', accent: 'indigo', density: 'comfortable', motion: 'system' },
+  requirements: { react: pkg.peerDependencies.react, module: 'ESM', styles: '@ethengod/ui/styles.css', stylesScope: 'default-only; use libraries[].styles for the selected library', installation: 'private-tarball' },
+  libraries: [
+    { id: 'default', label: '默认风格组件库', import: '@ethengod/ui', provider: 'Theme', styles: ['@ethengod/ui/styles.css'], recommended: ['Button', 'Field', 'ToggleField', 'SelectField', 'Panel', 'Modal'] },
+    { id: 'glass', label: '液态玻璃风格组件库', import: '@ethengod/ui/glass', provider: 'GlassTheme', styles: ['@ethengod/ui/glass.css'], recommended: ['GlassButton', 'GlassField', 'GlassSwitch', 'GlassSelect', 'GlassSlider', 'GlassSegmented', 'GlassDialog'] },
+  ],
+  defaults: { library: 'default', mode: 'system', accent: 'blue', density: 'comfortable', motion: 'system' },
   readingOrder: ['AI_INTEGRATION.md', 'DESIGN.md', 'COMPONENTS.md', 'RECIPES.md'],
-  selectionRules: ['先找 recipe，再用 composition，最后组合 primitive。', '动效、分栏和玻璃使用独立入口。', '复用既有的业务状态、校验与请求；组件库不提供后端。', '真实导出和类型是 API 依据；不要从其他库类推参数。'],
+  selectionRules: ['先选择 default 或 glass；已有项目保持原风格。', 'default 使用 Theme 与默认控件；glass 使用 GlassTheme 与 Glass 前缀控件。不要混用两套状态属性。', '默认风格中先找 recipe，再用 composition，最后组合 primitive；玻璃风格先找对应 Glass 控件。', 'category 是技术分类，不是第三套视觉风格；motion、layout、recipes 仅为按需技术入口。', '复用既有的业务状态、校验与请求；组件库不提供后端。', '真实导出和类型是 API 依据；不要从其他库类推参数。'],
   entries: items,
 }

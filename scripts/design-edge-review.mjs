@@ -1,0 +1,301 @@
+import assert from 'node:assert/strict'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { chromium, expect } from '@playwright/test'
+import { settledFrame } from './design-screenshot.mjs'
+import { captureBuild } from './design-capture-build.mjs'
+
+const [base = 'http://127.0.0.1:4184/', phase = 'after', output = 'artifacts/scrollbar-review', checkout = '.'] = process.argv.slice(2)
+assert(['before','after'].includes(phase))
+const dir = resolve(output, phase)
+mkdirSync(dir, {recursive:true})
+const result = { phase, edges:[], contrast:[], scroll:[], modes:[], shots:[], errors:[] }
+const scenes = { ribbon:'蓝灰', blue:'海蓝', neutral:'银灰' }
+const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined
+
+async function screenshot(page, name) {
+  await settledFrame(page)
+  const file = name + '.png'
+  const png = await page.screenshot({path:join(dir,file),caret:'hide'})
+  result.shots.push(file)
+  return png.toString('base64')
+}
+
+async function edge(page, name) {
+  const png = await screenshot(page,name)
+  const row = await page.evaluate(async png => {
+    const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,'+png)).blob())
+    const c = document.createElement('canvas')
+    c.width = bitmap.width; c.height = bitmap.height
+    const ctx = c.getContext('2d',{willReadFrequently:true})
+    ctx.drawImage(bitmap,0,0); bitmap.close()
+    const root = document.documentElement, cs = getComputedStyle(root)
+    const rgb = (x,y) => [...ctx.getImageData(x,y,1,1).data].slice(0,3)
+    const pixels=[2,23,110,349,550,698].map(y => ({y,track:rgb(318,y),middle:rgb(312,y)}))
+    ctx.clearRect(0,0,1,1); ctx.fillStyle=cs.backgroundColor; ctx.fillRect(0,0,1,1)
+    return { viewport:innerWidth, content:root.getBoundingClientRect().width, client:root.clientWidth,
+      body:document.body.clientWidth, scheme:cs.colorScheme, gutter:cs.scrollbarGutter, bar:cs.scrollbarColor,
+      canvas:cs.backgroundColor, canvasRgb:rgb(0,0), overflow:cs.overflowY, pixels }
+  },png)
+  result.edges.push({name,...row})
+  if (phase === 'after') {
+    assert.equal(row.gutter,'stable',name)
+    assert.equal(row.content,row.body,name)
+    assert(Math.abs(row.content-305) <= 1,name+' kept the 15px reservation')
+    assert.equal(row.scheme,name.includes('-dark-')?'dark':'light',name)
+    for (const {track} of row.pixels) assert.deepEqual(track,row.canvasRgb,name+' track and canvas paint')
+    assert(Math.min(...row.canvasRgb)<245,name+' unthemed canvas')
+    if (name.endsWith('-dark-native')) assert.notDeepEqual(row.pixels[1].middle,row.canvasRgb,name+' painted thumb')
+  }
+}
+
+async function enter(page,lib,mode) {
+  await page.goto(base+'?mode='+mode+'#'+lib)
+  await expect(page.locator('[data-component]')).toHaveCount(lib==='glass'?10:12)
+  await expect(page.locator('.eu-suite-root')).toHaveAttribute('data-eu-mode',mode)
+}
+
+async function scrollbar(page, native) {
+  const kind = native?'native':'gutter'
+  for (const lib of ['default','glass']) {
+    await enter(page,lib,'dark')
+    await edge(page,lib+'-dark-'+kind)
+    if (native) {
+      // CDP mouse input reaches the platform scrollbar, outside the DOM.
+      await page.mouse.move(312,28); await page.mouse.down()
+      await page.mouse.move(312,260,{steps:12}); await page.mouse.up()
+      await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(80)
+      const dragged = await page.evaluate(()=>scrollY)
+      await page.keyboard.press('Control+Home')
+      await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0)
+      result.scroll.push({lib,dragged})
+    }
+  }
+  await enter(page,'glass','light')
+  const trigger = page.getByRole('button',{name:'版面设置',exact:true})
+  const width = await page.locator('.eu-suite-root').evaluate(el=>el.clientWidth)
+  await trigger.click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await edge(page,'glass-light-drawer-'+kind)
+  assert.equal(await page.locator('.eu-suite-root').evaluate(el=>el.clientWidth),width)
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+  assert.equal(await page.locator('.eu-suite-root').evaluate(el=>el.clientWidth),width)
+  if (native) {
+    await page.getByRole('button',{name:'切换深色模式'}).click()
+    for (const label of Object.values(scenes)) {
+      await page.getByRole('button',{name:label+'背景'}).click()
+      const actual=await page.evaluate(()=>({canvas:getComputedStyle(document.documentElement).backgroundColor,
+        scene:getComputedStyle(document.querySelector('.eu-suite-glass')).backgroundColor,
+        width:document.body.clientWidth,scheme:getComputedStyle(document.documentElement).colorScheme}))
+      result.modes.push({label,...actual})
+      if(phase==='after'){assert.equal(actual.canvas,actual.scene); assert.equal(actual.scheme,'dark');assert.equal(actual.width,width)}
+    }
+  }
+}
+
+// Use the real material under each glyph, including the scene, lens and overlay.
+// A second screenshot suppresses glyph paint only. Geometry, opacity, images and
+// material stay in place. Match painted pixels and calculate contrast in sRGB.
+async function textContrast(page, target, prefix, selector, center=true) {
+  if (center) await target.evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}))
+  await settledFrame(page)
+  const regions = await target.evaluate((root,sel)=>{
+    const c = document.createElement('canvas').getContext('2d',{willReadFrequently:true})
+    const rect = r=>({x:r.left,y:r.top,w:r.width,h:r.height})
+    const rows=[]
+    for(const el of root.querySelectorAll(sel)) {
+      if (!el.checkVisibility({checkOpacity:true}) || el.getBoundingClientRect().height < 4) continue
+      const css=getComputedStyle(el)
+      const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT)
+      let node
+      while ((node=walker.nextNode())) {
+        const text=node.textContent.trim()
+        if (!text || node.parentElement.closest('svg,option,[hidden]') || node.parentElement!==el) continue
+        const range=document.createRange(); range.selectNodeContents(node)
+        const boxes=[...range.getClientRects()].filter(r=>r.width>1 && r.height>3 && r.top>=0 && r.bottom<=innerHeight).map(rect)
+        if(!boxes.length) continue
+        c.clearRect(0,0,1,1); c.fillStyle=css.color; c.fillRect(0,0,1,1)
+        const rgba=[...c.getImageData(0,0,1,1).data]
+        let opacity=rgba[3]/255
+        for(let a=el;a;a=a.parentElement) opacity*=Number(getComputedStyle(a).opacity)
+        rows.push({text,tag:el.tagName,ink:rgba.slice(0,3),opacity,boxes})
+      }
+    }
+    root.setAttribute('data-measure-glyphs','')
+    return rows
+  },selector)
+  const normal = await screenshot(page,prefix)
+  let hidden
+  const style = await page.addStyleTag({content:'[data-measure-glyphs], [data-measure-glyphs] * { -webkit-text-fill-color:transparent!important; text-shadow:none!important; }'})
+  try { hidden=(await page.screenshot({caret:'hide'})).toString('base64') }
+  finally { await style.evaluate(el=>el.remove()); await target.evaluate(el=>el.removeAttribute('data-measure-glyphs')) }
+  const scores = await page.evaluate(async ({normal,hidden,regions})=>{
+    async function decode(data) {
+      const bitmap=await createImageBitmap(await(await fetch('data:image/png;base64,'+data)).blob())
+      const can=document.createElement('canvas'); can.width=bitmap.width;can.height=bitmap.height
+      const ctx=can.getContext('2d',{willReadFrequently:true});ctx.drawImage(bitmap,0,0);bitmap.close()
+      return ctx.getImageData(0,0,can.width,can.height)
+    }
+    const [paint,bg]=await Promise.all([decode(normal),decode(hidden)])
+    const luminance=rgb=>rgb.reduce((s,v,i)=>{const n=v/255;return s+[.2126,.7152,.0722][i]*(n<=.04045?n/12.92:((n+.055)/1.055)**2.4)},0)
+    return regions.map(r=>{
+      let min=Infinity,count=0
+      for(const box of r.boxes) for(let y=Math.max(0,Math.floor(box.y));y<Math.min(bg.height,Math.ceil(box.y+box.h));y++) {
+        for(let x=Math.max(0,Math.floor(box.x));x<Math.min(bg.width,Math.ceil(box.x+box.w));x++){
+          const i=4*(y*bg.width+x),back=[...bg.data.slice(i,i+3)]
+          if(Math.max(...back.map((v,k)=>Math.abs(v-paint.data[i+k])))<24)continue
+          const fg=luminance(back.map((v,k)=>v+(r.ink[k]-v)*r.opacity)),ground=luminance(back)
+          min=Math.min(min,(Math.max(fg,ground)+.05)/(Math.min(fg,ground)+.05));count++
+        }
+      }
+      return {text:r.text,ink:r.ink,pixels:count,min:count?Number(min.toFixed(3)):null}
+    })
+  },{normal,hidden,regions})
+  assert(scores.length && scores.every(s=>s.pixels>0),prefix+' visible text coverage: '+JSON.stringify(scores.filter(s=>!s.pixels)))
+  result.contrast.push({name:prefix,scores})
+}
+
+async function glassForms(page) {
+  const sel='label,legend,.eu-reading-summary,.dk-muted,.dk-error,.eu-glass-required,.eu-lg-state,.eu-lg-range-heading,.dk-dialog-header p,.dk-range output,.dk-range-heading span,.dk-slider-endpoints span,.eu-proof-states > span'
+  for(const [scene,title] of Object.entries(scenes)) {
+    await enter(page,'glass','dark')
+    await page.getByRole('button',{name:title+'背景'}).click()
+    const group=page.locator('.eu-reading-controls')
+    const prefix='glass-dark-'+scene+'-'
+    await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}))
+    await textContrast(page,group,prefix+'first-screen',sel,false)
+    await textContrast(page,group,prefix+'reading',sel)
+    const field=page.getByRole('textbox',{name:'文档标题'})
+    const original=await field.inputValue()
+    await field.fill('')
+    await textContrast(page,group,prefix+'error',sel)
+    await field.fill(original)
+    await page.getByRole('button',{name:'版面设置',exact:true}).click()
+    const dialog=page.getByRole('dialog')
+    await textContrast(page,dialog,prefix+'layout',sel)
+    await page.keyboard.press('Escape')
+    for(const id of ['fields','select','switch','slider','segmented']) {
+      const card=page.locator('[data-component="glass-'+id+'"] .eu-lg-content')
+      await textContrast(page,card,prefix+id,sel)
+    }
+    for(const [id,button] of [['dialog','新建项目'],['sheet','打开侧边面板']]) {
+      const trigger=page.locator('[data-component="glass-'+id+'"]').getByRole('button',{name:button,exact:true})
+      await trigger.click()
+      await textContrast(page,dialog,prefix+id,sel)
+      await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);await expect(trigger).toBeFocused()
+    }
+  }
+  await page.goto(base+'?sample&mode=dark#glass')
+  await textContrast(page,page.locator('.eu-proof-settings'),'glass-dark-cover','label,.dk-muted,.dk-error,.eu-glass-required,.eu-proof-states > span')
+}
+
+async function fallback(page) {
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await enter(page,'glass','dark')
+  // Exercise CSS feature fallbacks in this isolated document only. Removing
+  // the enhancement rules models a parser that skips these @supports blocks.
+  const removed=await page.evaluate(()=>{
+    let count=0
+    function walk(sheet) {
+      for(let i=sheet.cssRules.length-1;i>=0;i--) {
+        const rule=sheet.cssRules[i]
+        if(rule instanceof CSSSupportsRule && /base-select/.test(rule.conditionText)) {
+          sheet.deleteRule(i); count++
+        } else if(rule.cssRules && rule.deleteRule) walk(rule)
+      }
+    }
+    for(const sheet of document.styleSheets) walk(sheet)
+    return count
+  })
+  assert(removed>0,'Select feature rules exist in this build')
+  const select=page.getByRole('combobox',{name:'正文字号'})
+  const native=await select.evaluate(el=>({appearance:getComputedStyle(el).appearance,
+    decoration:[...el.querySelectorAll('hr')].map(n=>getComputedStyle(n).display),
+    filters:document.querySelectorAll('filter[data-profile="convex-squircle"]').length}))
+  assert.notEqual(native.appearance,'base-select')
+  assert.deepEqual(native.decoration,['none','none'])
+  assert.equal(native.filters,0)
+  const before=await select.inputValue()
+  await select.focus(); await page.keyboard.press('End')
+  await expect(select).not.toHaveValue(before)
+  await screenshot(page,'glass-fallback-native-select')
+  await page.emulateMedia({forcedColors:'active',reducedMotion:'reduce'})
+  const trigger=page.getByRole('button',{name:'版面设置',exact:true})
+  await trigger.click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await screenshot(page,'glass-fallback-forced-drawer')
+  const forced=await page.evaluate(()=>({wallpaper:getComputedStyle(document.querySelector('.eu-suite-wallpaper')).display,
+    scrollbar:getComputedStyle(document.documentElement).scrollbarColor,
+    filters:document.querySelectorAll('filter[data-profile="convex-squircle"]').length}))
+  assert.deepEqual(forced,{wallpaper:'none',scrollbar:'auto',filters:0})
+  await page.keyboard.press('Escape'); await expect(trigger).toBeFocused()
+  await page.emulateMedia({forcedColors:'none',reducedMotion:'no-preference'})
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setEmulatedMedia', {features:[{name:'prefers-reduced-transparency',value:'reduce'}]})
+  const opaque = []
+  for (const mode of ['light','dark']) {
+    await enter(page,'glass',mode)
+    const paint = await page.evaluate(() => ({
+      reduced:matchMedia('(prefers-reduced-transparency:reduce)').matches,
+      forced:matchMedia('(forced-colors:active)').matches,
+      canvas:getComputedStyle(document.documentElement).backgroundColor,
+      shell:getComputedStyle(document.querySelector('.eu-suite-glass')).backgroundColor,
+      wallpaper:getComputedStyle(document.querySelector('.eu-suite-wallpaper')).display,
+    }))
+    assert(paint.reduced)
+    assert.equal(paint.forced,false,'Measure reduced transparency separately from forced colors')
+    assert.equal(paint.wallpaper,'none')
+    assert.equal(paint.shell,mode === 'dark' ? 'rgb(17, 17, 19)' : 'rgb(252, 252, 253)')
+    if (phase === 'after') assert.equal(paint.canvas,paint.shell,'Opaque glass viewport')
+    opaque.push({mode,...paint})
+  }
+  await cdp.detach()
+  result.fallback={simulatedSelectRuleCount:removed,native,forced,opaque}
+}
+
+async function usagePanes(page) {
+  for (const [library, ids] of [['default',['buttons','modal']], ['glass',['glass-dialog']]]) {
+    await enter(page,library,'dark')
+    for (const id of ids) {
+      const trigger = page.locator('[data-component="'+id+'"] header').getByRole('button')
+      await trigger.click()
+      const dialog = page.getByRole('dialog')
+      await expect(dialog.locator('pre code')).toContainText('@ethengod/ui')
+      await screenshot(page,'usage-'+id)
+      await page.keyboard.press('Escape')
+      await expect(trigger).toBeFocused()
+    }
+    await page.goto(base+'?sample&mode=dark#'+library)
+    const trigger = page.getByRole('button',{name:'查看实现',exact:true})
+    await trigger.click()
+    const header = page.locator('.eu-proof-code-head')
+    await header.scrollIntoViewIfNeeded()
+    await screenshot(page,'source-'+library)
+    await page.keyboard.press('Escape')
+    await expect(trigger).toBeFocused()
+  }
+}
+
+let build
+for (const native of [false,true]) {
+  const browser=await chromium.launch({executablePath,ignoreDefaultArgs:native?['--hide-scrollbars']:[]})
+  try {
+    const verify = () => captureBuild(browser, base, checkout, ['index.html'])
+    if (!build) build = await verify()
+    else assert.deepEqual(await verify(), build)
+    result.browser=browser.version()
+    const page=await browser.newPage({viewport:{width:320,height:700},deviceScaleFactor:1,hasTouch:true})
+    page.on('pageerror',e=>result.errors.push(e.message))
+    await scrollbar(page,native)
+    if (native) { await glassForms(page); await usagePanes(page); await fallback(page) }
+    assert.deepEqual(await verify(), build)
+  } finally {
+    await browser.close()
+  }
+}
+assert.deepEqual(result.errors,[])
+const scores=result.contrast.flatMap(group=>group.scores.map(row=>({group:group.name,...row})))
+console.log(result.edges.length,'edge captures;',scores.length,'text measurements; minimum', Math.min(...scores.map(row=>row.min)).toFixed(2))
+if(phase==='after')assert.deepEqual(scores.filter(row=>row.min<4.5),[])
+writeFileSync(join(dir,'measurements.json'),JSON.stringify({ ...build, ...result },null,2)+'\n')

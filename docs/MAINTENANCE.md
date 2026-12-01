@@ -1,0 +1,131 @@
+# 长期维护约定
+
+本文件记录组件库的实现边界和维护契约。交接状态、源码版本与下一步工作见 [HANDOFF.md](../HANDOFF.md)，实际验证及其限制见 [VALIDATION.md](../VALIDATION.md)。这里的实现说明不等于视觉验收通过。
+
+## 两套风格与公开入口
+
+默认状态徽标和提示图标共用各语义色的前景色。禁用选择控件只淡化指示器，标签使用次要文字色。玻璃表单以 14px 标签、12px 说明区分层级。两套弹窗和抽屉的关闭按钮对齐标题首行，触控热区至少 44×44px。窄窗用中文和无断点长串复核标题换行及边缘点按。
+
+展厅的原生滚动条由文档根元素绘制。风格、配色、玻璃场景和减少透明度变化时，轨道与锁滚后露出的底色应随页面更新。保留 `scrollbar-gutter:stable`，强制颜色下依从系统。卡片的手写片段统一标为「最小用法」。提供表单源码时，从运行中的同一个组件生成包导入版本，并测试查看、复制和关键操作。
+
+对外仅有 `default` 默认风格与 `glass` 液态玻璃风格，两套共用 `@ethengod/ui` 安装包。`motion`、`layout`、`recipes` 是按需技术入口，不是第三类视觉风格。
+
+| 入口 | 作用 | 样式与边界 |
+| --- | --- | --- |
+| `@ethengod/ui` | Theme、HeroUI 基础控件、自有字段与内容组合 | `styles.css`；普通入口不引入玻璃、Motion 或分栏运行时 |
+| `@ethengod/ui/glass` | GlassTheme、玻璃控件、材质与浮层 | 独立 `glass.css`；无需默认 Theme 或 styles.css |
+| `@ethengod/ui/motion` | 动效偏好、入场、内容过渡、数字与装饰效果 | 使用 styles.css；不改变区域选定的视觉风格 |
+| `@ethengod/ui/layout` | 可调整分栏 | 使用 styles.css；按 react-resizable-panels v4 API 接入 |
+| `@ethengod/ui/recipes` | AppShell、SettingsPage、DataListPage、DetailDrawer | 默认风格页面组合；没有对应的完整 Glass 版本 |
+
+公开导出与 props 以源码、构建后类型和 `catalog.json` 为准。目录数量包含主题、hook、上游重导出与组合，不能等同于独立原创组件数量。依赖安装体积与消费者实际加载的运行时代码是不同指标；入口隔离必须用真实安装包和消费者生产构建验证。
+
+## 实际来源与许可
+
+| 来源 | 实际采用范围 | 固定版本或提交 | 本地依据 |
+| --- | --- | --- | --- |
+| HeroUI | 默认库的 31 个基础组件与样式，保留 v3 复合 API | `@heroui/react` / `@heroui/styles` 3.2.8 | `src/components/index.ts`、`docs/licenses/HeroUI-Apache-2.0.txt` |
+| shadcn/ui | FieldGroup 的 fieldset/legend 结构，以及基于 react-resizable-panels 4.27.0 的 ResizablePanelGroup、ResizablePanel、ResizableHandle | `0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4` | `src/layout/index.tsx`、`docs/licenses/shadcn-MIT.txt` |
+| Motion Primitives | AnimatedNumber 与 transition-panel → ContentTransition | `120f64f6ca60348e251f929e9c81f11ccbe45eda` | `src/motion/SOURCES.md`、`src/motion/licenses/motion-primitives.txt` |
+| Magic UI 免费仓库 | BorderBeam | `1278d872938a718a27fd026da314f3c0f48d85e6` | `src/motion/SOURCES.md`、`src/motion/licenses/magic-ui.txt` |
+| EthenGod / Desktop-UI-Kit | 玻璃材质、运行时、主题、单块选中层、输入与浮层结构；行为适配 React Aria | `6e2c8a657069e7e8a73dc69a2fae6f25241def5b` | `src/glass/SOURCES.md`、根 `LICENSE` |
+| Radix Colors | 原玻璃材质使用的 gray、slate、blue 明暗色值 | 3.0.0 | `src/glass/RADIX-COLORS-LICENSE.txt` |
+| Ethen UI 自有组合 | Theme、字段和内容组合、页面 recipes、MotionProvider、Reveal、StaggerList，以及展厅集成 | 随本库源码版本维护 | 对应 `src/` 文件、根 `LICENSE` |
+
+精确依赖以 `package.json` 与 `package-lock.json` 为准。Motion 提供动画运行时；React Aria 支持默认上游语义、两套主题的 Portal，以及玻璃按钮、开关和浮层适配。shadcn/ui 并非本库另一套基础控件核心。
+
+未收录 Animate UI、React Bits、Aceternity 或 Magic UI Pro 源码。新增来源时记录固定版本、原文件、许可、必要声明和本地改动；不能只写“参考某库”。整体保留 GPL-3.0-only，第三方声明保留各自许可，详见 [THIRD-PARTY.md](../THIRD-PARTY.md)。旧 Desktop-UI-Kit 仓库保持独立，后续工作只在本项目维护。
+
+## API 与组件行为
+
+默认控件保留 HeroUI v3 API。Button 使用 `onPress`、`isDisabled`、`isPending`；RadioGroup 内使用 Radio，没有 `.Item`。复合组件查已安装版本的 `node_modules/@heroui/react/docs/components/`，不能混入 v2 或其他库的属性。
+
+两套接口对照以 [COMPONENTS.md](../COMPONENTS.md) 为准，维护时尤其留意：
+
+- 默认 Field 使用 `onValueChange(string)`；GlassField、GlassSelect 使用原生 `onChange(event)` 和 `disabled`。
+- 默认 ToggleField 使用 `isSelected/onChange`，GlassSwitch 使用 `checked/onCheckedChange`。GlassSwitch 的 `label` 是可访问名称。外部可见标签以 `htmlFor` 关联开关的 `id`，点击文字也能操作。
+- GlassButton 首选 `pending`，也兼容继承的 React Aria `isPending`；两者任一为 true 时进入等待状态。按钮禁用使用 `isDisabled`。
+- GlassSegmented 保留 radio 语义、方向键、Home/End、禁用项跳过与单块 GlassSelection。不能为每个选项分别绘制选中镜片。
+- GlassDialog 的 `trigger` 是按钮内文字或图标内容，不能传入另一个 button。省略 trigger 时，以 `open/onOpenChange` 接外部触发器。`className` 作用于实际材质面板，`hideFooter` 隐藏内置页脚，`closeButtonLabel` 命名右上关闭按钮。
+- 默认 Drawer 的尺寸设置在 `Drawer.Dialog`，`Drawer.Content` 是全屏定位层。玻璃抽屉使用 `GlassDialog variant="sheet"`，保留四边间距与四角圆角。
+
+玻璃控件保留原材质 DOM 契约，不能通过给 HeroUI 复合节点添加 `dk-*` 类伪装实现。`eu-*` 与继承的 `dk-*` 是内部样式；业务代码应使用公开 props 和自身布局容器。
+
+页面组合不提供后端。SettingsStarter 的 save 由应用接入真实请求，失败保留输入，成功才推进已保存快照；DataListPage 是内存筛选，未提供服务端分页或虚拟滚动。整行已作为操作按钮时，其 renderItem 内不嵌套独立交互控件。
+
+## 主题、Portal 与层叠
+
+Theme 与 GlassTheme 各自通过 PortalProvider 将浮层放入当前主题根。GlassTheme 可以独立使用；它的 mode 不自动继承外层 Theme，联动时显式传入。减少动画会尊重系统、自身 motion 和外层 Theme 的要求。
+
+不能对主题根或浮层祖先施加会改变 fixed 包含块的 transform、filter 或裁剪。展示卡片若包含内层主题及其 Portal，应把材质放在独立背景层，避免让整个内容进入额外的 z-index、transform 或 filter 堆叠上下文。
+
+默认 Theme 需在当前作用域重绑 HeroUI 直接读取的 `--border-width-field`、`--radius-field`、`--color-field`、`--color-field-hover`。仅修改其上游根变量可能遗留字段外观。玻璃新增的作用域前缀使用 `:where()`，避免提高原材质选择器优先级。
+
+默认 DialogPanel 直接组合 HeroUI 3.2.8 的 Modal 或 Drawer。玻璃 Dialog 的 portalContainer 适合已经建立稳定宿主的业务页面，省略时沿用主题 Portal。展厅玻璃顶栏和浮层共享外壳材质根，示例卡只有进入视口才启用其独立运行时。
+
+## 浮层与动效生命周期
+
+默认 Modal 保留 HeroUI 成套的进入退出协议。不能只延长面板动画：遮罩的 fill:none 动画若先结束，会恢复 opacity=1，直到后代动画结束才卸载，造成关闭回闪。Drawer 使用自己的上游协议，不能直接套用 Modal 的时长修复。
+
+玻璃浮层由 `src/glass/overlay-lifecycle.ts` 配合 React Aria 的公开 `onEnter/onExit` Promise 接口管理：
+
+- 镜片在进入和退出时保持 opacity=1；遮罩是独立节点，单独淡入淡出。
+- 等待遮罩和实际材质面板的动画；处理 pending、下一帧才出现的动画、取消、重新打开与卸载。
+- 只等待这两个表面，不让内部装饰的持续动画阻止弹窗关闭。
+- 滚动锁保持到 Portal 实际卸载，避免背景在最后一帧退出前移动。
+- 能支持现代 CSS 过渡的浏览器使用实际呈现值反向。默认 Modal 遮罩与容器保持上游 100ms 配对退出；支持键盘揭示延迟的 React Aria 用 data-entering 启动进入。玻璃监听实际镜片与遮罩的动画或过渡完成。较早浏览器继续使用原有成对关键帧。
+
+上述生命周期须结合实际样式与目标浏览器检查，jsdom 不能验证折射帧、GPU 表现或真实 WebKit 行为。HeroUI 禁用/等待样式含 pointer-events:none，无样式测试里人为构造的指针路径可能在浏览器中不可达；原生和键盘禁用测试之外，还需检查恢复后的首击。
+
+一个节点的同一动画属性只由一个机制管理。连续效果响应系统和应用偏好，在隐藏、离屏或卸载时停止并清理监听与观察器。`GlassTheme effects={false}` 关闭可选光学/输入运行时，保留静态 CSS 材质；减少动画保留可操作结果。
+
+增强选择器的菜单与外部选择框独立交互，不支持 base-select 时保留原生选择器。两枚结构 hr 默认使用 inline display:none；不能重新添加 hidden 属性，避免 Tailwind preflight 的 important 隐藏规则压住支持分支的镜片。尺寸层仍需隐藏视觉内容并保留 aria-hidden。光学与增强下拉依赖目标浏览器，未经实际验收不能取消 glass 的 experimental 标记。
+
+## 展厅边界
+
+展厅用于选风格、看组件效果、试交互和取代码。`preview/main.tsx` 当前只接入 foundation 的 12 个展示条目和 glass-collection 的 10 个展示条目。它们是示例数量，不是公开组件数量。
+
+动效、分栏和页面组合的实跑示例位于 `/review/`。运行 `npm run verify` 后执行 `npm run review:build` 生成该页。对外展厅仍按默认和玻璃两种风格浏览。[历史旧预览位置](../HANDOFF.md#版本沿革)
+
+页面导航、搜索、卡片、操作和浮层通过 `preview/shell/` 使用所选风格的真实控件。玻璃背景持续存在，不在打开弹窗时临时覆盖整个视口。公共控件视觉应进入 `src/`，展厅专属样式只负责展示布局与场景。
+
+玻璃 Inspector 与其内部示例通过 `preview/shell/inspector-portals.tsx` 共用 `.eu-suite-overlay-target`，外层也必须进入同一容器。仅将内层放进预先空置的兄弟容器会受到外层 Modal 的 inert 处理；不能手工删除 inert 或将整个容器标成 top-layer。Inspector 宽度选择器需有明确优先级，避免被组件内部 @scope 的默认宽度覆盖。
+
+## 目录、生成物与交付
+
+机器目录源为 `scripts/catalog-data.mjs`。`libraries` 仅有 default 与 glass，条目 `library` 表示风格，`category` 表示技术类型。新增或变更公开导出时，同步类型、手册、示例、来源，再运行 `build:catalog` 和 `check:catalog`；后者比较生成目录与真实构建入口。按所选 library 的 styles 接入，不给 glass 独立消费者额外加入默认 CSS。
+
+registry 提供 AI 规则与默认设置页模板，不是已经托管的公共安装服务。规则写入自己的文档，不覆盖消费项目已有的代理规则。
+
+| 路径 | 维护职责 |
+| --- | --- |
+| `dist/` | ESM、类型与编译后的组件样式；由库构建生成 |
+| `out/` | 网页构建输出；不进入 npm 安装包 |
+| `out/downloads/` | `scripts/build-preview-downloads.mjs` 生成的安装包与文档下载 |
+| `catalog.json`、`registry/items/` | 由目录源和 registry 源生成；变更后保持同步 |
+| `artifacts/` | 本机测试产物，含已交付报告的原始截图、录像、采样与索引。按实际用途区分归档和可重建的临时文件 |
+| `VALIDATION.md`、`docs/verification/` | 按提交记录验证范围。历史摘要保留原源码版本 |
+
+主展厅构建与已交付报告共用 `out/`。重新构建展厅时会更新自己的入口与资源，仅清理上次构建清单中内容未被修改的过期资源。独立示例由 `npm run review:build` 写入 `out/review/`。保存新一轮前后对照时，给采集脚本和报告生成器另传目录，保留原始图片、录像和清单。
+
+新截图与录像会核对服务返回的生产入口和对应 checkout 的 `out/`。构建开始与结束均为同一干净提交时，构建清单会记录该提交号。旧入口缺少构建清单时可记录入口摘要。重建报告沿用采集记录。最早一轮全量巡检的原始清单缺少版本，导出已有本机归档会保留当时的 HTML 与图片。
+
+修改忽略规则时，用 `git check-ignore --no-index -v -- <路径>` 同时核对本机产物和应保留的源码、示例、许可与构建配置，再用 `git ls-files -ci --exclude-standard` 核对已跟踪文件。Windows 上的目录和 registry 生成器写入 LF，`.gitattributes` 将这些 JSON 的检出行尾与生成结果对齐。
+
+展厅下载的是 npm 安装包。`package.json` 的 `files` 显式列出分发目录，并用排除项过滤目录内的私有环境文件、日志和备份。修改这些规则后，先用 `npm pack --dry-run --json --ignore-scripts` 看文件清单，再用 `npm run verify` 验证真实打包和安装。
+
+代码分块策略变更时同步核对 `scripts/offline-preview.mjs`；未重新验证的单文件离线流程不能继续标成可用。源码交接需包含锁文件与构建配置，不能把仅含部署输出的 Site 归档当作开发源码。
+
+本地源码、GitHub 提交和线上部署分别核对版本。私有 GitHub 快照保留源码、测试、文档、许可及构建所需素材。原站点绑定留在原维护环境。
+
+## 修改后的核对
+
+动效复核用同一操作比较正常、系统减少和应用减少三种路径。除最终状态外，取入场中关闭、退场中重开、文字换行和拖动中的实际帧。列表重排用短位移，等待状态占用接近内容的空间。懒加载切换保留当前视图，用户在等待期间打开的面板应走完自己的退出，再把焦点交给新视图。[生产预览复验](verification/gallery-motion.md)
+
+先读 AGENTS、PROJECT_MAP、对应类型和来源。行为改动运行 typecheck、test、build；公开导出或安装路径改动还要核对 catalog 和真实消费者安装。浏览器检查围绕实际变更覆盖明暗、禁用/等待、键盘、焦点返回、窄窗、减少动画；玻璃额外检查降级、独立菜单、退出材质与清理。
+
+只记录真正执行的结果，分别说明自动化、浏览器观察和未验证环境。通过类型检查或测试不能替代视觉验收；后续能力按实际项目需要加入，先明确用途、状态、风格、来源及验收目标。
+
+## 展厅与文档示例复核
+
+展厅和影集的本地链接支持 mode、motion 和 scene 查询参数，离线 HTML 使用同一导航逻辑。复制示例单独运行时跟随系统，传入 mode 可与宿主页面同步。补查页由 `npm run review:build` 独立构建。公开导出、示例或字号变更时，更新逐项覆盖并重走浏览器流程。[复验说明](verification/design-audit.md)

@@ -1,0 +1,199 @@
+import assert from 'node:assert/strict'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { chromium, expect } from '@playwright/test'
+
+import { settledFrame } from './design-screenshot.mjs'
+import { measureType } from './design-type-measure.mjs'
+import { captureBuild } from './design-capture-build.mjs'
+
+const [base = 'http://127.0.0.1:4184/review/', phase = 'after', checkout = '.', output = 'artifacts/design-audit'] = process.argv.slice(2)
+assert(['before', 'after'].includes(phase))
+const dir = resolve(output, phase)
+mkdirSync(dir, { recursive: true })
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
+const report = { shots: [], cases: [], errors: [], themes: [], overrides: [], typography: [], geometry: [] }
+async function shoot(page, name, fullPage = false) {
+  await settledFrame(page)
+  report.typography.push({ name, ...await page.evaluate(measureType) })
+  await page.screenshot({ path: join(dir, name + '.jpg'), quality: 85, type: 'jpeg', fullPage, caret: 'hide' })
+  report.shots.push(name + '.jpg')
+}
+async function open(page, id, mode, extras = '') {
+  await page.goto(base + '?case=' + id + '&mode=' + mode + extras)
+  await expect(page.locator('[data-review-case]')).toHaveAttribute('data-review-case', id)
+}
+async function exercise(page, id, shot, touch, size, mode) {
+  const content = page.locator('[data-review-case]')
+  const role = (type, name) => content.getByRole(type, name ? { name } : {})
+  const button = name => role('button', name)
+  const press = locator => touch ? locator.tap() : locator.click()
+  const dialog = page.getByRole('dialog')
+  const close = async () => { await page.keyboard.press('Escape'); await expect(dialog).toHaveCount(0) }
+  const next = async key => { const input = role(key).first(); await input.focus(); await input.press('ArrowRight') }
+  if (id.startsWith('glass-glass-') || id === 'guide-glass') {
+    const modes = await content.locator('.eu-glass-theme').evaluateAll(nodes => nodes.map(n => n.dataset.dkMode))
+    report.geometry.push({ shot, glassModes: modes })
+    if (phase === 'after') assert(modes.length && modes.every(m => m === mode), 'Copied glass program theme')
+  }
+  if (id.endsWith('-cover-sample')) {
+    await role('textbox').fill('复核影集'); await press(button('预览封面')); await expect(content.locator('output')).toHaveText('复核影集')
+  } else if (id.startsWith('readme-') || id === 'starter') {
+    await role('textbox', '显示名称').fill('巡检'); await role('switch').press('Space')
+    await press(button(id === 'starter' ? '保存设置' : '保存'))
+    await expect(role('status').filter({ hasText: /保存|巡检/ }).first()).toBeVisible()
+  } else if (id.startsWith('guide-')) {
+    const alert = page.waitForEvent('dialog'); await Promise.all([alert.then(async d => { assert.equal(d.message(), '已完成'); await d.accept() }), press(button('继续'))])
+  } else if (['manual-glass', 'default-modal', 'default-popover', 'glass-glass-dialog', 'glass-glass-sheet'].includes(id)) {
+    const trigger = button(({ 'manual-glass': '打开详情', 'default-modal': '打开弹窗', 'default-popover': '点开浮层', 'glass-glass-dialog': '新建项目', 'glass-glass-sheet': '打开偏好' })[id])
+    await press(trigger); await expect(dialog).toBeVisible()
+    if (await dialog.getByRole('textbox').count()) await dialog.getByRole('textbox').fill('复核')
+    await shoot(page, shot + '-open'); await close(); await expect(trigger).toBeFocused()
+  } else if (['default-buttons', 'default-card', 'default-feedback', 'glass-glass-buttons'].includes(id)) {
+    await press(button().first())
+  } else if (id === 'default-accordion') {
+    await press(button().first()); await expect(button().first()).toHaveAttribute('aria-expanded', 'false')
+  } else if (id === 'default-fields' || id === 'glass-glass-fields' || id === 'manual-default') {
+    await role('textbox').first().fill(''); await expect(role('textbox').first()).toHaveAttribute('aria-invalid', 'true')
+  } else if (id === 'default-select') {
+    const picker = button().first(); await picker.press('Space'); await page.keyboard.press('End'); await page.keyboard.press('Enter')
+    await expect(picker).toContainText('蔷薇粉')
+  } else if (id === 'glass-glass-select') {
+    const picker = role('combobox'); await picker.press('Space'); await page.keyboard.press('End'); await page.keyboard.press('Enter')
+    await expect(picker).toHaveValue(await picker.locator('option').last().getAttribute('value'))
+  } else if (id === 'glass-glass-switch' || id === 'default-selection') {
+    const control = role('switch'); const value = await control.isChecked(); await control.press('Space'); assert.notEqual(await control.isChecked(), value)
+  } else if (id === 'default-slider' || id === 'glass-glass-slider') {
+    await next('slider')
+  } else if (id === 'default-resizable' || id === 'manual-layout') {
+    await next('separator')
+  } else if (id === 'default-tabs') {
+    await role('tab', '浏览').click(); await expect(role('tab', '浏览')).toHaveAttribute('aria-selected', 'true')
+  } else if (id === 'glass-glass-segmented') {
+    await role('radio').last().click(); await expect(role('radio').last()).toHaveAttribute('aria-checked', 'true')
+  } else if (id === 'glass-glass-tooltip') {
+    await page.keyboard.press('Tab'); await button('组件信息').focus(); await expect(page.getByRole('tooltip')).toBeVisible()
+  } else if (id === 'glass-glass-surface') {
+    await expect(content.getByText('灵感随时可得')).toBeVisible()
+  } else if (id === 'motion') {
+    await press(button('生成下一版')); await press(button('生成下一版')); await expect(content.getByText('当前版本 3')).toBeVisible()
+  } else if (id === 'controls') {
+    const radii = await content.locator('.button-group .button').evaluateAll(nodes => nodes.map(n => {
+      const css = getComputedStyle(n); return [parseFloat(css.borderTopLeftRadius), parseFloat(css.borderTopRightRadius)]
+    }))
+    report.geometry.push({ shot, radii })
+    if (phase === 'after') assert(radii.length > 1 && radii[0][0] > 0 && radii[0][1] === 0 && radii.at(-1)[0] === 0 && radii.at(-1)[1] > 0)
+    await role('combobox').fill('成都'); await role('combobox').press('ArrowDown'); await role('combobox').press('Enter')
+    await role('radio', '原图').press('ArrowDown'); await expect(role('radio', '预览')).toBeChecked()
+    const watermark = role('checkbox', '水印'); await watermark.press('Space'); await expect(watermark).toBeChecked()
+    await press(button('75%')); await expect(role('progressbar')).toHaveAttribute('aria-valuenow', '75')
+    await role('textbox', '备注').fill(''); await expect(button('保存备注')).toBeDisabled()
+    await role('textbox', '备注').fill('沿岸校样'); await press(button('保存备注'))
+  } else if (id === 'glass') {
+    const selected = role('radio', '初版'); await selected.focus(); await selected.press('ArrowRight')
+    await expect(role('radio', '终稿')).toBeFocused(); await role('switch').press('Space'); await expect(button('保存')).toHaveAttribute('aria-busy', 'true')
+  } else if (id === 'settings') {
+    const field = role('textbox', '项目名称'); const initial = await field.inputValue()
+    await field.fill('临时名称'); await press(button('重置')); await expect(field).toHaveValue(initial)
+    await field.fill(''); await press(button('保存设置'))
+    if (phase === 'after') await expect(content.locator('.eu-page-header')).toContainText('正在保存')
+    await expect(role('alert')).toContainText('请填写名称')
+    if (phase === 'after') await expect(content.locator('.eu-page-header')).toContainText('保存失败')
+    await shoot(page, shot + '-error'); await field.fill('沿岸校样'); await press(button('保存设置'))
+    await expect(content.getByText('所有更改已保存')).toBeVisible()
+  } else if (id === 'list') {
+    const row = await content.locator('.eu-data-row').last().evaluate(el => ({ client:el.clientWidth, scroll:el.scrollWidth }))
+    report.geometry.push({ shot, row })
+    if (phase === 'after') assert(row.scroll <= row.client + 1, 'Long file name must wrap')
+    if (size === 'short') {
+      const toggle = button('展开导航')
+      await toggle.click()
+      const nav = content.locator('.eu-app-sidebar')
+      const last = nav.getByRole('button').last()
+      await nav.getByRole('button').first().focus()
+      for (let i = 1; i < await nav.getByRole('button').count(); i++) await page.keyboard.press('Tab')
+      await expect(last).toBeFocused()
+      const menu = await nav.evaluate(n => ({ height:n.clientHeight, content:n.scrollHeight, position:n.scrollTop, overflow:getComputedStyle(n).overflowY }))
+      report.geometry.push({ shot, menu })
+      if (phase === 'after') {
+        assert.equal(menu.overflow, 'auto')
+        const box = await last.boundingBox()
+        assert(box.y >= 0 && box.y + box.height <= page.viewportSize().height + 1, 'Final navigation item is visible')
+      }
+      await shoot(page, shot + '-navigation'); await page.keyboard.press('Escape')
+      await expect(toggle).toBeFocused()
+    }
+    const trigger = button('小巴哈马浅滩')
+    await press(trigger); await expect(dialog).toBeVisible(); await shoot(page, shot + '-drawer'); await close(); await expect(trigger).toBeFocused()
+    const state = role('combobox', '测试列表状态')
+    for (const value of ['loading','empty','error']) {
+      await state.selectOption(value); await shoot(page, shot + '-' + value)
+    }
+    await press(button(/重试/)); await expect(trigger).toBeVisible()
+    const search = content.locator('input[type="search"]'); await search.fill('无匹配'); await press(button('清除筛选')); await expect(trigger).toBeVisible()
+  } else throw new Error('Map the new review case: ' + id)
+}
+try {
+  const verify = () => captureBuild(browser, new URL('../', base), checkout, ['index.html', 'review/index.html'])
+  const build = await verify()
+  for (const [size, width, height, mode] of [['wide', 1180, 780, 'light'], ['narrow', 320, 700, 'dark'], ['short', 640, 340, 'light']]) {
+    const context = await browser.newContext({ viewport: { width, height }, colorScheme: mode, reducedMotion: size === 'short' ? 'reduce' : 'no-preference', hasTouch: size === 'narrow' })
+    const page = await context.newPage()
+    page.setDefaultTimeout(3500)
+    page.on('pageerror', err => report.errors.push(err.message))
+    await open(page, 'controls', mode)
+    const ids = await page.getByRole('combobox', { name: '巡检项目' }).locator('option').evaluateAll(options => options.map(o => o.value))
+    for (const id of ids) {
+      const name = ['fixture', size, id].join('-')
+      try {
+        await open(page, id, mode)
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        await shoot(page, name, ['controls','settings','glass'].includes(id))
+        if (phase === 'after') assert(overflow <= 1, id + ' has horizontal overflow')
+        await exercise(page, id, name, size === 'narrow', size, mode)
+        await shoot(page, name + '-state')
+        report.cases.push({ size, id, overflow, passed: true })
+      } catch (error) {
+        report.cases.push({ size, id, passed: false, detail: error.message.slice(0, 480) })
+        console.error('FAIL', size, id, error.message.slice(0, 220))
+      }
+    }
+    console.log(size, ids.length, 'cases')
+    await context.close()
+  }
+  const p = await browser.newPage({ viewport: { width: 780, height: 820 } })
+  for (const mode of ['light','dark']) for (const density of ['comfortable','compact']) for (const accent of ['blue','indigo','teal','rose']) {
+    await open(p, 'controls', mode, '&density=' + density + '&accent=' + accent)
+    await expect(p.locator('[data-theme-probe]')).toContainText([mode,accent,density,'主题浮层宿主'].join(' / '))
+    report.themes.push({ mode, density, accent, controls: await p.locator('.combo-box__input-group, .textarea, .button, [role="progressbar"]').evaluateAll(els => els.map(el => ({ cls: el.className, height: el.getBoundingClientRect().height }))) })
+    await shoot(p, ['theme',mode,density,accent].join('-'))
+  }
+  for (const mode of ['light','dark']) {
+    await open(p, 'glass', mode, '&static'); await shoot(p, 'glass-static-' + mode)
+    await p.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
+    await open(p, 'glass', mode, '&reduced'); await shoot(p, 'glass-forced-' + mode)
+    await p.emulateMedia({ forcedColors: 'none', reducedMotion: 'no-preference' })
+  }
+  const standalone = Object.keys((await import('./design-coverage.mjs')).cases).filter(id =>
+    !id.endsWith('-cover-sample') && /^(default-|glass-glass-|readme-|guide-)/.test(id))
+  for (const mode of ['light','dark']) {
+    await p.emulateMedia({ colorScheme: mode === 'light' ? 'dark' : 'light' })
+    for (const id of standalone) {
+      await open(p, id, mode)
+      const roots = p.locator('[data-review-case] :is(.eu-theme,.eu-glass-theme)')
+      const actual = await roots.evaluateAll(nodes => nodes.map(n => n.dataset.dkMode || n.dataset.euMode))
+      report.overrides.push({ id, requested: mode, actual })
+      if (phase === 'after') assert(actual.length && actual.every(value => value === mode), id + ' manual appearance override')
+    }
+  }
+  await p.close()
+  if (phase === 'after') {
+    const bad = report.typography.filter(m => m.pageOverflow > 1 || m.clipped.length ||
+      Object.keys(m.sizes).some(n => !['12','14','18','28'].includes(n)))
+    assert.equal(bad.length, 0, bad.slice(0, 8).map(m => m.name).join(', '))
+  }
+  assert.deepEqual(await verify(), build)
+  writeFileSync(join(dir, 'fixtures.json'), JSON.stringify({ ...build, ...report }, null, 2) + '\n')
+} finally { await browser.close() }
+console.log(report.cases.filter(c => c.passed).length, '/', report.cases.length, 'passed;', report.shots.length, 'screenshots')
+if (report.cases.some(c => !c.passed) || report.errors.length) process.exitCode = 1

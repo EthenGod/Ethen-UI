@@ -211,7 +211,7 @@
       background-color 160ms ease-out,
       transform 160ms var(--dk-spring);
   }
-  .dk-button[data-variant='primary']:not([aria-busy='true']):is(:disabled, [aria-disabled='true']) {
+  .dk-button[data-variant='primary']:not([aria-busy='true'], [data-pending]):is(:disabled, [aria-disabled='true']) {
     background: var(--dk-hover);
     color: var(--dk-muted);
     border-color: transparent;
@@ -480,7 +480,9 @@
           box-shadow: inset 0 0 0 1px var(--dk-glass-edge), 0 8px 28px var(--dk-glass-cast);
         }
         .dk-picker-glass, .dk-picker-size {
-          display: block;
+          /* Override the inline native-picker fallback, without a [hidden]
+             attribute that framework resets can force to display:none. */
+          display: block !important;
           margin: 0;
           padding: 0;
           border: 0;

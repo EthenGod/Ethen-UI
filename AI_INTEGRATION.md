@@ -1,52 +1,77 @@
 # AI 接入 Ethen UI
 
-## 先读什么
+## 先选风格
+
+本包只有两套视觉体系：`default`（默认风格）和 `glass`（液态玻璃风格）。已有项目沿用其选择；新项目未指定时使用 `default`。不要把动效、布局或页面组合当作第三套风格。
+
+| 风格 | 组件入口 | 主题容器 | 样式 |
+| --- | --- | --- | --- |
+| default | `@ethengod/ui` | `Theme` | `@ethengod/ui/styles.css` |
+| glass | `@ethengod/ui/glass` | `GlassTheme` | `@ethengod/ui/glass.css` |
+
+`catalog.json` 顶层 `libraries` 定义这两套入口；条目的 `library` 表示归属。样式以所选 `libraries[].styles` 和条目 `styles` 为准；顶层 `requirements.styles` 是兼容保留的默认入口要求，不代表 glass 也需 styles.css。`category` 是技术类型，用于查找与维护。
+
+## 阅读顺序
 
 1. 目标项目的 AGENTS.md、依赖、锁文件和样式入口。
-2. 本包的 catalog.json、DESIGN.md，以及任务对应的 COMPONENTS.md 或 RECIPES.md。
-3. 仅当需要核对 HeroUI 原始属性时，读 `node_modules/@heroui/react/docs/llms.txt` 和对应组件文档。本包使用 HeroUI 3.2.8，避免套用 v2 示例。
+2. 本包的 catalog.json、DESIGN.md，以及任务对应的 COMPONENTS.md。
+3. 默认页面组合再读 RECIPES.md。需要核对 HeroUI 属性时，读已安装版本的 `node_modules/@heroui/react/docs/llms.txt` 和对应组件文档。本包固定 HeroUI 3.2.8，不使用 v2 API。
 
-## 默认选择
+在已安装项目中执行 `npx --no-install ethen-ui find Glass` 或 `npx --no-install ethen-ui find 设置 --json`。命令只读取随包目录。
 
-在已安装本包的项目里，用 `npx --no-install ethen-ui find 设置` 检索对应组件；详细目录在 `node_modules/@ethengod/ui/catalog.json`。这里的命令只读取随包文件。
+## 安装与主题
 
-- 默认视觉：indigo 强调色、comfortable 密度、system 明暗、system 动效偏好。
-- 设置界面用 SettingsPage + Panel + Field / ToggleField / SelectField。
-- 列表详情用 DataListPage + DetailDrawer。业务应用提供数据、检索文本、筛选值与选择回调。
-- 框架用 AppShell。只有实际需要拖动分栏时再引入 layout 入口。
-- 状态动画先用组件内置效果，结构动画才引入 motion 入口。
-- 玻璃页面显式引入 glass 入口和 glass.css。不要把玻璃运行时导入普通基础入口。
-- 同类控件使用目录的默认项。复用现有组件与组合，不重新写按钮、字段、弹层样式。
-- 没有的能力应作为明确缺口处理；不能编造导出、属性或安装命令。
+当前使用私有 tar 包。目标项目未安装时，按 README 在库中执行 `npm pack`，将产物放入目标项目的 `vendor/` 后安装实际文件，提交更新后的锁文件。不能假设公共 npm 已发布。
 
-## 安装
+通过包名导入，样式在入口导入一次。库 CSS 已编译，不要求消费者添加 Tailwind 构建插件。已有 Tailwind 项目不重复初始化主题。
 
-当前使用私有 tar 包。若目标项目尚未安装，先按 README 在库中 `npm pack`，把产物放到目标项目的 `vendor/`，安装该文件并提交更新后的锁文件。不要执行 `npm install @ethengod/ui` 假设公共 npm 已发布。
+默认风格用 `Theme` 包住应用：默认 `accent="blue"`、`density="comfortable"`、`mode="system"`、`motion="system"`。indigo、teal、rose 仍可用。
 
-包名导入组件。在入口导入一次 `@ethengod/ui/styles.css`。Theme 包住应用或试点区域。它通过 React Aria 的 PortalProvider 让浮层继承对应主题；容器祖先不应增加限制 fixed 浮层的 transform 或裁剪。
+玻璃风格用 `GlassTheme` 包住区域或应用，调用 Glass 前缀控件。GlassTheme 自带浮层容器，可独立使用。不要把 HeroUI 复合节点改成 dk 类来模拟玻璃控件。`dk-*` 为继承的内部材质契约，不供业务选择器依赖。
 
-库的 CSS 已编译，不要求目标项目再加 Tailwind 构建插件。目标项目自身如使用 Tailwind，避免重复初始化或用上游初始化器覆盖已有主题文件。
+Theme / GlassTheme 的祖先不能通过 transform、filter 或裁剪改变固定浮层的包含块。弹窗与抽屉需继承触发区域的主题。
 
-## 保留业务行为
+## 控件选择
 
-Field 的文本回调为 `onValueChange(string)`。SelectField 的单选值为 `string | null`，不是原生 change 事件。ToggleField 使用 `isSelected` 和 `onChange(boolean)`。
+默认表单可用 FieldGroup 提供可访问组名，受控对话框或抽屉优先用 DialogPanel；需要定制结构时仍可直接组合 HeroUI。玻璃下拉通过 GlassSelect 的 description/error 提供帮助与错误。嵌套 GlassDialog 时可把同一稳定宿主传给两层的 portalContainer。
 
-Button 原样沿用 HeroUI v3：`onPress`、`isDisabled`、`isPending`，并保留原生 `type="submit"`。原始 HeroUI 组件也保留其组合 API。不要套用旧 Desktop UI Kit 的 `pending`、`checked`、`onCheckedChange` 属性。
 
-保留字段名、表单提交字段、校验、重置、数据请求与失败处理。SettingsPage 只管理页面结构和提交守卫，值和请求由调用方控制。DataListPage 的 renderItem 返回展示内容，行内独立按钮应放到明确的页面操作区域，以免嵌套交互。
+- 默认风格：普通字段优先 Field / ToggleField / SelectField；复杂结构使用 HeroUI v3 复合 API。完整设置页可用 SettingsPage + Panel；列表详情可用 DataListPage + DetailDrawer。
+- 玻璃风格：使用 GlassButton / GlassField / GlassSelect / GlassSwitch / GlassSlider / GlassSegmented。弹窗用 GlassDialog，抽屉设 `variant="sheet"`，辅助提示用 GlassTooltip，内容容器用 GlassSurface。
+- 状态反馈先用控件内置效果。只有结构过渡才引入 `/motion`，确实需要分栏才引入 `/layout`。这些入口是技术能力，不改变所选风格。
+- 没有的能力应报告为明确缺口；不能编造导出、属性、完整页面组合或安装命令。
 
-## 动效
+## 接口不能混用
 
-基础反馈 150 ms，进入 250 ms，退出 200 ms。一个节点的同一属性只由一个动画机制控制。
+| 意图 | 默认风格 | 液态玻璃风格 |
+| --- | --- | --- |
+| 按钮等待 | `Button isPending` | `GlassButton pending` |
+| 按钮禁用 | `Button isDisabled` | `GlassButton isDisabled` |
+| 单行输入 | `Field onValueChange(string)` | `GlassField onChange(event)` |
+| 单选字段 | `SelectField items + onValueChange(string \| null)` | `GlassSelect` 内写 `option`，`onChange(event)` |
+| 开关 | `ToggleField isSelected + onChange(boolean)` | `GlassSwitch checked + onCheckedChange(boolean)` |
+| 字段禁用 | `Field isDisabled` | `GlassField disabled` |
 
-启用 motion 时包裹 MotionProvider；它同时尊重系统偏好与 Theme 的 reduced 设置。ContentTransition 的离场层不应继续接收焦点。连续装饰只在可见且允许动画时运行。
+GlassButton 首选 `pending`，兼容 React Aria 的 `isPending`；两者任一为 true 时进入等待状态。两套按钮均保留 `type="submit"` 与 `onPress`。以类型声明为准，不从其他库推测参数。
+
+保留字段名、表单提交、校验、重置、请求与失败处理。保存失败保留输入。SettingsPage 管理页面结构与提交守卫，值和请求由调用方控制。DataListPage 的 renderItem 内不嵌套独立按钮或输入。
+
+## 玻璃与动效边界
+
+玻璃控件继承原库的材质结构、单块移动选中层、滑块拇指与浮层外观；不能只加半透明背景就视为接入完成。抽屉四边留空、四角圆角。支持增强选择器的浏览器中，下拉菜单独立交互。
+
+光学增强取决于目标浏览器。`effects={false}` 关闭可选运行时，保留静态材质。系统或应用减少动画时保留可读结果，取消非必要形变和循环。隐藏、离屏与卸载时回收可选运行时。
+
+自有玻璃反馈约 150ms，进入 250ms，退出 200ms。默认组件保留 HeroUI 各组件原生的动效与卸载协议，不能把统一时长单独覆盖到其中一层；Modal 的遮罩与面板退出应保持上游配对时序。一个节点的同一属性只由一个机制控制。启用 `/motion` 时使用 MotionProvider，尊重系统与 Theme 的减少动画设置。
 
 ## 完成验证
 
-运行目标项目的类型检查、测试和构建。在真实入口完成编辑、校验失败、保存失败、成功、重置和重复操作。检查 Tab、方向键、Esc、焦点返回、深浅色、窄窗和减少动态效果。
+运行目标项目类型检查、测试与构建，再检查真实安装与浏览器行为。核对输入、校验、保存成功/失败、重置、禁用与重复操作；检查 Tab、方向键、Esc、焦点返回、深浅色、窄窗与减少动画。
 
-报告新增依赖、使用的版本、通过项和未测试环境。不得把 jsdom 测试当成真实 WebView 或 GPU 性能结果。
+玻璃还要检查弹层位置、菜单与选择框独立移动、过渡期间材质、`effects={false}` 和卸载清理。不能把 jsdom 测试当成真实 WebView 或 GPU 性能结果。
+
+报告实际通过项和未测试环境，不将旧版验证记录套用到新界面。
 
 ## 可直接使用的任务文本
 
-> 用已安装的 Ethen UI 实现这页。先读目标项目规则与包内 catalog.json、AI_INTEGRATION.md。沿用项目预设，优先选择完整页面组合。连接现有数据、字段、校验与回调，补齐加载、空、错误、等待和成功状态。保持组件默认视觉与动效。验证真实安装、键盘、浮层、明暗和窄窗，报告实际结果。
+> 用已安装的 Ethen UI 实现这页。先读项目规则与包内 catalog.json、AI_INTEGRATION.md，沿用项目选定的 default 或 glass 风格。使用对应组件、主题和样式，不混用两套状态属性。连接现有字段、校验、数据与回调，保留加载、空、错误、等待和成功状态。验证真实安装、键盘、浮层、明暗、窄窗与减少动态效果，报告实际结果。

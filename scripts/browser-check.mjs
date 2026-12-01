@@ -3,11 +3,13 @@ import { createServer } from 'node:http'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { chromium } from '@playwright/test'
+import { chromium, expect } from '@playwright/test'
+import { checkSamples } from './sample-browser-check.mjs'
+import { checkReading } from './reading-browser-check.mjs'
 
-// Tests the shipped preview, never the Vite development server.
+// Tests the shipped component gallery, never the Vite development server.
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const previewRoot = join(projectRoot, 'preview-dist')
+const previewRoot = join(projectRoot, 'out')
 const artifactRoot = join(projectRoot, 'artifacts')
 const offlinePath = join(previewRoot, 'Ethen-UI-Preview.html')
 assert(existsSync(join(previewRoot, 'index.html')), 'Run npm run build before browser verification.')
@@ -16,7 +18,7 @@ mkdirSync(artifactRoot, { recursive: true })
 
 const report = {
   startedAt: new Date().toISOString(),
-  target: 'production preview and standalone file',
+  target: 'production component gallery and standalone file',
   checks: [],
   screenshots: [],
   pageErrors: [],
@@ -44,9 +46,9 @@ let suite = 'startup'
 async function frames() {
   await page.evaluate(() => new Promise(accept => requestAnimationFrame(() => requestAnimationFrame(accept))))
 }
-async function screenshot(name) {
+async function screenshot(name, fullPage = false) {
   await frames()
-  await page.screenshot({ path: join(artifactRoot, name), fullPage: true, animations: 'disabled' })
+  await page.screenshot({ path: join(artifactRoot, name), fullPage, animations: 'disabled' })
   report.screenshots.push(name)
 }
 async function check(name, run) {
@@ -64,18 +66,45 @@ async function check(name, run) {
     }
   }
 }
-async function fresh(width = 1440, height = 1100, url = baseUrl) {
+async function fresh(width = 1440, height = 1000, url = baseUrl) {
+  // A hash-only goto is a same-document navigation and preserves React state.
+  await page.goto('about:blank')
   await page.setViewportSize({ width, height })
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
   await page.goto(url, { waitUntil: 'load' })
-  await page.getByRole('heading', { name: '好界面，从这里开始。' }).waitFor()
+  await page.getByRole('heading', { level: 1, name: /^(默认风格|液态玻璃)组件库$/ }).waitFor()
+  const library = new URL(url).hash === '#glass' ? 'glass' : 'default'
+  await expect(root()).toHaveAttribute('data-library', library)
+  await expect(cards()).toHaveCount(collections[library].ids.length)
   await frames()
 }
-async function navigate(name) {
-  const navigation = page.getByRole('navigation', { name: '主导航' })
-  const target = navigation.getByRole('button', { name })
-  if (!await target.isVisible()) await page.getByRole('button', { name: '展开导航', exact: true }).click()
-  await target.click()
+const collections = {
+  default: { label: '默认风格', title: '默认风格组件库', ids: ['buttons', 'fields', 'selection', 'select', 'tabs', 'slider', 'card', 'popover', 'modal', 'feedback', 'accordion', 'resizable'] },
+  glass: { label: '液态玻璃', title: '液态玻璃组件库', ids: ['glass-buttons', 'glass-fields', 'glass-select', 'glass-switch', 'glass-slider', 'glass-segmented', 'glass-surface', 'glass-dialog', 'glass-sheet', 'glass-tooltip'] },
+}
+const networkRequests = []
+const card = id => page.locator(`[role="article"][data-component="${id}"]`)
+const cards = () => page.locator('[role="article"][data-component]')
+const search = () => page.getByRole('searchbox', { name: '搜索组件', exact: true })
+const root = () => page.locator('.eu-suite-root')
+const inspector = () => page.locator('.eu-suite-inspector')
+const stylesNav = () => page.getByRole('navigation', { name: '组件库风格', exact: true })
+const libraryChoice = library => stylesNav().getByRole('button', { name: collections[library].label, exact: true })
+  .or(stylesNav().getByRole('radio', { name: collections[library].label, exact: true }))
+const detailChoice = (dialog, label) => dialog.getByRole('button', { name: label, exact: true })
+  .or(dialog.getByRole('radio', { name: label, exact: true }))
+async function expectSelected(control) {
+  const attribute = await control.getAttribute('role') === 'radio' ? 'aria-checked' : 'aria-pressed'
+  await expect(control).toHaveAttribute(attribute, 'true')
+}
+async function chooseLibrary(library) {
+  await libraryChoice(library).click()
+  // Resolve the actual toggle-group semantics again after switching the active collection.
+  await expectSelected(libraryChoice(library))
+  await expect(root()).toHaveAttribute('data-library', library)
+  await expect(search()).toHaveValue('')
+  await expect(cards()).toHaveCount(collections[library].ids.length)
+  await expect(page).toHaveTitle(collections[library].title + ' — Ethen UI')
   await frames()
 }
 async function noOverflow(label) {
@@ -89,279 +118,929 @@ async function noOverflow(label) {
       return rect.width > 0 && style.visibility !== 'hidden' && style.display !== 'none' && (rect.right > innerWidth + 2 || rect.left < -2) && !element.closest('svg')
     }).slice(0, 12).map(element => ({ tag: element.tagName, class: String(element.className), left: element.getBoundingClientRect().left, right: element.getBoundingClientRect().right })),
   }))
-  assert(dimensions.document <= dimensions.viewport, `${label} overflow: ${JSON.stringify(dimensions)}`)
+  assert(dimensions.document <= dimensions.viewport + 1, `${label} overflow: ${JSON.stringify(dimensions)}`)
   return dimensions
 }
-async function assertDrawerAtRight(dialog) {
-  await page.waitForFunction(() => !document.querySelector('.drawer__content[data-entering="true"]'))
-  await frames()
+async function assertDialogFits(dialog) {
+  await expect(dialog).toBeVisible()
+  const viewport = page.viewportSize()
+  // Wait for an entering sheet to reach its resting position before measuring it.
+  await expect.poll(async () => {
+    const rect = await dialog.boundingBox()
+    return !!rect && rect.x >= -1 && rect.y >= -1 && rect.x + rect.width <= viewport.width + 1 && rect.y + rect.height <= viewport.height + 1
+  }).toBe(true)
   const rect = await dialog.boundingBox()
-  const width = page.viewportSize().width
-  assert(rect && Math.abs(rect.x + rect.width - width) <= 2, `Drawer should meet the right viewport edge: ${JSON.stringify({ rect, width })}`)
-  assert(rect.x >= -1 && rect.width <= width, 'Drawer must fit inside the viewport')
-  return { x: rect.x, width: rect.width, viewport: width }
+  return { width: rect.width, height: rect.height, viewport: viewport.width }
+}
+async function assertFloatingSheet(sheet) {
+  await assertDialogFits(sheet)
+  const rect = await sheet.boundingBox()
+  const viewport = page.viewportSize()
+  const gaps = { left: rect.x, top: rect.y, right: viewport.width - rect.x - rect.width, bottom: viewport.height - rect.y - rect.height }
+  assert(Object.values(gaps).every(gap => gap >= 4), `The sheet must float inside all four edges: ${JSON.stringify(gaps)}`)
+  assert(await sheet.evaluate(element => parseFloat(getComputedStyle(element).borderTopLeftRadius)) > 0, 'The sheet must keep rounded corners')
+  return gaps
+}
+async function assertFocusTrapped(dialog) {
+  for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab']) {
+    await page.keyboard.press(key)
+    assert(await dialog.evaluate(element => element.contains(document.activeElement)), 'Focus must remain in the open dialog')
+  }
+}
+async function setReducedMotion(enabled) {
+  const control = page.getByLabel('减少动态效果', { exact: true })
+  if (await control.isChecked() !== enabled) await page.getByText('减少动态效果', { exact: true }).click()
+  await expect(control).toBeChecked({ checked: enabled })
+}
+async function assertMotionStopped(locator) {
+  const durations = await locator.evaluate(element => {
+    const style = getComputedStyle(element)
+    return { transition: style.transitionDuration, animation: style.animationDuration }
+  })
+  for (const duration of Object.values(durations).flatMap(value => value.split(','))) {
+    const seconds = parseFloat(duration) * (duration.trim().endsWith('ms') ? .001 : 1)
+    assert(seconds <= .001, `Reduced motion must suppress visible timing: ${JSON.stringify(durations)}`)
+  }
+  return durations
+}
+async function copyDisplayedCode(dialog) {
+  const displayed = await dialog.locator('pre').last().innerText()
+  await dialog.getByRole('button', { name: '复制代码', exact: true }).click()
+  await expect(dialog.getByRole('button', { name: '已复制', exact: true })).toBeVisible()
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), displayed, 'Clipboard content must match the displayed example')
+}
+async function drag(from, to) {
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  try { await page.mouse.move(to.x, to.y, { steps: 10 }) } finally { await page.mouse.up() }
+}
+
+async function expectGlassThemeState(attribute, value) {
+  const themes = page.locator('.eu-glass-theme')
+  await expect.poll(() => themes.count()).toBeGreaterThan(0)
+  await expect.poll(() => themes.evaluateAll((elements, expected) => elements.every(element => element.getAttribute(expected.attribute) === expected.value), { attribute, value })).toBe(true)
+}
+
+/** Capture real painted-frame state; a screenshot with animations disabled cannot catch an exit flash. */
+async function traceOverlayExit({ trigger, dialog, kind, close, drawer = false }) {
+  await trigger.scrollIntoViewIfNeeded()
+  await frames()
+  const selectors = kind === 'glass' ? ['.eu-glass-overlay', '.dk-dialog']
+    : drawer ? ['.drawer__backdrop', '.drawer__content'] : ['.modal__backdrop', '.modal__container']
+  const probe = await page.evaluateHandle(selectors => {
+    const wallpaperSelector = '.eu-suite-wallpaper, .eu-proof-scene'
+    const originalWallpaper = document.querySelector(wallpaperSelector)
+    const wallpaperAppearance = element => element ? JSON.stringify(['', '::before', '::after'].map(pseudo => {
+      const style = getComputedStyle(element, pseudo || null)
+      return [style.backgroundImage, style.backgroundColor, style.opacity, style.visibility, style.display]
+    }).concat([element.innerHTML])) : null
+    const originalAppearance = wallpaperAppearance(originalWallpaper)
+    const readPage = () => {
+      const rootRect = document.querySelector('.eu-suite-root, .eu-proof-root').getBoundingClientRect()
+      const mainRect = document.querySelector('.eu-suite-main, .eu-proof-main').getBoundingClientRect()
+      const wallpaper = document.querySelector(wallpaperSelector)
+      return {
+        rootX: rootRect.x, rootWidth: rootRect.width, mainX: mainRect.x, mainWidth: mainRect.width,
+        scrollX, scrollY, clientWidth: document.documentElement.clientWidth,
+        wallpaperCount: document.querySelectorAll(wallpaperSelector).length,
+        sameWallpaper: wallpaper === originalWallpaper,
+        sameWallpaperAppearance: wallpaperAppearance(wallpaper) === originalAppearance,
+      }
+    }
+    const before = readPage()
+    let frame
+    let timeout
+    let finish
+    const state = {
+      before,
+      finished: null,
+      stop() { if (frame !== undefined) cancelAnimationFrame(frame); clearTimeout(timeout) },
+      begin(element, kind) {
+        const overlay = element.closest(selectors[0])
+        const lens = element.closest(selectors[1])
+        if (!overlay || !lens) throw new Error('The actual modal overlay and animated surface must be present')
+        const shade = overlay.querySelector('.eu-glass-shade')
+        const opened = readPage()
+        const samples = []
+        const started = performance.now()
+        let detachedFrames = 0
+        state.finished = new Promise(resolve => {
+          finish = timedOut => {
+            state.stop()
+            resolve({ before, opened, samples, timedOut, blurSupported: CSS.supports('backdrop-filter', 'blur(1px)') })
+          }
+        })
+        const sample = () => {
+          const overlayConnected = overlay.isConnected
+          const lensConnected = lens.isConnected
+          const connected = overlayConnected && lensConnected
+          const overlayStyle = connected ? getComputedStyle(overlay) : null
+          const lensStyle = connected ? getComputedStyle(lens) : null
+          const lensFilter = connected && kind === 'glass'
+            ? getComputedStyle(lens, lens.dataset.variant === 'sheet' ? '::before' : null).backdropFilter : null
+          const filterId = lensFilter?.match(/url\(["']?[^)]*?#([^)"']+)/)?.[1]
+          samples.push({
+            time: performance.now() - started,
+            connected,
+            overlayConnected,
+            lensConnected,
+            exiting: connected && (overlay.hasAttribute('data-exiting') || lens.hasAttribute('data-exiting')),
+            backdropOpacity: overlayStyle ? Number(overlayStyle.opacity) : null,
+            lensOpacity: lensStyle ? Number(lensStyle.opacity) : null,
+            lensFilter, liveFilter: filterId ? document.getElementById(filterId)?.localName === 'filter' : null,
+            shadeOpacity: connected && shade ? Number(getComputedStyle(shade).opacity) : null,
+            overlayBackgroundImage: overlayStyle?.backgroundImage ?? null,
+            shadeBackgroundImage: connected && shade ? getComputedStyle(shade).backgroundImage : null,
+            overlayWallpapers: connected ? overlay.querySelectorAll('.eu-suite-wallpaper, .eu-lg-wallpaper, .eu-proof-scene').length : 0,
+            ...readPage(),
+          })
+          detachedFrames = overlayConnected || lensConnected ? 0 : detachedFrames + 1
+          if (detachedFrames >= 3) finish(false)
+          else frame = requestAnimationFrame(sample)
+        }
+        // Sample before the real close action, then continuously through unmount and focus restoration.
+        sample()
+        timeout = setTimeout(() => finish(true), 2500)
+      },
+    }
+    return state
+  }, selectors)
+  let evidence
+  try {
+    await trigger.click()
+    await expect(dialog).toBeVisible()
+    // RAC installs its entering flags on a subsequent frame. Let them mount
+    // before deciding that the entrance has settled.
+    await frames()
+    await expect.poll(() => dialog.evaluate((element, selectors) => {
+      const nodes = selectors.map(selector => element.closest(selector))
+      return nodes.every(node => node && !node.hasAttribute('data-entering'))
+    }, selectors)).toBe(true)
+    await frames()
+    const element = await dialog.elementHandle()
+    assert(element, 'The open dialog must have a DOM node')
+    try { await probe.evaluate((state, { element, kind }) => state.begin(element, kind), { element, kind }) } finally { await element.dispose() }
+    await close()
+    evidence = await probe.evaluate(state => state.finished)
+  } finally {
+    await probe.evaluate(state => state.stop()).catch(() => {})
+    await probe.dispose()
+  }
+
+  assert(!evidence.timedOut, `Exit did not unmount within 2.5 seconds: ${JSON.stringify(evidence)}`)
+  const firstExit = evidence.samples.findIndex(sample => sample.exiting)
+  assert(firstExit >= 0, 'The browser must observe actual exiting frames, not only the final closed state')
+  const exitFrames = evidence.samples.slice(firstExit).filter(sample => sample.connected)
+  assert(exitFrames.length >= 2, `Insufficient painted exit frames (${exitFrames.length}); do not count an unobserved animation as passing`)
+  assert(!evidence.samples.at(-1).overlayConnected && !evidence.samples.at(-1).lensConnected, 'Both overlay and material must leave the DOM')
+
+  for (const sample of [evidence.opened, ...evidence.samples]) {
+    for (const property of ['rootX', 'rootWidth', 'mainX', 'mainWidth', 'scrollX', 'scrollY', 'clientWidth']) {
+      assert(Math.abs(sample[property] - evidence.before[property]) <= 1, `${property} shifted during modal lifecycle: ${JSON.stringify({ before: evidence.before, sample })}`)
+    }
+    assert(sample.sameWallpaper && sample.sameWallpaperAppearance, 'Opening or closing an overlay must keep the original page wallpaper and appearance')
+    assert.equal(sample.wallpaperCount, evidence.before.wallpaperCount, 'An overlay must not create a replacement page wallpaper')
+  }
+
+  let lowestOpacity = 1
+  let maximumRebound = 0
+  for (const sample of exitFrames) {
+    const opacity = kind === 'glass' ? sample.shadeOpacity : sample.backdropOpacity
+    assert.equal(typeof opacity, 'number', 'Measure the dimming layer while mounted')
+    maximumRebound = Math.max(maximumRebound, opacity - lowestOpacity)
+    lowestOpacity = Math.min(lowestOpacity, opacity)
+  }
+  assert(lowestOpacity < .9, 'The sampled backdrop must visibly fade before unmounting')
+  assert(maximumRebound <= .04, `Backdrop opacity rebounded during exit: ${JSON.stringify(exitFrames)}`)
+  evidence.opacity = { lowestOpacity, maximumRebound }
+  if (kind === 'glass') {
+    assert.equal(evidence.before.wallpaperCount, 1, 'Glass uses one persistent page wallpaper')
+    for (const sample of exitFrames) {
+      assert.equal(sample.lensOpacity, 1, `The glass lens must keep opacity 1 through exit: ${JSON.stringify(sample)}`)
+      assert.equal(sample.backdropOpacity, 1, 'Fade the separate shade, not the parent glass compositing layer')
+      assert.equal(sample.overlayBackgroundImage, 'none', 'The overlay must not repaint the page scene')
+      assert.equal(sample.shadeBackgroundImage, 'none', 'The shade is a dim layer, not a replacement wallpaper')
+      assert.equal(sample.overlayWallpapers, 0, 'A glass portal must not contain a second wallpaper')
+      if (evidence.blurSupported) assert(sample.lensFilter && sample.lensFilter !== 'none', 'The glass material must remain active through its last mounted frame')
+      assert.notEqual(sample.liveFilter, false, 'Every referenced SVG lens must still exist through the last mounted frame')
+    }
+  }
+  await expect(dialog).not.toBeAttached()
+  await expect(trigger).toBeFocused()
+  return { ...evidence, observedExitFrames: exitFrames.length, focusReturned: true }
 }
 
 try {
+  const softwareGL = process.env.PLAYWRIGHT_SOFTWARE_GL === '1'
   browser = await chromium.launch({
     ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}),
     headless: true,
-    args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    args: ['--disable-dev-shm-usage', ...(softwareGL ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [])],
   })
   report.browserVersion = browser.version()
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1100 }, colorScheme: 'light', reducedMotion: 'no-preference' })
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseUrl })
+  report.graphicsConfiguration = softwareGL ? 'forced SwiftShader' : 'Chromium default'
+  report.collections = Object.fromEntries(Object.entries(collections).map(([key, value]) => [key, value.ids.length]))
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, colorScheme: 'light', reducedMotion: 'no-preference' })
+  // Keep preview-copy assertions hermetic. Never write to the desktop clipboard.
+  await context.addInitScript(() => {
+    let copiedText = ''
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async value => { copiedText = String(value) },
+        readText: async () => copiedText,
+      },
+    })
+  })
   page = await context.newPage()
   page.setDefaultTimeout(8000)
   page.on('pageerror', error => report.pageErrors.push({ suite, message: error.message }))
   page.on('console', message => { if (message.type() === 'error') report.consoleErrors.push({ suite, message: message.text() }) })
   page.on('requestfailed', request => report.failedRequests.push({ suite, url: request.url(), error: request.failure()?.errorText }))
+  page.on('request', request => networkRequests.push(request.url()))
 
-  await check('overview-theme-and-density', async () => {
+  await check('two-collections-desktop-first-screen', async () => {
     await fresh()
-    await screenshot('overview-light.png')
-    const root = page.locator('.eu-preview-root')
-    await page.getByRole('button', { name: '松石绿', exact: true }).click()
-    assert.equal(await root.getAttribute('data-eu-accent'), 'teal')
-    await page.getByRole('button', { name: '鸢尾紫', exact: true }).click()
-    const input = page.getByRole('textbox', { name: /^工作空间名称/ })
-    const borderWidth = await input.evaluate(element => parseFloat(getComputedStyle(element).borderTopWidth))
-    assert(borderWidth >= 1, 'Inputs must retain a visible border inside a white panel')
-    const regularHeight = (await input.boundingBox()).height
-    await page.getByRole('button', { name: '紧凑布局', exact: true }).click()
-    await frames()
-    const compactHeight = (await input.boundingBox()).height
-    assert.equal(await root.getAttribute('data-eu-density'), 'compact')
-    assert(compactHeight < regularHeight, `Compact inputs should be smaller: ${regularHeight} -> ${compactHeight}`)
-    await page.getByRole('button', { name: '紧凑布局', exact: true }).click()
-    await page.getByRole('button', { name: '深色模式', exact: true }).click()
-    assert.equal(await root.getAttribute('data-eu-mode'), 'dark')
-    await screenshot('overview-dark.png')
-    await noOverflow('desktop overview')
-    return { regularHeight, compactHeight, borderWidth }
+    await expect(stylesNav().getByRole('button').or(stylesNav().getByRole('radio'))).toHaveCount(2)
+    await expect(root()).toHaveAttribute('data-eu-accent', 'blue')
+    await expect(root()).toHaveAttribute('data-eu-mode', 'light')
+    const layout = await page.evaluate(() => ({
+      totalCards: document.querySelectorAll('[role="article"][data-component]').length,
+      visibleStages: [...document.querySelectorAll('[role="article"][data-component] > .eu-show-stage')].filter(element => {
+        const rect = element.getBoundingClientRect()
+        return rect.width >= 180 && Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0) >= 100
+      }).map(element => element.parentElement.getAttribute('data-component')),
+      globalAppShells: [...document.querySelectorAll('.eu-app-shell, .eu-app-sidebar')].filter(element => !element.closest('[role="article"][data-component]')).length,
+    }))
+    assert.equal(layout.totalCards, 12)
+    assert(layout.visibleStages.length >= 3, `Three live previews must be visible on the first desktop screen: ${JSON.stringify(layout)}`)
+    assert.equal(layout.globalAppShells, 0, 'The site must remain a component gallery')
+    for (const id of collections.default.ids) await expect(card(id)).toBeAttached()
+    await noOverflow('desktop default collection')
+    await screenshot('gallery-default-light.png')
+    await chooseLibrary('glass')
+    for (const id of collections.glass.ids) await expect(card(id)).toBeAttached()
+    await expect(card('buttons')).toHaveCount(0)
+    await noOverflow('desktop glass collection')
+    await screenshot('gallery-glass-light.png')
+    return { ...layout, glassCards: 10 }
   })
 
-  await check('component-search-and-actions', async () => {
+  await check('collection-search-empty-recovery-and-hash', async () => {
     await fresh()
-    const search = page.getByRole('searchbox', { name: '搜索组件', exact: true })
-    await search.fill('Tabs')
-    await page.getByRole('heading', { name: '标签页', exact: true }).waitFor()
-    assert.equal(await page.locator('.eu-demo-gallery > .eu-panel').count(), 1)
-    await page.getByRole('tab', { name: '开发', exact: true }).click()
-    await page.getByRole('heading', { name: '直接连接业务', exact: true }).waitFor()
-    await search.fill('一个不存在的组件')
-    await page.getByText('没有找到这个组件', { exact: true }).waitFor()
-    await page.getByRole('button', { name: '清除搜索', exact: true }).last().click()
-    await page.getByRole('button', { name: '创建项目', exact: true }).click()
-    await page.getByRole('button', { name: '已创建', exact: true }).waitFor()
-    return { galleryPanels: await page.locator('.eu-demo-gallery > .eu-panel').count() }
+    const count = page.locator('.eu-suite-toolbar').getByRole('status')
+    await search().fill('tAbS')
+    await expect(cards()).toHaveCount(1)
+    await expect(count).toHaveText('1 个组件')
+    await expect(card('tabs')).toBeVisible()
+    await search().fill('不存在的组件 𠮷')
+    await expect(cards()).toHaveCount(0)
+    await expect(count).toHaveText('0 个组件')
+    await expect(page.getByRole('heading', { name: '没有找到组件', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: '清空搜索', exact: true }).click()
+    await expect(search()).toBeFocused()
+    await expect(search()).toHaveValue('')
+    await expect(cards()).toHaveCount(12)
+    await expect(count).toHaveText('12 个组件')
+    await search().fill('Field')
+    await chooseLibrary('glass')
+    await search().fill('滑块')
+    await expect(cards()).toHaveCount(1)
+    await expect(count).toHaveText('1 个组件')
+    await expect(card('glass-slider')).toBeVisible()
+    await search().fill('不存在的玻璃组件')
+    await expect(cards()).toHaveCount(0)
+    await expect(count).toHaveText('0 个组件')
+    await expect(page.getByRole('heading', { name: '没有找到组件', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: '清空搜索', exact: true }).click()
+    await expect(search()).toHaveValue('')
+    await expect(search()).toBeFocused()
+    await expect(count).toHaveText('10 个组件')
+    await search().fill('按钮')
+    await page.getByRole('button', { name: '清空组件搜索', exact: true }).click()
+    await expect(search()).toBeFocused()
+    await expect(cards()).toHaveCount(10)
+    await fresh(1440, 1000, baseUrl + '#glass')
+    await expectSelected(libraryChoice('glass'))
+    await page.evaluate(() => { location.hash = 'default' })
+    await expect(root()).toHaveAttribute('data-library', 'default')
+    await expect(cards()).toHaveCount(12)
+    await expect(page).toHaveTitle('默认风格组件库 — Ethen UI')
+    return { collections: 2, counts: { default: 12, glass: 10 }, hashEntry: '#glass' }
   })
 
-  await check('settings-save-failure-success-reset', async () => {
+  await check('default-buttons-fields-and-selection', async () => {
     await fresh()
-    await navigate('页面组合')
-    const input = page.getByRole('textbox', { name: /^工作空间名称/ })
-    await input.fill('新的工作空间')
-    await page.getByRole('button', { name: '模拟保存失败', exact: true }).click()
-    await page.getByRole('button', { name: '保存设置', exact: true }).click()
-    await page.getByRole('alert').filter({ hasText: '示例服务暂时不可用' }).waitFor()
-    assert.equal(await input.inputValue(), '新的工作空间')
-    await page.getByRole('button', { name: '模拟保存失败', exact: true }).click()
-    await page.getByRole('button', { name: '保存设置', exact: true }).click()
-    await page.getByText('偏好设置已更新', { exact: true }).waitFor()
-    assert(await page.getByRole('button', { name: '保存设置', exact: true }).isDisabled())
-    await input.fill('未保存的草稿')
-    await page.getByRole('button', { name: '重置', exact: true }).click()
-    assert.equal(await input.inputValue(), '新的工作空间')
-    await noOverflow('settings')
+    await card('buttons').getByRole('button', { name: '试试点击', exact: true }).click()
+    await expect(card('buttons').getByRole('button', { name: '处理中', exact: true })).toBeVisible()
+    await expect(card('buttons').getByRole('button', { name: '完成，再试一次', exact: true })).toBeVisible()
+    await expect(card('buttons').getByRole('button', { name: '禁用状态', exact: true })).toBeDisabled()
+    await card('buttons').getByRole('button', { name: '收藏', exact: true }).click()
+    await expect(card('buttons').getByRole('button', { name: '已收藏', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await card('buttons').getByRole('button', { name: '重置收藏', exact: true }).click()
+    await expect(card('buttons').getByRole('button', { name: '收藏', exact: true })).toHaveAttribute('aria-pressed', 'false')
+    const field = card('fields').getByRole('textbox', { name: '项目名称', exact: true })
+    await field.fill('')
+    await expect(card('fields').getByText('请输入项目名称', { exact: true })).toBeVisible()
+    await expect(field).toHaveAttribute('aria-invalid', 'true')
+    await field.fill('新的项目')
+    await expect(field).toHaveValue('新的项目')
+    await expect(card('fields').getByText('请输入项目名称', { exact: true })).not.toBeVisible()
+    await expect(card('fields').getByRole('textbox', { name: '创建者', exact: true })).toHaveAttribute('readonly', '')
+    const toggle = card('selection').getByLabel('桌面通知', { exact: true })
+    await expect(toggle).toBeChecked()
+    await card('selection').getByText('桌面通知', { exact: true }).click()
+    await expect(toggle).not.toBeChecked()
+    await expect(card('selection').getByLabel('自动同步', { exact: true })).toBeDisabled()
+    const checkbox = card('selection').getByRole('checkbox', { name: '开发', exact: true })
+    await checkbox.focus()
+    await checkbox.press('Space')
+    await expect(checkbox).toBeChecked()
+    await expect(card('selection').getByRole('checkbox', { name: '只读', exact: true })).toBeDisabled()
   })
 
-  await check('list-search-filter-async-and-drawer', async () => {
+  await check('default-tabs-select-accordion-and-feedback', async () => {
     await fresh()
-    await navigate('页面组合')
-    await page.getByRole('tab', { name: '资源列表', exact: true }).click()
-    const search = page.getByRole('searchbox', { name: '搜索界面资源', exact: true })
-    await search.fill('工作空间')
-    assert.equal(await page.locator('.eu-data-row').count(), 1)
-    await page.getByRole('button', { name: /筛选状态/ }).click()
-    await page.getByRole('option', { name: '草稿', exact: true }).click()
-    await page.getByText('没有匹配结果', { exact: true }).waitFor()
-    await page.getByRole('button', { name: '清除筛选', exact: true }).click()
-    assert.equal(await search.inputValue(), '')
-    assert.equal(await page.locator('.eu-data-row').count(), 6)
-    await page.getByRole('button', { name: '失败', exact: true }).click()
-    await page.getByRole('button', { name: '重试', exact: true }).click()
-    await page.getByRole('button', { name: '失败', exact: true }).click()
-    // A manually selected failure state must survive the previous retry deadline.
-    await page.waitForTimeout(600)
-    await page.getByRole('alert').filter({ hasText: '暂时无法读取资源' }).waitFor()
-    await page.getByRole('button', { name: '重试', exact: true }).click()
-    await page.locator('.eu-data-row').first().waitFor()
-    await page.getByRole('button', { name: '加载', exact: true }).click()
-    assert.equal(await page.locator('.eu-data-row').count(), 0)
-    await page.getByRole('button', { name: '就绪', exact: true }).click()
-    const trigger = page.locator('.eu-data-row').filter({ hasText: '工作空间设置' })
-    await trigger.click()
-    const dialog = page.getByRole('dialog', { name: '工作空间设置', exact: true })
-    await dialog.waitFor()
-    const rect = await assertDrawerAtRight(dialog)
-    assert.equal(await dialog.evaluate(element => element.closest('[data-eu-mode]')?.getAttribute('data-eu-mode')), 'light')
-    await screenshot('drawer.png')
-    for (let index = 0; index < 4; index += 1) {
-      await page.keyboard.press('Tab')
-      assert(await page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]'))), 'Tab focus must remain in the modal drawer')
-    }
-    await page.keyboard.press('Shift+Tab')
-    assert(await page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]'))), 'Reverse Tab focus must remain in the modal drawer')
-    await page.keyboard.press('Escape')
-    await dialog.waitFor({ state: 'detached' })
-    await page.waitForFunction(element => document.activeElement === element, await trigger.elementHandle())
-    await page.getByRole('button', { name: '深色模式', exact: true }).click()
-    await trigger.click()
-    await dialog.waitFor()
-    await assertDrawerAtRight(dialog)
-    assert.equal(await dialog.evaluate(element => element.closest('[data-eu-mode]')?.getAttribute('data-eu-mode')), 'dark')
-    assert.notEqual(await dialog.evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(255, 255, 255)', 'Dark drawers must not retain a white surface')
-    await screenshot('drawer-dark.png')
-    await page.keyboard.press('Escape')
-    await dialog.waitFor({ state: 'detached' })
-    return rect
+    const browse = card('tabs').getByRole('tab', { name: '浏览', exact: true })
+    await browse.click()
+    await expect(card('tabs').getByText('颜色与间距', { exact: true })).toBeVisible()
+    await expect(card('tabs').getByText('组件规范', { exact: true })).not.toBeVisible()
+    await browse.press('ArrowRight')
+    await expect(card('tabs').getByRole('tab', { name: '收藏', exact: true })).toBeFocused()
+    await expect(card('tabs').getByRole('tab', { name: '收藏', exact: true })).toHaveAttribute('aria-selected', 'true')
+    await expect(card('tabs').getByText('交互细节', { exact: true })).toBeVisible()
+    await card('select').getByRole('button', { name: /强调色/ }).click()
+    await page.getByRole('option', { name: /松石绿/ }).click()
+    await expect(card('select').getByRole('button', { name: /强调色/ })).toContainText('松石绿')
+    await expect(card('select').locator('.eu-show-palette-teal')).toBeVisible()
+    await card('accordion').getByRole('button', { name: '交互与动效', exact: true }).click()
+    await expect(card('accordion').getByText('进入 250ms，退出 200ms；尊重减少动态效果偏好。', { exact: true })).toBeVisible()
+    await card('feedback').getByRole('button', { name: '错误', exact: true }).click()
+    await expect(card('feedback').getByRole('alert')).toContainText('保存失败')
+    await card('feedback').getByRole('button', { name: '成功', exact: true }).click()
+    await expect(card('feedback').getByRole('status')).toContainText('更改已保存')
   })
 
-  await check('resizable-keyboard-and-navigation', async () => {
+  await check('default-sliders-pointer-keyboard-and-resizable', async () => {
     await fresh()
-    await navigate('页面组合')
-    await page.getByRole('tab', { name: '工作空间', exact: true }).click()
-    const panel = page.locator('.eu-demo-workspace-tree')
-    const before = (await panel.boundingBox()).width
-    const separator = page.getByRole('separator', { name: '调整面板大小', exact: true })
+    const slider = card('slider').getByRole('slider', { name: '音量', exact: true })
+    await slider.focus()
+    const beforeValue = Number(await slider.inputValue())
+    await slider.press('ArrowRight')
+    await expect(slider).toHaveValue(String(beforeValue + 1))
+    const brightness = card('slider').getByRole('slider', { name: '亮度', exact: true })
+    await brightness.focus()
+    await brightness.press('ArrowLeft')
+    await expect(brightness).toHaveValue('79')
+    await card('slider').scrollIntoViewIfNeeded()
+    const firstSlider = card('slider').locator('.slider').first()
+    const thumb = await firstSlider.locator('.slider__thumb').boundingBox()
+    const rail = await firstSlider.locator('.slider__track').boundingBox()
+    assert(thumb && rail, 'The visible slider thumb and rail must have measurable geometry')
+    await drag({ x: thumb.x + thumb.width / 2, y: thumb.y + thumb.height / 2 }, { x: rail.x + rail.width * .85, y: rail.y + rail.height / 2 })
+    await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(beforeValue + 1)
+    const afterDrag = Number(await slider.inputValue())
+    assert(afterDrag <= 100)
+    const pane = card('resizable').locator('.eu-show-resize-pane-first')
+    await card('resizable').scrollIntoViewIfNeeded()
+    const before = (await pane.boundingBox()).width
+    const separator = card('resizable').getByRole('separator', { name: '调整演示分栏宽度', exact: true })
     await separator.focus()
     await separator.press('ArrowRight')
     await separator.press('ArrowRight')
+    await expect.poll(async () => (await pane.boundingBox()).width).toBeGreaterThan(before)
+    return { sliderBefore: beforeValue, sliderAfterDrag: afterDrag, leftPaneBefore: before, leftPaneAfter: (await pane.boundingBox()).width }
+  })
+
+  await check('default-popover-tooltip-and-profile-card', async () => {
+    await fresh()
+    const hint = card('popover').getByRole('button', { name: '悬停提示', exact: true })
+    await hint.scrollIntoViewIfNeeded()
+    // React Aria distinguishes pointer movement from hover caused by scrolling.
+    await page.mouse.move(1, 1)
+    await hint.hover()
+    await expect(page.getByRole('tooltip')).toContainText('也支持键盘聚焦')
+    const trigger = card('popover').getByRole('button', { name: '点开浮层', exact: true })
+    await page.mouse.move(1, 1)
+    await expect(page.getByRole('tooltip')).not.toBeAttached()
+    await trigger.focus()
+    await page.keyboard.press('Shift+Tab')
+    await expect(hint).toBeFocused()
+    await expect(page.getByRole('tooltip')).toContainText('也支持键盘聚焦')
+    await trigger.click()
+    const popover = page.getByRole('dialog', { name: '选择强调色', exact: true })
+    await expect(popover).toBeVisible()
+    await popover.getByRole('button', { name: '绿色', exact: true }).click()
+    await expect(popover.getByRole('button', { name: '绿色', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('Escape')
+    await expect(popover).not.toBeVisible()
+    await expect(trigger).toBeFocused()
+    await expect(card('popover').getByRole('status')).toHaveText('当前选择：绿色')
+    await card('card').getByRole('button', { name: '关注', exact: true }).click()
+    await expect(card('card').getByRole('button', { name: '已关注', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  await check('both-collections-inspector-code-copy-and-focus', async () => {
+    await fresh(320, 700)
+    const copied = []
+    for (const library of ['default', 'glass']) {
+      await chooseLibrary(library)
+      for (const id of collections[library].ids) {
+        const item = card(id)
+        const name = await item.locator('footer code').innerText()
+        const trigger = item.getByRole('button', { name: `查看 ${name} 最小用法`, exact: true })
+        await expect(trigger).toHaveText('最小用法')
+        await trigger.click()
+        const dialog = inspector()
+        await assertDialogFits(dialog)
+        await expectSelected(detailChoice(dialog, '最小用法'))
+        await expect(dialog.getByLabel(name + ' 最小用法', { exact: true })).toContainText('@ethengod/ui')
+        await copyDisplayedCode(dialog)
+        await assertFocusTrapped(dialog)
+        await page.keyboard.press('Escape')
+        await expect(dialog).not.toBeVisible()
+        await expect(trigger).toBeFocused()
+        copied.push(id)
+      }
+    }
+    await chooseLibrary('default')
+    const trigger = card('buttons').getByRole('button', { name: '放大 Button 预览', exact: true })
+    await trigger.click()
+    const dialog = inspector()
+    await dialog.getByRole('button', { name: '试试点击', exact: true }).click()
+    await expect(dialog.getByRole('button', { name: '完成，再试一次', exact: true })).toBeVisible()
+    await detailChoice(dialog, '最小用法').click()
+    await expect(dialog.locator('pre')).toContainText('ButtonExample')
+    await dialog.getByRole('button', { name: '关闭组件详情', exact: true }).click()
+    await expect(trigger).toBeFocused()
+    await expect(card('buttons').getByRole('button', { name: '试试点击', exact: true })).toBeVisible()
+    return { copied }
+  })
+
+  await check('collection-specific-usage-guides', async () => {
+    await fresh()
+    for (const library of ['default', 'glass']) {
+      await chooseLibrary(library)
+      const trigger = page.getByRole('button', { name: '接入项目', exact: true })
+      await trigger.click()
+      const dialog = page.getByRole('dialog', { name: collections[library].title, exact: true })
+      await expect(dialog).toBeVisible()
+      const code = dialog.locator('pre').last()
+      await expect(code).toContainText(library === 'glass' ? "from '@ethengod/ui/glass'" : "from '@ethengod/ui'")
+      await expect(code).toContainText(library === 'glass' ? "@ethengod/ui/glass.css" : "@ethengod/ui/styles.css")
+      await expect(dialog.getByRole('link', { name: 'AI 接入规范', exact: true })).toHaveAttribute('href', /\/AI_INTEGRATION\.md$/)
+      await copyDisplayedCode(dialog)
+      await assertFocusTrapped(dialog)
+      await dialog.getByRole('button', { name: '关闭使用指南', exact: true }).click()
+      await expect(dialog).not.toBeVisible()
+      await expect(trigger).toBeFocused()
+    }
+  })
+
+  await check('default-modal-dark-portal-form-and-focus', async () => {
+    await fresh()
+    await page.getByRole('button', { name: '切换深色模式', exact: true }).click()
+    await expect(root()).toHaveAttribute('data-eu-mode', 'dark')
+    await screenshot('gallery-default-dark.png')
+    const trigger = card('modal').getByRole('button', { name: '打开弹窗', exact: true })
+    await trigger.click()
+    const dialog = page.getByRole('dialog', { name: '新建项目', exact: true })
+    await expect(dialog).toBeVisible()
+    assert.equal(await dialog.evaluate(element => element.closest('[data-eu-mode]')?.getAttribute('data-eu-mode')), 'dark')
+    assert.notEqual(await dialog.evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(255, 255, 255)')
+    await assertDialogFits(dialog)
+    const name = dialog.getByRole('textbox', { name: '项目名称', exact: true })
+    await name.fill('')
+    await expect(dialog.getByRole('button', { name: '创建项目', exact: true })).toBeDisabled()
+    await name.fill('可访问的项目')
+    await assertFocusTrapped(dialog)
+    await dialog.getByRole('button', { name: '创建项目', exact: true }).click()
+    await expect(dialog).not.toBeVisible()
+    await expect(card('modal').getByRole('status')).toHaveText('项目已创建')
+    await expect(trigger).toBeFocused()
+  })
+
+  await check('default-modal-exit-backdrop-never-rebounds', async () => {
+    const evidence = []
+    for (const mode of ['light', 'dark']) {
+      await fresh()
+      if (mode === 'dark') await page.getByRole('button', { name: '切换深色模式', exact: true }).click()
+      evidence.push({ mode, ...await traceOverlayExit({
+        trigger: card('modal').getByRole('button', { name: '打开弹窗', exact: true }),
+        dialog: page.getByRole('dialog', { name: '新建项目', exact: true }),
+        kind: 'default',
+        close: () => page.keyboard.press('Escape'),
+      }) })
+    }
+    return evidence
+  })
+
+  await check('glass-buttons-fields-select-and-switches', async () => {
+    await fresh(1440, 1000, baseUrl + '#glass')
+    const buttons = card('glass-buttons')
+    await buttons.getByRole('button', { name: '添加到项目', exact: true }).click()
+    await expect(buttons.getByRole('button', { name: '已添加', exact: true })).toBeVisible()
+    const favorite = buttons.getByRole('button', { name: '收藏玻璃样式', exact: true })
+    await favorite.click()
+    await expect(favorite).toHaveAttribute('aria-pressed', 'true')
+    await buttons.getByRole('button', { name: '保存更改', exact: true }).click()
+    await expect(buttons.getByRole('button', { name: '已保存', exact: true })).toBeVisible()
+    await expect(buttons.getByRole('button', { name: '不可用', exact: true })).toBeDisabled()
+    await buttons.getByRole('button', { name: '重置', exact: true }).click()
+    await expect(favorite).toHaveAttribute('aria-pressed', 'false')
+    await expect(buttons.getByRole('button', { name: '添加到项目', exact: true })).toBeVisible()
+    await expect(buttons.getByRole('button', { name: '保存更改', exact: true })).toBeVisible()
+    const name = card('glass-fields').getByRole('textbox', { name: '项目名称', exact: true })
+    await name.fill('')
+    await expect(name).toHaveAttribute('aria-invalid', 'true')
+    await expect(card('glass-fields').getByText('请输入项目名称', { exact: true })).toBeVisible()
+    await name.fill('玻璃组件项目')
+    await expect(card('glass-fields').getByText('请输入项目名称', { exact: true })).not.toBeVisible()
+    await expect(card('glass-fields').getByRole('textbox', { name: '工作空间', exact: true })).toHaveAttribute('readonly', '')
+    const quality = card('glass-select').getByRole('combobox', { name: '导出画质', exact: true })
+    await quality.selectOption('high')
+    await expect(quality).toHaveValue('high')
+    await expect(card('glass-select').getByText('画质与体积平衡', { exact: true })).toBeVisible()
+    const wifi = card('glass-switch').getByRole('switch', { name: '无线连接', exact: true })
+    await expect(wifi).toBeChecked()
+    await wifi.focus()
+    await wifi.press('Space')
+    await expect(wifi).not.toBeChecked()
+    const sync = card('glass-switch').getByRole('switch', { name: '自动同步', exact: true })
+    await sync.focus()
+    await sync.press('Space')
+    await expect(sync).toBeChecked()
+    await expect(card('glass-switch').getByRole('switch', { name: '锁定设置', exact: true })).toBeDisabled()
+  })
+
+  await check('glass-slider-pointer-keyboard-and-segmented-selection', async () => {
+    await fresh(1440, 1000, baseUrl + '#glass')
+    const slider = card('glass-slider').getByRole('slider', { name: '音量', exact: true })
+    await slider.focus()
+    await slider.press('ArrowRight')
+    await expect(slider).toHaveValue('65')
+    await card('glass-slider').getByRole('button', { name: '轻声', exact: true }).click()
+    await expect(slider).toHaveValue('20')
+    await card('glass-slider').scrollIntoViewIfNeeded()
+    const rail = await card('glass-slider').locator('.dk-slider-rail').boundingBox()
+    assert(rail, 'The glass slider rail must be measurable')
+    await drag({ x: rail.x + rail.width * .2, y: rail.y + rail.height / 2 }, { x: rail.x + rail.width * .85, y: rail.y + rail.height / 2 })
+    await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(75)
+    const afterDrag = Number(await slider.inputValue())
+    assert(afterDrag <= 100)
+    await card('glass-slider').getByRole('button', { name: '日常', exact: true }).click()
+    await expect(slider).toHaveValue('64')
+    const group = card('glass-segmented').getByRole('radiogroup', { name: '时间范围', exact: true })
+    const week = group.getByRole('radio', { name: '周', exact: true })
+    await expect(week).toBeChecked()
+    await week.focus()
+    await week.press('ArrowRight')
+    const month = group.getByRole('radio', { name: '月', exact: true })
+    await expect(month).toBeFocused()
+    await expect(month).toBeChecked()
+    await expect(card('glass-segmented').getByRole('status')).toHaveText('这个月')
+    await month.press('Home')
+    await expect(group.getByRole('radio', { name: '日', exact: true })).toBeFocused()
+    await expect(card('glass-segmented').getByRole('status')).toHaveText('今天')
+    await page.keyboard.press('End')
+    await expect(month).toBeChecked()
+    await expect(card('glass-segmented').locator('.dk-selection-pane')).toHaveCount(1)
+    await expect.poll(async () => {
+      const selected = await month.boundingBox()
+      const pane = await card('glass-segmented').locator('.dk-selection-pane').boundingBox()
+      return selected && pane ? Math.abs(selected.x - pane.x) + Math.abs(selected.width - pane.width) : Infinity
+    }).toBeLessThanOrEqual(2)
+    return { sliderAfterDrag: afterDrag, selected: 'month' }
+  })
+
+  await check('glass-material-backgrounds-surface-and-unmount-cleanup', async () => {
+    await fresh(1440, 1000, baseUrl + '#glass')
+    const stage = card('glass-surface')
+    await stage.scrollIntoViewIfNeeded()
+    const capabilities = await page.evaluate(() => ({ blur: CSS.supports('backdrop-filter', 'blur(1px)'), optics: CSS.supports('backdrop-filter', 'url("#test")') }))
+    if (capabilities.optics) await expect.poll(() => stage.locator('filter[data-profile="convex-squircle"]').count()).toBeGreaterThan(0)
+    const enabledFilters = await stage.locator('filter[data-profile="convex-squircle"]').count()
+    const material = await stage.locator('.eu-lg-stage .dk-glass-surface').evaluate(element => ({ background: getComputedStyle(element).backgroundColor, backdropFilter: getComputedStyle(element, '::before').backdropFilter }))
+    if (capabilities.blur) {
+      assert.equal(material.background, 'rgba(0, 0, 0, 0)', 'The refractive surface must not be covered by an opaque background')
+      assert.notEqual(material.backdropFilter, 'none', 'Glass must retain a blur or optical filter')
+    }
+    await stage.getByRole('button', { name: '收藏', exact: true }).click()
+    await expect(stage.getByRole('button', { name: '已收藏', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: '蓝灰背景', exact: true }).click()
+    await expect(root()).toHaveAttribute('data-scene', 'ribbon')
+    const wallpaper = page.locator('.eu-suite-wallpaper')
+    await expect(wallpaper).toHaveCount(1)
+    const initialScene = await wallpaper.evaluate(element => getComputedStyle(element).background)
+    await page.getByRole('button', { name: '海蓝背景', exact: true }).click()
+    await expect(root()).toHaveAttribute('data-scene', 'blue')
+    await expect(page.getByRole('button', { name: '海蓝背景', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect.poll(() => wallpaper.evaluate(element => getComputedStyle(element).background)).not.toBe(initialScene)
+    const blueScene = await wallpaper.evaluate(element => getComputedStyle(element).background)
+    await page.getByRole('button', { name: '银灰背景', exact: true }).click()
+    await expect(root()).toHaveAttribute('data-scene', 'neutral')
+    await expect.poll(() => wallpaper.evaluate(element => getComputedStyle(element).background)).not.toBe(blueScene)
+    await chooseLibrary('default')
+    await expect(page.locator('.eu-glass-theme')).toHaveCount(0)
+    await expect(page.locator('filter[data-profile="convex-squircle"]')).toHaveCount(0)
+    await expect(page.locator('.dk-light-overlay')).toHaveCount(0)
+    return { capabilities, enabledFilters, filtersAfterUnmount: 0, material }
+  })
+
+  await check('glass-dark-dialog-sheet-tooltip-and-focus', async () => {
+    await fresh(1440, 1000, baseUrl + '#glass')
+    await page.getByRole('button', { name: '切换深色模式', exact: true }).click()
+    await expect(root()).toHaveAttribute('data-eu-mode', 'dark')
+    await expectGlassThemeState('data-dk-mode', 'dark')
+    await screenshot('gallery-glass-dark.png')
+    const trigger = card('glass-dialog').getByRole('button', { name: '新建项目', exact: true })
+    await trigger.click()
+    const dialog = page.getByRole('dialog', { name: '新建项目', exact: true })
+    await assertDialogFits(dialog)
+    assert.equal(await dialog.evaluate(element => element.closest('.eu-glass-theme')?.getAttribute('data-dk-mode')), 'dark')
+    await dialog.getByRole('textbox', { name: '项目名称', exact: true }).fill('新的玻璃项目')
+    await dialog.getByRole('combobox', { name: '可见范围', exact: true }).selectOption('team')
+    await assertFocusTrapped(dialog)
+    await dialog.getByRole('button', { name: '完成', exact: true }).click()
+    await expect(dialog).not.toBeVisible()
+    await expect(trigger).toBeFocused()
+    await trigger.click()
+    await expect(dialog.getByRole('textbox', { name: '项目名称', exact: true })).toHaveValue('新的玻璃项目')
+    await page.keyboard.press('Escape')
+    await expect(dialog).not.toBeVisible()
+    await expect(trigger).toBeFocused()
+    const sheetTrigger = card('glass-sheet').getByRole('button', { name: '打开侧边面板', exact: true })
+    await sheetTrigger.click()
+    const sheetDialog = page.getByRole('dialog', { name: '外观与偏好', exact: true })
+    const gaps = await assertFloatingSheet(page.locator('.dk-dialog[data-variant="sheet"]'))
+    assert.equal(await sheetDialog.evaluate(element => element.closest('.eu-glass-theme')?.getAttribute('data-dk-mode')), 'dark')
+    await sheetDialog.getByRole('combobox', { name: '语言', exact: true }).selectOption('en')
+    await expect(sheetDialog.getByRole('combobox', { name: '语言', exact: true })).toHaveValue('en')
+    await assertFocusTrapped(sheetDialog)
+    await sheetDialog.getByRole('button', { name: '关闭', exact: true }).click()
+    await expect(sheetDialog).not.toBeVisible()
+    await expect(sheetTrigger).toBeFocused()
+    const info = card('glass-tooltip').getByRole('button', { name: '组件信息', exact: true })
+    await info.hover()
+    await expect(page.getByRole('tooltip')).toHaveText('查看组件信息')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('tooltip')).not.toBeVisible()
+    await page.mouse.move(1, 1)
+    await card('glass-tooltip').getByRole('button', { name: '下载', exact: true }).focus()
+    await page.keyboard.press('Tab')
+    await expect(info).toBeFocused()
+    await expect(page.getByRole('tooltip')).toHaveText('查看组件信息')
+    return { sheetGaps: gaps, portalMode: 'dark' }
+  })
+
+  await check('glass-modal-sheet-exit-keeps-material-and-page', async () => {
+    const evidence = []
+    for (const mode of ['light', 'dark']) {
+      await fresh(1440, 1000, baseUrl + '#glass')
+      if (mode === 'dark') await page.getByRole('button', { name: '切换深色模式', exact: true }).click()
+      for (const [id, triggerName, title] of [
+        ['glass-dialog', '新建项目', '新建项目'],
+        ['glass-sheet', '打开侧边面板', '外观与偏好'],
+      ]) {
+        evidence.push({ mode, component: id, ...await traceOverlayExit({
+          trigger: card(id).getByRole('button', { name: triggerName, exact: true }),
+          dialog: page.getByRole('dialog', { name: title, exact: true }),
+          kind: 'glass',
+          close: () => page.keyboard.press('Escape'),
+        }) })
+      }
+    }
+    return evidence
+  })
+
+  await check('glass-inspector-nested-dialog-covers-viewport-and-restores-focus', async () => {
+    await fresh(1440, 1000, baseUrl + '#glass')
+    const cardTrigger = card('glass-dialog').getByRole('button', { name: '放大 GlassDialog 预览', exact: true })
+    await cardTrigger.click()
+    // The outer dialog becomes aria-hidden while its child is open, but must stay mounted.
+    const outer = page.getByRole('dialog', { name: '模态弹窗', exact: true, includeHidden: true })
+    await assertDialogFits(outer)
+    const nestedTrigger = outer.getByRole('button', { name: '新建项目', exact: true })
+    await nestedTrigger.click()
+    const nested = page.getByRole('dialog', { name: '新建项目', exact: true })
+    await assertDialogFits(nested)
+    await expect(page.locator('.eu-glass-overlay')).toHaveCount(2)
     await frames()
-    const after = (await panel.boundingBox()).width
-    assert(after > before, `Keyboard resizing must change the left panel: ${before} -> ${after}`)
-    await page.getByRole('button', { name: '设计笔记', exact: true }).click()
-    await page.getByRole('heading', { name: '保持熟悉，留出个性。', exact: true }).waitFor()
-    return { before, after }
-  })
-
-  await check('motion-controls-and-reduced-preference', async () => {
-    await fresh()
-    await navigate('动效')
-    const beam = page.locator('.eu-border-beam')
-    await beam.scrollIntoViewIfNeeded()
-    await page.waitForFunction(() => document.querySelector('.eu-border-beam')?.getAttribute('data-running') === 'true')
-    await page.getByRole('button', { name: '减少动态效果', exact: true }).click()
-    assert.equal(await page.locator('.eu-preview-root').getAttribute('data-reduce-motion'), 'true')
-    await page.waitForFunction(() => document.querySelector('.eu-border-beam')?.getAttribute('data-running') === 'false')
-    await page.getByRole('button', { name: '增加 128', exact: true }).click()
-    await page.waitForFunction(() => document.querySelector('.eu-animated-number [aria-hidden="true"]')?.textContent === '1,408')
-    await page.getByRole('button', { name: '创造', exact: true }).click()
-    await page.getByRole('heading', { name: '给想法一点空间', exact: true }).waitFor()
-    await page.getByText('显示边缘光效', { exact: true }).click()
-    assert.equal(await page.locator('.eu-border-beam').count(), 0)
-    await page.getByRole('button', { name: '减少动态效果', exact: true }).click()
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.waitForFunction(() => document.querySelector('.eu-preview-root')?.getAttribute('data-reduce-motion') === 'true')
-    return { appPreference: 'verified', systemPreference: 'verified' }
-  })
-
-  await check('glass-runtime-toggle-and-unmount', async () => {
-    await fresh()
-    await navigate('玻璃材质')
-    const stage = page.locator('.eu-demo-glass-stage')
-    const opticsSupported = await page.evaluate(() => CSS.supports('backdrop-filter', 'url("#test")'))
-    if (opticsSupported) await page.waitForFunction(() => document.querySelectorAll('.eu-demo-glass-stage svg filter').length > 0)
-    const enabledFilters = await stage.locator('svg filter').count()
-    const card = page.locator('.eu-demo-glass-card')
-    const materialLayout = await page.evaluate(() => {
-      const card = document.querySelector('.eu-demo-glass-card')
-      const mini = document.querySelector('.eu-demo-glass-mini')
-      const stage = document.querySelector('.eu-demo-glass-stage')
-      return { cardBackground: getComputedStyle(card).backgroundColor, backdropFilter: getComputedStyle(card, '::before').backdropFilter, miniPosition: getComputedStyle(mini).position, miniWidth: mini.getBoundingClientRect().width, stageWidth: stage.getBoundingClientRect().width }
+    await expect.poll(() => nested.evaluate(element =>
+      !element.closest('.eu-glass-overlay')?.hasAttribute('data-entering')
+      && !element.closest('.dk-dialog')?.hasAttribute('data-entering'))).toBe(true)
+    const geometry = await nested.evaluate(element => {
+      const overlay = element.closest('.eu-glass-overlay')
+      if (!overlay) throw new Error('Nested dialog must have its own overlay')
+      const rect = overlay.getBoundingClientRect()
+      const scene = document.querySelector('.eu-suite-wallpaper').getBoundingClientRect()
+      return {
+        x: rect.x, y: rect.y, width: rect.width, height: rect.height,
+        viewportWidth: innerWidth, viewportHeight: innerHeight,
+        sceneRight: scene.right, sceneLeft: scene.left,
+        coversEdge: overlay.contains(document.elementFromPoint(scene.right - 1, scene.height / 2)),
+        mode: element.closest('.eu-glass-theme')?.getAttribute('data-dk-mode'),
+      }
     })
-    assert.equal(materialLayout.cardBackground, 'rgba(0, 0, 0, 0)', 'The glass surface must expose its material layer instead of an opaque background')
-    assert.notEqual(materialLayout.backdropFilter, 'none', 'The visible glass material must retain its backdrop filter')
-    assert.equal(materialLayout.miniPosition, 'absolute', 'The floating glass sample must retain its layout position')
-    assert(materialLayout.miniWidth < materialLayout.stageWidth * 0.5, 'The floating glass sample must stay compact')
-    await card.scrollIntoViewIfNeeded()
-    const box = await card.boundingBox()
-    await page.mouse.move(box.x + box.width - 28, box.y + 25)
-    await page.mouse.down()
-    await page.mouse.move(box.x + box.width - 3, box.y + 37, { steps: 6 })
-    await page.mouse.up()
-    await screenshot('glass.png')
-    await page.getByText('启用材质效果', { exact: true }).click()
-    assert.equal(await page.getByRole('switch', { name: '启用材质效果', exact: true }).isChecked(), false)
-    await page.waitForFunction(() => document.querySelectorAll('.eu-demo-glass-stage svg filter').length === 0)
-    assert.match(await card.evaluate(element => getComputedStyle(element, '::before').backdropFilter), /blur\(/, 'Disabling optics must keep the static blurred material')
-    await page.getByText('启用材质效果', { exact: true }).click()
-    if (opticsSupported) await page.waitForFunction(() => document.querySelectorAll('.eu-demo-glass-stage svg filter').length > 0)
-    await page.getByRole('button', { name: '减少动态效果', exact: true }).click()
-    await page.waitForFunction(() => document.querySelectorAll('.eu-demo-glass-stage svg filter').length === 0)
-    await navigate('总览')
-    assert.equal(await page.locator('.eu-glass-theme').count(), 0)
-    assert.equal(await page.locator('filter[data-profile="convex-squircle"]').count(), 0)
-    return { opticsSupported, enabledFilters, filtersAfterUnmount: 0, materialLayout }
+    assert(Math.abs(geometry.x) <= 1 && Math.abs(geometry.y) <= 1, `Nested backdrop must start at the viewport origin: ${JSON.stringify(geometry)}`)
+    // A classic scrollbar gutter may reserve space at the right; an inspector-sized containing block is never acceptable.
+    assert(Math.abs(geometry.width - (geometry.sceneRight - geometry.sceneLeft)) <= 1 && geometry.coversEdge, `Nested backdrop must cover the fixed page scene and receive hits at its edge: ${JSON.stringify(geometry)}`)
+    assert(Math.abs(geometry.height - geometry.viewportHeight) <= 1, `Nested backdrop must span the viewport height: ${JSON.stringify(geometry)}`)
+    assert.equal(geometry.mode, await root().getAttribute('data-eu-mode'), 'Moving the portal must preserve the active glass theme')
+    const outerElement = await outer.elementHandle()
+    assert(outerElement, 'The inspector must remain mounted beneath the nested overlay')
+    try {
+      assert(await nested.evaluate((element, outerElement) => !outerElement.contains(element.closest('.eu-glass-overlay')), outerElement), 'A nested backdrop must escape the inspector material and transform')
+    } finally { await outerElement.dispose() }
+    await assertFocusTrapped(nested)
+    await page.keyboard.press('Escape')
+    await expect(nested).not.toBeAttached()
+    await expect(page.locator('.eu-glass-overlay')).toHaveCount(1)
+    await expect(outer).toBeVisible()
+    await expect(nestedTrigger).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(outer).not.toBeAttached()
+    await expect(page.locator('.eu-glass-overlay')).toHaveCount(0)
+    await expect(cardTrigger).toBeFocused()
+    return { geometry, nestedFocusReturned: true, outerSurvivedFirstEscape: true, cardFocusReturned: true }
   })
 
-  await check('ai-guide-and-copy', async () => {
+  await check('system-theme-propagates-to-both-collections', async () => {
     await fresh()
-    await navigate('AI 接入')
-    await page.getByRole('heading', { name: '下一次，把规范一起交给 AI。', exact: true }).waitFor()
-    assert(await page.getByText('AI_INTEGRATION.md', { exact: true }).count() > 0)
-    await page.getByRole('button', { name: '复制代码', exact: true }).first().click()
-    await page.getByRole('button', { name: '复制代码', exact: true }).first().filter({ hasText: '已复制' }).waitFor()
-    await noOverflow('AI guide')
+    await page.getByRole('button', { name: '跟随系统主题', exact: true }).click()
+    await expect(page.getByRole('button', { name: '跟随系统主题', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await expect(root()).toHaveAttribute('data-eu-mode', 'dark')
+    await chooseLibrary('glass')
+    await expectGlassThemeState('data-dk-mode', 'dark')
+    await page.emulateMedia({ colorScheme: 'light' })
+    await expect(root()).toHaveAttribute('data-eu-mode', 'light')
+    await expectGlassThemeState('data-dk-mode', 'light')
+    await page.getByRole('button', { name: '切换深色模式', exact: true }).click()
+    await expect(page.getByRole('button', { name: '跟随系统主题', exact: true })).toHaveAttribute('aria-pressed', 'false')
+    await expect(root()).toHaveAttribute('data-eu-mode', 'dark')
+    await chooseLibrary('default')
+    await expect(root()).toHaveAttribute('data-eu-mode', 'dark')
+  })
+
+  await check('manual-and-system-reduced-motion-retain-usable-controls', async () => {
+    await fresh()
+    await setReducedMotion(true)
+    await expect(root()).toHaveAttribute('data-reduce-motion', 'true')
+    const defaultTiming = await assertMotionStopped(card('buttons').getByRole('button', { name: '试试点击', exact: true }))
+    await chooseLibrary('glass')
+    await expectGlassThemeState('data-eu-glass-reduced', 'true')
+    await expect(page.locator('filter[data-profile="convex-squircle"]')).toHaveCount(0)
+    await card('glass-surface').scrollIntoViewIfNeeded()
+    const blurSupported = await page.evaluate(() => CSS.supports('backdrop-filter', 'blur(1px)'))
+    if (blurSupported) assert.match(await card('glass-surface').locator('.eu-lg-stage .dk-glass-surface').evaluate(element => getComputedStyle(element, '::before').backdropFilter), /blur\(/, 'Static glass must remain when motion is reduced')
+    const glassTiming = await assertMotionStopped(card('glass-buttons').getByRole('button', { name: '添加到项目', exact: true }))
+    await setReducedMotion(false)
+    await expect(root()).not.toHaveAttribute('data-reduce-motion', 'true')
+    await expect(page.locator('.eu-glass-theme[data-eu-glass-reduced="true"]')).toHaveCount(0)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(root()).toHaveAttribute('data-reduce-motion', 'true')
+    await expectGlassThemeState('data-eu-glass-reduced', 'true')
+    await expect(page.locator('filter[data-profile="convex-squircle"]')).toHaveCount(0)
+    const week = card('glass-segmented').getByRole('radio', { name: '周', exact: true })
+    await week.focus()
+    await week.press('ArrowRight')
+    await expect(card('glass-segmented').getByRole('radio', { name: '月', exact: true })).toBeChecked()
+    await card('glass-slider').getByRole('button', { name: '沉浸', exact: true }).click()
+    await expect(card('glass-slider').getByRole('slider', { name: '音量', exact: true })).toHaveValue('90')
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await expect(root()).not.toHaveAttribute('data-reduce-motion', 'true')
+    return { defaultTiming, glassTiming, staticGlassRetained: blurSupported }
   })
 
   for (const width of [390, 320]) {
-    await check(`mobile-${width}-all-sections-and-drawer`, async () => {
+    await check(`mobile-${width}-both-collections-inspector-and-floating-sheet`, async () => {
       await fresh(width, 844)
-      await screenshot(`mobile-${width}.png`)
-      const measurements = [await noOverflow(`${width} overview`)]
-      const toggle = page.getByRole('button', { name: '展开导航', exact: true })
-      await toggle.click()
-      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-current') === 'page')
-      await page.keyboard.press('Escape')
-      assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
-      for (const name of ['基础组件', '页面组合', '动效', '玻璃材质', 'AI 接入']) {
-        await navigate(name)
-        measurements.push(await noOverflow(`${width} ${name}`))
+      const measurements = []
+      for (const library of ['default', 'glass']) {
+        await chooseLibrary(library)
+        const result = await noOverflow(`${width} ${library}`)
+        measurements.push({ library, viewport: result.viewport, document: result.document })
+        await screenshot(`gallery-mobile-${width}-${library}.png`)
       }
-      await navigate('页面组合')
-      for (const name of ['设置中心', '资源列表', '工作空间']) {
-        await page.getByRole('tab', { name, exact: true }).click()
-        measurements.push(await noOverflow(`${width} 页面组合/${name}`))
-      }
-      await page.getByRole('tab', { name: '资源列表', exact: true }).click()
-      await page.locator('.eu-data-row').first().click()
-      const dialog = page.getByRole('dialog', { name: '工作空间设置', exact: true })
-      await dialog.waitFor()
-      const drawer = await assertDrawerAtRight(dialog)
-      await noOverflow(`${width} drawer`)
-      await page.getByRole('button', { name: '关闭详情', exact: true }).click()
-      await dialog.waitFor({ state: 'detached' })
-      return { viewports: measurements.map(value => ({ viewport: value.viewport, document: value.document })), drawer }
+      await chooseLibrary('default')
+      await page.getByRole('button', { name: '切换深色模式', exact: true }).click()
+      const trigger = card('buttons').getByRole('button', { name: '查看 Button 最小用法', exact: true })
+      await trigger.click()
+      const dialog = inspector()
+      const dimensions = await assertDialogFits(dialog)
+      assert.equal(await dialog.evaluate(element => element.closest('[data-eu-mode]')?.getAttribute('data-eu-mode')), 'dark')
+      await expect(dialog.locator('pre')).toContainText('ButtonExample')
+      await noOverflow(`${width} code inspector`)
+      await detailChoice(dialog, '效果预览').click()
+      await dialog.getByRole('button', { name: '试试点击', exact: true }).click()
+      await expect(dialog.getByRole('button', { name: '完成，再试一次', exact: true })).toBeVisible()
+      await noOverflow(`${width} enlarged preview`)
+      await screenshot(`gallery-mobile-${width}-inspector.png`)
+      await dialog.getByRole('button', { name: '关闭组件详情', exact: true }).click()
+      await expect(trigger).toBeFocused()
+      await chooseLibrary('glass')
+      const sheetTrigger = card('glass-sheet').getByRole('button', { name: '打开侧边面板', exact: true })
+      await sheetTrigger.click()
+      const sheetDialog = page.getByRole('dialog', { name: '外观与偏好', exact: true })
+      const sheetGaps = await assertFloatingSheet(page.locator('.dk-dialog[data-variant="sheet"]'))
+      assert.equal(await sheetDialog.evaluate(element => element.closest('.eu-glass-theme')?.getAttribute('data-dk-mode')), 'dark')
+      await noOverflow(`${width} floating glass sheet`)
+      await screenshot(`gallery-mobile-${width}-sheet.png`)
+      await sheetDialog.getByRole('button', { name: '关闭', exact: true }).click()
+      await expect(sheetTrigger).toBeFocused()
+      await search().fill('不存在的演示')
+      await expect(page.getByRole('heading', { name: '没有找到组件', exact: true })).toBeVisible()
+      await page.getByRole('button', { name: '清空组件搜索', exact: true }).click()
+      await expect(search()).toBeFocused()
+      await expect(cards()).toHaveCount(10)
+      await noOverflow(`${width} recovered search`)
+      return { measurements, dialog: dimensions, sheetGaps }
     })
   }
 
-  await check('standalone-file-navigation', async () => {
-    await fresh(1440, 1100, pathToFileURL(offlinePath).href)
-    for (const name of ['基础组件', '页面组合', '动效', '玻璃材质', 'AI 接入', '总览']) {
-      await navigate(name)
-      assert.match(await page.title(), new RegExp(name))
-    }
-    await page.getByRole('button', { name: '深色模式', exact: true }).click()
-    assert.equal(await page.locator('.eu-preview-root').getAttribute('data-eu-mode'), 'dark')
-    return { protocol: 'file:', sections: 6 }
+  await check('standalone-file-both-collections-and-interactions', async () => {
+    const requestsBefore = networkRequests.length
+    await fresh(1440, 1000, pathToFileURL(offlinePath).href)
+    for (const library of ['default', 'glass']) await chooseLibrary(library)
+    await search().fill('GlassSlider')
+    await expect(cards()).toHaveCount(1)
+    await card('glass-slider').getByRole('button', { name: '轻声', exact: true }).click()
+    await expect(card('glass-slider').getByRole('slider', { name: '音量', exact: true })).toHaveValue('20')
+    const trigger = card('glass-slider').getByRole('button', { name: '查看 GlassSlider 最小用法', exact: true })
+    await trigger.click()
+    await expect(inspector().locator('pre')).toContainText("@ethengod/ui/glass.css")
+    await inspector().getByRole('button', { name: '关闭组件详情', exact: true }).click()
+    await expect(trigger).toBeFocused()
+    await page.getByRole('button', { name: '切换深色模式', exact: true }).click()
+    await expect(root()).toHaveAttribute('data-eu-mode', 'dark')
+    await expect(card('glass-slider').locator('.eu-glass-theme')).toHaveAttribute('data-dk-mode', 'dark')
+    await chooseLibrary('default')
+    await card('buttons').getByRole('button', { name: '收藏', exact: true }).click()
+    await expect(card('buttons').getByRole('button', { name: '已收藏', exact: true })).toBeVisible()
+    const networkDependencies = networkRequests.slice(requestsBefore).filter(url => /^https?:/.test(url))
+    assert.deepEqual(networkDependencies, [], 'The offline file must not request network assets')
+    return { protocol: 'file:', collections: 2, externalRequests: networkDependencies.length }
   })
+
+  await check('component-states-and-touch-close-targets', async () => {
+    const touch = await browser.newPage({ viewport: { width: 320, height: 700 }, hasTouch: true, reducedMotion: 'reduce' })
+    const evidence = []
+    try {
+      for (const library of ['default', 'glass']) {
+        await touch.goto(baseUrl + '?mode=dark#' + library)
+        await expect(touch.locator('[data-component]')).toHaveCount(collections[library].ids.length)
+        if (library === 'default') {
+          const label = touch.locator('[data-component="selection"] .switch[data-disabled] .eu-toggle-field__label')
+          const opacity = await label.evaluate(node => {
+            let alpha = 1
+            for (let el = node; el; el = el.parentElement) alpha *= Number(getComputedStyle(el).opacity)
+            return alpha
+          })
+          assert.equal(opacity, 1, 'Disabled caption uses the muted ink without stacked opacity')
+          const feedback = touch.locator('[data-component="feedback"]')
+          await feedback.getByRole('button', { name: '提醒', exact: true }).click()
+          const ink = el => getComputedStyle(el).color
+          assert.equal(await feedback.locator('.eu-notice__icon').evaluate(ink),
+            await feedback.locator('.eu-status-badge[data-tone="warning"]').evaluate(ink))
+        } else {
+          const field = touch.locator('[data-component="glass-select"] .dk-field')
+          const font = el => parseFloat(getComputedStyle(el).fontSize)
+          assert(await field.locator('label').evaluate(font) > await field.locator('.dk-muted').evaluate(font))
+        }
+        const trigger = touch.getByRole('button', { name: '版面设置', exact: true })
+        await trigger.tap()
+        const sheet = touch.getByRole('dialog', { name: '版面设置' })
+        const close = sheet.getByRole('button', { name: '关闭版面设置' })
+        await close.tap({ trial: true })
+        const point = await close.evaluate(button => {
+          const closeRect = button.getBoundingClientRect()
+          const heading = button.closest('[role="dialog"]').querySelector('h2')
+          const lineCenter = heading.getBoundingClientRect().top + parseFloat(getComputedStyle(heading).lineHeight) / 2
+          const x = closeRect.x + closeRect.width / 2, y = closeRect.y + closeRect.height / 2
+          const hit = (dx, dy) => button.contains(document.elementFromPoint(x + dx, y + dy))
+          return { x, y, aligned: Math.abs(y - lineCenter) <= 1, edges: [hit(-21, 0), hit(21, 0), hit(0, -21), hit(0, 21)] }
+        })
+        assert(point.aligned && point.edges.every(Boolean), library + ' title alignment and 44px close target')
+        await touch.touchscreen.tap(point.x, point.y - 20)
+        await expect(sheet).toHaveCount(0)
+        await expect(trigger).toBeFocused()
+        evidence.push({ library, aligned: point.aligned, edgeTapClosed: true })
+      }
+    } finally { await touch.close() }
+    return evidence
+  })
+
+  await checkSamples({ page, baseUrl, offlineUrl: pathToFileURL(offlinePath).href, check, screenshot, traceOverlayExit,
+    assertFloatingSheet, assertFocusTrapped, assertDialogFits, noOverflow, copyDisplayedCode })
+
+  await checkReading({ page, baseUrl, offlineUrl: pathToFileURL(offlinePath).href, fresh, check, screenshot,
+    traceOverlayExit, assertFloatingSheet, assertFocusTrapped, assertDialogFits, noOverflow })
 
   await check('no-browser-runtime-errors', async () => {
     assert.deepEqual(report.pageErrors, [], 'Page exceptions must be resolved')
     assert.deepEqual(report.consoleErrors, [], 'Console errors must be resolved')
-    assert.deepEqual(report.failedRequests, [], 'Production and file previews must not have failed requests')
+    assert.deepEqual(report.failedRequests, [], 'Production and offline galleries must not have failed requests')
   })
 } catch (error) {
   report.checks.push({ name: suite, passed: false, error: error.stack ?? String(error) })

@@ -6,10 +6,10 @@
 - 固定提交：`6e2c8a657069e7e8a73dc69a2fae6f25241def5b`
 - `glass-runtime.js`：原 `src/components/glass-runtime.js`，blob `796c54e3dcf489f83b1e047b8e8cfd70a8c78697`。仅增加来源注释，保留曲面折射纹理、输入反馈、节流和清理逻辑。
 - `glass-runtime.d.ts`：原声明，blob `c1e3921d2470208eebfd6460a91d5af8631f6c9f`。
-- `glass-surface.css`：保留原 `src/components/glass-surface.css`，blob `c5e8bf3d447ebc20b3588a5b73557befa7f6b155`。实际构建用 `material.css`，仅增加独立根选择器作用域，不重新设计材质。
+- `glass-surface.css`：保留原 `src/components/glass-surface.css`，blob `c5e8bf3d447ebc20b3588a5b73557befa7f6b155`。实际构建用 `material.css`，增加独立根选择器作用域、React Aria 的 pending 状态映射与下拉镜片的重置样式兼容，不重新设计材质。
 - `upstream-theme.css`：保留原 `src/theme.css`，blob `465a966bed9bec0a7f76e6c727d987162ef3b3c1`。实际构建用 `theme.css`，去除无关主题与全局根规则，保留原玻璃 token 值。
 - `glass.tsx`：移植原 `src/theme.tsx` 与 `src/components/glass-surface.tsx`。独立导出 GlassTheme、GlassSurface、GlassSelection，增加 effects 开关，并响应 Ethen UI 的减少动画设置。
-- 原玻璃运行时不依赖 Base UI。这里不搬入上游基础控件，也不把 HeroUI 控件标记成 dk 控件。
+- 原玻璃运行时不依赖 Base UI。玻璃套件现在沿用原控件的材质 DOM；没有把 HeroUI 复合控件标记成 dk 控件，也没有增加 Base UI 依赖。
 
 调色板来自原库锁定的 `@radix-ui/colors@3.0.0`（MIT）：
 
@@ -19,6 +19,32 @@
 - 完整声明：`RADIX-COLORS-LICENSE.txt`。
 
 仅显式导入 glass 入口时加载运行时；仅导入 glass.css 时加载材质样式。CSS 降级为普通半透明/不透明表面；曲面折射取决于浏览器的 SVG backdrop-filter 支持。强制颜色、高对比度和减少透明度沿用原始回退。减少动画时停用输入动效。
+
+## 完整玻璃控件
+
+`controls.tsx` 迁移原库 `fields.tsx` 和 `segmented-control.tsx` 的原生表单、键盘和单层选中逻辑。按钮、开关、弹窗与提示使用已有 React Aria 处理输入、焦点和浮层，再适配原材质 DOM。保留 GPL-3.0-only 声明。
+
+- GlassField：原生 input，标签、说明和错误关联保留。原库输入框为不透明背景；本次在 `adapters.css` 补充 32% 着色填充、4px 背景模糊和内圈高光，使文字输入与整套玻璃控件一致。该扩展仅使用 CSS 材质，不为 input 添加物理折射 runtime，不拦截文本编辑；高对比度、强制颜色或减少透明度时保留原不透明回退。错误边框使用随套件分发的明暗错误色，不依赖未引入的 Radix red token。
+- GlassSelect：原生 select。支持 base-select 时，菜单有独立镜片与拖动层；选项无选中圆点。结构镜片与尺寸层默认通过 inline display:none 隐藏，受支持的材质分支用 display:block!important 显示，避免 Tailwind preflight 的分层 [hidden] !important 规则隐藏镜片。尺寸层仍 visibility:hidden，两个结构层保持 aria-hidden；其他浏览器保留原生选择行为和隐藏回退。
+- GlassSegmented：原玻璃分支的 roving focus、方向键和 Home/End，禁用项跳过；一块 GlassSelection 连续移动。
+- GlassSlider：`slider.tsx` 来自原 `glass-range.tsx`，blob `a77ce147cfe1d0402f9f76c0c627240ee5326069`。保留 42×28 拇指、速度形变、方向与小数步长处理，补充应用减少动画响应。
+- GlassButton / GlassSwitch：原 `button.css` / `switch.css` 的尺寸和状态，行为由 React Aria 提供。
+- GlassDialog / GlassTooltip：保留原浮层材质、圆角和抽屉四边间距，适配 React Aria 的进入退出属性。镜片层始终 opacity=1，遮罩单独淡入，避免过渡期间丢失折射。GlassDialog 的 trigger 可省略，直接接收 open/onOpenChange；className 设置在实际材质 Modal 上，hideFooter 与 closeButtonLabel 用于详情或指南等受控浮层。
+- GlassTheme：独立处理系统明暗和减少动画，通过自身 PortalProvider 保留弹层主题和运行时归属。effects=false 只保留 CSS 材质。
+
+`controls.css` 保留原按钮、字段、开关、分段、滑块和浮层基础规则，限制在玻璃作用域。`adapters.css` 对接 React Aria 状态和动画，不覆盖原折射算法。单个 GlassTheme 只挂载一套输入光层；展示页应仅对当前可见区域启用 effects。
+
+## 浮层动画生命周期
+
+`overlay-lifecycle.ts` 使用 React Aria Components 1.22.1 的公开 onEnter/onExit Promise 接口。核对的已安装实现为 `react-aria-components/dist/private/Modal.mjs` 与 `react-aria@3.53.1/dist/private/utils/animation.mjs`：上游分别检测 ModalOverlay 与 Modal 的 running 动画，不能依靠它发现尚为 pending 的 WebKit 动画或任意后代节点。
+
+本层参考已采用的 `@heroui/react@3.2.8/dist/utils/use-overlay-exit-hold.js` 的原生动画等待策略。遮罩为独立 aria-hidden 节点，等待范围仅包括它和实际玻璃 Modal；同时接受 pending 状态，若浏览器下一帧才提供动画对象，则等待下一帧与实际结束信号。两层都完成后才释放退出 Promise，使用原生 finished Promise 与 React Aria 自身的同步卸载；CSS fill-mode 保持 both，不给镜片加 opacity=0。重新打开或卸载时释放旧等待与监听。
+
+Portal 实际挂载期间另外持有公开 usePreventScroll 的计数锁，因为上游 useModalOverlay 在 open=false 时就解除自己的滚动锁。这样页面与背景在最后一帧材质退出前保持稳定。抽屉适配还明确覆盖原 Base UI 规则的 transform transition，避免与 React Aria 的 keyframe 叠加；原始材质和四边留空规则不变。
+
+本轮在本机 Desktop UI Kit 的相同修订对照了原生选择器、按钮、菜单镜片和浮层实现。GlassSelect 沿用上游 picker、option 和两层 hr，增加说明、错误与原生 ref；GlassButton 通过 React Aria 的 DOM 渲染接口保留原按钮的等待状态。GlassDialog 可显式接收主题内的 portalContainer，材质层和开关协议由原有实现负责。
+
+在支持现代过渡的浏览器，遮罩与面板从当前透明度或位置向目标过渡，关闭中断入场时也能连续。镜片自身透明度为 1。退出等待监听所拥有两层的 CSS transition 或动画，保留下一帧探测和清理机制。早期浏览器使用既有关键帧。
 
 ## 作用域与级联
 

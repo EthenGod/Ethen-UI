@@ -4,7 +4,9 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   Button,
+  DialogPanel,
   Field,
+  FieldGroup,
   Notice,
   Panel,
   SearchInput,
@@ -15,7 +17,32 @@ import {
   ToggleField,
 } from "../src/components/index.js";
 
+describe("DialogPanel", () => {
+  it("names the dialog, connects its description and forwards dismissal", async () => {
+    const dismiss = vi.fn();
+    const user = userEvent.setup();
+    render(<DialogPanel open onOpenChange={dismiss} title="版面设置" description="只对本文生效" closeLabel="关闭设置">
+      <Field label="名称" />
+    </DialogPanel>);
+    expect(screen.getByRole("dialog", { name: "版面设置" })).toHaveAccessibleDescription("只对本文生效");
+    await user.click(screen.getByRole("button", { name: "关闭设置" }));
+    expect(dismiss).toHaveBeenCalledWith(false);
+  });
+});
+
 describe("Field", () => {
+  it("names a field group and excludes its disabled controls from form submission", () => {
+    const view = render(<form aria-label="文档"><FieldGroup legend="阅读排版" disabled>
+      <Field label="标题" name="title" defaultValue="稿件" />
+    </FieldGroup></form>);
+    expect(screen.getByRole("group", { name: "阅读排版" })).toBeDisabled();
+    const input = screen.getByRole("textbox", { name: "标题" });
+    expect(input).toBeDisabled();
+    const form = screen.getByRole("form") as HTMLFormElement;
+    expect(new FormData(form).has("title")).toBe(false);
+    view.rerender(<form aria-label="文档"><FieldGroup legend="阅读排版"><Field label="标题" name="title" defaultValue="稿件" /></FieldGroup></form>);
+    expect(new FormData(form).get("title")).toBe("稿件");
+  });
   it("connects the visible label, description, input ref and controlled value", async () => {
     const user = userEvent.setup();
     const ref = createRef<HTMLInputElement>();

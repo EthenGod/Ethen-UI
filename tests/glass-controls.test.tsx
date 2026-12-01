@@ -34,6 +34,7 @@ describe('complete glass controls', () => {
       aria-describedby="scope" error="请选择字号" ref={ref}><option>标准</option></GlassSelect></>)
     const select = screen.getByRole('combobox', { name: '字号' })
     expect(ref.current).toBe(select)
+    expect(view.container.querySelector('.eu-glass-required')).toBeNull()
     expect(select).toHaveAccessibleDescription('仅此文档 排版选项 请选择字号')
     expect(select).toHaveAttribute('aria-invalid', 'true')
     view.rerender(<><span id="scope">仅此文档</span><GlassSelect label="字号" aria-describedby="scope" ref={ref}><option>标准</option></GlassSelect></>)
@@ -45,13 +46,18 @@ describe('complete glass controls', () => {
   it('retains native labels, validation associations, and submitted select values', async () => {
     const user = userEvent.setup()
     render(<GlassTheme effects={false}><form aria-label="设置">
-      <GlassField label="名称" name="name" defaultValue="Ethen" description="项目名称" error="名称已存在" />
-      <GlassSelect label="模式" name="mode" defaultValue="light"><option value="light">浅色</option><option value="dark">深色</option></GlassSelect>
+      <GlassField label="名称" name="name" defaultValue="Ethen" required description="项目名称" error="名称已存在" />
+      <GlassSelect label="模式" name="mode" defaultValue="light" required><option value="light">浅色</option><option value="dark">深色</option></GlassSelect>
     </form></GlassTheme>)
-    const field = screen.getByLabelText('名称')
+    const field = screen.getByRole<HTMLInputElement>('textbox', { name: '名称' })
+    const select = screen.getByRole<HTMLSelectElement>('combobox', { name: '模式' })
+    for (const control of [field, select]) {
+      expect(control).toBeRequired()
+      expect(control.labels?.[0].querySelector('[aria-hidden="true"]')).toHaveTextContent('*')
+    }
     expect(field).toHaveAttribute('aria-invalid', 'true')
     expect(field).toHaveAccessibleDescription('项目名称 名称已存在')
-    await user.selectOptions(screen.getByRole('combobox', { name: '模式' }), 'dark')
+    await user.selectOptions(select, 'dark')
     expect(new FormData(screen.getByRole('form', { name: '设置' }) as HTMLFormElement).get('mode')).toBe('dark')
   })
 

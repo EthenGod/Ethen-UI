@@ -1,11 +1,11 @@
 import { StrictMode, Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowUpRight, Check, Code2, Download, Droplets, Layers2, Moon, Search, Sun } from 'lucide-react'
+import { ArrowUpRight, Check, Code2, Download, Droplets, Layers2, Moon, Sun } from 'lucide-react'
 import { Theme, useTheme, type ColorMode } from '../src/theme.js'
 import { foundationDemos } from './gallery/foundation.js'
 import { initialReading, ReadingStudio } from './gallery/reading.js'
-import { ComponentCard, matchesQuery, type InspectMode, type LibraryStyle } from './gallery/cards.js'
-import { ShellButton, ShellDialog, ShellSearch, ShellSegmented, ShellSurface, ShellToggle } from './shell/skin.js'
+import { CollectionBrowser, type InspectMode, type LibraryStyle } from './gallery/cards.js'
+import { ShellButton, ShellDialog, ShellSegmented, ShellSurface, ShellToggle } from './shell/skin.js'
 import { Brand, CopyCode } from './shell/shared.js'
 import type { ShowcaseItem } from './gallery/types.js'
 import '../src/styles.css'
@@ -62,7 +62,6 @@ function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scen
   const [inspectorOpen, setInspectorOpen] = useState(false)
   const [inspectorTab, setInspectorTab] = useState<InspectMode>('preview')
   const [guideOpen, setGuideOpen] = useState(false)
-  const searchInput = useRef<HTMLInputElement>(null)
   const restoreLibraryFocus = useRef(false)
   const libraryNavigation = useCallback((node: HTMLElement | null) => {
     if (!node || !restoreLibraryFocus.current) return
@@ -70,7 +69,6 @@ function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scen
     if (selected) { restoreLibraryFocus.current = false; selected.focus({ preventScroll: true }) }
   }, [])
   const { resolvedMode, reducedMotion } = useTheme()
-  const filtered = defaultItems.filter(item => matchesQuery(item, query))
   useEffect(() => { document.title = libraryNames[library] + ' — Ethen UI' }, [library])
   useEffect(() => {
     const sync = () => {
@@ -107,12 +105,9 @@ function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scen
       </section>
       <ReadingStudio library={library} settings={reading} update={patch => setReading(previous => ({ ...previous, ...patch }))} />
       <section id="components" className="eu-suite-components" tabIndex={-1} aria-label={libraryNames[library]}>
-        <div className="eu-suite-toolbar"><div className="eu-suite-section-title"><h2>组件预览</h2><span>{library === 'default' ? '12' : '10'}</span></div><ShellSearch value={query} onChange={setQuery} inputRef={searchInput} /></div>
         {library === 'glass'
-          ? <GlassCollection query={query} onInspect={inspect} />
-          : filtered.length
-            ? <div className="eu-suite-grid" data-library="default">{filtered.map((item, index) => <ComponentCard key={item.id} item={item} onInspect={inspect} index={index} />)}</div>
-            : <div className="eu-suite-empty"><Search size={28} /><h3>没有找到组件</h3><ShellButton variant="secondary" onPress={() => { setQuery(''); searchInput.current?.focus() }}>清空搜索</ShellButton></div>}
+          ? <GlassCollection query={query} onQueryChange={setQuery} onInspect={inspect} />
+          : <CollectionBrowser library="default" items={defaultItems} query={query} onQueryChange={setQuery} onInspect={inspect} />}
       </section>
       <footer className="eu-suite-footer"><span>Ethen UI <span>/</span> {library === 'default' ? '默认风格' : '液态玻璃'}</span><div><ShellToggle label="减少动态效果" checked={reduced} onChange={setReduced} /><ShellButton aria-pressed={mode === 'system'} onPress={() => setMode('system')}>跟随系统主题</ShellButton></div></footer>
     </main>

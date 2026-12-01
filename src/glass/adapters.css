@@ -7,6 +7,7 @@
 @scope (.eu-glass-theme) to ([data-dk-theme]) {
   .dk-muted { color: var(--dk-muted); font-size: var(--dk-caption); }
   .dk-error { color: var(--eu-glass-error, #b42318); }
+  .eu-glass-required { margin-inline-start: .2em; color: var(--eu-glass-error, #b42318); }
   :scope[data-dk-mode='dark'] { --eu-glass-error: #ff9b91; }
   .dk-field :is(input, select)[aria-invalid='true'] { border-color: var(--eu-glass-error, #b42318); }
   .dk-field :is(input, select)[aria-invalid='true']:focus { --dk-field-ring: var(--eu-glass-error, #b42318); }

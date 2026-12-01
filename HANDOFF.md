@@ -4,7 +4,9 @@
 
 本地工作分支 `work/gallery-controls` 从交付版 `dcb049c` 继续。默认与液态玻璃展厅首屏均可改文档标题和字号，打开阅读预览，在版面抽屉调整行距与图片署名。切换风格保留稿件。原影集封面仍可从“交互样板”进入。
 
-本机项目位于 Documents 下的 ChatGPT/Ethen-UI。使用 `npm run build` 后可双击 `out/Ethen-UI-Preview.html`，或执行 `npm exec -- vite preview --host 127.0.0.1 --port 4184 --strictPort`。工作分支的状态、组件来源与关闭中断的证据见[本轮复验](docs/verification/reading-gallery.md)。上一次同步至私有 GitHub 工作分支的快照为 `c4176f6`。本轮只在本地交付。
+本机项目位于 Documents 下的 ChatGPT/Ethen-UI。使用 `npm run build` 后可双击 `out/Ethen-UI-Preview.html`，或执行 `npm exec -- vite preview --host 127.0.0.1 --port 4184 --strictPort`。已验收的本地基线 `87d41ef` 对应私有 GitHub 工作分支 `work/gallery-takeover` 的审查快照 `1b78a19`。快照的提交说明记录对应的本地源码提交。
+
+本轮修正了窄栏阅读按钮折行、两套风格切换条错位、跳到组件区的多余空白，以及筛选后数量不更新。可在 320px 宽的展厅搜索“按钮”、清空结果或打开“接入项目”，也可缩短窗口检查指南正文的滚动空间。[组件来源与复验记录](docs/verification/reading-gallery.md)
 
 ## Windows 独立分支接手（此前记录）
 
@@ -51,7 +53,7 @@
 | 本次整理后的发布处理 | 保存交接源码，不更新线上界面 | 现有演示保留用于对照；不能把线上下载当作本次交接包 |
 | 原玻璃参考 | Desktop-UI-Kit `6e2c8a657069e7e8a73dc69a2fae6f25241def5b` | 只作固定来源，保留 GPL-3.0-only 和改编记录 |
 
-本分支是本地交付提交 87d41ef59425468db1b1584a7ec30c5eb982575e 的审查快照。现有展厅的托管绑定文件仅随完整本地交接版保存。
+本分支是本地交付提交 29d5e2cfa4827ab25da723063848b22d71f9392d 的审查快照。现有展厅的托管绑定文件仅随完整本地交接版保存。
 
 GitHub 最新源码上传此前被自动审批拒绝，本次没有重试。交接文件不能声明 GitHub 已同步。以后获得该上传操作的明确授权后，先比较两端变更，再同步到新仓库；不要修改旧 Desktop-UI-Kit，也不要强制覆盖不明远端提交。
 

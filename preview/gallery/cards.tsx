@@ -1,12 +1,13 @@
-import { Code2, Maximize2 } from 'lucide-react'
-import { ShellButton, ShellSurface } from '../shell/skin.js'
+import { useRef } from 'react'
+import { Code2, Maximize2, Search } from 'lucide-react'
+import { ShellButton, ShellSearch, ShellSurface } from '../shell/skin.js'
 import type { ShowcaseItem } from './types.js'
 
 export type LibraryStyle = 'default' | 'glass'
 export type InspectMode = 'preview' | 'code'
 export type InspectHandler = (item: ShowcaseItem, mode: InspectMode, trigger: HTMLButtonElement) => void
 
-export function ComponentCard({ item, onInspect }: { item: ShowcaseItem; onInspect: InspectHandler; index: number }) {
+function ComponentCard({ item, onInspect }: { item: ShowcaseItem; onInspect: InspectHandler }) {
   const Preview = item.Preview
   return <ShellSurface className="eu-suite-card" role="article" data-component={item.id} aria-labelledby={'title-' + item.id}>
     <header className="eu-suite-card-head">
@@ -17,6 +18,36 @@ export function ComponentCard({ item, onInspect }: { item: ShowcaseItem; onInspe
     <footer className="eu-suite-card-foot"><code>{item.name}</code><ShellButton aria-label={'放大 ' + item.name + ' 预览'} onPress={event => onInspect(item, 'preview', event.target as HTMLButtonElement)}>展开预览<Maximize2 size={13} /></ShellButton></footer>
   </ShellSurface>
 }
-export function matchesQuery(item: ShowcaseItem, query: string) {
-  return !query || [item.name, item.title, item.description, ...item.tags].join(' ').toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
+export interface CollectionControls {
+  query: string
+  onQueryChange: (value: string) => void
+  onInspect: InspectHandler
+}
+
+export function CollectionBrowser({ library, items, query, onQueryChange, onInspect }: CollectionControls & {
+  library: LibraryStyle
+  items: ShowcaseItem[]
+}) {
+  const searchInput = useRef<HTMLInputElement>(null)
+  const term = query.trim().toLocaleLowerCase()
+  const visible = term ? items.filter(item =>
+    [item.name, item.title, item.description, ...item.tags].join(' ').toLocaleLowerCase().includes(term)) : items
+  function clearSearch() {
+    onQueryChange('')
+    searchInput.current?.focus()
+  }
+  return <>
+    <div className="eu-suite-toolbar">
+      <div className="eu-suite-section-title"><h2>组件预览</h2>
+        <span role="status" aria-atomic="true">{visible.length}<span className="eu-suite-sr"> 个组件</span></span>
+      </div>
+      <ShellSearch value={query} onChange={onQueryChange} inputRef={searchInput} />
+    </div>
+    {visible.length ? <div className="eu-suite-grid" data-library={library}>
+      {visible.map(item => <ComponentCard key={item.id} item={item} onInspect={onInspect} />)}
+    </div> : <div className="eu-suite-empty">
+      <Search size={28} aria-hidden="true" /><h3>没有找到组件</h3>
+      <ShellButton variant="secondary" onPress={clearSearch}>清空搜索</ShellButton>
+    </div>}
+  </>
 }

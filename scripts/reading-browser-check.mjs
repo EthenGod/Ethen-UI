@@ -53,6 +53,73 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
     await page.keyboard.press('Enter')
   }
   for (const library of ['default', 'glass']) {
+    await check('reading-' + library + '-layout-and-guide-scroll', async () => {
+      await fresh(1440, 900, baseUrl + '#' + library)
+      await title.waitFor()
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      const layouts = []
+      const section = page.locator('#components')
+      const skip = page.getByRole('link', { name: '跳到组件展示' })
+      for (const width of [1440, 800, 650, 390, 320]) {
+        await page.setViewportSize({ width, height: 700 })
+        const layout = await page.evaluate(() => {
+          const header = document.querySelector('.eu-suite-header-inner').getBoundingClientRect()
+          const nav = document.querySelector('.eu-suite-libraries')
+          const track = nav.querySelector('.toggle-button-group, .dk-segments').getBoundingClientRect()
+          const actions = [...document.querySelectorAll('.eu-reading-actions button')].map(button => {
+            const { top, width, height } = button.getBoundingClientRect()
+            const text = document.createTreeWalker(button, NodeFilter.SHOW_TEXT).nextNode()
+            const range = document.createRange()
+            range.selectNodeContents(text)
+            return { top, width, height, lines: range.getClientRects().length }
+          })
+          return { centerOffset: (track.left + track.right - header.left - header.right) / 2,
+            unusedTrackWidth: nav.clientWidth - track.width, actions }
+        })
+        assert(Math.abs(layout.centerOffset) <= 1, 'Style switch is off center at ' + width)
+        if (width <= 720) assert(Math.abs(layout.unusedTrackWidth) <= 1, 'Style switch leaves an empty track at ' + width)
+        if ([800, 390, 320].includes(width)) {
+          const [first, second] = layout.actions
+          assert(Math.abs(first.top - second.top) <= 1 && Math.abs(first.width - second.width) <= 1, 'Reading actions are misaligned at ' + width)
+          assert(layout.actions.every(action => action.height >= 44 && action.lines === 1), 'Reading actions wrap or shrink at ' + width)
+        }
+        await skip.focus()
+        await skip.press('Enter')
+        await expect(section).toBeFocused()
+        const gap = await section.evaluate(node => node.getBoundingClientRect().top - document.querySelector('.eu-suite-header').getBoundingClientRect().bottom)
+        assert(gap >= 8 && gap <= 20, 'Skip link left a gap of ' + gap + 'px at ' + width)
+        layouts.push({ width, centerOffset: layout.centerOffset, skipGap: gap })
+      }
+
+      const guideButton = page.getByRole('button', { name: '接入项目' })
+      const guide = page.getByRole('dialog')
+      const guides = []
+      for (const size of [{ width: 320, height: 568 }, { width: 640, height: 340 }]) {
+        await page.setViewportSize(size)
+        await guideButton.click()
+        await expect(guide).toBeVisible()
+        const bounds = await guide.evaluate(node => {
+          const overlay = node.closest('.modal__backdrop, .eu-glass-overlay').getBoundingClientRect()
+          const surface = (node.closest('.dk-dialog') ?? node).getBoundingClientRect()
+          const install = node.querySelector('.eu-suite-install pre')
+          return { left: surface.left - overlay.left, right: overlay.right - surface.right, overflow: install.scrollWidth - install.clientWidth }
+        })
+        assert(bounds.left >= 11 && bounds.right >= 11, 'Guide lost its side gutters')
+        assert(bounds.overflow <= 1, 'Install command is clipped')
+        const body = guide.locator('.modal__body, .dk-dialog-body')
+        const bodyHeight = await body.evaluate(node => node.clientHeight)
+        assert(bodyHeight >= size.height / 2, 'Guide chrome leaves less than half the viewport for content')
+        const footer = guide.getByRole('link', { name: 'AI 接入规范' })
+        await guide.getByRole('heading', { name: '安装', exact: true }).hover()
+        await page.mouse.wheel(0, 1600)
+        await expect(footer).toBeInViewport({ ratio: 1 })
+        await page.keyboard.press('Escape')
+        await expect(guide).toHaveCount(0)
+        await expect(guideButton).toBeFocused()
+        guides.push({ ...size, ...bounds, bodyHeight })
+      }
+      return { layouts, guides }
+    })
     await check('reading-' + library + '-form-keyboard-save-cancel', async () => {
       await fresh(1440, 920, baseUrl + '#' + library)
       await title.waitFor()

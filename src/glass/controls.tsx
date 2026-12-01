@@ -47,7 +47,7 @@ export function GlassField({ label, error, description, id, className, 'aria-des
   const inputId = id ?? generated
   const detail = [describedBy, description && inputId + '-description', error && inputId + '-error'].filter(Boolean).join(' ')
   return <div className={classes('dk-field', className)}>
-    <label htmlFor={inputId}>{label}</label>
+    <label htmlFor={inputId}>{label}{props.required && <span className="eu-glass-required" aria-hidden="true">*</span>}</label>
     <input {...props} id={inputId} aria-invalid={error ? true : props['aria-invalid']} aria-describedby={detail || undefined} />
     {description && <div id={inputId + '-description'} className="dk-muted">{description}</div>}
     {error && <div id={inputId + '-error'} className="dk-error">{error}</div>}
@@ -78,7 +78,7 @@ export function GlassSelect({ label, id, children, className, error, description
     {children}
   </select>
   return <div className={classes('dk-field', className)}>
-    <label htmlFor={selectId}>{label}</label>
+    <label htmlFor={selectId}>{label}{props.required && <span className="eu-glass-required" aria-hidden="true">*</span>}</label>
     {isPicker ? <div className="dk-picker-anchor">{select}</div> : select}
     {description && <div id={selectId + '-description'} className="dk-muted">{description}</div>}
     {error && <div id={selectId + '-error'} className="dk-error">{error}</div>}

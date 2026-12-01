@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { UNSAFE_PortalProvider } from 'react-aria'
-import { ArrowUpRight, Check, Cloud, Copy, Download, Heart, Info, Layers2, Lock, Plus, RotateCcw, Save, SlidersHorizontal, Volume2, Wifi } from 'lucide-react'
+import { ArrowUpRight, Check, Cloud, Copy, Download, Heart, Info, Lock, Plus, RotateCcw, Save, SlidersHorizontal, Volume2, Wifi } from 'lucide-react'
 import { GlassTheme, GlassSurface, GlassButton, GlassField, GlassSelect, GlassSwitch, GlassSlider, GlassSegmented, GlassDialog, GlassTooltip } from '../../src/glass/index.js'
 import { useTheme } from '../../src/theme.js'
-import { ComponentCard, matchesQuery, type InspectHandler } from './cards.js'
+import { CollectionBrowser, type CollectionControls } from './cards.js'
 import type { ShowcaseItem } from './types.js'
 import { useInspectorPortalTarget } from '../shell/inspector-portals.js'
 import '../../src/glass/glass.css'
@@ -114,7 +114,6 @@ export const glassDemos: ShowcaseItem[] = [
   {id:'glass-sheet',title:'浮动抽屉',name:'GlassDialog · sheet',description:'四边留空、四角圆角，面板内容可以独立滚动。',category:'glass',source:'Ethen UI',tags:['drawer','sheet','抽屉','侧边','面板'],Preview:SheetDemo,code:codeFor('GlassDialog, GlassSlider','<GlassDialog variant="sheet" trigger="打开偏好" title="外观与偏好">\n  <GlassSlider label="强度" value={value} onValueChange={setValue} unit="%" />\n</GlassDialog>','const [value, setValue] = useState(72)')},
   {id:'glass-tooltip',title:'提示',name:'GlassTooltip',description:'轻量玻璃提示，悬停或键盘聚焦时出现。',category:'glass',source:'Ethen UI',tags:['tooltip','提示','悬停'],Preview:TooltipDemo,code:codeFor('GlassTooltip, GlassButton','<GlassTooltip label="查看组件信息">\n  <GlassButton aria-label="组件信息">信息</GlassButton>\n</GlassTooltip>')},
 ]
-export default function GlassCollection({query,onInspect}:{query:string;onInspect:InspectHandler}) {
-  const filtered=glassDemos.filter(item=>matchesQuery(item,query))
-  return filtered.length ? <div className="eu-suite-grid" data-library="glass">{filtered.map((item,index)=><ComponentCard key={item.id} item={item} index={index} onInspect={onInspect}/>)}</div> : <div className="eu-suite-empty"><Layers2 size={28}/><h3>没有找到组件</h3><p>试试按钮、滑块或抽屉。</p></div>
+export default function GlassCollection(props: CollectionControls) {
+  return <CollectionBrowser {...props} library="glass" items={glassDemos} />
 }

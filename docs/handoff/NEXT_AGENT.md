@@ -1,6 +1,6 @@
 # 可直接交给下一位开发者 / AI
 
-Windows 接手分支已完成两页可操作样板。继续工作时先查看 [HANDOFF.md](../../HANDOFF.md) 开头的本地入口和 [VALIDATION.md](../../VALIDATION.md) 的本轮验证，等待 Ethen 对样板的视觉反馈。下文保留最初交接时的任务说明。
+当前评审对象为本地两套展厅首屏和库内表单、弹窗、抽屉。先查看 [HANDOFF.md](../../HANDOFF.md) 开头的本机入口，以及[阅读排版复验](../verification/reading-gallery.md)。原影集样板可继续对照。下文保留最初交接任务。
 
 下面文本可与完整源码 ZIP 一起转交。先解压源码，不要从 GitHub main 覆盖它。
 

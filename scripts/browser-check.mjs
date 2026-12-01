@@ -5,6 +5,7 @@ import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium, expect } from '@playwright/test'
 import { checkSamples } from './sample-browser-check.mjs'
+import { checkReading } from './reading-browser-check.mjs'
 
 // Tests the shipped component gallery, never the Vite development server.
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -967,6 +968,9 @@ try {
 
   await checkSamples({ page, baseUrl, offlineUrl: pathToFileURL(offlinePath).href, check, screenshot, traceOverlayExit,
     assertFloatingSheet, assertFocusTrapped, assertDialogFits, noOverflow, copyDisplayedCode })
+
+  await checkReading({ page, baseUrl, offlineUrl: pathToFileURL(offlinePath).href, fresh, check, screenshot,
+    traceOverlayExit, assertFloatingSheet, assertFocusTrapped, assertDialogFits, noOverflow })
 
   await check('no-browser-runtime-errors', async () => {
     assert.deepEqual(report.pageErrors, [], 'Page exceptions must be resolved')

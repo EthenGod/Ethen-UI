@@ -26,7 +26,43 @@
   }
 
   .eu-select-field__popover {
-    max-width: min(30rem, calc(100vw - 2rem));
+    max-width: min(30rem, calc(100vw - 24px));
+  }
+
+  .eu-select-field__popover .list-box-item :is(.label, .description) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+
+  .eu-field-set {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .eu-field-set > legend {
+    max-inline-size: 100%;
+    margin-block-end: .85rem;
+    padding: 0;
+    font-size: .9375rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .eu-field-group { display: grid; min-width: 0; gap: 1rem; }
+  .eu-dialog-panel { min-inline-size: 0; }
+  .eu-dialog-panel :is(.drawer__body, .modal__body) {
+    min-block-size: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .eu-dialog-panel__description {
+    margin: 0;
+    font-size: .875rem;
+    line-height: 1.5;
+    color: var(--muted);
   }
 
   .eu-toggle-field {

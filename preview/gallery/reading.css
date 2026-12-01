@@ -1,0 +1,56 @@
+.eu-reading { margin-block-end: clamp(28px, 4vw, 56px); }
+.eu-reading-spread {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(240px, .86fr) minmax(0, 1.26fr);
+  gap: 0;
+  padding: 0;
+  isolation: isolate;
+  background: var(--suite-card);
+  border: 1px solid var(--suite-line);
+  border-radius: var(--suite-radius);
+}
+.eu-suite-glass .eu-reading-spread { background: transparent; }
+.eu-reading-spread > .eu-suite-material-layer { position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none; }
+.eu-reading-spread > :is(.eu-reading-controls, .eu-reading-proof) { position: relative; }
+.eu-reading-controls { padding: clamp(20px, 3.1vw, 48px); align-self: center; min-inline-size: 0; }
+.eu-reading .eu-reading-controls legend { font-size: clamp(21px, 2vw, 29px); font-weight: 600; letter-spacing: -.04em; line-height: 1.25; margin-block-end: 17px; }
+.eu-reading-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 20px; }
+.eu-reading-actions button { flex: 0 1 auto; }
+.eu-reading-summary { color: var(--suite-muted); margin-block-start: 10px; font-size: 12px; line-height: 1.5; min-height: 1.5em; }
+.eu-reading-summary .eu-content-transition { position: relative; }
+.eu-reading-summary > svg { display: inline; vertical-align: -.15em; margin-inline-end: 5px; }
+.eu-reading-summary .eu-content-transition > div { display: flex; align-items: center; gap: 5px; }
+.eu-reading-glass-fields { display: grid; min-inline-size: 0; gap: 14px; border: 0; padding: 0; margin: 0; }
+.eu-reading-glass-fields legend { padding: 0; margin-block-end: 14px; font-size: 15px; font-weight: 600; }
+.eu-reading-glass-fields .dk-picker-anchor, .eu-reading-glass-fields select { inline-size: 100%; min-inline-size: 0; }
+.eu-reading-glass-fields .eu-suite-glass-toggle { justify-content: space-between; }
+.eu-reading-proof { min-inline-size: 0; margin: 0; }
+.eu-reading-spread > .eu-reading-proof { margin: 14px; margin-inline-start: 0; align-self: stretch; border-radius: max(8px, calc(var(--suite-radius) - 6px)); overflow: hidden; background: var(--suite-stage); }
+.eu-reading-proof figure { position: relative; margin: 0; overflow: hidden; }
+.eu-reading-proof img { display: block; width: 100%; height: clamp(135px, 13vw, 212px); object-fit: cover; object-position: 50% 52%; }
+.eu-reading-proof figcaption { position: absolute; right: 9px; bottom: 7px; padding: 2px 6px; border-radius: 3px; background: #102e35cf; color: #fff; font: 10px/1.5 ui-monospace, monospace; letter-spacing: .02em; }
+.eu-reading-text { padding: clamp(16px, 2vw, 28px); overflow-wrap: anywhere; }
+.eu-reading-text h3 { font-family: "Songti SC", "Noto Serif CJK SC", SimSun, serif; font-size: clamp(25px, 2.65vw, 39px); line-height: 1.2; font-weight: 600; letter-spacing: -.03em; margin: 0 0 .35em; }
+.eu-reading-text p { margin: 0; max-width: 44em; }
+.eu-reading-text p + p { margin-block-start: .75em; }
+.eu-reading-modal { width: min(620px, 100%); }
+.eu-reading-modal .eu-reading-text { padding-inline: 0; }
+.eu-reading-modal .eu-reading-proof img { border-radius: 9px; }
+.eu-reading-sheet { max-inline-size: min(420px, 100%); }
+.eu-reading-layout-fields > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.eu-reading-sheet .eu-reading-proof { margin-block: 24px 8px; border-block-start: 1px solid var(--suite-line, var(--separator)); padding-block-start: 20px; }
+.eu-reading-sheet .eu-reading-proof img { height: 100px; border-radius: 8px; }
+.eu-reading-sheet .eu-reading-text { padding: 12px 0; }
+.eu-reading-sheet .eu-reading-text h3 { font-size: 22px; }
+@media (max-width: 700px) {
+  .eu-reading-spread { grid-template-columns: minmax(0, 1fr); }
+  .eu-reading-spread > .eu-reading-proof { margin: 0 12px 12px; }
+  .eu-reading-proof img { height: 108px; }
+  .eu-reading-text { padding: 14px 16px 17px; }
+  .eu-reading-controls { padding: 18px; }
+}
+@media (max-width: 360px) {
+  .eu-reading-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .eu-reading-actions button { min-inline-size: 0; min-height: 42px; padding-inline: 5px; font-size: 13px; gap: 4px; }
+}

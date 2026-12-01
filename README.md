@@ -1,6 +1,6 @@
 # Ethen UI
 
-> **本地默认与液态玻璃样板待 Ethen 视觉评审。** 本地展厅标题下有“交互样板”入口，也可打开 `/?sample#default` 或 `/?sample#glass`。接手版本和复验步骤见 [HANDOFF.md](HANDOFF.md)。
+> 打开展厅的 `/#default` 或 `/#glass`，首屏可编辑文档标题、调字号、打开阅读弹窗和版面抽屉。原影集封面仍在标题下的“交互样板”入口。[本机交接与复验](HANDOFF.md)
 
 两套长期复用的 React 组件库：**默认风格**与**液态玻璃风格**。默认控件基于 HeroUI v3；玻璃控件延续 Desktop-UI-Kit 的材质、选中层与输入反馈。
 

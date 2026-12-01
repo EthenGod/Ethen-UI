@@ -46,7 +46,11 @@ function Fields() {
 }
 function SelectDemo() {
   const [quality, setQuality] = useState('original')
-  return <GlassScene><div className="eu-lg-fields"><GlassSelect label="导出画质" value={quality} onChange={event => setQuality(event.target.value)}><option value="original">原始画质</option><option value="high">高清 · 1080p</option><option value="compact">轻量 · 720p</option></GlassSelect><div className="eu-lg-inline-note"><Download size={15} /><span>{quality === 'original' ? '保留全部细节' : quality === 'high' ? '画质与体积平衡' : '适合快速分享'}</span></div></div></GlassScene>
+  const detail = quality === 'original' ? '保留全部细节' : quality === 'high' ? '画质与体积平衡' : '适合快速分享'
+  return <GlassScene><div className="eu-lg-fields"><GlassSelect label="导出画质" value={quality}
+    onChange={event => setQuality(event.target.value)} description={detail}>
+    <option value="original">原始画质</option><option value="high">高清 · 1080p</option><option value="compact">轻量 · 720p</option>
+  </GlassSelect></div></GlassScene>
 }
 function Switches() {
   const [wifi, setWifi] = useState(true)
@@ -101,7 +105,7 @@ function codeFor(imports: string, content: string, state = '') {
 export const glassDemos: ShowcaseItem[] = [
   {id:'glass-buttons',title:'按钮',name:'GlassButton',description:'透明镜片、边缘折射与轻微拖动回弹。',category:'glass',source:'Ethen UI',tags:['button','按钮','操作'],Preview:Buttons,code:codeFor('GlassButton','<GlassButton variant="primary" onPress={() => setSaved(!saved)}>\n  {saved ? "已添加" : "添加到项目"}\n</GlassButton>','const [saved, setSaved] = useState(false)')},
   {id:'glass-fields',title:'输入框',name:'GlassField',description:'可编辑、只读与错误状态，保持文字清晰。',category:'glass',source:'Ethen UI',tags:['input','field','输入','表单'],Preview:Fields,code:codeFor('GlassField','<GlassField label="项目名称" value={name}\n  onChange={event => setName(event.target.value)}\n  error={!name.trim() ? "请输入项目名称" : undefined} />','const [name, setName] = useState("Ethen Studio")')},
-  {id:'glass-select',title:'下拉选择',name:'GlassSelect',description:'菜单是一块独立镜片，选中项不添加冗余圆点。',category:'glass',source:'Ethen UI',tags:['select','下拉','菜单','选择'],Preview:SelectDemo,code:codeFor('GlassSelect','<GlassSelect label="导出画质" value={quality}\n  onChange={event => setQuality(event.target.value)}>\n  <option value="original">原始画质</option>\n  <option value="high">高清 · 1080p</option>\n  <option value="compact">轻量 · 720p</option>\n</GlassSelect>','const [quality, setQuality] = useState("original")')},
+  {id:'glass-select',title:'下拉选择',name:'GlassSelect',description:'菜单是一块独立镜片，选中项不添加冗余圆点。',category:'glass',source:'Ethen UI',tags:['select','下拉','菜单','选择'],Preview:SelectDemo,code:codeFor('GlassSelect','<GlassSelect label="导出画质" value={quality} description="选择输出图像的分辨率。"\n  onChange={event => setQuality(event.target.value)}>\n  <option value="original">原始画质</option>\n  <option value="high">高清 · 1080p</option>\n  <option value="compact">轻量 · 720p</option>\n</GlassSelect>','const [quality, setQuality] = useState("original")')},
   {id:'glass-switch',title:'开关',name:'GlassSwitch',description:'清晰的开关状态与带弹性的拨动。',category:'glass',source:'Ethen UI',tags:['switch','开关','设置'],Preview:Switches,code:codeFor('GlassSwitch','<div style={{ display: "flex", gap: 16, alignItems: "center" }}>\n  <span>自动同步</span>\n  <GlassSwitch label="自动同步" checked={sync} onCheckedChange={setSync} />\n</div>','const [sync, setSync] = useState(true)')},
   {id:'glass-slider',title:'滑块',name:'GlassSlider',description:'镜片拇指随拖速轻微拉伸，保留原生键盘操作。',category:'glass',source:'Ethen UI',tags:['slider','range','滑块','音量'],Preview:Range,code:codeFor('GlassSlider','<GlassSlider label="音量" value={value} onValueChange={setValue}\n  min={0} max={100} step={1} unit="%" />','const [value, setValue] = useState(64)')},
   {id:'glass-segmented',title:'分段选择',name:'GlassSegmented',description:'一块连续镜片跟随选项移动，方向键可以切换。',category:'glass',source:'Ethen UI',tags:['tabs','segmented','分段','导航','选中层'],Preview:Segmented,code:codeFor('GlassSegmented','<GlassSegmented label="时间范围" value={value} onChange={setValue}\n  options={[\n    { value: "day", label: "日" },\n    { value: "week", label: "周" },\n    { value: "month", label: "月" },\n  ]} />','const [value, setValue] = useState("week")')},

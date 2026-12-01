@@ -42,6 +42,10 @@
 
 Portal 实际挂载期间另外持有公开 usePreventScroll 的计数锁，因为上游 useModalOverlay 在 open=false 时就解除自己的滚动锁。这样页面与背景在最后一帧材质退出前保持稳定。抽屉适配还明确覆盖原 Base UI 规则的 transform transition，避免与 React Aria 的 keyframe 叠加；原始材质和四边留空规则不变。
 
+本轮在本机 Desktop UI Kit 的相同修订对照了原生选择器、按钮、菜单镜片和浮层实现。GlassSelect 沿用上游 picker、option 和两层 hr，增加说明、错误与原生 ref；GlassButton 通过 React Aria 的 DOM 渲染接口保留原按钮的等待状态。GlassDialog 可显式接收主题内的 portalContainer，材质层和开关协议由原有实现负责。
+
+在支持现代过渡的浏览器，遮罩与面板从当前透明度或位置向目标过渡，关闭中断入场时也能连续。镜片自身透明度为 1。退出等待监听所拥有两层的 CSS transition 或动画，保留下一帧探测和清理机制。早期浏览器使用既有关键帧。
+
 ## 作用域与级联
 
 新增的材质根前缀使用 `:where(.eu-glass-theme)`，不增加原 `.dk-*` 选择器的优先级。否则基础不透明背景会压住 `@scope` 内的透明材质，基础 position 也会压住使用者的定位类。调色板选择器同样使用 `:where()`；主题 token 选择器已为零优先级。`@scope` 的根选择器不计入内部规则优先级。明确的减少动画规则保留必要的强制覆盖。

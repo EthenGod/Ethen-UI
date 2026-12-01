@@ -1,6 +1,5 @@
-import { useCallback, useContext, useId, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react'
+import { useContext, useId, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react'
 import { Search, X } from 'lucide-react'
-import { UNSAFE_PortalProvider } from 'react-aria'
 import { GlassTheme, GlassButton, GlassField, GlassSegmented, GlassSurface, GlassSwitch, GlassDialog } from '../../src/glass/index.js'
 import { GallerySkinContext, type GallerySkin, type ShellButtonProps, type ShellSegmentedProps, type ShellSearchProps, type ShellToggleProps, type ShellDialogProps } from './skin.js'
 import { GalleryOverlayHostContext, InspectorPortalBoundary } from './inspector-portals.js'
@@ -32,17 +31,14 @@ function MaterialSurface({ children, ...props }: ComponentPropsWithoutRef<'div'>
   // never become an ancestor of the example's fixed, theme-local portals.
   return <div {...props}><GlassSurface className="eu-suite-material-layer" aria-hidden="true" />{children}</div>
 }
-function MaterialDialog({ open, onOpenChange, title, description, closeLabel, children }: ShellDialogProps) {
+function MaterialDialog({ open, onOpenChange, title, description, closeLabel, children, variant, actions,
+  className = 'eu-suite-inspector eu-suite-glass-inspector' }: ShellDialogProps) {
   const host = useContext(GalleryOverlayHostContext)
-  const getContainer = useCallback(() => host, [host])
-  // Both dialog levels use the same portal root. React Aria can then keep the
-  // host visible while making only the inactive dialog inert during nesting.
-  return <UNSAFE_PortalProvider getContainer={getContainer}>
-    <GlassDialog open={open} onOpenChange={onOpenChange} title={title} description={description}
-      className="eu-suite-inspector eu-suite-glass-inspector" hideFooter closeButtonLabel={closeLabel}>
+  return <GlassDialog open={open} onOpenChange={onOpenChange} title={title} description={description}
+      portalContainer={host} variant={variant} actions={actions} hideFooter={!actions}
+      className={className} closeLabel="取消" closeButtonLabel={closeLabel}>
       <InspectorPortalBoundary>{children}</InspectorPortalBoundary>
     </GlassDialog>
-  </UNSAFE_PortalProvider>
 }
 export const glassSkin: GallerySkin = { Button: MaterialButton, Segmented: MaterialSegmented, Search: MaterialSearch, Surface: MaterialSurface, Toggle: MaterialToggle, Dialog: MaterialDialog }
 
@@ -67,15 +63,12 @@ function Wallpaper() {
 
 export default function GlassSkin({ children, mode, reduced }: { children: ReactNode; mode: 'light' | 'dark'; reduced: boolean }) {
   const [portalTarget, setPortalTarget] = useState<HTMLDivElement | null>(null)
-  return <GlassTheme className="eu-suite-glass" mode={mode} motion={reduced ? 'reduced' : 'system'} effects={false}>
+  return <GlassTheme className="eu-suite-glass" mode={mode} motion={reduced ? 'reduced' : 'system'}>
     <Wallpaper />
     <GalleryOverlayHostContext.Provider value={portalTarget}>
       <GallerySkinContext.Provider value={glassSkin}>{children}</GallerySkinContext.Provider>
-      {/* Nested example overlays share real glass tokens and optics without an
-          inspector's transform / backdrop-filter becoming their containing block. */}
-      <GlassTheme className="eu-suite-overlay-host" mode={mode} motion={reduced ? 'reduced' : 'system'}>
-        <div ref={setPortalTarget} className="eu-suite-overlay-target" />
-      </GlassTheme>
+      {/* The untransformed sibling shares the shell's original optics runtime. */}
+      <div ref={setPortalTarget} className="eu-suite-overlay-host eu-suite-overlay-target" />
     </GalleryOverlayHostContext.Provider>
   </GlassTheme>
 }

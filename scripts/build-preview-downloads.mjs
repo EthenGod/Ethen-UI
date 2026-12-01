@@ -9,8 +9,11 @@ const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'))
 const documents = ['README.md', 'AI_INTEGRATION.md', 'COMPONENTS.md', 'DESIGN.md', 'catalog.json']
 
 // Keep an explicit allowlist: packing the preview output would include its own
-// downloads on the next build. The current package only lists source/doc paths.
-if (!Array.isArray(pkg.files) || pkg.files.length === 0 || pkg.files.some(file => {
+// downloads on the next build. Nested exclusions only narrow the named paths.
+const includedPaths = Array.isArray(pkg.files)
+  ? pkg.files.filter(file => typeof file !== 'string' || !file.startsWith('!**/'))
+  : []
+if (includedPaths.length === 0 || includedPaths.some(file => {
   if (typeof file !== 'string' || isAbsolute(file) || [...file].some(character => '*!?[]{}'.includes(character))) return true
   const path = relative(root, resolve(root, file)).replaceAll('\\', '/')
   return !path || path === '..' || path.startsWith('../') || path === 'out' || path.startsWith('out/')

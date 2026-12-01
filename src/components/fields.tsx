@@ -172,7 +172,7 @@ export function SelectField({
       </Select.Trigger>
       {description && !error ? <Description>{description}</Description> : null}
       <FieldError>{error}</FieldError>
-      <Select.Popover className="eu-select-field__popover">
+      <Select.Popover placement="bottom start" containerPadding={12} className="eu-select-field__popover">
         <ListBox>
           {items.map((item) => (
             <ListBox.Item key={item.id} id={item.id} textValue={item.label}>

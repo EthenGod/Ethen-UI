@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef, useState, useSyncExternalStore } from 'react'
-import { Drawer, Modal } from '../../src/components/index.js'
+import { DialogPanel } from '../../src/components/index.js'
 import { Theme } from '../../src/theme.js'
 import { SampleLayout, type OverlayProps, type SampleProps } from './layout.js'
 import { CoverForm } from './default-form.js'
@@ -18,20 +18,10 @@ function subscribe(notify: () => void) {
 }
 
 function DefaultOverlay({ open, onOpenChange, title, sheet, children }: OverlayProps) {
-  if (sheet) return <Drawer.Backdrop isOpen={open} onOpenChange={onOpenChange}>
-    <Drawer.Content placement="right"><Drawer.Dialog className="eu-proof-drawer">
-      <Drawer.CloseTrigger aria-label="关闭实现与来源" />
-      <Drawer.Header><Drawer.Heading>{title}</Drawer.Heading></Drawer.Header>
-      <Drawer.Body>{children}</Drawer.Body>
-    </Drawer.Dialog></Drawer.Content>
-  </Drawer.Backdrop>
-  return <Modal.Backdrop isOpen={open} onOpenChange={onOpenChange}>
-    <Modal.Container><Modal.Dialog className="eu-proof-modal">
-      <Modal.CloseTrigger aria-label="关闭封面预览" />
-      <Modal.Header><Modal.Heading>{title}</Modal.Heading></Modal.Header>
-      <Modal.Body>{children}</Modal.Body>
-    </Modal.Dialog></Modal.Container>
-  </Modal.Backdrop>
+  return <DialogPanel open={open} onOpenChange={onOpenChange} title={title} variant={sheet ? 'sheet' : 'dialog'}
+    className={sheet ? 'eu-proof-drawer' : 'eu-proof-modal'} closeLabel={sheet ? '关闭实现与来源' : '关闭封面预览'}>
+    {children}
+  </DialogPanel>
 }
 
 export default function SampleApp() {

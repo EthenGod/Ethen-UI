@@ -2,6 +2,8 @@
 
 适用：2026-11-30 交接。用户已拒绝当前视觉效果。`available` 目录状态只表示导出存在，不表示设计验收。下列“未验证”不等于已复现故障，“历史通过”也不等于当前版本或所有浏览器无缺陷。
 
+当前本地分支 `work/gallery-controls` 已将阅读排版加入两套展厅首屏，新增两个默认组合，并补齐玻璃下拉和浮层接口。浮层刚挂载时按 Esc、入场中途关闭及完整进入后关闭分别复验。[当前工程记录](../verification/reading-gallery.md)
+
 ## P0 · 视觉和交接基准
 
 ### V01 · 默认与玻璃效果未通过验收 — 开放
@@ -20,7 +22,7 @@ Windows 接手分支现有两页同题样板。编辑标题、切换画幅，检
 
 **依据：本次读取远端。** GitHub main 为 `ccca3290…`，线上和整理前 Site 源码为 `5ad9538…`。最新实现不能从 GitHub main 直接获得。
 
-位置：仓库 `EthenGod/Ethen-UI`；版本表见 `../../HANDOFF.md`。
+上次同步已回读私有工作分支 `work/gallery-takeover` 的 `c4176f6`，对应本地 `dcb049c`。后续阅读排版工作保存在本地分支。原交接版本表见 `../../HANDOFF.md`。
 
 下一步：以交接源码包为开发起点。此前上传被自动审批拒绝，本次没有重试。今后具备该操作授权时，先比较两端再同步；保留新仓库身份。
 
@@ -40,7 +42,7 @@ Windows 接手分支现有两页同题样板。编辑标题、切换画幅，检
 
 ### I02 · 任意业务嵌套浮层没有通用验证 — 开放
 
-**依据：架构边界。** 展厅通过专有共享 Portal 上下文解决嵌套；公共 GlassTheme 没有 `portalTarget` 参数。带 transform/filter/裁剪的祖先、嵌套主题和其他业务浮层组合没有全部验证。
+GlassDialog 已提供 `portalContainer`。展厅的外层与内层对话框共用同一未变形的宿主，已检验逐层退出及焦点返回。其他业务的嵌套主题、第三方 Portal 和 WebView 仍开放。
 
 位置：`src/glass/glass.tsx`、`preview/shell/inspector-portals.tsx`。
 

@@ -17,6 +17,11 @@
 
 ## 默认风格组件库
 
+`FieldGroup` 将相关控件放入带可见组名的原生 fieldset。`legend` 提供组名，`disabled` 统一禁用参与原生表单提交的字段。`SelectField` 保留 HeroUI 的列表键盘导航，弹出列表按触发器起始边对齐，并随可用视口翻转。
+
+`DialogPanel` 提供 `open/onOpenChange/title`、可选 `description/actions/closeLabel`。默认使用 HeroUI Modal，`variant="sheet"` 使用右侧 Drawer，正文可滚动。交互触发按钮应在关闭动画结束后仍然挂载。
+
+
 从 `@ethengod/ui` 导入，入口导入一次 `@ethengod/ui/styles.css`，用 Theme 包住应用。
 
 ### Theme
@@ -52,6 +57,9 @@
 Button 使用 `onPress`、`isDisabled`、`isPending`。复杂组合查看已安装版本的 `node_modules/@heroui/react/docs/components/`。普通字段优先使用上表的完整组合，避免漏掉标签和错误关联。
 
 ## 液态玻璃风格组件库
+
+`GlassSelect` 的 `description`、`error` 及调用方的 `aria-describedby` 同时关联原生选择器，`ref` 指向 select。表单依然使用原生 name、required、disabled、multiple 与 size。`GlassDialog.portalContainer` 可显式指定同一 GlassTheme 内的稳定容器，适用于位于镜片或 transform 内的业务触发器。嵌套模态层应使用同一宿主。
+
 
 从 `@ethengod/ui/glass` 导入，并在入口导入一次 `@ethengod/ui/glass.css`。这一套可独立使用，不要求默认 Theme 或 styles.css。
 

@@ -23,11 +23,14 @@ export interface GlassButtonProps extends Omit<AriaButtonProps, 'children' | 'cl
   ref?: Ref<HTMLButtonElement>
 }
 
-export function GlassButton({ variant = 'outline', size = 'default', pending = false, isPending,
+export function GlassButton({ variant = 'outline', size = 'default', pending = false, isPending, render,
   className, children, type = 'button', ...props }: GlassButtonProps) {
   const busy = pending || isPending
   return <AriaButton {...props} type={type} className={classes('dk-button', className)}
-    data-variant={variant} data-size={size} isPending={busy}>
+    data-variant={variant} data-size={size} isPending={busy} render={busy ? (dom, state) => {
+      const buttonProps = { ...dom, 'aria-busy': true as const }
+      return render ? render(buttonProps, state) : <button {...buttonProps} />
+    } : render}>
     {children}
   </AriaButton>
 }
@@ -51,13 +54,21 @@ export function GlassField({ label, error, description, id, className, 'aria-des
   </div>
 }
 
-export interface GlassSelectProps extends ComponentPropsWithoutRef<'select'> { label: string }
+export interface GlassSelectProps extends ComponentPropsWithoutRef<'select'> {
+  label: string
+  error?: string
+  description?: string
+  ref?: Ref<HTMLSelectElement>
+}
 
 /** Native selection, keyboard and form behavior; the popup has its own draggable lens. */
-export function GlassSelect({ label, id, children, className, ...props }: GlassSelectProps) {
+export function GlassSelect({ label, id, children, className, error, description, 'aria-describedby': describedBy, ...props }: GlassSelectProps) {
   const generated = useId()
+  const selectId = id ?? generated
+  const detail = [describedBy, description && selectId + '-description', error && selectId + '-error'].filter(Boolean).join(' ')
   const isPicker = !props.multiple && (props.size ?? 0) <= 1
-  const select = <select {...props} id={id ?? generated} data-dk-picker={isPicker || undefined}>
+  const select = <select {...props} id={selectId} data-dk-picker={isPicker || undefined}
+    aria-invalid={error ? true : props['aria-invalid']} aria-describedby={detail || undefined}>
     {isPicker && <>
       {/* Hide by default without matching Tailwind's important [hidden] reset.
           Supported custom pickers reveal these structural layers in glass.css. */}
@@ -67,8 +78,10 @@ export function GlassSelect({ label, id, children, className, ...props }: GlassS
     {children}
   </select>
   return <div className={classes('dk-field', className)}>
-    <label htmlFor={id ?? generated}>{label}</label>
+    <label htmlFor={selectId}>{label}</label>
     {isPicker ? <div className="dk-picker-anchor">{select}</div> : select}
+    {description && <div id={selectId + '-description'} className="dk-muted">{description}</div>}
+    {error && <div id={selectId + '-error'} className="dk-error">{error}</div>}
   </div>
 }
 
@@ -150,6 +163,8 @@ export interface GlassDialogProps {
   closeLabel?: string
   /** Accessible name for the header close button, independent of the title. */
   closeButtonLabel?: string
+  /** Place a nested layer in a stable, themed host outside a transformed ancestor. */
+  portalContainer?: HTMLElement | null
   /** Applied to the material Modal, for sizing a dialog or sheet. */
   className?: string
   hideFooter?: boolean
@@ -157,7 +172,7 @@ export interface GlassDialogProps {
 
 /** Four-sided floating sheet and modal, portalled inside the nearest GlassTheme. */
 export function GlassDialog({ trigger, title, description, children, actions, variant = 'dialog',
-  open, defaultOpen, onOpenChange, closeLabel = '关闭', closeButtonLabel, className, hideFooter = false }: GlassDialogProps) {
+  open, defaultOpen, onOpenChange, closeLabel = '关闭', closeButtonLabel, portalContainer, className, hideFooter = false }: GlassDialogProps) {
   const descriptionId = useId()
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen ?? false)
   const isOpen = open ?? uncontrolledOpen
@@ -168,6 +183,7 @@ export function GlassDialog({ trigger, title, description, children, actions, va
   }
   const hasTrigger = trigger != null
   const overlay = <ModalOverlay className="eu-glass-overlay" isDismissable onEnter={onEnter} onExit={onExit}
+    UNSTABLE_portalContainer={portalContainer ?? undefined}
     {...(!hasTrigger ? { isOpen, onOpenChange: changeOpen } : {})}>
       <GlassOverlayScrollLock />
       <div className="eu-glass-shade" aria-hidden="true" />

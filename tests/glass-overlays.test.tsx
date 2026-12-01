@@ -39,6 +39,21 @@ function installPendingExits(available: () => boolean = () => true) {
 }
 
 describe('glass overlay lifecycle', () => {
+  it('places a dialog in the chosen glass host outside its trigger subtree', async () => {
+    const user = userEvent.setup()
+    function Example() {
+      const [host, setHost] = useState<HTMLDivElement | null>(null)
+      return <GlassTheme effects={false}><div ref={setHost} data-testid="glass-host" />
+        <div style={{ transform: 'translateZ(0)' }}><GlassDialog portalContainer={host} trigger="检查" title="检查内容" /></div>
+      </GlassTheme>
+    }
+    render(<Example />)
+    await user.click(screen.getByRole('button', { name: '检查' }))
+    expect(screen.getByTestId('glass-host')).toContainElement(screen.getByRole('dialog', { name: '检查内容' }))
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
   it('supports an external trigger and restores its focus after controlled dismissal', async () => {
     const user = userEvent.setup()
     const changed = vi.fn()

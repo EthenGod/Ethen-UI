@@ -3,8 +3,9 @@ import { createRoot } from 'react-dom/client'
 import { ArrowUpRight, Check, Code2, Download, Droplets, Layers2, Moon, Search, Sun } from 'lucide-react'
 import { Theme, useTheme, type ColorMode } from '../src/theme.js'
 import { foundationDemos } from './gallery/foundation.js'
+import { initialReading, ReadingStudio } from './gallery/reading.js'
 import { ComponentCard, matchesQuery, type InspectMode, type LibraryStyle } from './gallery/cards.js'
-import { ShellButton, ShellDialog, ShellSearch, ShellSegmented, ShellToggle } from './shell/skin.js'
+import { ShellButton, ShellDialog, ShellSearch, ShellSegmented, ShellSurface, ShellToggle } from './shell/skin.js'
 import { Brand, CopyCode } from './shell/shared.js'
 import type { ShowcaseItem } from './gallery/types.js'
 import '../src/styles.css'
@@ -56,6 +57,7 @@ function UsageGuide({ library, open, onOpenChange }: { library: LibraryStyle; op
 function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scene, setScene }: { library: LibraryStyle; setLibrary: (style: LibraryStyle) => void; mode: ColorMode; setMode: (value: ColorMode) => void; reduced: boolean; setReduced: (value: boolean) => void; scene: string; setScene: (value: string) => void }) {
   // State lives above the lazy skin, including retained content during overlay exits.
   const [query, setQuery] = useState('')
+  const [reading, setReading] = useState(initialReading)
   const [inspected, setInspected] = useState<ShowcaseItem | null>(null)
   const [inspectorOpen, setInspectorOpen] = useState(false)
   const [inspectorTab, setInspectorTab] = useState<InspectMode>('preview')
@@ -87,7 +89,7 @@ function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scen
   function inspect(item: ShowcaseItem, tab: InspectMode) { setInspected(item); setInspectorTab(tab); setInspectorOpen(true) }
   return <ActiveSkin library={library}><div className="eu-suite-shell">
     <a className="eu-suite-skip" href="#components" onClick={event => { event.preventDefault(); const section = document.getElementById('components'); section?.focus({ preventScroll: true }); section?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' }) }}>跳到组件展示</a>
-    <header className="eu-suite-header"><div className="eu-suite-header-inner">
+    <header className="eu-suite-header">{library === 'glass' && <ShellSurface aria-hidden="true" className="eu-suite-header-material" />}<div className="eu-suite-header-inner">
       <a href="#default" className="eu-suite-brand" aria-label="Ethen UI 首页" onClick={event => { event.preventDefault(); choose('default'); window.scrollTo({ top: 0 }) }}><Brand /></a>
       <nav ref={libraryNavigation} className="eu-suite-libraries" aria-label="组件库风格"><ShellSegmented label="组件库风格" value={library} options={collectionOptions} onChange={value => choose(value as LibraryStyle)} /></nav>
       <div className="eu-suite-header-actions">
@@ -98,11 +100,12 @@ function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scen
     </div></header>
     <main className="eu-suite-main">
       <section className="eu-suite-intro" aria-labelledby="collection-title">
-        <div><h1 id="collection-title">{library === 'default' ? '默认风格' : '液态玻璃'}<span>组件库</span></h1><p>{library === 'default' ? '细描边、清晰层级与克制的交互。' : '通透材质、流动选中层与有弹性的触感。'}</p>
+        <div><h1 id="collection-title">{library === 'default' ? '默认风格' : '液态玻璃'}<span>组件库</span></h1>
           <a className="eu-suite-sample-link" href={'?sample#' + library}>交互样板<ArrowUpRight size={14} /></a>
         </div>
         {library === 'glass' && <div className="eu-suite-scenes" role="group" aria-label="玻璃背景"><span>背景</span>{[{ id: 'ribbon', label: '蓝灰' }, { id: 'blue', label: '海蓝' }, { id: 'neutral', label: '银灰' }].map(item => <ShellButton isIconOnly variant="secondary" key={item.id} className="eu-suite-scene" aria-label={item.label + '背景'} title={item.label} aria-pressed={scene === item.id} onPress={() => setScene(item.id)}><span className={'eu-suite-swatch eu-suite-scene-' + item.id}>{scene === item.id && <Check size={13} />}</span></ShellButton>)}</div>}
       </section>
+      <ReadingStudio library={library} settings={reading} update={patch => setReading(previous => ({ ...previous, ...patch }))} />
       <section id="components" className="eu-suite-components" tabIndex={-1} aria-label={libraryNames[library]}>
         <div className="eu-suite-toolbar"><div className="eu-suite-section-title"><h2>组件预览</h2><span>{library === 'default' ? '12' : '10'}</span></div><ShellSearch value={query} onChange={setQuery} inputRef={searchInput} /></div>
         {library === 'glass'
@@ -121,7 +124,7 @@ function PreviewApp() {
   const [library, setLibrary] = useState<LibraryStyle>(initialLibrary)
   const [mode, setMode] = useState<ColorMode>('light')
   const [reduced, setReduced] = useState(false)
-  const [scene, setScene] = useState('neutral')
+  const [scene, setScene] = useState('ribbon')
   return <Theme className="eu-suite-root" data-library={library} data-scene={scene} mode={mode} accent="blue" motion={reduced ? 'reduced' : 'system'}><Gallery library={library} setLibrary={setLibrary} mode={mode} setMode={setMode} reduced={reduced} setReduced={setReduced} scene={scene} setScene={setScene} /></Theme>
 }
 createRoot(document.getElementById('root')!).render(<StrictMode>{new URLSearchParams(location.search).has('sample')

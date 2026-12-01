@@ -14,6 +14,13 @@ const milliseconds = (value: string) => {
   return value.trim().endsWith('ms') ? amount : amount * 1000
 }
 
+function longestTiming(properties: string, durations: string, delays: string) {
+  const lengths = durations.split(',').map(milliseconds)
+  const offsets = delays.split(',').map(milliseconds)
+  return Math.max(0, ...properties.split(',').map((property, index) =>
+    property.trim() && property.trim() !== 'none' ? lengths[index % lengths.length] + offsets[index % offsets.length] : 0))
+}
+
 /**
  * React Aria's public onExit promise retains both material and shade. Its own
  * animation detection only accepts `running`; WebKit can initially report a
@@ -40,11 +47,8 @@ export function useGlassOverlayAnimations(isOpen: boolean) {
         || String(animation.playState) === 'pending') : [])
     const duration = Math.max(0, ...targets.map(node => {
       const style = win.getComputedStyle(node)
-      const names = style.animationName.split(',')
-      const durations = style.animationDuration.split(',').map(milliseconds)
-      const delays = style.animationDelay.split(',').map(milliseconds)
-      return Math.max(0, ...names.map((name, index) => name.trim() && name.trim() !== 'none'
-        ? durations[index % durations.length] + delays[index % delays.length] : 0))
+      return Math.max(longestTiming(style.animationName, style.animationDuration, style.animationDelay),
+        longestTiming(style.transitionProperty, style.transitionDuration, style.transitionDelay))
     }))
     const current = animations()
     if (current.length === 0 && duration === 0) return
@@ -60,6 +64,8 @@ export function useGlassOverlayAnimations(isOpen: boolean) {
         if (timeout !== undefined) win.clearTimeout(timeout)
         overlay.removeEventListener('animationend', onAnimationDone)
         overlay.removeEventListener('animationcancel', onAnimationDone)
+        overlay.removeEventListener('transitionend', onAnimationDone)
+        overlay.removeEventListener('transitioncancel', onAnimationDone)
         if (pending.current?.finish === finish) pending.current = undefined
         resolve()
       }
@@ -68,7 +74,7 @@ export function useGlassOverlayAnimations(isOpen: boolean) {
         // an old promise retaining the portal. RAC ignores stale exits on reopen.
         void Promise.allSettled(active.map(animation => animation.finished)).then(finish)
       }
-      const onAnimationDone = (event: AnimationEvent) => {
+      const onAnimationDone = (event: Event) => {
         if (!targets.includes(event.target as HTMLElement) || animations().length) return
         finish()
       }
@@ -79,6 +85,8 @@ export function useGlassOverlayAnimations(isOpen: boolean) {
       }
       overlay.addEventListener('animationend', onAnimationDone)
       overlay.addEventListener('animationcancel', onAnimationDone)
+      overlay.addEventListener('transitionend', onAnimationDone)
+      overlay.addEventListener('transitioncancel', onAnimationDone)
       // The computed duration is a fallback only when a browser never exposes
       // the native animation. Normal completion is driven by animation.finished.
       timeout = win.setTimeout(finish, duration + 50)

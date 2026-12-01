@@ -47,6 +47,8 @@ export type {
 } from "@heroui/react";
 
 export { Field, ToggleField, SelectField, SearchInput } from "./fields.js";
+export { FieldGroup, type FieldGroupProps } from "./field-group.js";
+export { DialogPanel, type DialogPanelProps } from "./dialog-panel.js";
 export type { FieldProps, ToggleFieldProps, SelectFieldProps, SelectFieldItem, SearchInputProps } from "./fields.js";
 
 export { Panel, SettingRow, StatusBadge, Notice, EmptyState, PageHeader } from "./display.js";

@@ -1,7 +1,7 @@
 import { createContext, useContext, type ComponentPropsWithoutRef, type ComponentType, type ReactNode, type Ref } from 'react'
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import type { ButtonProps as AriaButtonProps } from 'react-aria-components'
-import { Button, Card, Modal, SearchInput, ToggleField } from '../../src/components/index.js'
+import { Button, Card, DialogPanel, SearchInput, ToggleField } from '../../src/components/index.js'
 
 export interface ShellButtonProps extends Omit<AriaButtonProps, 'children' | 'className'> {
   children?: ReactNode
@@ -32,6 +32,9 @@ export interface ShellDialogProps {
   description?: string
   closeLabel: string
   children: ReactNode
+  variant?: 'dialog' | 'sheet'
+  actions?: ReactNode
+  className?: string
 }
 export interface GallerySkin {
   Button: ComponentType<ShellButtonProps>
@@ -60,14 +63,9 @@ function DefaultSurface({ children, ...props }: ComponentPropsWithoutRef<'div'>)
 function DefaultToggle({ label, checked, onChange }: ShellToggleProps) {
   return <ToggleField label={label} isSelected={checked} onChange={onChange} />
 }
-function DefaultDialog({ open, onOpenChange, title, description, closeLabel, children }: ShellDialogProps) {
-  return <Modal.Backdrop isOpen={open} onOpenChange={onOpenChange}>
-    <Modal.Container><Modal.Dialog className="eu-suite-inspector">
-      <Modal.CloseTrigger aria-label={closeLabel} />
-      <Modal.Header>{description && <span className="eu-suite-dialog-kicker">{description}</span>}<Modal.Heading>{title}</Modal.Heading></Modal.Header>
-      <Modal.Body>{children}</Modal.Body>
-    </Modal.Dialog></Modal.Container>
-  </Modal.Backdrop>
+function DefaultDialog({ className = 'eu-suite-inspector', actions, ...props }: ShellDialogProps) {
+  return <DialogPanel {...props} className={className}
+    actions={actions && <><Button slot="close" variant="secondary">取消</Button>{actions}</>} />
 }
 
 const defaultSkin: GallerySkin = { Button: DefaultButton, Segmented: DefaultSegmented, Search: DefaultSearch, Surface: DefaultSurface, Toggle: DefaultToggle, Dialog: DefaultDialog }

@@ -12,13 +12,12 @@ export interface ContentTransitionProps {
   className?: string
 }
 
-const Panel = forwardRef<HTMLDivElement, { children: ReactNode; reduced: boolean }>(function Panel({ children, reduced }, ref) {
+const Panel = forwardRef<HTMLDivElement, { children: ReactNode }>(function Panel({ children }, ref) {
   const present = useIsPresent()
   return (
     <motion.div ref={ref} inert={!present} aria-hidden={present ? undefined : true}
-      initial={reduced ? false : { opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }} exit={reduced ? { opacity: 1 } : { opacity: 0, y: -4 }}
-      transition={{ duration: reduced ? 0 : 0.18, ease: 'easeOut' }}>
+      initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}
+      transition={{ duration: 0.18, ease: 'easeOut' }}>
       {children}
     </motion.div>
   )
@@ -29,9 +28,9 @@ export function ContentTransition({ stateKey, children, className }: ContentTran
   const reduced = useReducedMotionPreference()
   return (
     <div className={['eu-content-transition', className].filter(Boolean).join(' ')}>
-      <AnimatePresence initial={false} mode="popLayout">
-        <Panel key={stateKey} reduced={reduced}>{children}</Panel>
-      </AnimatePresence>
+      {reduced ? <div key={stateKey}>{children}</div> : <AnimatePresence initial={false} mode="popLayout">
+        <Panel key={stateKey}>{children}</Panel>
+      </AnimatePresence>}
     </div>
   )
 }

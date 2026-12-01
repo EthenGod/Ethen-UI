@@ -23,6 +23,9 @@
 | preview/gallery/ | 仅当前默认 12 / 玻璃 10 个示例与共享卡片、类型 |
 | preview/samples/ | 本地“影集封面”双风格评审页、照片、可复制表单和浮层 |
 | preview/shell/inspector-portals.tsx | 展厅详情与内层示例共用的 Portal 容器 |
+| preview/gallery/reading.tsx、reading-glass.tsx、reading.css | 默认与玻璃展厅的首屏试用和实时排版稿 |
+| src/components/field-group.tsx、dialog-panel.tsx | 公开的默认表单分组和受控弹窗、抽屉 |
+| docs/verification/reading-gallery.md | 本轮四处来源与真实浏览器复验 |
 | .openai/hosting.json | 现有站点身份与 out 静态输出 |
 | scripts/catalog-data.mjs、docs/catalog.schema.json | 风格、用途、入口、状态与来源的机器契约 |
 | catalog.json | 生成后的公共导出索引，含 default / glass 两套 library |

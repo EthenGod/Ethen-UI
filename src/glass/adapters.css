@@ -8,8 +8,9 @@
   .dk-muted { color: var(--dk-muted); font-size: var(--dk-caption); }
   .dk-error { color: var(--eu-glass-error, #b42318); }
   :scope[data-dk-mode='dark'] { --eu-glass-error: #ff9b91; }
-  .dk-field input[aria-invalid='true'] { border-color: var(--eu-glass-error, #b42318); }
-  .dk-field input[aria-invalid='true']:focus { --dk-field-ring: var(--eu-glass-error, #b42318); }
+  .dk-field :is(input, select)[aria-invalid='true'] { border-color: var(--eu-glass-error, #b42318); }
+  .dk-field :is(input, select)[aria-invalid='true']:focus { --dk-field-ring: var(--eu-glass-error, #b42318); }
+  .dk-field :is(.dk-muted, .dk-error) { font-size: var(--dk-caption); line-height: 1.45; overflow-wrap: anywhere; }
 
   /* The upstream text input was opaque. This glass-field extension keeps native
      editing and uses a CSS material only; it does not add a refraction surface. */
@@ -110,6 +111,29 @@
   @keyframes eu-glass-sheet-out { from { transform: translateX(0); } to { transform: translateX(calc(100% + var(--dk-sheet-gap))); } }
   @keyframes eu-glass-tooltip-in { from { transform: translateY(3px) scale(.97); } to { transform: translateY(0) scale(1); } }
   @keyframes eu-glass-tooltip-out { from { transform: translateY(0) scale(1); } to { transform: translateY(3px) scale(.97); } }
+
+  /* Start once at mount. A change of direction reuses the current painted
+     shade and position. The backdrop filter and optical lens never fade. */
+  @supports (transition-behavior: allow-discrete) {
+    @media (prefers-reduced-motion: no-preference) {
+      .eu-glass-shade { opacity: 1; transition: opacity var(--dk-enter) ease-out; }
+      .eu-glass-overlay:is([data-entering], [data-exiting]) > .eu-glass-shade { animation: none; }
+      .eu-glass-overlay[data-exiting] > .eu-glass-shade { opacity: 0; transition: opacity var(--dk-exit) ease-in; }
+      .dk-dialog[data-variant] {
+        --eu-glass-panel-start: translateY(8px) scale(.97);
+        transform: none;
+        transition: transform var(--dk-enter) var(--dk-spring);
+      }
+      .dk-dialog[data-variant='sheet'] { --eu-glass-panel-start: translateX(calc(100% + var(--dk-sheet-gap))); }
+      .dk-dialog[data-variant]:is([data-entering], [data-exiting]) { animation: none; }
+      .dk-dialog[data-variant][data-entering]:not([data-exiting]) { transform: var(--eu-glass-panel-start); }
+      .dk-dialog[data-variant][data-exiting] { transform: var(--eu-glass-panel-start); transition: transform var(--dk-exit) ease-in; }
+      @starting-style {
+        .eu-glass-shade { opacity: 0; }
+        .dk-dialog[data-variant] { transform: var(--eu-glass-panel-start); }
+      }
+    }
+  }
 
   :scope[data-eu-glass-reduced='true'] {
     --dk-fast: 0ms;

@@ -34,7 +34,13 @@
     "tsconfig.lib.json",
     "preview",
     "index.html",
-    "tests"
+    "tests",
+    "!**/.env",
+    "!**/.env.!(example|sample)",
+    "!**/*.{bak,log,swp,tgz,tmp,tsbuildinfo}",
+    "!**/*~",
+    "!**/{.DS_Store,[Dd]esktop.ini,Thumbs.db}",
+    "!**/{.consumer-check,artifacts,out,preview-dist,test-results}/**"
   ],
   "sideEffects": [
     "**/*.css"

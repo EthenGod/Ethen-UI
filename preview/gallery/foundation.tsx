@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronDown, FileText, Folder, Heart, Info, Layers, Palette, Plus, Sparkles, Sun, Volume2 } from 'lucide-react'
-import { Accordion, Avatar, Button, Card, Checkbox, Field, Label, Modal, Notice, Popover, SelectField, Slider, Spinner, StatusBadge, Tabs, ToggleField, Tooltip } from '../../src/components/index.js'
+import { Accordion, Avatar, Button, Card, Checkbox, Field, FieldGroup, Label, Modal, Notice, Popover, SelectField, Slider, Spinner, StatusBadge, Tabs, ToggleField, Tooltip } from '../../src/components/index.js'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '../../src/layout/index.js'
 import type { ShowcaseItem } from './types.js'
 import './foundation.css'
@@ -27,7 +27,7 @@ function ButtonsPreview() {
 
 function FieldsPreview() {
   const [title, setTitle] = useState('Ethen Studio')
-  return <div className="eu-show-foundation eu-show-field-demo"><Field label="项目名称" value={title} onValueChange={setTitle} error={!title.trim() ? '请输入项目名称' : undefined} placeholder="输入项目名称" /><Field label="创建者" defaultValue="Ethen" isReadOnly /><span className="eu-show-foundation-note">清空名称可查看校验状态</span></div>
+  return <FieldGroup legend="项目资料" className="eu-show-foundation eu-show-field-demo"><Field label="项目名称" value={title} onValueChange={setTitle} error={!title.trim() ? '请输入项目名称' : undefined} placeholder="输入项目名称" /><Field label="创建者" defaultValue="Ethen" isReadOnly /><span className="eu-show-foundation-note">清空名称可查看校验状态</span></FieldGroup>
 }
 
 function SelectionPreview() {
@@ -128,13 +128,15 @@ export function ButtonExample() {
   { id: 'fields', name: 'Field', title: '输入与校验', description: '输入、只读与即时校验。', category: 'components', source: 'Ethen UI / HeroUI', tags: ['输入', '表单', 'input', 'field', '校验'], Preview: FieldsPreview, code: `import { Theme } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { useState } from 'react'
-import { Field } from '@ethengod/ui'
+import { Field, FieldGroup } from '@ethengod/ui'
 
 function FieldDemoContent() {
   const [title, setTitle] = useState('Ethen Studio')
-  return <Field label="项目名称" value={title}
-    onValueChange={setTitle}
-    error={!title.trim() ? '请输入项目名称' : undefined} />
+  return <FieldGroup legend="项目资料">
+    <Field label="项目名称" value={title} onValueChange={setTitle}
+      error={!title.trim() ? '请输入项目名称' : undefined} />
+    <Field label="创建者" defaultValue="Ethen" isReadOnly />
+  </FieldGroup>
 }
 
 export function FieldExample() {

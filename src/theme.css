@@ -171,9 +171,42 @@
 .eu-theme :where(.modal__heading, .drawer__heading) { font-weight: 600; letter-spacing: -.02em; }
 .eu-theme :where(.popover, .select__popover, .tooltip)[data-entering="true"] { animation-duration: var(--eu-enter); animation-timing-function: var(--eu-ease-out); }
 .eu-theme :where(.popover, .select__popover, .tooltip)[data-exiting="true"] { animation-duration: var(--eu-exit); animation-timing-function: var(--eu-ease-in); }
-/* Modal backdrop and panel share HeroUI's exit lifecycle. Keep the upstream
- * timings together: overriding only the panel lets the backdrop's fill:none
- * animation finish early and repaint before the retained overlay unmounts. */
+/* HeroUI 3.2.8 modal.css and overlay-motion.css define the positions, easing
+ * and paired 100ms exit. Transitions reverse from the painted value when a
+ * close arrives during entry. Older engines keep HeroUI's paired keyframes. */
+@supports (transition-behavior: allow-discrete) {
+  @media (prefers-reduced-motion: no-preference) {
+    .eu-theme .modal__backdrop { opacity: 1; transition: opacity 150ms var(--ease-out); }
+    .eu-theme .modal__container {
+      --eu-modal-entry-y: 0px;
+      --eu-modal-entry-scale: 1.05;
+      --eu-modal-exit-scale: .95;
+      opacity: 1;
+      transition: opacity 250ms var(--ease-out-quad);
+    }
+    .eu-theme .modal__container--full { --eu-modal-entry-scale: 1; --eu-modal-exit-scale: 1; }
+    /* React Aria may mask its container while waiting for the keyboard. Keep
+       movement on the visible panel so cancelling before reveal leaves no
+       container transform for its enter and exit effects to compete over. */
+    .eu-theme .modal__dialog { transition: transform 250ms var(--ease-out-quad); }
+    .eu-theme .modal__container[data-placement='top'] { --eu-modal-entry-y: -.25rem; }
+    .eu-theme .modal__container[data-placement='bottom'] { --eu-modal-entry-y: .25rem; }
+    @media (width < 40rem) {
+      .eu-theme .modal__container[data-placement='auto'] { --eu-modal-entry-y: .25rem; }
+    }
+    .eu-theme :is(.modal__backdrop, .modal__container):is([data-entering], [data-exiting]) { animation: none; }
+    /* React Aria cancels pre-reveal transitions. Removing its entering flag
+       starts the visible transition, including when keyboard layout deferred it. */
+    .eu-theme :is(.modal__backdrop, .modal__container)[data-entering]:not([data-exiting]) { opacity: 0; }
+    .eu-theme .modal__container[data-entering]:not([data-exiting]) .modal__dialog { transform: translateY(var(--eu-modal-entry-y)) scale(var(--eu-modal-entry-scale)); }
+    .eu-theme :is(.modal__backdrop, .modal__container)[data-exiting] { opacity: 0; transition-duration: 100ms; }
+    .eu-theme .modal__container[data-exiting] .modal__dialog { transform: scale(var(--eu-modal-exit-scale)); transition-duration: 100ms; }
+    @starting-style {
+      .eu-theme :is(.modal__backdrop, .modal__container) { opacity: 0; }
+      .eu-theme .modal__dialog { transform: translateY(var(--eu-modal-entry-y)) scale(var(--eu-modal-entry-scale)); }
+    }
+  }
+}
 .eu-theme :where(.drawer__content)[data-entering="true"] { animation-duration: var(--eu-enter); }
 .eu-theme :where(.drawer__content)[data-exiting="true"] { animation-duration: var(--eu-exit); }
 

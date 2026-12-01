@@ -21,7 +21,7 @@
 | 来源 | 实际采用范围 | 固定版本或提交 | 本地依据 |
 | --- | --- | --- | --- |
 | HeroUI | 默认库的 31 个基础组件与样式，保留 v3 复合 API | `@heroui/react` / `@heroui/styles` 3.2.8 | `src/components/index.ts`、`docs/licenses/HeroUI-Apache-2.0.txt` |
-| shadcn/ui | 仅 ResizablePanelGroup、ResizablePanel、ResizableHandle 改编；底层为 react-resizable-panels 4.27.0 | `0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4` | `src/layout/index.tsx`、`docs/licenses/shadcn-MIT.txt` |
+| shadcn/ui | FieldGroup 的 fieldset/legend 结构，以及基于 react-resizable-panels 4.27.0 的 ResizablePanelGroup、ResizablePanel、ResizableHandle | `0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4` | `src/layout/index.tsx`、`docs/licenses/shadcn-MIT.txt` |
 | Motion Primitives | AnimatedNumber 与 transition-panel → ContentTransition | `120f64f6ca60348e251f929e9c81f11ccbe45eda` | `src/motion/SOURCES.md`、`src/motion/licenses/motion-primitives.txt` |
 | Magic UI 免费仓库 | BorderBeam | `1278d872938a718a27fd026da314f3c0f48d85e6` | `src/motion/SOURCES.md`、`src/motion/licenses/magic-ui.txt` |
 | EthenGod / Desktop-UI-Kit | 玻璃材质、运行时、主题、单块选中层、输入与浮层结构；行为适配 React Aria | `6e2c8a657069e7e8a73dc69a2fae6f25241def5b` | `src/glass/SOURCES.md`、根 `LICENSE` |
@@ -57,6 +57,8 @@ Theme 与 GlassTheme 各自通过 PortalProvider 将浮层放入当前主题根�
 
 默认 Theme 需在当前作用域重绑 HeroUI 直接读取的 `--border-width-field`、`--radius-field`、`--color-field`、`--color-field-hover`。仅修改其上游根变量可能遗留字段外观。玻璃新增的作用域前缀使用 `:where()`，避免提高原材质选择器优先级。
 
+默认 DialogPanel 直接组合 HeroUI 3.2.8 的 Modal 或 Drawer。玻璃 Dialog 的 portalContainer 适合已经建立稳定宿主的业务页面，省略时沿用主题 Portal。展厅玻璃顶栏和浮层共享外壳材质根，示例卡只有进入视口才启用其独立运行时。
+
 ## 浮层与动效生命周期
 
 默认 Modal 保留 HeroUI 成套的进入退出协议。不能只延长面板动画：遮罩的 fill:none 动画若先结束，会恢复 opacity=1，直到后代动画结束才卸载，造成关闭回闪。Drawer 使用自己的上游协议，不能直接套用 Modal 的时长修复。
@@ -67,7 +69,7 @@ Theme 与 GlassTheme 各自通过 PortalProvider 将浮层放入当前主题根�
 - 等待遮罩和实际材质面板的动画；处理 pending、下一帧才出现的动画、取消、重新打开与卸载。
 - 只等待这两个表面，不让内部装饰的持续动画阻止弹窗关闭。
 - 滚动锁保持到 Portal 实际卸载，避免背景在最后一帧退出前移动。
-- 玻璃 sheet 的 transform 过渡只由一种机制控制，避免继承的旧过渡与 React Aria keyframe 叠加。
+- 能支持现代 CSS 过渡的浏览器使用实际呈现值反向。默认 Modal 遮罩与容器保持上游 100ms 配对退出；支持键盘揭示延迟的 React Aria 用 data-entering 启动进入。玻璃监听实际镜片与遮罩的动画或过渡完成。较早浏览器继续使用原有成对关键帧。
 
 上述生命周期须结合实际样式与目标浏览器检查，jsdom 不能验证折射帧、GPU 表现或真实 WebKit 行为。HeroUI 禁用/等待样式含 pointer-events:none，无样式测试里人为构造的指针路径可能在浏览器中不可达；原生和键盘禁用测试之外，还需检查恢复后的首击。
 
@@ -99,6 +101,10 @@ registry 提供 AI 规则与默认设置页模板，不是已经托管的公共�
 | `catalog.json`、`registry/items/` | 由目录源和 registry 源生成；变更后保持同步 |
 | `artifacts/` | 临时验证产物，不作为源码或部署内容 |
 | `VALIDATION.md`、`docs/verification/results.json` | 实际验证记录与未覆盖环境；保持一致 |
+
+修改忽略规则时，用 `git check-ignore --no-index -v -- <路径>` 同时核对本机产物和应保留的源码、示例、许可与构建配置，再用 `git ls-files -ci --exclude-standard` 核对已跟踪文件。Windows 上的目录和 registry 生成器写入 LF，`.gitattributes` 将这些 JSON 的检出行尾与生成结果对齐。
+
+展厅下载的是 npm 安装包。`package.json` 的 `files` 显式列出分发目录，并用排除项过滤目录内的私有环境文件、日志和备份。修改这些规则后，先用 `npm pack --dry-run --json --ignore-scripts` 看文件清单，再用 `npm run verify` 验证真实打包和安装。
 
 代码分块策略变更时同步核对 `scripts/offline-preview.mjs`；未重新验证的单文件离线流程不能继续标成可用。源码交接需包含锁文件与构建配置，不能把仅含部署输出的 Site 归档当作开发源码。
 

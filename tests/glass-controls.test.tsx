@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useState } from 'react'
+import { createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Theme } from '../src/theme.js'
 import {
@@ -21,10 +21,25 @@ describe('complete glass controls', () => {
     expect(press).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: '保存' })).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByRole('button', { name: '保存' })).toHaveAttribute('data-pending', 'true')
+    expect(screen.getByRole('button', { name: '保存' })).toHaveAttribute('aria-busy', 'true')
     expect(screen.getByRole('button', { name: '保存' })).toHaveFocus()
     view.rerender(<GlassTheme effects={false}><GlassButton onPress={press}>保存</GlassButton></GlassTheme>)
     await user.click(screen.getByRole('button', { name: '保存' }))
     expect(press).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps picker validation, a caller description and the native select ref together', () => {
+    const ref = createRef<HTMLSelectElement>()
+    const view = render(<><span id="scope">仅此文档</span><GlassSelect label="字号" description="排版选项"
+      aria-describedby="scope" error="请选择字号" ref={ref}><option>标准</option></GlassSelect></>)
+    const select = screen.getByRole('combobox', { name: '字号' })
+    expect(ref.current).toBe(select)
+    expect(select).toHaveAccessibleDescription('仅此文档 排版选项 请选择字号')
+    expect(select).toHaveAttribute('aria-invalid', 'true')
+    view.rerender(<><span id="scope">仅此文档</span><GlassSelect label="字号" aria-describedby="scope" ref={ref}><option>标准</option></GlassSelect></>)
+    expect(ref.current).toBe(select)
+    expect(select).toHaveAccessibleDescription('仅此文档')
+    expect(select).not.toHaveAttribute('aria-invalid')
   })
 
   it('retains native labels, validation associations, and submitted select values', async () => {

@@ -33,6 +33,9 @@ Theme / GlassTheme 的祖先不能通过 transform、filter 或裁剪改变固�
 
 ## 控件选择
 
+默认表单可用 FieldGroup 提供可访问组名，受控对话框或抽屉优先用 DialogPanel；需要定制结构时仍可直接组合 HeroUI。玻璃下拉通过 GlassSelect 的 description/error 提供帮助与错误。嵌套 GlassDialog 时可把同一稳定宿主传给两层的 portalContainer。
+
+
 - 默认风格：普通字段优先 Field / ToggleField / SelectField；复杂结构使用 HeroUI v3 复合 API。完整设置页可用 SettingsPage + Panel；列表详情可用 DataListPage + DetailDrawer。
 - 玻璃风格：使用 GlassButton / GlassField / GlassSelect / GlassSwitch / GlassSlider / GlassSegmented。弹窗用 GlassDialog，抽屉设 `variant="sheet"`，辅助提示用 GlassTooltip，内容容器用 GlassSurface。
 - 状态反馈先用控件内置效果。只有结构过渡才引入 `/motion`，确实需要分栏才引入 `/layout`。这些入口是技术能力，不改变所选风格。

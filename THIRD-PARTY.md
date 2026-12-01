@@ -15,6 +15,10 @@
 
 更细的来源文件、blob、行为改动在 `src/motion/SOURCES.md`、`src/glass/SOURCES.md`。第三方的完整声明随源码包分发。
 
+FieldGroup 从 shadcn/ui 的 FieldSet、FieldLegend、FieldGroup 组合适配而来。保留 fieldset、legend 和 data-slot 结构，以本库间距样式取代 Tailwind 类。许可为 MIT。[固定版本的字段源码](https://github.com/shadcn-ui/ui/blob/0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4/apps/v4/registry/new-york-v4/ui/field.tsx) · [许可](docs/licenses/shadcn-MIT.txt)
+
+阅读排版的状态切换复用上述 Motion Primitives 的 ContentTransition。本轮对照了 Animate UI Copy 在状态替换时的出现、退出与即时按压反馈，未分发其组件源码。[核对的 Copy 实现](https://github.com/imskyleen/animate-ui/blob/9873c628afdcdb030e74dc2930774a2aa473bd39/apps/v1/apps/www/components/buttons/copy.tsx) · [该修订的分发条款](https://github.com/imskyleen/animate-ui/blob/9873c628afdcdb030e74dc2930774a2aa473bd39/LICENSE.md)
+
 ## 其他依赖
 
 本地交互样板的照片为国际空间站第 49 次远征队拍摄的 *Little Bahama Bank*（ISS049-E-41356，2016-10-20）。NASA / Johnson Space Center 提供影像。展厅使用宽 1280px 的 JPEG，随单文件预览内嵌。摄影署名保留在样张下方。[NASA Earth Observatory 原图与说明](https://science.nasa.gov/earth/earth-observatory/little-bahama-bank-89060/)

@@ -31,17 +31,15 @@ export function CollectionBrowser({ library, items, query, onQueryChange, onInsp
 }) {
   const searchInput = useRef<HTMLInputElement>(null)
   const grid = useRef<HTMLDivElement>(null)
-  const previousPositions = useRef<Map<Element, { x: number; y: number }> | null>(null)
+  const previousPositions = useRef<Map<Element, DOMRect> | null>(null)
   const { reducedMotion } = useTheme()
   const term = query.trim().toLocaleLowerCase()
   const visible = term ? items.filter(item =>
     [item.name, item.title, item.description, ...item.tags].join(' ').toLocaleLowerCase().includes(term)) : items
+  const order = visible.map(item => item.id).join(' ')
   function changeQuery(value: string) {
     if (!reducedMotion && grid.current) {
-      previousPositions.current = new Map(Array.from(grid.current.children, card => {
-        const rect = card.getBoundingClientRect()
-        return [card, { x: rect.left + window.scrollX, y: rect.top + window.scrollY }]
-      }))
+      previousPositions.current = new Map(Array.from(grid.current.children, card => [card, card.getBoundingClientRect()]))
     }
     onQueryChange(value)
   }
@@ -49,25 +47,33 @@ export function CollectionBrowser({ library, items, query, onQueryChange, onInsp
     const before = previousPositions.current
     previousPositions.current = null
     if (!before || reducedMotion || !grid.current) return
+    const header = grid.current.closest('.eu-suite-shell')?.querySelector('.eu-suite-header')
+    const top = Math.max(0, header?.getBoundingClientRect().bottom ?? 0)
+    const inView = (rect: DOMRect) => rect.bottom > top && rect.top < window.innerHeight &&
+      rect.right > 0 && rect.left < document.documentElement.clientWidth
     const moves = []
     for (const card of grid.current.children) {
       const old = before.get(card)
       if (!old) continue
       const rect = card.getBoundingClientRect()
-      if (rect.bottom < 0 || rect.top >= window.innerHeight) continue
-      const dx = old.x - rect.left - window.scrollX
-      const dy = old.y - rect.top - window.scrollY
+      if (!inView(rect)) continue
+      const dx = old.left - rect.left
+      const dy = old.top - rect.top
       const distance = Math.hypot(dx, dy)
       if (distance < 1) continue
-      const scale = Math.min(1, 16 / distance)
-      moves.push({ card, left: dx * scale + 'px', top: dy * scale + 'px' })
+      // A visible card continues from its painted position, even halfway back.
+      // Cards arriving from outside the viewport need only a short directional cue.
+      const scale = inView(old) ? 1 : Math.min(1, 16 / distance)
+      moves.push({ card, x: dx * scale + 'px', y: dy * scale + 'px' })
     }
-    // Relative offsets keep fixed-position portals anchored to the viewport.
-    const animations = moves.map(({ card, left, top }) => card.animate(
-      [{ left, top }, { left: '0px', top: '0px' }], { duration: 160, easing: 'ease-out' },
+    // A glass demo hosts its own fixed portals. Transforming that ancestor
+    // would make the card the containing block for a full-screen backdrop.
+    const animations = moves.map(({ card, x, y }) => card.animate(
+      library === 'glass' ? [{ left: x, top: y }, { left: '0px', top: '0px' }]
+        : [{ translate: x + ' ' + y }, { translate: 'none' }], { duration: 160, easing: 'ease-out' },
     ))
     return () => animations.forEach(animation => animation.cancel())
-  }, [term, reducedMotion])
+  }, [order, library, reducedMotion])
   function clearSearch() {
     changeQuery('')
     searchInput.current?.focus()

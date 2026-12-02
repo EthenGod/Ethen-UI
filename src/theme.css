@@ -165,8 +165,10 @@
 .eu-theme :where(.input, .select__trigger, .search-field__group) { min-height: var(--eu-control-height); }
 .eu-theme :where(.modal__heading, .drawer__heading) { font-size: var(--eu-type-heading); }
 .eu-theme :where(.avatar__fallback) { font-size: var(--eu-type-body); }
-.eu-theme :where(.input, .select__trigger, .textarea, .search-field__input) { font-size: var(--eu-control-font-size); }
-.eu-theme[data-eu-density="compact"] :where(.input, .select__trigger) { height: var(--eu-control-height); }
+.eu-theme :where(.input, .select__trigger, .select__value, .textarea, .search-field__input) { font-size: var(--eu-control-font-size); }
+.eu-theme :where(.select__value) { min-inline-size: 0; overflow-wrap: anywhere; }
+.eu-theme[data-eu-density="compact"] :where(.input) { height: var(--eu-control-height); }
+.eu-theme[data-eu-density="compact"] :where(.select__trigger) { padding-block: 4px; }
 .eu-theme :where(.input[readonly]) { background: var(--eu-surface-secondary); color: var(--eu-muted); }
 .eu-theme :where(.label, [data-slot="label"]) { font-weight: 500; }
 .eu-theme :where(.checkbox__control), .eu-theme :where(.checkbox__control)::before { border-radius: 5px; }

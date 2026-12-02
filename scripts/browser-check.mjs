@@ -673,6 +673,37 @@ try {
     await expect(card('glass-switch').getByRole('switch', { name: '锁定设置', exact: true })).toBeDisabled()
   })
 
+  await check('glass-picker-anchor-and-selection', async () => {
+    for (const [width, height] of [[1280, 900], [320, 700]]) {
+      await fresh(width, height, baseUrl + '#glass')
+      const picker = page.getByRole('combobox', { name: '正文字号' })
+      const value = await picker.inputValue()
+      await picker.press('Space')
+      await page.keyboard.press('ArrowDown')
+      await expect(picker).toHaveValue(value)
+      const state = await picker.evaluate(el => {
+        const option = el.selectedOptions[0]
+        const menu = getComputedStyle(el, '::picker(select)')
+        const above = document.activeElement.getBoundingClientRect().bottom <= el.getBoundingClientRect().top + 2
+        return {
+          focusMoved: document.activeElement instanceof HTMLOptionElement && document.activeElement !== option,
+          mark: getComputedStyle(option, '::checkmark').content,
+          pivot: parseFloat(menu.transformOrigin.split(' ')[1]),
+          edge: above ? parseFloat(menu.height) : 0,
+        }
+      })
+      assert(state.focusMoved && state.mark !== 'none', 'Keep a visible mark on the committed option')
+      assert(Math.abs(state.pivot - state.edge) <= 1, 'Open from the edge facing the field')
+      await page.keyboard.press('Escape')
+      await expect(picker).toBeFocused()
+      await expect(picker).toHaveValue(value)
+      await picker.press('Space')
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('Enter')
+      await expect(picker).not.toHaveValue(value)
+    }
+  })
+
   await check('glass-slider-pointer-keyboard-and-segmented-selection', async () => {
     await fresh(1440, 1000, baseUrl + '#glass')
     const slider = card('glass-slider').getByRole('slider', { name: '音量', exact: true })

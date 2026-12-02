@@ -21,6 +21,24 @@
   .dk-field :is(.dk-muted, .dk-error) { font-size: var(--dk-caption); line-height: 1.45; overflow-wrap: anywhere; }
   .dk-field input[readonly] { color:var(--dk-muted); }
 
+  @supports (appearance: base-select) and selector(::picker(select)) {
+    select[data-dk-picker] { --dk-menu-shift: 0px; }
+    select[data-dk-picker]::picker(select) { transform-origin: center top; }
+    select[data-eu-picker-side='above']::picker(select) { transform-origin: center bottom; }
+    /* Keep labels aligned while focus travels independently of selection. */
+    select[data-dk-picker] option { position: relative; padding-inline-end: 32px; }
+    select[data-dk-picker] option::checkmark {
+      content: '';
+      position: absolute;
+      inset-inline-end: 14px;
+      width: 6px;
+      height: 11px;
+      border: solid currentColor;
+      border-width: 0 1.5px 1.5px 0;
+      transform: translateY(-1px) rotate(45deg);
+    }
+  }
+
   /* The upstream text input was opaque. This glass-field extension keeps native
      editing and uses a CSS material only; it does not add a refraction surface. */
   @supports (backdrop-filter: blur(1px)) {
@@ -179,6 +197,15 @@
     .dk-button, .dk-switch, .dk-thumb { transition: none !important; }
   }
   @media (forced-colors: active) {
+    /* Keep the system selection colors paired. Automatic text backplates
+       would otherwise put a Canvas patch behind HighlightText. */
+    .dk-segments[data-dk-selection-ready] > .dk-selection-pane { transition: none; }
+    .dk-segments > button[aria-checked='true'] {
+      forced-color-adjust: none;
+      color: HighlightText;
+      background: Highlight;
+    }
+    .dk-segments > button[aria-checked='true']:focus-visible { outline-color: HighlightText; }
     .dk-field :is(input, select), .dk-dialog, .dk-tooltip { background: Canvas; color: CanvasText; border-color: ButtonText; }
     .eu-glass-shade { background: Canvas; opacity: .8; }
     .dk-switch { background: ButtonFace; border-color: ButtonText; forced-color-adjust: none; }

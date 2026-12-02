@@ -3,7 +3,7 @@
 /*! Adapted from Desktop-UI-Kit controls, GPL-3.0-only.
  * Copyright EthenGod and contributors; revision 6e2c8a657069e7e8a73dc69a2fae6f25241def5b.
  * Native form and material contracts retained; Base UI behavior adapted to React Aria. */
-import { useId, useRef, useState, type ComponentPropsWithoutRef, type KeyboardEvent, type ReactNode, type Ref } from 'react'
+import { useId, useRef, useState, type ComponentPropsWithoutRef, type FocusEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import {
   Button as AriaButton, Dialog as AriaDialog, DialogTrigger, Heading, Modal, ModalOverlay,
   Switch as AriaSwitch, Tooltip as AriaTooltip, TooltipTrigger,
@@ -61,6 +61,21 @@ export interface GlassSelectProps extends ComponentPropsWithoutRef<'select'> {
   ref?: Ref<HTMLSelectElement>
 }
 
+// A customizable native picker can flip above its anchor. Its focused option
+// has layout even in the top layer. Sample at entry and at exit so the lens
+// folds toward the field without changing the browser's placement or focus.
+function positionPickerMotion(event: FocusEvent<HTMLDivElement>) {
+  const option = event.target
+  if (option.tagName !== 'OPTION') return
+  if (event.relatedTarget?.tagName === 'OPTION' && event.currentTarget.contains(event.relatedTarget)) return
+  const select = option.closest('select')
+  const bounds = option.getBoundingClientRect()
+  if (!select || !bounds.height) return
+  const field = select.getBoundingClientRect()
+  const side = bounds.top + bounds.height / 2 < field.top + field.height / 2 ? 'above' : 'below'
+  if (select.dataset.euPickerSide !== side) select.dataset.euPickerSide = side
+}
+
 /** Native selection, keyboard and form behavior; the popup has its own draggable lens. */
 export function GlassSelect({ label, id, children, className, error, description, 'aria-describedby': describedBy, ...props }: GlassSelectProps) {
   const generated = useId()
@@ -79,7 +94,7 @@ export function GlassSelect({ label, id, children, className, error, description
   </select>
   return <div className={classes('dk-field', className)}>
     <label htmlFor={selectId}>{label}{props.required && <span className="eu-glass-required" aria-hidden="true">*</span>}</label>
-    {isPicker ? <div className="dk-picker-anchor">{select}</div> : select}
+    {isPicker ? <div className="dk-picker-anchor" onFocusCapture={positionPickerMotion} onBlurCapture={positionPickerMotion}>{select}</div> : select}
     {description && <div id={selectId + '-description'} className="dk-muted">{description}</div>}
     {error && <div id={selectId + '-error'} className="dk-error">{error}</div>}
   </div>

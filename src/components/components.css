@@ -29,6 +29,17 @@
     max-width: min(30rem, calc(100vw - 24px));
   }
 
+  .eu-select-field__popover .list-box-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    row-gap: 2px;
+  }
+
+  @media (any-pointer: coarse) {
+    .eu-select-field__popover .list-box-item { min-block-size: 44px; }
+  }
+
   .eu-select-field__popover .list-box-item :is(.label, .description) {
     white-space: normal;
     overflow-wrap: anywhere;

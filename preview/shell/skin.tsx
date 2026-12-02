@@ -1,4 +1,4 @@
-import { createContext, useContext, type ComponentPropsWithoutRef, type ComponentType, type ReactNode, type Ref } from 'react'
+import { createContext, useContext, type ComponentPropsWithoutRef, type ComponentType, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import type { ButtonProps as AriaButtonProps } from 'react-aria-components'
 import { Button, Card, DialogPanel, SearchInput, ToggleField } from '../../src/components/index.js'
@@ -49,8 +49,11 @@ function DefaultButton({ size = 'sm', variant = 'ghost', ...props }: ShellButton
   return <Button {...props} size={size} variant={variant} />
 }
 function DefaultSegmented({ label, value, options, onChange, className = '' }: ShellSegmentedProps) {
+  const selected = options.findIndex(option => option.value === value)
   return <ToggleButtonGroup aria-label={label} selectionMode="single" disallowEmptySelection
     selectedKeys={new Set([value])} size="sm" className={'eu-suite-segmented ' + className}
+    data-has-selection={selected >= 0 || undefined}
+    style={{ '--eu-segment-index': selected, '--eu-segment-count': options.length } as CSSProperties}
     onSelectionChange={keys => { const next = [...keys][0]; if (next != null) onChange(String(next)) }}>
     {options.map(option => <ToggleButton key={option.value} id={option.value}>{option.icon}{option.label}</ToggleButton>)}
   </ToggleButtonGroup>

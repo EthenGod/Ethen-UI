@@ -171,6 +171,22 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
         layouts.push({ width, centerOffset: layout.centerOffset, skipGap: gap })
       }
 
+      // Activate the real skip link during a header reflow, before its resize notification.
+      const reflowGap = await skip.evaluate(link => {
+        const header = document.querySelector('.eu-suite-header')
+        const target = document.querySelector('#components')
+        window.scrollTo({ top: 0, behavior: 'instant' })
+        const previous = header.style.minHeight
+        header.style.minHeight = header.offsetHeight + 40 + 'px'
+        try {
+          link.click()
+          return target.getBoundingClientRect().top - header.getBoundingClientRect().bottom
+        } finally {
+          header.style.minHeight = previous
+        }
+      })
+      assert(reflowGap >= 8 && reflowGap <= 20, 'Skip link used the previous header height: ' + reflowGap)
+
       const guideButton = page.getByRole('button', { name: '接入项目' })
       const guide = page.getByRole('dialog')
       const guides = []
@@ -216,7 +232,7 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
         await expect(guideButton).toBeFocused()
         guides.push({ ...size, ...bounds, bodyHeight })
       }
-      return { layouts, guides }
+      return { layouts, reflowGap, guides }
     })
     await check('reading-' + library + '-form-keyboard-save-cancel', async () => {
       await fresh(1440, 920, baseUrl + '#' + library)

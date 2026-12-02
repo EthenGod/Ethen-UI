@@ -84,6 +84,7 @@ function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scen
   const [inspectorTab, setInspectorTab] = useState<InspectMode>('preview')
   const [guideOpen, setGuideOpen] = useState(false)
   const shell = useRef<HTMLDivElement | null>(null)
+  const syncHeaderHeight = useRef<(() => void) | null>(null)
   const focusOrigin = useRef<HTMLElement | null>(null)
   const restore = useRef<{ selector: string; selection?: Pick<HTMLInputElement, 'selectionStart' | 'selectionEnd' | 'selectionDirection'> } | null>(null)
   const measureHeader = useCallback((header: HTMLElement | null) => {
@@ -91,9 +92,14 @@ function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scen
     const style = document.documentElement.style
     const measure = () => style.setProperty('--eu-gallery-header-height', header.offsetHeight + 'px')
     const observer = new ResizeObserver(measure)
+    syncHeaderHeight.current = measure
     measure()
     observer.observe(header)
-    return () => { observer.disconnect(); style.removeProperty('--eu-gallery-header-height') }
+    return () => {
+      observer.disconnect()
+      syncHeaderHeight.current = null
+      style.removeProperty('--eu-gallery-header-height')
+    }
   }, [])
   const attachShell = useCallback((node: HTMLDivElement | null) => {
     shell.current = node
@@ -175,6 +181,8 @@ function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scen
       const section = document.getElementById('components')
       // A system preference change can precede React's media-query notification.
       const instant = reduced || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      // A wrapped header can change height before ResizeObserver delivers its next notification.
+      syncHeaderHeight.current?.()
       section?.focus({ preventScroll: true })
       section?.scrollIntoView({ behavior: instant ? 'instant' : 'smooth', block: 'start' })
     }}>跳到组件展示</a>

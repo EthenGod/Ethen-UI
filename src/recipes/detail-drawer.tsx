@@ -1,6 +1,7 @@
 'use client'
 
 import { memo, useId, type ReactNode } from 'react'
+import { ScrollArea } from '../components/scroll-area.js'
 import { Button, Drawer } from '../components/index.js'
 import { useThemeContainer } from '../theme.js'
 import { cn } from '../lib/cn.js'
@@ -26,7 +27,7 @@ const DetailPanel = memo(function DetailPanel({ title, description, children, fo
         <Drawer.CloseTrigger aria-label="关闭详情" />
         {description && <p id={descriptionId} className="eu-detail-description">{description}</p>}
       </Drawer.Header>
-      <Drawer.Body className="eu-detail-body">{children}</Drawer.Body>
+      <ScrollArea label={title + "内容"} className="eu-scroll-body" viewport={<Drawer.Body className="eu-detail-body" />}>{children}</ScrollArea>
       <Drawer.Footer>{footer ?? <Button slot="close" variant="secondary">关闭</Button>}</Drawer.Footer>
     </Drawer.Dialog>
   )

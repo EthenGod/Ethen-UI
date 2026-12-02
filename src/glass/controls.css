@@ -29,6 +29,9 @@
   background: transparent;
   border-color: transparent;
   color: var(--dk-muted);
+  /* Glass options and outline buttons share this translucent state layer. */
+  --dk-button-hover: var(--dk-glass-hover-fill, var(--dk-hover));
+  --dk-button-active: var(--dk-button-hover);
 }
 .dk-button[data-size="small"], .dk-button[data-size="icon"] {
   min-height: 32px;
@@ -36,22 +39,22 @@
   font-size: var(--dk-caption);
 }
 .dk-button[data-size="icon"] { min-width: 32px; padding: 0 4px; }
-.dk-button:hover:not(:disabled, [aria-disabled="true"]) {
+.dk-button:is([data-hovered], [data-pressed]):not(:disabled, [aria-disabled="true"]) {
   background: var(--dk-button-hover);
   color: var(--dk-text);
 }
-.dk-button[data-variant="outline"]:hover:not(:disabled, [aria-disabled="true"]) {
+.dk-button[data-variant="outline"]:is([data-hovered], [data-pressed]):not(:disabled, [aria-disabled="true"]) {
   border-color: var(--dk-hover-border);
 }
-.dk-button[data-variant="primary"]:hover:not(:disabled, [aria-disabled="true"]) {
+.dk-button[data-variant="primary"]:is([data-hovered], [data-pressed]):not(:disabled, [aria-disabled="true"]) {
   background: var(--dk-solid-hover);
   color: var(--dk-solid-ink);
 }
-.dk-button:active:not(:disabled, [aria-disabled="true"]) {
+.dk-button[data-pressed]:not(:disabled, [aria-disabled="true"]) {
   background: var(--dk-button-active);
   transform: scale(var(--dk-button-press));
 }
-.dk-button[data-variant="primary"]:active:not(:disabled, [aria-disabled="true"]) {
+.dk-button[data-variant="primary"][data-pressed]:not(:disabled, [aria-disabled="true"]) {
   background: var(--dk-solid-hover);
   color: var(--dk-solid-ink);
 }

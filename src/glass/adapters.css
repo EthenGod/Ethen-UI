@@ -37,20 +37,10 @@
     /* Keep the CSS-only lens painted outside its zero-height holder without
        adding empty scroll space below a short list of options. */
     .dk-picker-glass { contain: layout; }
-    /* Keep labels aligned while focus travels independently of selection. */
-    select[data-dk-picker] option { position: relative; padding-inline-end: 24px; }
+    /* The committed value stays distinct while keyboard focus moves to another row. */
+    select[data-dk-picker] option:checked { font-weight: 600; }
     @media (any-pointer: coarse) {
       select[data-dk-picker] option { min-block-size: max(44px, var(--dk-control-height)); }
-    }
-    select[data-dk-picker] option::checkmark {
-      content: '';
-      position: absolute;
-      inset-inline-end: 10px;
-      width: 6px;
-      height: 11px;
-      border: solid currentColor;
-      border-width: 0 1.5px 1.5px 0;
-      transform: translateY(-1px) rotate(45deg);
     }
   }
 
@@ -208,7 +198,7 @@
     animation: none !important;
   }
   :scope[data-eu-glass-reduced='true'] .eu-glass-shade { animation: none !important; }
-  :scope[data-eu-glass-reduced='true'] :is(.dk-button:active, .dk-tooltip) { transform: none !important; }
+  :scope[data-eu-glass-reduced='true'] :is(.dk-button[data-pressed], .dk-tooltip) { transform: none !important; }
   :scope[data-eu-glass-reduced='true'] .dk-slider-control.is-scrubbing .dk-slider-thumb { scale: 1; }
   :scope[data-eu-glass-reduced='true'] .dk-thumb { --dk-thumb-scale: 1; }
   @media (prefers-reduced-motion: reduce) {

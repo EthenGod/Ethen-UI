@@ -189,13 +189,26 @@
   }
 }
 .eu-theme :where(.label, [data-slot="label"]) { font-weight: 500; }
-.eu-theme :where(.checkbox__control), .eu-theme :where(.checkbox__control)::before { border-radius: 5px; }
-.eu-theme :where(.checkbox__control) { inline-size: 1.125rem; block-size: 1.125rem; }
+.eu-theme :where(.checkbox__control) { inline-size: 1.125rem; block-size: 1.125rem; border-radius: 5px; }
+/* Paint the border and selected fill on one contour. Keep HeroUI's animated indicator. */
+.eu-theme :where(.checkbox__control)::before { content: none; }
+.eu-theme :where(.checkbox:is([data-selected], [data-indeterminate]) .checkbox__control) {
+  background-color: var(--eu-checkbox-fill, var(--accent));
+  border-color: var(--eu-checkbox-fill, var(--accent));
+}
+.eu-theme :where(.checkbox:not([data-disabled]) [data-hovered="true"]) { --eu-checkbox-fill: var(--accent-hover); }
+.eu-theme :where(.checkbox:not([data-disabled]) [data-pressed="true"]) {
+  --eu-checkbox-fill: color-mix(in srgb, var(--accent) 80%, var(--eu-text));
+}
+.eu-theme :where(.checkbox:is([aria-invalid="true"], [data-invalid]) .checkbox__control) { --eu-checkbox-fill: var(--danger); }
 .eu-theme :where(.checkbox:not([data-selected], [data-indeterminate], [data-invalid], [data-disabled]) .checkbox__control) {
   border-color: color-mix(in srgb, var(--eu-muted) 70%, var(--eu-control-border));
 }
 .eu-theme :where(.checkbox:not([data-selected], [data-indeterminate], [data-invalid], [data-disabled]) [data-hovered="true"] .checkbox__control) {
   border-color: var(--eu-muted);
+}
+.eu-theme :where(.checkbox:not([data-selected], [data-indeterminate], [data-invalid], [data-disabled]) [data-pressed="true"] .checkbox__control) {
+  background-color: var(--accent-soft-hover);
 }
 .eu-theme :where(.checkbox__content[data-focus-visible="true"] .checkbox__control) {
   outline: 2px solid var(--focus);
@@ -245,8 +258,16 @@
 .eu-theme :where(.select__popover, .popover, .combo-box__popover, .tooltip) { border: 1px solid var(--eu-border); border-radius: var(--eu-radius-lg); }
 .eu-theme :where(.list-box-item) { border-radius: 7px; }
 .eu-theme :where(.select__popover .list-box-item[data-selected="true"]) { background: var(--accent-soft); }
-.eu-theme .eu-select-field__popover { border-radius: var(--eu-radius-md); }
-.eu-theme .eu-select-field__popover .list-box-item { border-radius: calc(var(--eu-radius-md) - 4px); }
+.eu-theme .eu-select-field__popover { border-radius: calc(var(--eu-radius-sm) + 4px); }
+.eu-theme .eu-select-field__popover .list-box-item { border-radius: var(--eu-radius-sm); }
+@media (hover: hover) {
+  .eu-theme .eu-select-field__popover .list-box-item {
+    transition: transform var(--eu-enter) var(--eu-ease-out), box-shadow var(--eu-fast) var(--eu-ease-out), background-color var(--eu-fast) var(--eu-ease-out);
+  }
+  .eu-theme .eu-select-field__popover :where(.list-box-item[data-selected="true"][data-hovered="true"]:not([data-disabled])) {
+    background-color: var(--accent-soft-hover);
+  }
+}
 .eu-theme .eu-select-field__popover .list-box-item[data-selected="true"] .label { font-weight: 600; }
 .eu-theme .eu-select-field__popover .list-box-item[data-disabled="true"],
 .eu-theme .eu-select-field__popover .list-box-item[data-disabled="true"] :is(.label, .description) {
@@ -257,6 +278,13 @@
   box-shadow: inset 0 0 0 2px var(--focus);
 }
 @media (forced-colors: active) {
+  .eu-theme :where(.checkbox:is([data-selected], [data-indeterminate]) .checkbox__control) {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    border-color: Highlight;
+    outline-color: Highlight;
+  }
+  .eu-theme :where(.checkbox:is([data-selected], [data-indeterminate]) .checkbox__indicator svg) { color: HighlightText; }
   .eu-theme .eu-select-field__popover .list-box-item[data-selected="true"] {
     forced-color-adjust: none;
     background: Highlight;
@@ -270,6 +298,7 @@
   .eu-theme .eu-select-field__popover .list-box-item[data-selected="true"][data-focus-visible="true"] { outline-color: HighlightText; }
 }
 .eu-theme :where(.modal__dialog, .drawer__dialog) { border: 1px solid var(--eu-border); border-radius: var(--eu-radius-xl); box-shadow: var(--eu-overlay-shadow); }
+.eu-theme :where(.drawer__dialog[data-placement="right"]) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .eu-theme :where(.modal__heading, .drawer__heading) { font-weight: 600; letter-spacing: -.02em; }
 .eu-theme :where(.popover, .select__popover, .tooltip)[data-entering="true"] { animation-duration: var(--eu-enter); animation-timing-function: var(--eu-ease-out); }
 .eu-theme :where(.popover, .select__popover, .tooltip)[data-exiting="true"] { animation-duration: var(--eu-exit); animation-timing-function: var(--eu-ease-in); }
@@ -373,7 +402,7 @@
 .eu-theme [data-reduce-motion="true"], .eu-theme[data-reduce-motion="true"] { --eu-fast: 0ms; --eu-enter: 0ms; --eu-exit: 0ms; }
 /* Theme resolves both the system preference and the in-app control here.
    Keep press colour and the slider's drag ring without jumping in size. */
-.eu-theme[data-reduce-motion="true"] :is(.button, .drawer__trigger):is(:active, [data-pressed]) { transform: none; }
+.eu-theme[data-reduce-motion="true"] :is(.button, .drawer__trigger, .eu-select-field__popover .list-box-item):is(:active, [data-pressed]) { transform: none; }
 .eu-theme[data-reduce-motion="true"] .slider__thumb[data-dragging="true"]::after { scale: 1; }
 .eu-theme[data-reduce-motion="true"] *, .eu-theme[data-reduce-motion="true"] *::before, .eu-theme[data-reduce-motion="true"] *::after {
   animation-duration: .001ms !important;

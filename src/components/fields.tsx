@@ -17,6 +17,7 @@ import {
   type TextFieldProps,
 } from "@heroui/react";
 import type { ReactNode, Ref } from "react";
+import { ScrollArea } from "./scroll-area.js";
 import { cn } from "../lib/cn.js";
 
 export interface FieldProps
@@ -173,14 +174,16 @@ export function SelectField({
       {description && !error ? <Description>{description}</Description> : null}
       <FieldError>{error}</FieldError>
       <Select.Popover placement="bottom start" containerPadding={12} className="eu-select-field__popover">
-        <ListBox>
-          {items.map((item) => (
-            <ListBox.Item key={item.id} id={item.id} textValue={item.label} aria-label={item.label}>
-              <Label>{item.label}</Label>
-              {item.description ? <Description>{item.description}</Description> : null}
-            </ListBox.Item>
-          ))}
-        </ListBox>
+        <ScrollArea>
+          <ListBox>
+            {items.map((item) => (
+              <ListBox.Item key={item.id} id={item.id} textValue={item.label} aria-label={item.label}>
+                <Label>{item.label}</Label>
+                {item.description ? <Description>{item.description}</Description> : null}
+              </ListBox.Item>
+            ))}
+          </ListBox>
+        </ScrollArea>
       </Select.Popover>
     </Select>
   );

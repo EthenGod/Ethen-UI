@@ -12,6 +12,7 @@
 | [Magic UI 免费仓库](https://github.com/magicuidesign/magicui/tree/1278d872938a718a27fd026da314f3c0f48d85e6) | `1278d872938a718a27fd026da314f3c0f48d85e6` | BorderBeam | 保留渐变、掩膜和路径原理，转为 eu- CSS；增加离屏/隐藏停止；MIT，`src/motion/licenses/magic-ui.txt` |
 | [Desktop UI Kit](https://github.com/EthenGod/Desktop-UI-Kit/tree/6e2c8a657069e7e8a73dc69a2fae6f25241def5b) | `6e2c8a657069e7e8a73dc69a2fae6f25241def5b` | 玻璃运行时、材质、主题、选中层、输入、选择器、分段选择、滑块与浮层结构 | 保留原材质和输入契约；纯 React 部分迁移，依赖 Base UI 的行为以已安装的 React Aria 适配；GPL-3.0-only，根 `LICENSE` |
 | [Radix Colors](https://github.com/radix-ui/colors) | 3.0.0 | 上述原材质使用的 gray / slate / blue 明暗色值 | 从锁定包保留 sRGB / Display-P3 并限制作用域；MIT，`src/glass/RADIX-COLORS-LICENSE.txt` |
+| [Desktop UI Kit 的 ScrollArea](https://github.com/EthenGod/Desktop-UI-Kit/blob/6e2c8a657069e7e8a73dc69a2fae6f25241def5b/src/components/scroll-area.tsx) | 同一提交的 `scroll-area.tsx` 和 `scroll-area.css` | 两套风格的滚动区域、滚动条尺寸和活动状态 | 内层使用原作同版 `@base-ui/react` 1.9.0 的 ScrollArea，文档滚动条适配其尺寸与颜色。原作 GPL-3.0-only，Base UI 的 MIT 许可见 [随包声明](docs/licenses/Base-UI-MIT.txt)。 |
 
 更细的来源文件、blob、行为改动在 `src/motion/SOURCES.md`、`src/glass/SOURCES.md`。第三方的完整声明随源码包分发。
 
@@ -23,7 +24,7 @@ FieldGroup 从 shadcn/ui 的 FieldSet、FieldLegend、FieldGroup 组合适配而
 
 本地交互样板的照片为国际空间站第 49 次远征队拍摄的 *Little Bahama Bank*（ISS049-E-41356，2016-10-20）。NASA / Johnson Space Center 提供影像。展厅使用宽 1280px 的 JPEG，随单文件预览内嵌。摄影署名保留在样张下方。[NASA Earth Observatory 原图与说明](https://science.nasa.gov/earth/earth-observatory/little-bahama-bank-89060/)
 
-Motion 14.14.0 提供动效运行时；React / ReactDOM 为使用项目的 peer dependencies。React Aria 与相关包支持 HeroUI 的语义交互、两套主题的 portal，以及玻璃按钮、开关和浮层适配；本轮没有增加 Base UI 依赖。Lucide 1.84.0 提供图标，ISC 声明位于 `docs/licenses/Lucide-ISC.txt`。clsx 和 tailwind-merge 仅组合类名。精确依赖以 `package.json` 和仓库 `package-lock.json` 为准，安装时依赖包自带其许可证。
+Motion 14.14.0 提供动效运行时。React / ReactDOM 为使用项目的 peer dependencies。React Aria 与相关包支持 HeroUI 的语义交互、两套主题的 portal，以及玻璃按钮、开关和浮层适配。Lucide 1.84.0 提供图标，ISC 声明位于 `docs/licenses/Lucide-ISC.txt`。clsx 和 tailwind-merge 仅组合类名。精确依赖以 `package.json` 和仓库 `package-lock.json` 为准，安装时依赖包自带其许可证。
 
 Tailwind 4.3.5 只在库开发和编译阶段生成样式。消费者直接引入已编译 CSS。
 

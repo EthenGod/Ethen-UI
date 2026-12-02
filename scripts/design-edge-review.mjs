@@ -31,7 +31,8 @@ async function edge(page, name) {
     ctx.drawImage(bitmap,0,0); bitmap.close()
     const root = document.documentElement, cs = getComputedStyle(root)
     const rgb = (x,y) => [...ctx.getImageData(x,y,1,1).data].slice(0,3)
-    const pixels=[2,23,110,349,550,698].map(y => ({y,track:rgb(318,y),middle:rgb(312,y)}))
+    const centerX = Math.floor((innerWidth + document.body.clientWidth) / 2)
+    const pixels=[2,23,110,349,550,698].map(y => ({y,track:rgb(innerWidth-1,y),middle:rgb(centerX,y)}))
     ctx.clearRect(0,0,1,1); ctx.fillStyle=cs.backgroundColor; ctx.fillRect(0,0,1,1)
     return { viewport:innerWidth, content:root.getBoundingClientRect().width, client:root.clientWidth,
       body:document.body.clientWidth, scheme:cs.colorScheme, gutter:cs.scrollbarGutter, bar:cs.scrollbarColor,
@@ -41,7 +42,8 @@ async function edge(page, name) {
   if (phase === 'after') {
     assert.equal(row.gutter,'stable',name)
     assert.equal(row.content,row.body,name)
-    assert(Math.abs(row.content-305) <= 1,name+' kept the 15px reservation')
+    const railWidth = name.startsWith('glass-') ? 10 : 12
+    assert(Math.abs(row.viewport-row.content-railWidth) <= 1,name+' keeps the themed native rail reserved')
     assert.equal(row.scheme,name.includes('-dark-')?'dark':'light',name)
     for (const {track} of row.pixels) assert.deepEqual(track,row.canvasRgb,name+' track and canvas paint')
     assert(Math.min(...row.canvasRgb)<245,name+' unthemed canvas')
@@ -62,8 +64,9 @@ async function scrollbar(page, native) {
     await edge(page,lib+'-dark-'+kind)
     if (native) {
       // CDP mouse input reaches the platform scrollbar, outside the DOM.
-      await page.mouse.move(312,28); await page.mouse.down()
-      await page.mouse.move(312,260,{steps:12}); await page.mouse.up()
+      const railX = await page.evaluate(() => Math.floor((innerWidth + document.body.clientWidth) / 2))
+      await page.mouse.move(railX,28); await page.mouse.down()
+      await page.mouse.move(railX,260,{steps:12}); await page.mouse.up()
       await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(80)
       const dragged = await page.evaluate(()=>scrollY)
       await page.keyboard.press('Control+Home')

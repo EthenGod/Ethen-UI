@@ -2,6 +2,7 @@
 @import "@heroui/styles";
 @import "./theme.css";
 @import "./components/components.css";
+@import "./components/scroll-area.css";
 @import "./recipes/recipes.css";
 @import "./layout/layout.css";
 @import "./motion/motion.css";

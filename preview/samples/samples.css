@@ -56,7 +56,9 @@
 .eu-proof-nav-actions { justify-self: end; display: flex; align-items: center; gap: 14px; }
 .eu-proof-catalog, .eu-proof-sources a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .eu-proof-catalog { font-size: var(--eu-preview-body); font-weight: 550; white-space: nowrap; }
-.eu-proof-catalog:hover, .eu-proof-sources a:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) {
+  .eu-proof-catalog:hover, .eu-proof-sources a:hover { text-decoration: underline; text-underline-offset: 3px; }
+}
 .eu-proof-main { padding: clamp(22px, 2.8vw, 40px) 0 20px; }
 .eu-proof-heading, .eu-proof-figure figcaption, .eu-proof-footer, .eu-proof-code-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .eu-proof-heading { align-items: center; margin-bottom: 22px; }
@@ -100,8 +102,13 @@
 .eu-proof-figure figcaption i, .eu-proof-footer i { font-style: normal; margin: 0 4px; opacity: .75; }
 .eu-proof-settings { grid-area: settings; position: relative; display: flex; flex-direction: column; gap: 20px; padding: clamp(18px, 2.2vw, 28px); min-width: 0; }
 .eu-proof-settings h2 { margin: 0; font-size: var(--eu-preview-heading); font-weight: 620; letter-spacing: -.045em; }
-.eu-proof-fields { display: grid; gap: 20px; min-width: 0; }
-.eu-proof-fields > button { inline-size: 100%; justify-content: center; gap: 8px; margin-top: 4px; }
+.eu-proof-fields { display: grid; min-width: 0; }
+/* The title has one validation line. Keep the adjacent picker and preview
+   button in place while the user deletes or retypes the last character. */
+.eu-proof-fields > :is(.eu-field, .dk-field):first-child {
+  display: grid; grid-template-rows: auto auto minmax(1.25rem, auto);
+}
+.eu-proof-fields > button { inline-size: 100%; justify-content: center; gap: 8px; margin-top: 24px; }
 .eu-proof-fields > button.button,.eu-proof-fields > button.dk-button[data-variant][data-size] { min-height: 44px; font-size: var(--eu-preview-body); }
 .eu-proof-states { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 17px; border-top: 1px solid var(--proof-rule); }
 .eu-proof-states > span { font-size: var(--eu-preview-caption); color: var(--proof-muted); }
@@ -115,9 +122,27 @@
 .eu-proof-modal.modal__dialog, .eu-proof-modal.dk-dialog { width: min(640px, calc(100% - 32px)); max-width: 100%; }
 .eu-proof-modal .eu-proof-print { width: min(100%, calc(52dvh * var(--proof-ratio))); margin-inline: auto; }
 .eu-proof-drawer.drawer__dialog, .eu-proof-drawer.dk-dialog[data-variant="sheet"] { width: min(520px, calc(100% - 24px)); max-width: 100%; }
-.eu-proof-sources { display: grid; align-content: start; justify-items: start; gap: 14px; min-width: 0; font-size: var(--eu-preview-body); line-height: 1.65; }
+.eu-proof-sources > .eu-scroll-code { inline-size: 100%; }
+.eu-proof-sources { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start; gap: 14px; min-width: 0; font-size: var(--eu-preview-body); line-height: 1.65; }
 .eu-proof-sources p, .eu-proof-sources h3 { margin: 0; }
 .eu-proof-sources a { color: var(--proof-ink); font-size: var(--eu-preview-body); text-decoration: underline; text-underline-offset: 3px; }
+.eu-proof-glass :is(.eu-proof-catalog,.eu-proof-sources a) {
+  transition: color var(--dk-fast) ease-out, text-decoration-color var(--dk-fast) ease-out;
+}
+.eu-proof-glass .eu-proof-catalog {
+  text-decoration: underline transparent;
+  text-underline-offset: 3px;
+}
+.eu-proof-glass :is(.eu-proof-catalog,.eu-proof-sources a):active {
+  color: var(--dk-glass-selected-text,var(--dk-focus));
+  text-decoration-color: currentColor;
+}
+@media (hover: hover) {
+  .eu-proof-glass :is(.eu-proof-catalog,.eu-proof-sources a):hover {
+    color: var(--dk-glass-selected-text,var(--dk-focus));
+    text-decoration-color: currentColor;
+  }
+}
 .eu-proof-code-head { align-self: end; width: 100%; margin-top: 10px; }
 .eu-proof-code-head h3 { font-size: var(--eu-preview-heading); }
 .eu-proof-sources pre { width: 100%; max-height: 48dvh; overflow: auto; padding: 14px; margin: 0; border-radius: 8px; background: var(--eu-surface-secondary); font: 12px/1.6 ui-monospace, Consolas, monospace; user-select: text; }

@@ -3,6 +3,8 @@
 @import './controls.css';
 @import './material.css';
 @import './adapters.css';
+@import '../components/scroll-area.css';
+@import './picker-scrollbar.css';
 
 .eu-glass-theme { min-width: 0; }
 .eu-glass-theme[data-eu-glass-reduced='true'] .dk-glass-surface,

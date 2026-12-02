@@ -10,6 +10,7 @@ const suites = [
   ['motion-default-check.mjs', url, 'after'],
   ['motion-glass-check.mjs', url, 'after'],
   ['motion-samples-check.mjs', url, 'after'],
+  ['check-settings-cover-motion.mjs', url, 'artifacts/motion-audit/settings-cover'],
   ['motion-recipes-check.mjs', 'after', url],
   ['design-user-journey.mjs', url, 'chrome', 'artifacts/motion-audit/entries'],
 ]

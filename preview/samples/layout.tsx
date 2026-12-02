@@ -1,10 +1,11 @@
-import { useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react'
 import { ArrowLeft, ArrowUpRight, Code2, Moon, Sun } from 'lucide-react'
 import { Brand, CopyCode } from '../shell/shared.js'
 import { usePreviewThemeColor } from '../shell/preferences.js'
 import { ShellButton, ShellSegmented, ShellSurface, ShellToggle } from '../shell/skin.js'
 import { useTheme } from '../../src/theme.js'
 import type { LibraryStyle } from '../gallery/cards.js'
+import { ScrollArea } from '../../src/components/scroll-area.js'
 import { formats, type ButtonState, type CoverFormProps } from './model.js'
 import coast from './little-bahama-bank.jpg'
 
@@ -12,6 +13,7 @@ const styles = [{ value: 'default', label: '默认风格' }, { value: 'glass', l
 const buttonStates = [{ value: 'ready', label: '正常' }, { value: 'disabled', label: '禁用' }, { value: 'pending', label: '等待' }]
 const photoSource = 'https://science.nasa.gov/earth/earth-observatory/little-bahama-bank-89060/'
 const glassRevision = '6e2c8a657069e7e8a73dc69a2fae6f25241def5b'
+const dialogSelector = '[role="dialog"], [role="alertdialog"], dialog[open]'
 
 export type SampleFocus = 'style' | 'preview' | 'source' | 'format' | Pick<HTMLInputElement, 'selectionStart' | 'selectionEnd' | 'selectionDirection'>
 
@@ -35,9 +37,9 @@ export interface OverlayProps {
   children: ReactNode
 }
 
-function Print({ title, format }: { title: string; format: string }) {
+function Print({ title, format, ref }: { title: string; format: string; ref?: (node: HTMLDivElement | null) => void }) {
   const ratio = formats.find(item => item.id === format)?.ratio ?? 1.5
-  return <div className="eu-proof-print" style={{ '--proof-ratio': ratio } as CSSProperties}>
+  return <div ref={ref} className="eu-proof-print" style={{ '--proof-ratio': ratio } as CSSProperties}>
     <img src={coast} alt="从国际空间站俯瞰小巴哈马浅滩的沙脊、岛屿与珊瑚礁" width="1280" height="851" />
     <div className="eu-proof-titles">
       <span lang="en">Little Bahama Bank</span>
@@ -56,7 +58,7 @@ function Sources({ glass, code }: { glass: boolean; code: string }) {
       target="_blank" rel="noreferrer">{glass ? 'Desktop UI Kit · 6e2c8a6 · GPL-3.0-only' : 'HeroUI · v3.2.8 · Apache-2.0'}<ArrowUpRight size={13} /></a>
     <div className="eu-proof-code-head"><h3>封面表单源码</h3><CopyCode code={code} /></div>
     <p>这是样板实际使用的表单，已换成包的公开导入。在 {glass ? 'GlassTheme' : 'Theme'} 内使用，由父组件管理标题、画幅、按钮状态和预览回调。</p>
-    <pre tabIndex={0} aria-label="封面表单源码"><code>{code}</code></pre>
+    <ScrollArea label="封面表单源码" className="eu-scroll-code" viewport={<pre />} content={<code />}>{code}</ScrollArea>
     <a href={photoSource} target="_blank" rel="noreferrer">照片来源 · NASA / Johnson Space Center<ArrowUpRight size={13} /></a>
   </div>
 }
@@ -70,12 +72,47 @@ export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, ga
   usePreviewThemeColor(library, resolvedMode)
   const [layer, setLayer] = useState<'preview' | 'source' | null>(null)
   const nav = useRef<HTMLElement>(null)
-  const preview = () => setLayer('preview')
-  const close = (open: boolean) => {
+  const submittedFrom = useRef<Element | null>(null)
+  const restoreOnExit = useRef<HTMLElement | null>(null)
+  const previewContent = useCallback((node: HTMLDivElement | null) => {
+    const origin = restoreOnExit.current
+    if (node || !origin) return
+    restoreOnExit.current = null
+    requestAnimationFrame(() => {
+      const doc = origin.ownerDocument
+      if (origin.isConnected && doc.activeElement === doc.body && !doc.querySelector(dialogSelector)) {
+        origin.focus({ preventScroll: true })
+      }
+    })
+  }, [])
+  const preview = () => {
+    restoreOnExit.current = null
+    submittedFrom.current = nav.current?.ownerDocument.activeElement ?? null
+    setLayer('preview')
+  }
+  const close = useCallback((open: boolean) => {
     if (open) return
     if (library !== selectedLibrary) savedFocus.current = layer
     setLayer(null)
-  }
+  }, [library, selectedLibrary, layer, savedFocus])
+  useLayoutEffect(() => {
+    if (layer !== 'preview') return
+    const doc = nav.current?.ownerDocument
+    if (!doc) return
+    // React Aria can defer focus while a submitted text field's software
+    // keyboard retracts. The opening field or body still receives Escape.
+    const dismissBeforeFocus = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229) return
+      if (doc.activeElement !== doc.body && doc.activeElement !== submittedFrom.current) return
+      const dialogs = doc.querySelectorAll(dialogSelector)
+      if (dialogs.length !== 1 || !dialogs[0].closest('.eu-proof-modal')) return
+      event.preventDefault()
+      if (submittedFrom.current instanceof HTMLElement) restoreOnExit.current = submittedFrom.current
+      close(false)
+    }
+    doc.addEventListener('keydown', dismissBeforeFocus)
+    return () => doc.removeEventListener('keydown', dismissBeforeFocus)
+  }, [layer, close])
   useLayoutEffect(() => {
     document.title = (glass ? '液态玻璃' : '默认风格') + ' · 影集封面 — Ethen UI'
     const navigation = nav.current
@@ -145,7 +182,7 @@ export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, ga
       </main>
     </div>
     <Overlay title="封面预览" open={layer === 'preview'} onOpenChange={close}>
-      <Print title={form.title} format={form.format} />
+      <Print title={form.title} format={form.format} ref={previewContent} />
     </Overlay>
     <Overlay sheet title="实现与来源" open={layer === 'source'} onOpenChange={close}>
       <Sources glass={glass} code={code} />

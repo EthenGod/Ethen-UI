@@ -35,11 +35,14 @@
   }
 
   .eu-select-field__popover {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     max-width: min(30rem, calc(100vw - 24px));
   }
 
   .eu-select-field__popover [data-slot="list-box"] {
-    padding: 4px;
+    padding: 3px;
   }
 
   .eu-select-field__popover .list-box-item {
@@ -47,11 +50,11 @@
     grid-template-columns: minmax(0, 1fr);
     align-content: center;
     row-gap: 2px;
-    min-block-size: 32px;
-    padding-block: 4px;
+    min-block-size: 28px;
+    padding-block: 3px;
   }
   .eu-select-field__popover .list-box-item + .list-box-item {
-    margin-block-start: 2px;
+    margin-block-start: 1px;
   }
 
   @media (any-pointer: coarse) {
@@ -109,8 +112,17 @@
     margin-block: -.125rem;
   }
   .eu-dialog-header > p { grid-column: 1 / -1; }
+  /* Preserve HeroUI's header/body/footer gaps around the scrolling body. */
+  :is(.drawer__header, .modal__header) + .eu-scroll-body { margin-block-start: .5rem; }
+  .eu-scroll-body + :is(.drawer__footer, .modal__footer) { margin-block-start: 1.25rem; }
   @media (any-pointer: coarse) {
     /* The visible button stays centred on the first title line. */
+    .eu-dialog-header > .close-button { z-index: 1; }
+    .eu-dialog-header > .close-button:is(:active, [data-pressed]) {
+      /* Scaling the button would pull its extended target away from an edge tap. */
+      transform: none;
+      background-color: var(--default-hover);
+    }
     :where(.eu-theme) :is(.modal__close-trigger, .drawer__close-trigger)::after {
       content: "";
       position: absolute;
@@ -295,6 +307,12 @@
     border-radius: var(--eu-radius-md, 0.75rem);
     background: color-mix(in srgb, var(--eu-feedback-tone) 5%, var(--surface));
     color: var(--foreground);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .eu-notice {
+      transition: background-color var(--eu-fast, 150ms) ease-out, border-color var(--eu-fast, 150ms) ease-out;
+    }
   }
 
   .eu-notice__icon {

@@ -2,6 +2,7 @@ import { StrictMode, Suspense, lazy, startTransition, useCallback, useEffect, us
 import { createRoot } from 'react-dom/client'
 import { ArrowUpRight, Check, Code2, Download, Droplets, Layers2, Moon, Sun } from 'lucide-react'
 import { name as packageName, version as packageVersion } from '../package.json'
+import { ScrollArea } from '../src/components/scroll-area.js'
 import { Theme, useTheme, type ColorMode } from '../src/theme.js'
 import { Notice } from '../src/components/index.js'
 import { foundationDemos } from './gallery/foundation.js'
@@ -52,7 +53,7 @@ function Inspector({ item, open, tab, onTab, onOpenChange }: { item: ShowcaseIte
     <div className="eu-suite-inspector-toolbar"><ShellSegmented label="详情视图" className="eu-suite-view-tabs" value={tab} options={viewOptions} onChange={value => onTab(value as InspectMode)} />{tab === 'code' && item && <CopyCode code={item.code} />}</div>
     {tab === 'preview' && Preview
       ? <div className={'eu-show-stage eu-suite-enlarged ' + (item?.stageClassName ?? '')}><Preview /></div>
-      : <pre className="eu-suite-code" tabIndex={0} aria-label={(item?.name ?? '') + ' 最小用法'}><code>{item?.code}</code></pre>}
+      : <ScrollArea label={(item?.name ?? '') + ' 最小用法'} className="eu-scroll-code" viewport={<pre className="eu-suite-code" />} content={<code />}>{item?.code}</ScrollArea>}
     {tab === 'preview' && <p className="eu-suite-inspector-note">{item?.description}</p>}
   </ShellDialog>
 }
@@ -68,7 +69,7 @@ function UsageGuide({ library, open, onOpenChange }: { library: LibraryStyle; op
       </a>
       <pre><code>npm install ./vendor/{archiveName}</code></pre>
     </div>
-    <div className="eu-suite-guide-code-title"><h3>最小用法</h3><CopyCode code={code} /></div><pre className="eu-suite-code" tabIndex={0} aria-label="接入项目最小用法"><code>{code}</code></pre>
+    <div className="eu-suite-guide-code-title"><h3>最小用法</h3><CopyCode code={code} /></div><ScrollArea label="接入项目最小用法" className="eu-scroll-code" viewport={<pre className="eu-suite-code" />} content={<code />}>{code}</ScrollArea>
     <div className="eu-suite-guide-links"><a href="./downloads/README.md" download>使用文档<Download size={14} /></a><a href="./downloads/AI_INTEGRATION.md" download>AI 接入规范<Download size={14} /></a></div>
   </ShellDialog>
 }
@@ -177,7 +178,7 @@ function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scen
       section?.focus({ preventScroll: true })
       section?.scrollIntoView({ behavior: instant ? 'instant' : 'smooth', block: 'start' })
     }}>跳到组件展示</a>
-    <header ref={measureHeader} className="eu-suite-header" data-eu-glass-host={library === 'glass' ? '' : undefined}>{library === 'glass' && <ShellSurface aria-hidden="true" className="eu-suite-header-material" />}<div className="eu-suite-header-inner">
+    <header ref={measureHeader} className="eu-suite-header" data-eu-glass-host={library === 'glass' ? 'group' : undefined}>{library === 'glass' && <ShellSurface aria-hidden="true" className="eu-suite-header-material" />}<div className="eu-suite-header-inner">
       <a href="#default" className="eu-suite-brand" aria-label="Ethen UI 首页" onClick={event => { event.preventDefault(); choose('default'); window.scrollTo({ top: 0 }) }}><Brand /></a>
       <nav className="eu-suite-libraries" aria-label="组件库风格"><ShellSegmented label="组件库风格" value={requestedLibrary} options={collectionOptions} onChange={value => choose(value as LibraryStyle)} /></nav>
       <div className="eu-suite-header-actions">

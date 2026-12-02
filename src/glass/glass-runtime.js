@@ -417,6 +417,7 @@ export function mountGlass(root) {
       })
   }
   const panelSelector = '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-dialog,.dk-tooltip'
+  const groupSelector = '[data-eu-glass-host="group"]'
   const controlSelector =
     '.dk-segments>button,.dk-tab-list>button,.dk-button,.dk-field select,.dk-field input,.eu-glass-switch'
   const states = new Map(),
@@ -427,6 +428,7 @@ export function mountGlass(root) {
     motionTime = 0,
     suppressClick = false
   const bound = (v, a, b) => Math.max(a, Math.min(b, v))
+  const dragThreshold = 6
   const customPicker = CSS?.supports('selector(::picker(select))')
   function isEditing(target) {
     if (!(target instanceof Element)) return false
@@ -456,9 +458,13 @@ export function mountGlass(root) {
     const panel = target.closest(panelSelector)
     if (control && panel?.matches('.dk-dialog')) return [control]
     if (!panel && !control) {
-      // The gallery mounts fixed-overlay hosts next to a decorative lens.
-      // Move the lens alone, so a fixed descendant keeps its viewport.
-      const layer = target.closest('[data-eu-glass-host]')?.querySelector('[data-eu-glass-layer]')
+      const host = target.closest('[data-eu-glass-host]')
+      // Grouped chrome moves as one piece. Links and fields keep their own press.
+      if (host?.matches(groupSelector)) {
+        return owns(host) && !target.closest('a[href],button,input,select,textarea,[contenteditable]') ? [host] : []
+      }
+      // Other hosts can contain fixed overlays. Move only the decorative lens.
+      const layer = host?.querySelector('[data-eu-glass-layer]')
       return owns(layer) ? [layer] : []
     }
     return [...new Set([panel, control].filter(owns))]
@@ -468,13 +474,15 @@ export function mountGlass(root) {
     const c = getComputedStyle(el),
       panel = el.matches(panelSelector),
       row = el.matches('[role=option]'),
-      large = el.matches('.dk-glass-surface,.dk-dialog')
+      group = el.matches(groupSelector),
+      large = group || el.matches('.dk-glass-surface,.dk-dialog')
     const peak = panel ? 1.008 : row ? 1.012 : 1.018,
       maxScale = panel ? 1.014 : row ? 1.022 : 1.028
     const state = {
       el,
       host: el.hasAttribute('data-eu-glass-layer') ? el.closest('[data-eu-glass-host]:not([aria-hidden=true])') : el,
       panel,
+      group,
       picker: el.matches('.dk-picker-anchor'),
       centered: el.matches('.dk-dialog[data-variant="dialog"]'),
       pose: [...rest],
@@ -716,7 +724,7 @@ export function mountGlass(root) {
     const dx = event.clientX - g.x,
       dy = event.clientY - g.y
     if (!g.dragged) {
-      if (Math.hypot(dx, dy) <= 6) return
+      if (Math.hypot(dx, dy) <= dragThreshold) return
       g.moved = true
       if (g.type === 'touch' && Math.abs(dy) > Math.abs(dx)) {
         endMotion(event, true)
@@ -735,10 +743,11 @@ export function mountGlass(root) {
     for (const s of g.parts) {
       const rubber = (v) =>
         s.limit *
-        Math.tanh((Math.sign(v) * Math.max(0, Math.abs(v) - 6)) / 55)
+        Math.tanh((Math.sign(v) * Math.max(0, Math.abs(v) - dragThreshold)) / 55)
       const x = bound(s.base[0] + rubber(dx), -s.limit, s.limit),
         y = bound(s.base[1] + rubber(dy), -s.limit, s.limit)
-      const next = [
+      // Hold the pressed shape of a grouped frame while translating its contents.
+      const next = s.group ? [x, y, s.base[2], s.base[3]] : [
         x,
         y,
         bound(
@@ -768,6 +777,7 @@ export function mountGlass(root) {
       // scrolls vertically. Keep the spring tracking the touch until a real pan.
       g.touchPan = true
       g.native = true
+      if (g.parts.some(state => state.group)) g.panOrigin = { x: window.scrollX, y: window.scrollY }
     } else endMotion(event, true)
   }, { passive: true })
   on(window, 'touchmove', (event) => {
@@ -775,7 +785,15 @@ export function mountGlass(root) {
     if (event.touches.length === 1) moveMotion(event.touches[0], gesture.id)
     else endMotion(null, true)
   }, { passive: true })
-  on(window, 'scroll', () => { if (gesture?.touchPan) endMotion(null, true) }, { passive: true, capture: true })
+  on(window, 'scroll', (event) => {
+    if (!gesture?.touchPan) return
+    const origin = gesture.panOrigin
+    // Reversing a horizontal island drag can nudge the document at its scroll boundary.
+    // Measure from the handoff so a real pan still releases the spring, even in small steps.
+    if (origin && event.target === document &&
+      Math.hypot(window.scrollX - origin.x, window.scrollY - origin.y) <= dragThreshold) return
+    endMotion(null, true)
+  }, { passive: true, capture: true })
   on(window, 'touchend', () => { if (gesture?.touchPan) endMotion() }, { passive: true })
   on(window, 'touchcancel', () => { if (gesture?.touchPan) endMotion(null, true) }, { passive: true })
   on(

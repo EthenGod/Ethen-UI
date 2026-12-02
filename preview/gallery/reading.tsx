@@ -35,7 +35,7 @@ function DefaultFields({ settings, update, layout }: ReadingFieldsProps) {
 function Proof({ settings, expanded = false }: { settings: ReadingSettings; expanded?: boolean }) {
   return <article className="eu-reading-proof" aria-label="排版样张">
     <figure><img src={photo} alt="巴哈马浅滩上交错的沙脊与海水" />
-      {settings.caption && <figcaption>NASA / Little Bahama Bank</figcaption>}
+      <figcaption aria-hidden={!settings.caption || undefined}>NASA / Little Bahama Bank</figcaption>
     </figure>
     <div className="eu-reading-text"><h3>{settings.title.trim() || '未命名文档'}</h3>
       <div style={{ fontSize: Number(settings.size), lineHeight: Number(settings.spacing) }}>

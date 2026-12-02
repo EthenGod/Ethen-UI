@@ -1,4 +1,5 @@
 @import './gallery/foundation.css';
+@import './shell/document-scrollbar.css';
 
 .eu-preview-load-notice { margin-block-end:16px; }
 .eu-preview-load-notice a { color:inherit; text-decoration:underline; text-underline-offset:.15em; }
@@ -16,7 +17,6 @@ html:has(:is(.eu-suite-root,.eu-proof-root)) {
   --eu-viewport-base:#f4f5f7;
   --eu-viewport-track:var(--eu-viewport-base);
   background-color:var(--eu-viewport-track);
-  scrollbar-color:color-mix(in srgb, CanvasText 55%, var(--eu-viewport-track)) var(--eu-viewport-track);
 }
 html:has(:is(.eu-suite-root,.eu-proof-root)[data-eu-mode="dark"]) {
   color-scheme:dark; --eu-viewport-base:#111418;
@@ -122,8 +122,12 @@ button,a,input,select { -webkit-tap-highlight-color:transparent; }
 .eu-suite-libraries .toggle-button { gap:7px; padding-inline:20px; min-height:36px; font-size:var(--eu-preview-body); }
 .eu-suite-header-actions { justify-self:end; display:flex; align-items:center; gap:8px; }
 .eu-suite-header-actions .eu-suite-doc-button { gap:5px; }
-.eu-suite-repository { display:grid; place-items:center; width:32px; height:32px; color:var(--suite-muted); text-decoration:none; border-radius:var(--eu-radius-sm); }
-.eu-suite-repository:hover { color:var(--suite-ink); background:color-mix(in srgb,var(--suite-ink) 6%,transparent); }
+.eu-suite-repository { --suite-icon-hover:color-mix(in srgb,var(--suite-ink) 6%,transparent); display:grid; place-items:center; width:32px; height:32px; color:var(--suite-muted); text-decoration:none; border-radius:var(--eu-radius-sm); }
+.eu-suite-glass .eu-suite-repository { --suite-icon-hover:var(--dk-glass-hover-fill,var(--dk-hover)); border-radius:var(--dk-radius); }
+@media (hover:hover) {
+  .eu-suite-repository:hover { color:var(--suite-ink); background-color:var(--suite-icon-hover); }
+}
+.eu-suite-glass .eu-suite-repository:active { color:var(--dk-text); background-color:var(--suite-icon-hover); }
 .eu-suite-main { max-width:1360px; margin:auto; padding:0 40px; }
 .eu-suite-intro { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:25px 0 20px; box-sizing:border-box; }
 .eu-suite-intro h1 { font:650 var(--eu-preview-title)/1.25 var(--eu-preview-font); letter-spacing:-.035em; margin:0 0 8px; }
@@ -195,10 +199,12 @@ button,a,input,select { -webkit-tap-highlight-color:transparent; }
 .eu-suite-inspector .modal__heading { font:620 var(--eu-preview-heading)/1.5rem var(--eu-preview-font); letter-spacing:-.7px; }
 .eu-suite-inspector .modal__body { padding:0; }
 .eu-suite-inspector:has(.eu-suite-inspector-toolbar),.dk-dialog.eu-suite-glass-inspector:has(.eu-suite-inspector-toolbar) { max-inline-size:min(680px,100%); block-size:min(600px,calc(100dvh - 40px)); }
-.eu-suite-inspector :is(.modal__body,.dk-dialog-body):has(> .eu-suite-inspector-toolbar) { display:flex; flex-direction:column; flex:1 1 auto; min-block-size:0; }
+.eu-suite-inspector :is(.modal__body,.dk-dialog-body):has(> .eu-scroll-content > .eu-suite-inspector-toolbar),
+.eu-suite-inspector .eu-scroll-content:has(> .eu-suite-inspector-toolbar) { display:flex; flex-direction:column; flex:1 1 auto; min-block-size:0; }
 .eu-suite-inspector .eu-suite-enlarged { flex:1 0 auto; }
 .eu-suite-inspector :is(.eu-suite-inspector-toolbar,.eu-suite-inspector-note) { flex:none; }
-.eu-suite-inspector .eu-suite-inspector-toolbar ~ .eu-suite-code { flex:1 1 auto; min-block-size:4rem; max-block-size:none; }
+.eu-suite-inspector .eu-suite-inspector-toolbar ~ .eu-scroll-code { flex:1 1 auto; min-block-size:4rem; }
+.eu-suite-inspector-toolbar ~ .eu-scroll-code > .eu-suite-code { max-block-size:none; }
 .eu-suite-inspector-toolbar { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:20px; }
 .eu-suite-view-tabs .toggle-button { min-width:90px; font-size:var(--eu-preview-caption); }
 .eu-suite-view-tabs.eu-suite-glass-segmented .dk-segments > button { min-height:32px; padding-block:6px; }
@@ -212,7 +218,6 @@ button,a,input,select { -webkit-tap-highlight-color:transparent; }
 .eu-suite-install h3,.eu-suite-guide-code-title h3 { font:600 14px/1.5 var(--eu-preview-font); margin:0; }
 .eu-suite-install p { color:var(--suite-muted); font-size:var(--eu-preview-caption); margin:8px 0 14px; }
 .eu-suite-download { display:flex; align-items:center; gap:12px; width:fit-content; max-width:100%; margin-block:16px; padding:12px 16px; border:1px solid var(--suite-line); border-radius:var(--suite-radius); color:var(--suite-ink); background:var(--suite-stage); font-size:var(--eu-preview-body); text-decoration:none; }
-.eu-suite-download:hover { border-color:var(--suite-accent); color:var(--suite-accent); }
 .eu-suite-download > span { display:flex; flex-direction:column; gap:3px; }
 .eu-suite-download small { font-size:var(--eu-preview-caption); color:var(--suite-muted); }
 .eu-suite-download > svg:last-child { margin-left:16px; }
@@ -220,7 +225,18 @@ button,a,input,select { -webkit-tap-highlight-color:transparent; }
 .eu-suite-guide-code-title { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:26px 0 14px; }
 .eu-suite-guide-links { display:flex; flex-wrap:wrap; gap:8px 20px; padding:16px 5px 5px; }
 .eu-suite-guide-links a { display:inline-flex; align-items:center; min-height:32px; gap:6px; color:var(--suite-muted); font-size:var(--eu-preview-caption); text-decoration:none; }
-.eu-suite-guide-links a:hover { color:var(--suite-accent); }
+.eu-suite-glass { --suite-link-ink:var(--dk-glass-selected-text,var(--dk-focus)); }
+@media (hover:hover) {
+  .eu-suite-download:hover { border-color:var(--suite-accent); color:var(--suite-link-ink,var(--suite-accent)); }
+  .eu-suite-guide-links a:hover { color:var(--suite-link-ink,var(--suite-accent)); }
+  .eu-suite-glass .eu-suite-sample-link:hover { color:var(--suite-link-ink); }
+}
+.eu-suite-glass :is(.eu-suite-repository,.eu-suite-sample-link,.eu-suite-guide-links a,.eu-suite-download) {
+  transition:background-color var(--dk-fast) ease-out,color var(--dk-fast) ease-out,border-color var(--dk-fast) ease-out;
+}
+.eu-suite-glass :is(.eu-suite-sample-link,.eu-suite-guide-links a,.eu-suite-download):active {
+  color:var(--suite-link-ink);
+}
 .eu-suite-glass-inspector .dk-dialog-header { padding:24px 26px 20px; }
 .eu-suite-glass-inspector .dk-dialog-header h2 { font-size:var(--eu-preview-heading); letter-spacing:-.6px; }
 .eu-suite-glass-inspector .dk-dialog-header p { font-size:var(--eu-preview-caption); color:var(--suite-muted); }

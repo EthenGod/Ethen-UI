@@ -644,6 +644,45 @@ try {
     return evidence
   })
 
+  await check('glass-ghost-button-input-states', async () => {
+    for (const mode of ['light', 'dark']) {
+      await fresh(1100, 820, baseUrl + '?mode=' + mode + '#glass')
+      const code = card('glass-buttons').getByRole('button', { name: '查看 GlassButton 最小用法' })
+      const activeFill = await code.evaluate(button => {
+        const swatch = document.createElement('span')
+        swatch.hidden = true
+        swatch.style.backgroundColor = 'var(--dk-glass-hover-fill)'
+        button.append(swatch)
+        const fill = getComputedStyle(swatch).backgroundColor
+        swatch.remove()
+        return fill
+      })
+      await code.hover()
+      await expect(code).toHaveCSS('background-color', activeFill)
+      await page.mouse.move(0, 0)
+      await expect(code).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      await code.focus()
+      await page.keyboard.down('Space')
+      try { await expect(code).toHaveCSS('background-color', activeFill) }
+      finally { await page.keyboard.up('Space') }
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(code).toBeFocused()
+    }
+    const touch = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 760 } })
+    try {
+      const mobile = await touch.newPage()
+      await mobile.goto(baseUrl + '#glass')
+      const reset = mobile.locator('[data-component="glass-buttons"]').getByRole('button', { name: '重置', exact: true })
+      await reset.tap()
+      await reset.evaluate(async button => {
+        await new Promise(requestAnimationFrame)
+        await Promise.allSettled(button.getAnimations().map(animation => animation.finished))
+      })
+      await expect(reset).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    } finally { await touch.close() }
+  })
+
   await check('glass-buttons-fields-select-and-switches', async () => {
     await fresh(1440, 1000, baseUrl + '#glass')
     const buttons = card('glass-buttons')
@@ -697,11 +736,14 @@ try {
         return {
           focusMoved: document.activeElement instanceof HTMLOptionElement && document.activeElement !== option,
           mark: getComputedStyle(option, '::checkmark').content,
+          selectedWeight: Number(getComputedStyle(option).fontWeight),
+          focusedWeight: Number(getComputedStyle(document.activeElement).fontWeight),
           pivot: parseFloat(menu.transformOrigin.split(' ')[1]),
           edge: above ? parseFloat(menu.height) : 0,
         }
       })
-      assert(state.focusMoved && state.mark !== 'none', 'Keep a visible mark on the committed option')
+      assert(state.focusMoved && state.mark === 'none' && state.selectedWeight > state.focusedWeight,
+        'Distinguish the committed option from the focused option by weight without a checkmark')
       assert(Math.abs(state.pivot - state.edge) <= 1, 'Open from the edge facing the field')
       await page.keyboard.press('Escape')
       await expect(picker).toBeFocused()
@@ -892,6 +934,33 @@ try {
     await expect(info).toBeFocused()
     await expect(page.getByRole('tooltip')).toHaveText('查看组件信息')
     return { sheetGaps: gaps, portalMode: 'dark' }
+  })
+
+  await check('glass-tooltip-swap-blur-and-reopen', async () => {
+    await fresh(1100, 820, baseUrl + '#glass')
+    const tips = card('glass-tooltip')
+    const info = tips.getByRole('button', { name: '组件信息', exact: true })
+    const infoTip = page.getByRole('tooltip', { name: '查看组件信息', exact: true })
+    // The first trigger still has DOM focus when the next hover swaps its tooltip out.
+    await info.click()
+    await page.mouse.move(0, 0)
+    await info.hover()
+    await expect(infoTip).toHaveCSS('opacity', '1')
+    await expect(info).toBeFocused()
+    await tips.getByRole('button', { name: '下载', exact: true }).hover()
+    await expect(page.getByRole('tooltip', { name: '下载组件示例' })).toHaveCSS('opacity', '1')
+    await card('glass-slider').getByRole('button', { name: '日常' }).click()
+    await expect(page.locator('.dk-tooltip')).toHaveCount(0)
+    const session = await page.context().newCDPSession(page)
+    try {
+      const { nodes } = await session.send('Accessibility.getFullAXTree')
+      assert(!nodes.some(node => !node.ignored && node.role?.value === 'tooltip'), 'A closed tooltip remains in the accessibility tree')
+    } finally { await session.detach() }
+    await info.hover()
+    await expect(infoTip).toHaveCSS('opacity', '1')
+    await expect(info).toHaveAttribute('aria-describedby', await infoTip.getAttribute('id'))
+    await page.keyboard.press('Escape')
+    await expect(infoTip).toHaveCount(0)
   })
 
   await check('glass-modal-sheet-exit-keeps-material-and-page', async () => {
@@ -1112,23 +1181,25 @@ try {
           assert(await field.locator('label').evaluate(font) > await field.locator('.dk-muted').evaluate(font))
         }
         const trigger = touch.getByRole('button', { name: '版面设置', exact: true })
-        await trigger.tap()
         const sheet = touch.getByRole('dialog', { name: '版面设置' })
         const close = sheet.getByRole('button', { name: '关闭版面设置' })
-        await close.tap({ trial: true })
-        const point = await close.evaluate(button => {
-          const closeRect = button.getBoundingClientRect()
-          const heading = button.closest('[role="dialog"]').querySelector('h2')
-          const lineCenter = heading.getBoundingClientRect().top + parseFloat(getComputedStyle(heading).lineHeight) / 2
-          const x = closeRect.x + closeRect.width / 2, y = closeRect.y + closeRect.height / 2
-          const hit = (dx, dy) => button.contains(document.elementFromPoint(x + dx, y + dy))
-          return { x, y, aligned: Math.abs(y - lineCenter) <= 1, edges: [hit(-21, 0), hit(21, 0), hit(0, -21), hit(0, 21)] }
-        })
-        assert(point.aligned && point.edges.every(Boolean), library + ' title alignment and 44px close target')
-        await touch.touchscreen.tap(point.x, point.y - 20)
-        await expect(sheet).toHaveCount(0)
-        await expect(trigger).toBeFocused()
-        evidence.push({ library, aligned: point.aligned, edgeTapClosed: true })
+        for (const edge of [[-21, 0], [21, 0], [0, -21], [0, 21]]) {
+          await trigger.tap()
+          await close.tap({ trial: true })
+          const point = await close.evaluate((button, [dx, dy]) => {
+            const rect = button.getBoundingClientRect()
+            const heading = button.closest('[role="dialog"]').querySelector('h2')
+            const lineCenter = heading.getBoundingClientRect().top + parseFloat(getComputedStyle(heading).lineHeight) / 2
+            const centerY = rect.y + rect.height / 2, x = rect.x + rect.width / 2 + dx, y = centerY + dy
+            return { x, y, aligned: Math.abs(centerY - lineCenter) <= 1, hit: button.contains(document.elementFromPoint(x, y)) }
+          }, edge)
+          assert(point.aligned && point.hit, library + ' close target missed at ' + edge)
+          // A pressed transform can change the release target after a successful hit test.
+          await touch.touchscreen.tap(point.x, point.y)
+          await expect(sheet).toHaveCount(0)
+          await expect(trigger).toBeFocused()
+          evidence.push({ library, edge, aligned: point.aligned, edgeTapClosed: true })
+        }
       }
     } finally { await touch.close() }
     return evidence

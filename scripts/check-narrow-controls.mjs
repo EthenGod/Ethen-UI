@@ -36,6 +36,19 @@ export async function checkNarrowControls(browser, baseUrl) {
             }))
           assert.equal(contained.length, 5)
           assert(contained.every(Boolean), 'Button and tab labels must fit their cards')
+          if (size === 16) {
+            const divider = page.getByRole('separator', { name: '调整演示分栏宽度' })
+            await divider.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+            const box = await divider.boundingBox()
+            const x = box.x + box.width / 2, y = box.y + box.height / 2
+            await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+            for (const dx of [6, 14, 22, 32]) {
+              await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx, y }] })
+            }
+            await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+            assert((await divider.boundingBox()).x > box.x + 12, 'The narrow touch handle must resize its panels')
+            await expect(divider.locator('.eu-resizable-grip')).toHaveCSS('opacity', '0')
+          }
         }
         if (size === 32) {
           await page.setViewportSize({ width: 320, height: 340 })

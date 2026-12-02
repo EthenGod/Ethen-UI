@@ -25,7 +25,7 @@ const formViews = {
   segmented:'分段选择说明', dialog:'新建项目弹窗', sheet:'侧边面板',
 }
 const groups = [
-  ['右侧 15px', [
+  ['右侧滚动条', [
     ['default-dark-native','默认深色 · 原生滚动条'], ['glass-dark-native','玻璃深色 · 原生滚动条'],
     ['glass-light-drawer-native','玻璃浅色 · 打开抽屉'], ['default-dark-gutter','默认深色 · 系统未绘制轨道'],
     ['glass-dark-gutter','玻璃深色 · 系统未绘制轨道'], ['glass-light-drawer-gutter','玻璃浅色 · 锁定后的预留区'],
@@ -62,7 +62,7 @@ table{border-collapse:collapse;width:100%;text-align:left;margin-top:12px}td,th{
 </style><main>
 <nav><a id="preview" href="../?mode=dark#glass">试用玻璃展厅</a><a href="../design-audit/index.html">上一轮全量巡检</a></nav>
 <h1>320px 展厅复核</h1>
-<p>Chrome ${after.browser}，320 × 700，设备像素比 1。右侧 15px 是原生滚动条的位置。抽屉锁定页面后，同一位置显示文档底色。两套展厅均保留 305px 内容宽度，滚动条可用鼠标拖动。</p>
+<p>Chrome ${after.browser}，320 × 700，设备像素比 1。右侧为文档原生滚动条，默认展厅内容宽 ${after.edges.find(e => e.name === 'default-dark-native').body}px，玻璃展厅内容宽 ${after.edges.find(e => e.name === 'glass-dark-native').body}px。抽屉锁定页面后，该位置显示文档底色。滚动条支持鼠标拖动。</p>
 <label for="view">查看前后对照（${files.length} 组）</label><select id="view">${options}</select>
 <nav><a href="#default-dark-native">默认深色</a><a href="#glass-dark-native">玻璃深色</a><a href="#glass-light-drawer-native">浅色抽屉</a><a href="#usage-buttons">最小用法</a></nav>
 <div class="pair"><figure><figcaption>修改前 · ${oldVersion}</figcaption><a id="old"><img width="320" height="700" alt=""></a></figure>

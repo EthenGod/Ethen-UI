@@ -1,0 +1,27 @@
+/* Keep the customizable select's native top-layer scrolling and keyboard navigation.
+   The kit's thin system track follows the same activity timeout as the inner rails. */
+@property --eu-picker-thumb {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@media (forced-colors: none) {
+  @supports (appearance: base-select) and selector(::picker(select)) {
+    .dk-picker-anchor {
+      --dk-scroll-active: var(--slate-9);
+      --eu-picker-thumb: transparent;
+      transition: --eu-picker-thumb var(--dk-exit, 200ms) ease-in;
+    }
+    .dk-picker-anchor[data-scroll-active] {
+      --eu-picker-thumb: var(--dk-scroll-active);
+      transition: --eu-picker-thumb var(--dk-enter, 250ms) ease-out;
+    }
+    .dk-picker-anchor select[data-dk-picker]::picker(select) {
+      scrollbar-color: var(--eu-picker-thumb) transparent;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dk-picker-anchor, .dk-picker-anchor[data-scroll-active] { transition: none; }
+}
+[data-eu-glass-reduced="true"] .dk-picker-anchor { transition: none; }

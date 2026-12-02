@@ -145,11 +145,19 @@ async function inspectGallery(library, width, height, preference) {
           const observer = new MutationObserver(() => {
             observer.disconnect()
             const after = pos()
-            window.filterReversal.push({ before, after })
-            if (window.filterReversal.length === 1) {
-              const movement = card.getAnimations().find(a => a.effect.getKeyframes().some(f => f.translate || f.left))
-              if (movement) { movement.pause(); movement.currentTime = 80 }
-            } else grid.closest('section').removeEventListener('input', listener, true)
+            const returned = grid.children.length > 1 && grid.firstElementChild.querySelector('button')
+            let reachable
+            if (returned) {
+              const box = returned.getBoundingClientRect()
+              reachable = returned.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+            }
+            const movement = card.getAnimations().find(a => a.effect.getKeyframes().some(f => f.translate || f.left))
+            if (movement) { movement.pause(); movement.currentTime = 80 }
+            window.filterReversal.push({ before, after, reachable, middle: pos() })
+            if (window.filterReversal.length === 3) {
+              movement?.play()
+              grid.closest('section').removeEventListener('input', listener, true)
+            }
           })
           observer.observe(grid, { childList: true })
         }
@@ -159,11 +167,18 @@ async function inspectGallery(library, width, height, preference) {
       await expect(cards).toHaveCount(1)
       await search.fill('')
       await expect(cards).toHaveCount(library === 'default' ? 12 : 10)
+      await search.fill('输入')
+      await expect(cards).toHaveCount(1)
       const reversal = await page.evaluate(() => window.filterReversal)
-      assert.equal(reversal.length, 2)
-      for (const { before, after } of reversal) assert(Math.hypot(after.x - before.x, after.y - before.y) < 1, 'Visible card jumped on filter or reversal')
+      assert.equal(reversal.length, 3)
+      for (const { before, after } of [reversal[0], reversal[2]]) {
+        assert(Math.hypot(after.x - before.x, after.y - before.y) < 1, 'Card jumped while its path was clear')
+      }
+      assert.equal(reversal[1].reachable, true, 'Restoring cards must expose their controls on the first frame')
+      assert(Math.hypot(reversal[1].middle.x - reversal[1].after.x, reversal[1].middle.y - reversal[1].after.y) <= 16)
       sample.reversal = reversal
       await expect(search).toBeFocused()
+      await search.fill('')
     }
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     assert(overflow <= 1)

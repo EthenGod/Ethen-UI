@@ -52,6 +52,41 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
     await page.keyboard.press('End')
     await page.keyboard.press('Enter')
   }
+  await check('default-popups-close-before-first-paint', async () => {
+    const touch = await page.context().browser().newContext({ hasTouch: true, viewport: { width: 320, height: 700 } })
+    try {
+      const mobile = await touch.newPage()
+      await mobile.clock.install()
+      await mobile.goto(baseUrl + '#default')
+      async function closeBeforeReveal(trigger, popup, key) {
+        await trigger.focus()
+        // Hold the two frames React Aria uses to place a touch popup. Send
+        // real keys inside that interval, then let focus restoration run.
+        await mobile.clock.pauseAt(await mobile.evaluate(() => Date.now() + 1000))
+        await mobile.keyboard.press('Space')
+        assert.equal(await popup.evaluate(node => getComputedStyle(node).opacity), '0')
+        if (key === 'Enter') await mobile.keyboard.press('End')
+        await mobile.keyboard.press(key)
+        await mobile.clock.resume()
+        await expect(popup).toHaveCount(0)
+        await expect(trigger).toBeFocused()
+      }
+      const picker = mobile.locator('[data-component="select"] .select__trigger')
+      const popup = mobile.locator('.select__popover')
+      for (const key of ['Escape', 'Enter']) {
+        await closeBeforeReveal(picker, popup, key)
+        await expect(picker).toHaveAttribute('aria-expanded', 'false')
+        await expect(picker).toHaveText(key === 'Enter' ? '蔷薇粉' : '远山蓝')
+      }
+      await picker.press('Space')
+      await expect(popup).toHaveCSS('opacity', '1')
+      await mobile.keyboard.press('Escape')
+      await expect(popup).toHaveCount(0)
+      await expect(picker).toBeFocused()
+      const trigger = mobile.getByRole('button', { name: '点开浮层', exact: true })
+      await closeBeforeReveal(trigger, mobile.locator('.popover'), 'Escape')
+    } finally { await touch.close() }
+  })
   for (const library of ['default', 'glass']) {
     await check('reading-' + library + '-layout-and-guide-scroll', async () => {
       await fresh(1440, 900, baseUrl + '#' + library)

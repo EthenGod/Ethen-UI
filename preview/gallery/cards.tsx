@@ -49,21 +49,27 @@ export function CollectionBrowser({ library, items, query, onQueryChange, onInsp
     if (!before || reducedMotion || !grid.current) return
     const header = grid.current.closest('.eu-suite-shell')?.querySelector('.eu-suite-header')
     const top = Math.max(0, header?.getBoundingClientRect().bottom ?? 0)
+    const width = document.documentElement.clientWidth
     const inView = (rect: DOMRect) => rect.bottom > top && rect.top < window.innerHeight &&
-      rect.right > 0 && rect.left < document.documentElement.clientWidth
+      rect.right > 0 && rect.left < width
+    const slots = Array.from(grid.current.children, card => ({ card, rect: card.getBoundingClientRect() }))
     const moves = []
-    for (const card of grid.current.children) {
+    for (const { card, rect } of slots) {
       const old = before.get(card)
       if (!old) continue
-      const rect = card.getBoundingClientRect()
       if (!inView(rect)) continue
       const dx = old.left - rect.left
       const dy = old.top - rect.top
       const distance = Math.hypot(dx, dy)
       if (distance < 1) continue
-      // A visible card continues from its painted position, even halfway back.
-      // Cards arriving from outside the viewport need only a short directional cue.
-      const scale = inView(old) ? 1 : Math.min(1, 16 / distance)
+      // Follow the painted card only across a nearby, empty lane. When clearing
+      // restores other cards, their newly visible controls must be reachable.
+      const nearby = inView(old) && old.top >= top && rect.top >= top &&
+        Math.abs(dx) <= width / 2 && Math.abs(dy) <= (window.innerHeight - top) / 2
+      const clear = nearby && !slots.some(slot => slot.card !== card &&
+        slot.rect.left < Math.max(old.right, rect.right) && slot.rect.right > Math.min(old.left, rect.left) &&
+        slot.rect.top < Math.max(old.bottom, rect.bottom) && slot.rect.bottom > Math.min(old.top, rect.top))
+      const scale = clear ? 1 : Math.min(1, 16 / distance)
       moves.push({ card, x: dx * scale + 'px', y: dy * scale + 'px' })
     }
     // A glass demo hosts its own fixed portals. Transforming that ancestor

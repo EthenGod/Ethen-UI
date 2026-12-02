@@ -1,12 +1,12 @@
 .eu-show-foundation { width: 100%; min-width: 0; color: var(--eu-text); }
 .eu-show-button-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .eu-show-foundation-note { color: var(--eu-muted); font-size: var(--eu-preview-caption); line-height: 1.5; }
-.eu-show-buttons-demo { display: grid; gap: 16px; max-width: 306px; margin-inline: auto; }
+.eu-show-buttons-demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 306px; margin-inline: auto; }
 .eu-show-buttons-demo .eu-show-button-line { justify-content: center; }
 .eu-show-buttons-demo .button { white-space: nowrap; }
 /* Reserve enough space for the longest completed and selected labels. */
-.eu-show-buttons-demo > .eu-show-button-line:first-child > .button:first-child { min-inline-size: 11em; }
-.eu-show-buttons-demo > .eu-show-button-line:first-child > .button:last-child { min-inline-size: 7em; }
+.eu-show-buttons-demo > .eu-show-button-line:first-child > .button:first-child { min-inline-size: min(100%, 11em); }
+.eu-show-buttons-demo > .eu-show-button-line:first-child > .button:last-child { min-inline-size: min(100%, 7em); }
 .eu-show-button-states { padding-top: 12px; border-top: 1px solid var(--eu-border); }
 .eu-show-field-demo { display: grid; gap: 12px; max-width: 292px; margin-inline: auto; }
 .eu-show-field-demo .eu-field { gap: 5px; }
@@ -28,7 +28,7 @@
 .eu-show-palette-rose { --eu-show-swatch: #bd3864; }
 .eu-show-tabs-demo { max-width: 300px; margin-inline: auto; }
 .eu-show-tabs-demo .tabs__list { width: 100%; }
-.eu-show-tabs-demo .tabs__tab { flex: 1; }
+.eu-show-tabs-demo .tabs__tab { flex: 1; padding-inline: min(4%, 1rem); white-space: nowrap; }
 .eu-show-tabs-demo .tabs__panel { padding: 2px 0 0; margin-top: 12px; }
 .eu-show-tab-files { display: grid; }
 .eu-show-tab-file { min-width: 0; display: flex; align-items: center; gap: 11px; padding: 12px 5px; }
@@ -76,8 +76,8 @@
   .eu-show-button-line { gap: 7px; }
   .eu-show-buttons-demo .button { padding-inline: 11px; }
   .eu-show-buttons-demo > .eu-show-button-line:first-child > .button { padding-inline: 8px; }
-  .eu-show-buttons-demo > .eu-show-button-line:first-child > .button:first-child { min-inline-size: 10em; }
-  .eu-show-buttons-demo > .eu-show-button-line:first-child > .button:last-child { min-inline-size: 6em; }
+  .eu-show-buttons-demo > .eu-show-button-line:first-child > .button:first-child { min-inline-size: min(100%, 10em); }
+  .eu-show-buttons-demo > .eu-show-button-line:first-child > .button:last-child { min-inline-size: min(100%, 6em); }
   .eu-show-checks { gap: 16px; }
   .eu-show-profile-card { padding: 15px; }
 }

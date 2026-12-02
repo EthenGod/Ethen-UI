@@ -25,6 +25,15 @@
     min-width: 0;
   }
 
+  .eu-search-input .search-field__input {
+    min-inline-size: 0;
+  }
+
+  /* Keep its space while exposing the clear action only for nonempty input. */
+  .eu-search-input[data-empty="true"] .search-field__clear-button {
+    visibility: hidden;
+  }
+
   .eu-select-field__popover {
     max-width: min(30rem, calc(100vw - 24px));
   }
@@ -37,6 +46,15 @@
   }
 
   @media (any-pointer: coarse) {
+    .eu-search-input .search-field__clear-button {
+      min-inline-size: 44px;
+      min-block-size: 44px;
+      margin-inline-end: 0;
+      /* Keep HeroUI's original visible disc inside the touch target. */
+      padding: max(0px, calc((44px - 1.25rem) / 2));
+      border-radius: 50%;
+      background-clip: content-box;
+    }
     .eu-select-field__popover .list-box-item { min-block-size: 44px; }
   }
 
@@ -97,6 +115,15 @@
     min-block-size: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+  @media (max-height: 440px) {
+    /* Enlarged text still needs a full form row between the fixed actions and title. */
+    .eu-dialog-panel:is(.drawer__dialog, .modal__dialog) {
+      padding: min(1.5rem, var(--eu-space-panel, 24px));
+    }
+    .eu-dialog-panel > :is(.drawer__footer, .modal__footer) {
+      margin-block-start: min(1.25rem, 20px);
+    }
   }
   .eu-dialog-panel__description {
     margin: 0;

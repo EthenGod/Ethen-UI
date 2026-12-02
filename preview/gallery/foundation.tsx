@@ -70,7 +70,7 @@ function ModalPreview() {
 
 function PopoverPreview() {
   const [selected, setSelected] = useState('蓝色')
-  return <div className="eu-show-foundation eu-show-popover-demo"><div className="eu-show-button-line"><Tooltip delay={0}><Button variant="outline"><Info size={16} aria-hidden="true" />悬停提示</Button><Tooltip.Content><Tooltip.Arrow /><p>也支持键盘聚焦</p></Tooltip.Content></Tooltip><Popover><Button variant="secondary">点开浮层<ChevronDown size={14} /></Button><Popover.Content className="eu-show-foundation-popover"><Popover.Arrow /><Popover.Dialog><Popover.Heading>选择强调色</Popover.Heading><div className="eu-show-button-line">{['蓝色', '绿色', '粉色'].map(color => <Button key={color} size="sm" variant={selected === color ? 'primary' : 'secondary'} aria-pressed={selected === color} onPress={() => setSelected(color)}>{color}</Button>)}</div></Popover.Dialog></Popover.Content></Popover></div><span className="eu-show-foundation-note" role="status">当前选择：{selected}</span></div>
+  return <div className="eu-show-foundation eu-show-popover-demo"><div className="eu-show-button-line"><Tooltip delay={500} closeDelay={100}><Button variant="outline"><Info size={16} aria-hidden="true" />悬停提示</Button><Tooltip.Content><Tooltip.Arrow /><p>也支持键盘聚焦</p></Tooltip.Content></Tooltip><Popover><Button variant="secondary">点开浮层<ChevronDown size={14} /></Button><Popover.Content className="eu-show-foundation-popover"><Popover.Arrow /><Popover.Dialog><Popover.Heading>选择强调色</Popover.Heading><div className="eu-show-button-line">{['蓝色', '绿色', '粉色'].map(color => <Button key={color} size="sm" variant={selected === color ? 'primary' : 'secondary'} aria-pressed={selected === color} onPress={() => setSelected(color)}>{color}</Button>)}</div></Popover.Dialog></Popover.Content></Popover></div><span className="eu-show-foundation-note" role="status">当前选择：{selected}</span></div>
 }
 
 function FeedbackPreview() {
@@ -272,7 +272,7 @@ import { Button, Popover, Tooltip } from '@ethengod/ui'
 
 function PopoverDemoContent() {
   return <>
-    <Tooltip delay={0}>
+    <Tooltip delay={500} closeDelay={100}>
       <Button variant="outline">悬停提示</Button>
       <Tooltip.Content>键盘聚焦时也会显示。</Tooltip.Content>
     </Tooltip>

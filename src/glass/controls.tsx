@@ -61,18 +61,20 @@ export interface GlassSelectProps extends ComponentPropsWithoutRef<'select'> {
   ref?: Ref<HTMLSelectElement>
 }
 
-// A customizable native picker can flip above its anchor. Its focused option
-// has layout even in the top layer. Sample at entry and at exit so the lens
-// folds toward the field without changing the browser's placement or focus.
+// Read the native picker's resolved block side at entry and exit. The focused
+// option can scroll completely out of its menu while keeping keyboard focus.
 function positionPickerMotion(event: FocusEvent<HTMLDivElement>) {
   const option = event.target
   if (option.tagName !== 'OPTION') return
   if (event.relatedTarget?.tagName === 'OPTION' && event.currentTarget.contains(event.relatedTarget)) return
   const select = option.closest('select')
-  const bounds = option.getBoundingClientRect()
-  if (!select || !bounds.height) return
-  const field = select.getBoundingClientRect()
-  const side = bounds.top + bounds.height / 2 < field.top + field.height / 2 ? 'above' : 'below'
+  if (!select) return
+  const areas = getComputedStyle(select, '::picker(select)').getPropertyValue('position-area').split(' ')
+  if (!areas[0] || areas[0] === 'none') return
+  // Logical placement serializes block first. A physical Y keyword can follow the X keyword.
+  const above = areas[0] === 'start' || areas[0] === 'self-start'
+    || areas.some(area => ['top', 'y-start', 'self-y-start', 'block-start', 'self-block-start'].includes(area))
+  const side = above ? 'above' : 'below'
   if (select.dataset.euPickerSide !== side) select.dataset.euPickerSide = side
 }
 

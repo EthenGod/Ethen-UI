@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium, expect } from '@playwright/test'
 import { checkSamples } from './sample-browser-check.mjs'
 import { checkReading } from './reading-browser-check.mjs'
+import { checkNarrowControls } from './check-narrow-controls.mjs'
 
 // Tests the shipped component gallery, never the Vite development server.
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -519,6 +520,13 @@ try {
     // React Aria distinguishes pointer movement from hover caused by scrolling.
     await page.mouse.move(1, 1)
     await hint.hover()
+    const onPass = await hint.evaluate(async () => {
+      await new Promise(resolve => requestAnimationFrame(resolve))
+      return Boolean(document.querySelector('[role="tooltip"]'))
+    })
+    assert.equal(onPass, false, 'Passing over the trigger must not open its tooltip')
+    await page.mouse.move(1, 1)
+    await hint.hover()
     await expect(page.getByRole('tooltip')).toContainText('也支持键盘聚焦')
     const trigger = card('popover').getByRole('button', { name: '点开浮层', exact: true })
     await page.mouse.move(1, 1)
@@ -702,6 +710,67 @@ try {
       await page.keyboard.press('Enter')
       await expect(picker).not.toHaveValue(value)
     }
+  })
+
+  await check('glass-picker-scrollport-and-exit-edge', async () => {
+    for (const above of [false, true]) {
+      await fresh(320, 340, baseUrl + '#glass')
+      const picker = page.getByRole('combobox', { name: '正文字号' })
+      await picker.focus()
+      // Exercise the shipped GlassSelect with more options than its scrollport can hold.
+      await picker.evaluate((el, openAbove) => {
+        for (let i = 0; i < 40; i++) el.add(new Option(`字号 ${i + 24}`, String(i + 24)))
+        const box = el.getBoundingClientRect()
+        const top = (innerHeight - box.height) / 2 + (openAbove ? 8 : -8)
+        window.scrollTo({ top: scrollY + box.top - top, behavior: 'instant' })
+      }, above)
+      await picker.press('Space')
+      const fits = await picker.evaluate((el, openAbove) => {
+        const box = el.getBoundingClientRect()
+        const room = openAbove ? box.top : innerHeight - box.bottom
+        const menu = getComputedStyle(el, '::picker(select)')
+        return parseFloat(menu.height) + parseFloat(menu.marginBlockStart) + parseFloat(menu.marginBlockEnd) <= room + 1
+      }, above)
+      assert(fits, 'The native menu and its margins must fit on the chosen side')
+      await page.keyboard.press(above ? 'End' : 'Home')
+      const box = await picker.boundingBox()
+      await page.mouse.move(box.x + box.width / 2, above ? box.y - 24 : box.y + box.height + 24)
+      await page.mouse.wheel(0, above ? -4000 : 4000)
+      await expect.poll(() => picker.evaluate((el, openAbove) => {
+        const focused = el.querySelector('option:focus')?.getBoundingClientRect()
+        return focused && (openAbove ? focused.top > innerHeight : focused.bottom < 0)
+      }, above)).toBe(true)
+      await picker.evaluate(el => {
+        el.addEventListener('focus', () => {
+          const menu = getComputedStyle(el, '::picker(select)')
+          el.exitFrame = { origin: parseFloat(menu.transformOrigin.split(' ')[1]), height: parseFloat(menu.height) }
+        }, { once: true })
+      })
+      await page.keyboard.press('Escape')
+      await expect(picker).toBeFocused()
+      const exit = await picker.evaluate(el => el.exitFrame)
+      assert(exit.height > 0 && Math.abs(exit.origin - (above ? exit.height : 0)) <= 1,
+        'Exit towards the field even when the focused row has scrolled past it')
+    }
+  })
+
+  await check('glass-picker-reduced-motion-short-list-scroll', async () => {
+    await fresh(320, 700, baseUrl + '#glass')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const picker = page.getByRole('combobox', { name: '正文字号' })
+    await picker.press('Space')
+    const first = picker.locator('option').first()
+    const row = await first.boundingBox()
+    const offset = () => picker.evaluate(el => el.options[0].getBoundingClientRect().top - el.getBoundingClientRect().top)
+    const before = await offset()
+    await page.mouse.move(row.x + row.width / 2, row.y + row.height / 2)
+    await page.mouse.wheel(0, 800)
+    await frames()
+    assert(Math.abs(await offset() - before) <= 1, 'A static lens must not scroll three fitting options out of view')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(picker).toHaveValue('20')
+    await expect(picker).toBeFocused()
   })
 
   await check('glass-slider-pointer-keyboard-and-segmented-selection', async () => {
@@ -943,6 +1012,8 @@ try {
     await expect(root()).not.toHaveAttribute('data-reduce-motion', 'true')
     return { defaultTiming, glassTiming, staticGlassRetained: blurSupported }
   })
+
+  await check('narrow-touch-search-and-large-text-controls', () => checkNarrowControls(browser, baseUrl))
 
   for (const width of [390, 320]) {
     await check(`mobile-${width}-both-collections-inspector-and-floating-sheet`, async () => {

@@ -136,7 +136,7 @@ describe("SelectField", () => {
     const trigger = screen.getByRole("button", { name: /显示密度/ });
     await user.click(trigger);
     expect(await screen.findByRole("option", { name: "暂不可用" })).toHaveAttribute("aria-disabled", "true");
-      expect(screen.getByRole("option", { name: "舒适" })).toHaveAccessibleDescription("更宽松的行距");
+    expect(screen.getByRole("option", { name: "舒适" })).toHaveAccessibleDescription("更宽松的行距");
     await user.click(screen.getByRole("option", { name: "紧凑" }));
     const form = screen.getByRole("form", { name: "显示偏好" }) as HTMLFormElement;
     expect(new FormData(form).get("density")).toBe("compact");

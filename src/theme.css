@@ -127,8 +127,8 @@
   letter-spacing: 0;
   transition: transform var(--eu-enter) var(--eu-spring), background-color var(--eu-fast) ease-out, border-color var(--eu-fast) ease-out, box-shadow var(--eu-fast) ease-out;
 }
-.eu-theme :where(.button--sm) { --eu-button-radius: var(--eu-radius-sm); height: 32px; min-height: 32px; padding-inline: 12px; font-size: 12px; }
-.eu-theme :where(.button--lg) { --eu-button-radius: 12px; height: 44px; min-height: 44px; padding-inline: 20px; font-size: 14px; }
+.eu-theme :where(.button--sm) { --eu-button-radius: var(--eu-radius-sm); height: 32px; min-height: max(32px, 1.5em); padding-inline: 12px; font-size: var(--eu-type-caption); }
+.eu-theme :where(.button--lg) { --eu-button-radius: 12px; height: 44px; min-height: max(44px, 1.5em); padding-inline: 20px; font-size: var(--eu-type-body); }
 .eu-theme :where(.button-group .button) { border-radius: 0; }
 .eu-theme :where(.button-group--horizontal .button:first-child) { border-start-start-radius: var(--eu-button-radius); border-end-start-radius: var(--eu-button-radius); }
 .eu-theme :where(.button-group--horizontal .button:last-child) { border-start-end-radius: var(--eu-button-radius); border-end-end-radius: var(--eu-button-radius); }
@@ -247,6 +247,12 @@
         transition-timing-function: var(--eu-ease-in);
       }
       @starting-style { opacity: 0; scale: .95; translate: var(--eu-float-offset); }
+    }
+    /* React Aria clips the popup while waiting for keyboard placement. If it
+       closes before reveal, a pending enter effect can cancel the exit
+       transition and leave focus in the invisible list. */
+    .eu-theme :is(.popover, .select__popover)[data-exiting][style*="clip-path: inset(50%)"] {
+      transition-property: none;
     }
 
     /* Slide the panel by its own size. HeroUI keeps the separate transform

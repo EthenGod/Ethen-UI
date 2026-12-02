@@ -23,14 +23,25 @@
 
   @supports (appearance: base-select) and selector(::picker(select)) {
     select[data-dk-picker] { --dk-menu-shift: 0px; }
-    select[data-dk-picker]::picker(select) { transform-origin: center top; }
+    select[data-dk-picker]::picker(select) {
+      /* The percentage is the space on the side chosen by the native picker.
+         Leave room for its two 4px margins when neither side fits half a viewport. */
+      max-block-size: min(20rem, 50dvh, calc(100% - 8px));
+      transform-origin: center top;
+    }
     select[data-eu-picker-side='above']::picker(select) { transform-origin: center bottom; }
+    /* Keep the CSS-only lens painted outside its zero-height holder without
+       adding empty scroll space below a short list of options. */
+    .dk-picker-glass { contain: layout; }
     /* Keep labels aligned while focus travels independently of selection. */
-    select[data-dk-picker] option { position: relative; padding-inline-end: 32px; }
+    select[data-dk-picker] option { position: relative; padding-inline-end: 24px; }
+    @media (any-pointer: coarse) {
+      select[data-dk-picker] option { min-block-size: max(44px, var(--dk-control-height)); }
+    }
     select[data-dk-picker] option::checkmark {
       content: '';
       position: absolute;
-      inset-inline-end: 14px;
+      inset-inline-end: 10px;
       width: 6px;
       height: 11px;
       border: solid currentColor;

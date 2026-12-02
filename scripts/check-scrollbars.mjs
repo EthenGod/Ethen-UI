@@ -11,8 +11,12 @@ const browser = await chromium.launch({ executablePath, ignoreDefaultArgs: ['--h
 mkdirSync(output, { recursive: true })
 const results = { passed: false, browser: browser.version(), documents: [], drawers: [], menus: [], fallbacks: [], errors: [] }
 const options = { viewport: { width: 320, height: 700 }, deviceScaleFactor: 1 }
-const page = await browser.newPage(options)
-page.on('pageerror', error => results.errors.push(error.message))
+let page
+async function freshPage(viewport = options.viewport) {
+  if (page) await page.close()
+  page = await browser.newPage({ ...options, viewport })
+  page.on('pageerror', error => results.errors.push(error.message))
+}
 const screen = (name, p = page) => p.screenshot({ path: join(output, name + '.png'), caret: 'hide' })
 
 async function enter(url, library, route, mode, p = page) {
@@ -63,9 +67,13 @@ function contrast(a, b) {
 }
 
 async function outer(url, phase, library, route, mode, scene) {
+  await freshPage()
   await enter(url, library, route, mode)
   if (scene) {
-    await page.getByRole('button', { name: scene + '背景' }).click()
+    const choice = page.getByRole('button', { name: scene + '背景' })
+    await choice.click()
+    await expect(choice).toHaveAttribute('aria-pressed','true')
+    await settledFrame(page)
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
   }
   await page.mouse.move(30, 40)
@@ -90,6 +98,8 @@ async function outer(url, phase, library, route, mode, scene) {
   record.activeContrast = contrast(hover.thumb, hover.track)
   assert(record.activeContrast >= 3, name + ' active thumb contrast: ' + record.activeContrast.toFixed(2))
   assert.notDeepEqual(hover.thumb, data.thumb, name + ' pointer highlights the native thumb')
+  if (scene) return
+  await page.mouse.move(x, y)
   await page.mouse.down()
   await page.mouse.move(x, y + 80, { steps: 8 }); await page.mouse.up()
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(40)
@@ -105,6 +115,7 @@ const opacity = rail => rail.evaluate(el => Number(getComputedStyle(el).opacity)
 const axis = (frame, orientation) => frame.locator(':scope > .eu-scrollbar[data-orientation="' + orientation + '"]')
 
 async function nested(library, mode) {
+  await freshPage()
   if (baseline) {
     // Isolate the historical drawer from the candidate's navigation and focus history.
     const old = await browser.newPage(options)
@@ -202,7 +213,7 @@ async function nested(library, mode) {
 }
 
 async function menus(library) {
-  await page.setViewportSize({ width: 360, height: library === 'default' ? 220 : 170 })
+  await freshPage({ width: 360, height: library === 'default' ? 220 : 170 })
   await enter(base, library, library === 'default' ? 'gallery' : 'sample', 'light')
   if (library === 'default') {
     const trigger = page.getByRole('button', { name: /强调色/ }).first()
@@ -251,7 +262,7 @@ async function menus(library) {
 }
 
 async function reversalAndFocus(library) {
-  await page.setViewportSize({ width: 1140, height: 760 })
+  await freshPage({ width: 1140, height: 760 })
   await enter(base, library, 'gallery', 'dark')
   const card = page.locator('[data-component]').first()
   const trigger = card.getByRole('button', { name: /最小用法/ })
@@ -363,7 +374,7 @@ async function accessibility(library) {
 
 async function longNativeMenu() {
   // Exercise the same native GlassSelect with a long option set, at a normal window height.
-  await page.setViewportSize({ width: 560, height: 620 })
+  await freshPage({ width: 560, height: 620 })
   await enter(base, 'glass', 'sample', 'light')
   const select = page.getByLabel('封面画幅', { exact: true })
   await select.evaluate(el => {

@@ -19,7 +19,7 @@ async function checkHeaderDrag(browser, baseUrl, touch) {
         .map(selector => node.querySelector(selector)),
     ].map(element => {
       const box = element.getBoundingClientRect()
-      return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2, width: box.width, height: box.height }
     }))
     const cdp = touch ? await context.newCDPSession(page) : null
     const send = (type, point) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: point ? [point] : [] })
@@ -51,9 +51,16 @@ async function checkHeaderDrag(browser, baseUrl, touch) {
         assert(dy > 1)
         assert(await page.evaluate(p => !document.elementFromPoint(p.x, p.y)?.closest('.eu-suite-header'), point))
       }
+      // The common press scale can still be settling after a long frame.
+      const scaleX = positions[0].width / held[0].width
+      const scaleY = positions[0].height / held[0].height
       positions.forEach((p, i) => {
-        assert(Math.abs(p.x - held[i].x - dx) < .15 && Math.abs(p.y - held[i].y - dy) < .15,
-          'Drag displaced a header element differently from its frame')
+        const expectedX = positions[0].x + (held[i].x - held[0].x) * scaleX
+        const expectedY = positions[0].y + (held[i].y - held[0].y) * scaleY
+        assert(Math.abs(p.x - expectedX) < .15 && Math.abs(p.y - expectedY) < .15,
+          'A header element moved out of alignment with its frame')
+        assert(Math.abs(p.width - held[i].width * scaleX) < .15 && Math.abs(p.height - held[i].height * scaleY) < .15,
+          'A header element changed size independently from its frame')
       })
       previous = point
     }

@@ -140,11 +140,11 @@ async function capture() {
     await centered(selection)
     await page.mouse.move(3,140)
     const middleLabel = selection.getByText('开发',{exact:true})
-    await shot('03-rest','常态 · 设计已选、只读禁用',middleLabel,400,128)
+    await shot('03-rest','常态 · 设计已选、只读禁用',middleLabel,500,160)
     await middleLabel.click()
     await page.mouse.move(3,140)
     await expect(selection.getByRole('checkbox',{name:'开发'})).toBeChecked()
-    await shot('03-toggle','点击开发后',middleLabel,400,128)
+    await shot('03-toggle','点击开发后',middleLabel,500,160)
 
     await enter('default')
     await shot('04-rest','未聚焦',title,420,116)
@@ -326,7 +326,8 @@ function readableReport(data, browser) {
   .links, figcaption { font-size: 13px; margin-top: 7px }
   .links { column-gap: 12px }
   @media (max-width: 680px) {
-    .pair { grid-template-columns: 1fr }
+    main, .pair { grid-template-columns: minmax(0, 1fr) }
+    section, figure { min-width: 0 }
     .heading { align-items: flex-start }
     h1 { font-size: 23px }
     section { padding: 12px }

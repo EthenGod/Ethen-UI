@@ -13,6 +13,47 @@ const results = [], errors = []
 const details = []
 const settled = page => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
 
+async function checkTouchPan(page, cdp) {
+  async function swipe(target, dx, dy) {
+    await target.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    await settled(page)
+    const box = await target.boundingBox()
+    const x = box.x + Math.min(box.width / 2, 140), y = box.y + Math.min(box.height / 2, 36)
+    const send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+    await send('touchStart', [{ x, y }])
+    await settled(page)
+    for (let step = 1; step <= 8; step++) {
+      await send('touchMove', [{ x: x + dx * step / 8, y: y + dy * step / 8 }])
+      await settled(page)
+    }
+    const offset = await target.evaluate(node => getComputedStyle(node).translate)
+    await send('touchEnd', [])
+    return offset
+  }
+  const card = page.locator('[data-component="glass-buttons"]')
+  const favorite = card.locator('button[aria-pressed]')
+  const checked = await favorite.getAttribute('aria-pressed')
+  const offset = await swipe(favorite, 52, 0)
+  if (phase === 'after') assert(parseFloat(offset) > 0.5, 'The glass button lost horizontal touch tracking')
+  assert.equal(await favorite.getAttribute('aria-pressed'), checked, 'Dragging the button activated it')
+  await favorite.tap()
+  assert.notEqual(await favorite.getAttribute('aria-pressed'), checked)
+
+  const field = page.getByRole('textbox', { name: '文档标题' })
+  await field.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  const before = await page.evaluate(() => scrollY)
+  await swipe(field, 1, -105)
+  await page.waitForFunction(before => scrollY - before > 40, before)
+  await card.getByRole('button', { name: '最小用法' }).click()
+  const code = page.locator('pre.eu-suite-code')
+  await code.waitFor()
+  await settled(page)
+  await swipe(code, -100, 0)
+  await page.waitForFunction(() => document.querySelector('pre.eu-suite-code').scrollLeft > 35)
+  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').waitFor({ state: 'detached' })
+}
+
 async function drag(width, preference) {
   const touch = width === 320
   const mode = touch ? 'dark' : 'light'
@@ -75,6 +116,7 @@ async function drag(width, preference) {
     const end = Number(await input.inputValue())
     await input.press('ArrowRight')
     assert.equal(Number(await input.inputValue()), end + 1)
+    if (touch && preference === 'full') await checkTouchPan(page, cdp)
     results.push({ width, mode, input: touch ? 'touch' : 'mouse', preference, samples })
   } finally { await context.close() }
 }

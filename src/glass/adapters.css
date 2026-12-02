@@ -5,6 +5,10 @@
   font: var(--dk-body)/1.5 var(--dk-font);
 }
 @scope (.eu-glass-theme) to ([data-dk-theme]) {
+  /* Keep document scrolling and pinch zoom available during a grouped press. */
+  [data-eu-glass-host="group"] { touch-action: pan-y pinch-zoom; }
+  [data-eu-glass-host="group"][data-dk-glass-contact] { --dk-button-press: 1; }
+  [data-eu-glass-host="group"] :is(a, button) { user-select: none; }
   .dk-muted { color: var(--dk-muted); font-size: var(--dk-caption); }
   .dk-error { color: var(--eu-glass-error, #b42318); }
   .eu-glass-required { margin-inline-start: .2em; color: var(--eu-glass-error, #b42318); }

@@ -1,2 +1,1 @@
-export function mountGlass(root: HTMLElement): (() => void) | undefined
-
+export function mountGlass(root: HTMLElement, animate?: boolean): (() => void) | undefined

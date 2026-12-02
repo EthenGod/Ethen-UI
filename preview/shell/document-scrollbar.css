@@ -40,3 +40,63 @@ html:has(:is(.eu-suite-root,.eu-proof-root)[data-library="glass"]) {
     }
   }
 }
+
+/* The document still owns native scrolling, sticky layout, zoom and history.
+   The kit's actual rail paints and fades independently of the OS scrollbar. */
+.eu-document-scrollbar { display: none; }
+@media screen and (forced-colors: none) {
+  html[data-eu-document-rail] {
+    margin-inline-end: var(--eu-doc-rail);
+    scrollbar-width: none;
+  }
+  html[data-eu-document-rail] .eu-suite-root[data-library="default"] .eu-suite-header::after {
+    content: '';
+    position: absolute;
+    inset-block: 0 -1px;
+    inset-inline-start: 100%;
+    inline-size: var(--eu-doc-rail);
+    background: var(--suite-card);
+    border-block-end: 1px solid var(--suite-line);
+    pointer-events: none;
+  }
+  .eu-document-scrollbar {
+    --dk-rail-width: var(--eu-doc-rail);
+    --dk-rail-inset: var(--eu-doc-inset);
+    --dk-scroll-size: 6px;
+    --dk-rest-opacity: 1;
+    --dk-scroll-ink: var(--eu-doc-ink);
+    --dk-scroll-active: var(--eu-doc-active);
+    --dk-fast: 150ms;
+    --dk-enter: 250ms;
+    --dk-exit: 200ms;
+    display: block;
+    position: fixed;
+    z-index: 52;
+    inset-inline-end: 0;
+    bottom: var(--dk-rail-inset);
+    background: var(--eu-viewport-track);
+    touch-action: none;
+    user-select: none;
+  }
+  .eu-document-scrollbar > .eu-scroll-thumb {
+    height: var(--dk-last-size);
+    transform: var(--dk-last-offset);
+  }
+  .eu-document-scrollbar:focus-visible { outline: none; }
+  .eu-document-scrollbar:focus-visible .eu-scroll-thumb::before {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+  .eu-document-scrollbar[data-resuming] {
+    transition: top var(--dk-fast) ease-out, opacity var(--dk-enter) ease-out;
+  }
+  @starting-style {
+    .eu-document-scrollbar[data-has-overflow-y] { opacity: 0; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eu-document-scrollbar { --dk-fast: 0s; --dk-enter: 0s; --dk-exit: 0s; }
+}
+html:has(:is(.eu-suite-root, .eu-proof-root)[data-reduce-motion="true"]) .eu-document-scrollbar {
+  --dk-fast: 0s; --dk-enter: 0s; --dk-exit: 0s;
+}

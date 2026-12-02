@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs'
+import { join, resolve, sep } from 'node:path'
 import { chromium, expect } from '@playwright/test'
 import { settledFrame } from './design-screenshot.mjs'
 
-const [base = 'http://127.0.0.1:4184/', output = 'artifacts/v7-review/scrollbars', baseline] = process.argv.slice(2)
+const [base = 'http://127.0.0.1:4184/', output = 'artifacts/scrollbars', baseline] = process.argv.slice(2)
 const installedChrome = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || (existsSync(installedChrome) ? installedChrome : undefined)
 const browser = await chromium.launch({ executablePath, ignoreDefaultArgs: ['--hide-scrollbars'] })
@@ -20,13 +20,25 @@ async function freshPage(viewport = options.viewport) {
 const screen = (name, p = page) => p.screenshot({ path: join(output, name + '.png'), caret: 'hide' })
 
 async function enter(url, library, route, mode, p = page) {
+  // A built directory is an offline alternative to a running gallery for repeatable pixel checks.
+  if (existsSync(url)) {
+    const directory = realpathSync(url)
+    const origin = 'https://gallery.test/'
+    await p.route(origin + '**', async request => {
+      const name = decodeURIComponent(new URL(request.request().url()).pathname).slice(1) || 'index.html'
+      const file = resolve(directory, name)
+      if (!file.startsWith(directory + sep) || !existsSync(file)) return request.fulfill({ status: 404, body: '' })
+      return request.fulfill({ path: file })
+    })
+    url = origin
+  }
   await p.goto(url + (route === 'sample' ? '?sample&mode=' : '?mode=') + mode + '#' + library)
   await expect(p.locator('.eu-suite-root,.eu-proof-root')).toHaveAttribute('data-library', library)
   await p.locator(route === 'sample' ? '.eu-proof-page' : '[data-component]').first().waitFor()
   await settledFrame(p)
 }
 
-// Inspect the pixels in the native document gutter, which have no DOM hit target.
+// Read the painted gutter in both the historical native track and the current kit rail.
 async function documentRail(png) {
   return page.evaluate(async data => {
     const image = await createImageBitmap(await (await fetch('data:image/png;base64,' + data)).blob())
@@ -36,13 +48,18 @@ async function documentRail(png) {
     ctx.drawImage(image, 0, 0); image.close()
     const width = innerWidth - document.body.clientWidth
     const pixels = ctx.getImageData(canvas.width - width, 0, width, canvas.height).data
+    const rail = document.querySelector('.eu-document-scrollbar')
+    const box = rail?.getBoundingClientRect()
+    const top = box ? Math.max(0, Math.ceil(box.top)) : 0
+    const bottom = box ? Math.min(canvas.height, Math.floor(box.bottom)) : canvas.height
+    const visible = !rail || Number(getComputedStyle(rail).opacity) > 0
     const runs = []
     let start
-    for (let y = 0; y <= canvas.height; y++) {
+    for (let y = top; y <= bottom; y++) {
       const offset = y * width * 4
       const middle = offset + Math.floor(width / 2) * 4
       const edge = offset + (width - 1) * 4
-      const ink = y < canvas.height && [0, 1, 2].some(i => Math.abs(pixels[middle+i]-pixels[edge+i]) > 8)
+      const ink = visible && y < bottom && [0, 1, 2].some(i => Math.abs(pixels[middle+i]-pixels[edge+i]) > 8)
       if (ink && start === undefined) start = y
       if (!ink && start !== undefined) { runs.push([start, y-1]); start = undefined }
     }
@@ -53,7 +70,7 @@ async function documentRail(png) {
       thumb.every((v,i) => pixels[(middle*width+x)*4+i] === v)).filter(Boolean).length
     const trackStart = (middle * width + width - 1) * 4
     const track = Array.from(pixels.slice(trackStart, trackStart + 3))
-    return { width, overflow: document.scrollingElement.scrollHeight > innerHeight, runs, thumb, track, paintedWidth }
+    return { width, top, bottom, visible, overflow: document.scrollingElement.scrollHeight > innerHeight, runs, thumb, track, paintedWidth }
   }, png.toString('base64'))
 }
 
@@ -66,8 +83,8 @@ function contrast(a, b) {
   return (values[1]+.05)/(values[0]+.05)
 }
 
-async function outer(url, phase, library, route, mode, scene) {
-  await freshPage()
+async function outer(url, phase, library, route, mode, scene, viewport = options.viewport) {
+  await freshPage(viewport)
   await enter(url, library, route, mode)
   if (scene) {
     const choice = page.getByRole('button', { name: scene + '背景' })
@@ -77,9 +94,11 @@ async function outer(url, phase, library, route, mode, scene) {
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
   }
   await page.mouse.move(30, 40)
-  const name = [phase, library, mode, route, scene].filter(Boolean).join('-')
+  const name = viewport.width === 1027 ? [phase, library, 'desktop'].join('-')
+    : [phase, library, mode, route, scene].filter(Boolean).join('-')
   const data = await documentRail(await screen(name))
-  const record = { phase, library, route, mode, scene, ...data }
+  const header = await page.locator('.eu-suite-header,.eu-proof-header').evaluate(el => el.getBoundingClientRect().bottom)
+  const record = { phase, library, route, mode, scene, viewport, header, ...data }
   results.documents.push(record)
   if (phase === 'before') return
   const rail = library === 'glass' ? 10 : 12
@@ -91,13 +110,16 @@ async function outer(url, phase, library, route, mode, scene) {
   assert(record.contrast >= 3, name + ' stationary thumb contrast: ' + record.contrast.toFixed(2))
   assert.equal(data.paintedWidth, 6, name + ' original centered 6px thumb')
   const [start, end] = data.runs[0]
-  assert(start >= inset && end < 700 - inset && end > start + 10, name + ' rounded ends')
-  const x = 320 - rail / 2, y = Math.round((start + end) / 2)
+  assert(start >= Math.max(0, header) + inset - 1 && end < viewport.height - inset && end > start + 10,
+    name + ' painted thumb starts below the visible title')
+  const x = viewport.width - rail / 2, y = Math.round((start + end) / 2)
   await page.mouse.move(x, y)
+  await settledFrame(page)
   const hover = await documentRail(await page.screenshot({ caret: 'hide' }))
+  record.hoverInk = hover.thumb
   record.activeContrast = contrast(hover.thumb, hover.track)
   assert(record.activeContrast >= 3, name + ' active thumb contrast: ' + record.activeContrast.toFixed(2))
-  assert.notDeepEqual(hover.thumb, data.thumb, name + ' pointer highlights the native thumb')
+  assert.notDeepEqual(hover.thumb, data.thumb, name + ' pointer highlights the thumb')
   if (scene) return
   await page.mouse.move(x, y)
   await page.mouse.down()
@@ -178,8 +200,12 @@ async function nested(library, mode) {
   await expect.poll(async () => { const d = await dimensions(body); return Math.abs(d.height - d.h - d.y) }).toBeLessThanOrEqual(1)
   const parentScrolled = await body.evaluate(el => el.scrollTop)
   const railBox = await hRail.boundingBox()
-  await page.mouse.move(railBox.x+3, railBox.y+railBox.height/2)
-  await expect.poll(() => opacity(hRail)).toBe(1)
+  // Movement is the active state; a stationary pointer intentionally idles after 500ms.
+  let pointerStep = 0
+  await expect.poll(async () => {
+    await page.mouse.move(railBox.x + 3 + pointerStep++ % 2, railBox.y + railBox.height / 2)
+    return opacity(hRail)
+  }, { intervals: [30, 50, 80] }).toBe(1)
   const thumb = hRail.locator('.eu-scroll-thumb')
   const grip = await thumb.boundingBox()
   await page.mouse.move(grip.x+grip.width/2, grip.y+grip.height/2); await page.mouse.down()
@@ -325,6 +351,7 @@ async function accessibility(library) {
   await enter(base, library, 'sample', 'dark', p)
   const rootStyle = await p.locator('html').evaluate(e => getComputedStyle(e).scrollbarColor)
   assert.equal(rootStyle, 'auto', 'system document rail in forced colors')
+  assert.equal(await p.locator('.eu-document-scrollbar').isVisible(), false, 'forced colors use only the system rail')
   await p.getByRole('button', { name: '查看实现' }).click(); await settledFrame(p)
   const view = p.locator('pre'), rail = axis(p.locator('.eu-scroll-code'),'horizontal')
   await p.keyboard.press('Tab'); await view.focus()
@@ -349,12 +376,22 @@ async function accessibility(library) {
   await p.close()
   const t = await browser.newPage({ ...options, hasTouch: true, isMobile: true })
   await enter(base, library, 'sample', 'dark', t)
+  const rootThumb = t.locator('.eu-document-scrollbar > .eu-scroll-thumb')
+  const grip = await rootThumb.boundingBox()
+  const cdp = await t.context().newCDPSession(t)
+  const start = { x: Math.round(grip.x + grip.width/2), y: Math.round(grip.y + grip.height/2) }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] })
+  for (let dy=10; dy<=60; dy+=10) await cdp.send('Input.dispatchTouchEvent',
+    { type: 'touchMove', touchPoints: [{ x: start.x-20, y: start.y+dy }] })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect.poll(() => t.evaluate(() => scrollY)).toBeGreaterThan(20)
+  const rootTouchDrag = await t.evaluate(() => scrollY)
+  await t.evaluate(() => window.scrollTo({top:0, behavior:'instant'}))
   const trigger = t.getByRole('button', { name: '查看实现' })
   await trigger.tap()
   const body = t.locator('.eu-scroll-body > .eu-scroll-viewport')
   await settledFrame(t)
   const box = await body.boundingBox()
-  const cdp = await t.context().newCDPSession(t)
   const point = { x: Math.round(box.x + 20), y: Math.round(box.y + 140) }
   const win = await t.evaluate(() => scrollY)
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
@@ -367,7 +404,7 @@ async function accessibility(library) {
   await screen('after-' + library + '-touch-scroll', t)
   await t.getByRole('dialog').getByRole('button', { name:/关闭/ }).first().tap()
   await expect(trigger).toBeFocused()
-  results.fallbacks.push({ library, forced: style, touchScroll: dy })
+  results.fallbacks.push({ library, forced: style, rootTouchDrag, touchScroll: dy })
   await t.close()
 }
 
@@ -413,9 +450,145 @@ async function longNativeMenu() {
   results.menus.push({ library: 'glass', options: 18, nativeRailPixelsChanged: changed })
 }
 
+async function documentMotion(library, route) {
+  await freshPage({ width: 420, height: 340 })
+  await enter(base, library, route, 'dark')
+  const rail = page.getByRole('scrollbar', { name: '页面滚动' })
+  const snapshot = () => page.evaluate(() => {
+    const r = document.querySelector('.eu-document-scrollbar'), t = r.firstElementChild
+    const bar = r.getBoundingClientRect(), thumb = t.getBoundingClientRect()
+    const head = document.querySelector('.eu-suite-header,.eu-proof-header').getBoundingClientRect()
+    return { header: head.bottom, top: bar.top, bottom: bar.bottom, thumbTop: thumb.top, thumbBottom: thumb.bottom,
+      y: scrollY, extent: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+      ink: getComputedStyle(t, '::before').backgroundColor, opacity: Number(getComputedStyle(r).opacity) }
+  })
+  const before = await snapshot()
+  const inset = library === 'glass' ? 6 : 8
+  assert(Math.abs(before.top - Math.ceil(Math.max(0, before.header)) - inset) < 1)
+  const above = await page.evaluate(() => Boolean(document.elementFromPoint(innerWidth-4, 4)?.closest('.eu-document-scrollbar')))
+  assert.equal(above, false, 'no invisible track over the title')
+  await page.mouse.move(100, 160)
+  await page.mouse.wheel(0, 95)
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(20)
+  await expect.poll(async () => (await snapshot()).ink).not.toBe(before.ink)
+  const moving = await snapshot()
+  await expect.poll(async () => (await snapshot()).ink).toBe(before.ink)
+  assert.equal((await snapshot()).opacity, 1, 'root remains visible at rest')
+  await rail.focus()
+  await page.keyboard.press('Shift+Tab')
+  await expect(rail).not.toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(rail).toBeFocused()
+  await page.keyboard.press('Home')
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await page.keyboard.press('PageDown')
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(20)
+  const pageDown = (await snapshot()).y
+  await page.keyboard.press('End')
+  await expect.poll(async () => { const s=await snapshot(); return Math.abs(s.extent-s.y) }).toBeLessThanOrEqual(1)
+  const end = await snapshot()
+  assert(Math.abs(end.thumbBottom-end.bottom) < 1 && Math.abs(end.top-Math.ceil(Math.max(0, end.header))-inset)<1)
+  await page.keyboard.press('Home')
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await expect(rail).toBeFocused()
+  results.documents.push({ library, route, short: true, before, moving, pageDown, end })
+}
+
+async function documentInk(library, mode) {
+  await freshPage({ width: 1027, height: 1180 })
+  await enter(base, library, 'gallery', mode)
+  await page.mouse.move(100, 160)
+  const thumb = page.locator('.eu-document-scrollbar > .eu-scroll-thumb')
+  const rest = await documentRail(await page.screenshot({ caret:'hide' }))
+  // Resolve the color token through the displayed control's own light/dark color scheme.
+  const expected = await thumb.evaluate(el => {
+    const chip = document.createElement('i')
+    chip.style.color = 'var(--eu-doc-active)'
+    el.append(chip)
+    const value = getComputedStyle(chip).color
+    chip.remove()
+    return value
+  })
+  const startY = await page.evaluate(() => scrollY)
+  let sampling = true
+  async function captureMovingThumb() {
+    try {
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(startY)
+      await expect.poll(() => thumb.evaluate(el => getComputedStyle(el,'::before').backgroundColor),
+        { intervals: [20] }).toBe(expected)
+      return await documentRail(await screen('after-' + library + '-' + mode + '-scrolling'))
+    } finally {
+      sampling = false
+    }
+  }
+  async function wheelDuringCapture() {
+    // A single wheel event idles after 500ms. Keep the document moving through raster capture.
+    while (sampling) {
+      await page.mouse.wheel(0, 12)
+      await new Promise(resolve => setTimeout(resolve, 70))
+    }
+  }
+  const [active] = await Promise.all([captureMovingThumb(), wheelDuringCapture()])
+  assert.deepEqual(active.thumb, expected.match(/\d+/g).map(Number), 'moving thumb physically paints the activity color')
+  assert.notDeepEqual(rest.thumb, active.thumb)
+  await expect.poll(() => thumb.evaluate(el => getComputedStyle(el,'::before').backgroundColor),
+    { intervals:[40] }).toBe('rgb(' + rest.thumb.join(', ') + ')')
+  const idle = await documentRail(await page.screenshot({ caret:'hide' }))
+  assert.deepEqual(idle.thumb, rest.thumb, 'native scrolling settles back to the original ink')
+  results.documents.push({ library, mode, activity: { rest: rest.thumb, moving: active.thumb, idle: idle.thumb } })
+}
+
+async function documentVisibility(library) {
+  // Resize the actual sample until its content fits and back again. Reversing the fade
+  // preserves the visible alpha; document scrolling itself is still entirely native.
+  await freshPage({ width: 420, height: 420 })
+  await enter(base, library, 'sample', 'dark')
+  const rail = page.locator('.eu-document-scrollbar')
+  const size = await page.locator('.eu-proof-page').evaluate(el => Math.ceil(el.getBoundingClientRect().height))
+  const tall = { width: 420, height: size + 260 }
+  await page.setViewportSize(tall)
+  await expect(rail).not.toHaveAttribute('data-has-overflow-y','')
+  await expect.poll(() => opacity(rail)).toBe(0)
+  await page.setViewportSize({ width: 420, height: 420 })
+  await expect(rail).toHaveAttribute('data-has-overflow-y','')
+  await expect.poll(() => opacity(rail)).toBe(1)
+  const running = await rail.evaluate(e => {
+    const samples = []
+    const tick = () => {
+      samples.push(Number(getComputedStyle(e).opacity))
+      if (performance.now() < window.__scrollFadeStop) requestAnimationFrame(tick)
+    }
+    window.__scrollFadeStop = performance.now() + 1100
+    window.__scrollFadeSamples = samples
+    tick()
+    return getComputedStyle(e).transitionDuration
+  })
+  await page.setViewportSize(tall)
+  await expect.poll(() => opacity(rail), { intervals: [10,20] }).toBeLessThan(.85)
+  await page.setViewportSize({ width: 420, height: 420 })
+  await expect.poll(() => opacity(rail)).toBe(1)
+  const frames = await page.evaluate(() => window.__scrollFadeSamples)
+  assert(frames.some(v=>v>0 && v<1), 'painted intermediate opacity on interruption')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const reduced = await rail.evaluate(e => getComputedStyle(e).transitionDuration)
+  assert(reduced.split(',').every(v => parseFloat(v) <= .001), 'reduced motion skips the root fades')
+  await page.setViewportSize(tall)
+  await expect.poll(() => opacity(rail)).toBe(0)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.getByText('减少动态效果', { exact: true }).click()
+  await expect(page.locator('.eu-proof-root')).toHaveAttribute('data-reduce-motion', 'true')
+  const appReduced = await rail.evaluate(e => getComputedStyle(e).transitionDuration)
+  assert(appReduced.split(',').every(v => parseFloat(v) <= .001), 'application preference skips root fades')
+  results.fallbacks.push({ library, rootOverflow: { running, reduced, appReduced, frames } })
+}
+
 async function additional() {
   await longNativeMenu()
   for (const library of ['default','glass']) {
+    for (const mode of ['dark','light']) await documentInk(library, mode)
+    await documentMotion(library, 'gallery')
+    await documentMotion(library, 'sample')
+    await documentVisibility(library)
     await menus(library)
     await reversalAndFocus(library)
     await accessibility(library)
@@ -424,6 +597,9 @@ async function additional() {
 
 try {
   for (const library of ['default','glass']) {
+    const desktop = { width: 1027, height: 1180 }
+    if (baseline) await outer(baseline, 'before', library, 'gallery', 'dark', undefined, desktop)
+    await outer(base, 'after', library, 'gallery', 'dark', undefined, desktop)
     for (const mode of ['dark','light']) {
       for (const route of ['gallery','sample']) {
         if (baseline) await outer(baseline, 'before', library, route, mode)

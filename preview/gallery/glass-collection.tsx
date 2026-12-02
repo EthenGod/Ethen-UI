@@ -35,8 +35,8 @@ function Buttons() {
   const [saved, setSaved] = useState(false)
   const [favorite, setFavorite] = useState(false)
   return <GlassScene><div className="eu-lg-button-stack">
-    <div><GlassButton onPress={() => setAdded(!added)}>{added ? <Check size={16} /> : <Plus size={16} />}{added ? '已添加' : '添加到项目'}</GlassButton><GlassButton size="icon" aria-label="收藏玻璃样式" aria-pressed={favorite} onPress={() => setFavorite(!favorite)}><Heart size={17} fill={favorite ? 'currentColor' : 'none'} /></GlassButton></div>
-    <div><GlassButton variant="primary" onPress={() => setSaved(true)}>{saved ? <Check size={15} /> : <Save size={15} />}{saved ? '已保存' : '保存更改'}</GlassButton><GlassButton variant="ghost" onPress={() => { setAdded(false); setSaved(false); setFavorite(false) }}>重置<RotateCcw size={14} /></GlassButton></div>
+    <div><GlassButton onPress={() => setAdded(!added)}>{added ? <Check size={16} /> : <Plus size={16} />}{added ? '已添加' : '添加到项目'}</GlassButton><GlassButton size="icon" aria-label="收藏玻璃样式" aria-pressed={favorite} onPress={() => setFavorite(!favorite)}><Heart size={17} className="eu-show-favorite-icon" fill={favorite ? 'currentColor' : 'transparent'} /></GlassButton></div>
+    <div><GlassButton variant="primary" onPress={() => setSaved(true)}>{saved ? <Check size={15} /> : <Save size={15} />}<span className="eu-lg-save-label">{saved ? '已保存' : '保存更改'}</span></GlassButton><GlassButton variant="ghost" onPress={() => { setAdded(false); setSaved(false); setFavorite(false) }}>重置<RotateCcw size={14} /></GlassButton></div>
     <div><GlassButton size="small" isDisabled><Lock size={13} />不可用</GlassButton><span className="eu-lg-state" role="status">{favorite ? '已收藏这个样式' : saved ? '更改已保存' : '按下并轻轻拖动'}</span></div>
   </div></GlassScene>
 }

@@ -1,5 +1,7 @@
 # 未完成事项与验收条件
 
+v8 的四处批注及追加的反馈状态已做云端同条件对照。V01 保留到 Ethen 查看实际成品，实体设备和读屏范围见[本次验收](../verification/gallery-v8.md)。
+
 私有展厅 v6 的八条反馈和随附动效走查见[本轮记录](../verification/gallery-v7.md)。原生菜单的系统外观、实体触屏、软键盘和非 Chromium 的折射效果仍需相应设备验证，V01 保留到 Ethen 目视复核。
 
 私有展厅 v5 的九条批注已登记对应控件和可重放状态。玻璃折射强度保留给 Ethen 在实际显示器上复核，实体触屏、Safari 与读屏软件的表现仍待目标设备确认。[逐项复核](../verification/gallery-annotations.md)

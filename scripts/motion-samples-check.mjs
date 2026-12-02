@@ -150,8 +150,15 @@ async function formMotion(lib, width, mode) {
               native.value = '3:2'
               native.dispatchEvent(new Event('change', { bubbles: true }))
             }
-            if (t < 520) requestAnimationFrame(frame)
-            else resolve({ initial: initial.width, square, turn, frames })
+            // The reversal starts on its sampled frame. A late first paint
+            // can put the return transition beyond a fixed clock window.
+            const targetWidth = reverse ? initial.width : square
+            const atTarget = (!reverse || turn !== null) && Math.abs(r.width - targetWidth) < 1
+            const settled = atTarget && !print.getAnimations().some(animation =>
+              animation.transitionProperty === 'aspect-ratio' && animation.playState !== 'finished')
+            // Keep the original observation window for late shifts and reduced motion.
+            if ((t < 520 || !settled) && t < 5000) requestAnimationFrame(frame)
+            else resolve({ initial: initial.width, square, turn, frames, settled })
           }
           frame()
         })
@@ -161,6 +168,8 @@ async function formMotion(lib, width, mode) {
     await changeFormat(page, lib)
     const path = await trace.evaluate(handle => handle.finished)
     await trace.dispose()
+    result.formats.push({ lib, width, mode, labelShift, loops, ...path })
+    if (changed) assert(path.settled, 'The crop did not settle at the requested width')
     const intermediates = path.frames.filter(frame => frame.width > path.square + 1 && frame.width < path.initial - 1)
     const centers = path.frames.map(frame => frame.center)
     assert(Math.max(...centers) - Math.min(...centers) <= 1)
@@ -173,7 +182,6 @@ async function formMotion(lib, width, mode) {
       assert.equal(intermediates.length, 0)
       assert(Math.abs(path.frames.at(-1).width - path.square) < 1)
     }
-    result.formats.push({ lib, width, mode, labelShift, loops, ...path })
   } finally { await page.close() }
 }
 

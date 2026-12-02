@@ -4,8 +4,8 @@
 
 - 仓库：https://github.com/EthenGod/Desktop-UI-Kit
 - 固定提交：`6e2c8a657069e7e8a73dc69a2fae6f25241def5b`
-- `glass-runtime.js` 源自 `src/components/glass-runtime.js`，上游 blob 为 `796c54e3dcf489f83b1e047b8e8cfd70a8c78697`。沿用曲面折射纹理、按压弹簧、橡皮筋位移和回弹。这里适配了大表面的反射光和按压命中范围。可编辑输入、浮层内容和展厅外壳保留原生选字、点击和滚动。容纳固定浮层的内容区单独移动装饰镜片。悬浮标题栏将浮层挂在外部，拖动空白处时整栏与镜片共用一个弹簧。
-- `glass-runtime.d.ts`：原声明，blob `c1e3921d2470208eebfd6460a91d5af8631f6c9f`。
+- `glass-runtime.js` 源自 `src/components/glass-runtime.js`，上游 blob 为 `796c54e3dcf489f83b1e047b8e8cfd70a8c78697`。沿用曲面折射纹理、按压弹簧、橡皮筋位移和回弹。这里适配了大表面的反射光和按压命中范围。可编辑输入、浮层内容和展厅外壳保留原生选字、点击和滚动。容纳固定浮层的内容区单独移动装饰镜片。悬浮标题栏将浮层挂在外部，从空白、链接或按钮拖动时，整栏与镜片共用一个弹簧。指针越过拖动阈值后由外框捕获，取消松手时的点击。减少动画时只判定手势，保留轻触、键盘激活和纵向滚动。
+- `glass-runtime.d.ts`：源自原声明，增加内部输入模式参数，原 blob `c1e3921d2470208eebfd6460a91d5af8631f6c9f`。
 - `glass-surface.css`：保留原 `src/components/glass-surface.css`，blob `c5e8bf3d447ebc20b3588a5b73557befa7f6b155`。实际构建用 `material.css`，增加独立根选择器作用域、React Aria 的 pending 状态映射与下拉镜片的重置样式兼容，不重新设计材质。
 - `upstream-theme.css`：保留原 `src/theme.css`，blob `465a966bed9bec0a7f76e6c727d987162ef3b3c1`。实际构建用 `theme.css`，去除无关主题与全局根规则，保留原玻璃 token 值。
 - `glass.tsx`：移植原 `src/theme.tsx` 与 `src/components/glass-surface.tsx`。独立导出 GlassTheme、GlassSurface、GlassSelection，增加 effects 开关，并响应 Ethen UI 的减少动画设置。

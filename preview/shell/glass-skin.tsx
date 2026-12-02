@@ -64,7 +64,8 @@ function Wallpaper() {
 export default function GlassSkin({ children, mode, reduced }: { children: ReactNode; mode: 'light' | 'dark'; reduced: boolean }) {
   const [portalTarget, setPortalTarget] = useState<HTMLDivElement | null>(null)
   return <GlassTheme className="eu-suite-glass" mode={mode} motion={reduced ? 'reduced' : 'system'}>
-    <Wallpaper />
+    {/* The palette can blend within a mode. A mode change needs the new text contrast on its first frame. */}
+    <Wallpaper key={mode} />
     <GalleryOverlayHostContext.Provider value={portalTarget}>
       <GallerySkinContext.Provider value={glassSkin}>{children}</GallerySkinContext.Provider>
       {/* The untransformed sibling shares the shell's original optics runtime. */}

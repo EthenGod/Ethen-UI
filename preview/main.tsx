@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { ArrowUpRight, Check, Code2, Download, Droplets, Layers2, Moon, Sun } from 'lucide-react'
 import { name as packageName, version as packageVersion } from '../package.json'
 import { ScrollArea } from '../src/components/scroll-area.js'
+import { observeDocumentScrollbar } from './shell/document-scrollbar.js'
 import { Theme, useTheme, type ColorMode } from '../src/theme.js'
 import { Notice } from '../src/components/index.js'
 import { foundationDemos } from './gallery/foundation.js'
@@ -89,6 +90,7 @@ function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scen
   const restore = useRef<{ selector: string; selection?: Pick<HTMLInputElement, 'selectionStart' | 'selectionEnd' | 'selectionDirection'> } | null>(null)
   const measureHeader = useCallback((header: HTMLElement | null) => {
     if (!header) return
+    const stopScrollbar = observeDocumentScrollbar(header)
     const style = document.documentElement.style
     const measure = () => style.setProperty('--eu-gallery-header-height', header.offsetHeight + 'px')
     const observer = new ResizeObserver(measure)
@@ -97,6 +99,7 @@ function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scen
     observer.observe(header)
     return () => {
       observer.disconnect()
+      stopScrollbar?.()
       syncHeaderHeight.current = null
       style.removeProperty('--eu-gallery-header-height')
     }
@@ -200,7 +203,14 @@ function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scen
         <div><h1 id="collection-title">{library === 'default' ? '默认风格' : '液态玻璃'}<span>组件库</span></h1>
           <a className="eu-suite-sample-link" href={previewHref(library, true, { mode, reduced, scene })}>交互样板<ArrowUpRight size={14} /></a>
         </div>
-        {library === 'glass' && <div className="eu-suite-scenes" role="group" aria-label="玻璃背景"><span>背景</span>{[{ id: 'ribbon', label: '蓝灰' }, { id: 'blue', label: '海蓝' }, { id: 'neutral', label: '银灰' }].map(item => <ShellButton isIconOnly variant="secondary" key={item.id} className="eu-suite-scene" aria-label={item.label + '背景'} title={item.label} aria-pressed={scene === item.id} onPress={() => setScene(item.id)}><span className={'eu-suite-swatch eu-suite-scene-' + item.id}>{scene === item.id && <Check size={13} />}</span></ShellButton>)}</div>}
+        {library === 'glass' && <div className="eu-suite-scenes" role="group" aria-label="玻璃背景">
+          <span>背景</span>
+          {[{ id: 'ribbon', label: '蓝灰' }, { id: 'blue', label: '海蓝' }, { id: 'neutral', label: '银灰' }].map(item =>
+            <ShellButton isIconOnly variant="secondary" key={item.id} className="eu-suite-scene"
+              aria-label={item.label + '背景'} title={item.label} aria-pressed={scene === item.id} onPress={() => setScene(item.id)}>
+              <span aria-hidden="true" className={'eu-suite-swatch eu-suite-scene-' + item.id}><Check size={14} strokeWidth={2.5} /></span>
+            </ShellButton>)}
+        </div>}
       </section>
       {library === 'default' && loadFailed && <SkinLoadNotice retry={() => choose('glass')} pending={requestedLibrary === 'glass'} freshHref={previewHref('glass', false, { mode, reduced, scene })} />}
       <ReadingStudio library={library} settings={reading} update={patch => setReading(previous => ({ ...previous, ...patch }))} />

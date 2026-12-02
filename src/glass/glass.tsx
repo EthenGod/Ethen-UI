@@ -43,7 +43,7 @@ export function GlassTheme({ mode = 'system', effects = true, motion = 'system',
   const resolved = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode
   const getContainer = useMemo(() => () => container ?? (typeof document === 'undefined' ? null : document.body), [container])
   useEffect(() => {
-    if (container && effects && !reduced) return mountGlass(container)
+    if (container && effects) return mountGlass(container, !reduced)
   }, [container, effects, reduced])
 
   return (

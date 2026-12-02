@@ -12,7 +12,7 @@
 | [Magic UI 免费仓库](https://github.com/magicuidesign/magicui/tree/1278d872938a718a27fd026da314f3c0f48d85e6) | `1278d872938a718a27fd026da314f3c0f48d85e6` | BorderBeam | 保留渐变、掩膜和路径原理，转为 eu- CSS；增加离屏/隐藏停止；MIT，`src/motion/licenses/magic-ui.txt` |
 | [Desktop UI Kit](https://github.com/EthenGod/Desktop-UI-Kit/tree/6e2c8a657069e7e8a73dc69a2fae6f25241def5b) | `6e2c8a657069e7e8a73dc69a2fae6f25241def5b` | 玻璃运行时、材质、主题、选中层、输入、选择器、分段选择、滑块与浮层结构 | 保留原材质和输入契约；纯 React 部分迁移，依赖 Base UI 的行为以已安装的 React Aria 适配；GPL-3.0-only，根 `LICENSE` |
 | [Radix Colors](https://github.com/radix-ui/colors) | 3.0.0 | 上述原材质使用的 gray / slate / blue 明暗色值 | 从锁定包保留 sRGB / Display-P3 并限制作用域；MIT，`src/glass/RADIX-COLORS-LICENSE.txt` |
-| [Desktop UI Kit 的 ScrollArea](https://github.com/EthenGod/Desktop-UI-Kit/blob/6e2c8a657069e7e8a73dc69a2fae6f25241def5b/src/components/scroll-area.tsx) | 同一提交的 `scroll-area.tsx` 和 `scroll-area.css` | 两套风格的滚动区域、滚动条尺寸和活动状态 | 内层使用原作同版 `@base-ui/react` 1.9.0 的 ScrollArea，文档滚动条适配其尺寸与颜色。原作 GPL-3.0-only，Base UI 的 MIT 许可见 [随包声明](docs/licenses/Base-UI-MIT.txt)。 |
+| [Desktop UI Kit 的 ScrollArea](https://github.com/EthenGod/Desktop-UI-Kit/blob/6e2c8a657069e7e8a73dc69a2fae6f25241def5b/src/components/scroll-area.tsx) | 同一提交的 `scroll-area.tsx` 和 `scroll-area.css` | 两套风格的滚动区域、滚动条尺寸和活动状态 | 内层使用原作同版 `@base-ui/react` 1.9.0 的 ScrollArea，文档滚动条沿用其尺寸、活动换色和显隐时序，按展厅及影集的标题高度定位。原作 GPL-3.0-only，Base UI 的 MIT 许可见 [随包声明](docs/licenses/Base-UI-MIT.txt)。 |
 
 更细的来源文件、blob、行为改动在 `src/motion/SOURCES.md`、`src/glass/SOURCES.md`。第三方的完整声明随源码包分发。
 

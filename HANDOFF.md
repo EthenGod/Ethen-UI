@@ -2,6 +2,8 @@
 
 ## 展厅批注复核
 
+本轮从已发布的 v7 复现字号选单、滚道顶边、玻璃标题岛子控件拖动和背景色样，并从两套影集复查过渡与反馈。云端构建和复验命令见[四处前后对照与动效验收](docs/verification/gallery-v8.md)。
+
 私有展厅 v6 的八项反馈已经对应到实际控件。离线展厅仍在 `out/Ethen-UI-Preview.html`，同尺寸对照使用 `artifacts/v7-review/pairs/index.html`。本轮另查了两套影集、阅读首屏、展厅卡片和独立示例的状态变化。[八项及动效复验](docs/verification/gallery-v7.md)
 
 工作分支以上一版私有展厅 v5 的 `1323bb5` 为对照。双击构建后的 `out/Ethen-UI-Preview.html` 可以进入两套展厅；本机采集的 `artifacts/annotations/pairs/index.html` 可逐项对照相同操作。截图按运行时资产校验，线上只包含产品展厅和接入下载。[九处批注](docs/verification/gallery-annotations.md) · [27 条设计核对](docs/verification/annotation-tips.md)

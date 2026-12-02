@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { checkHeaderChildren } from './check-header-children.mjs'
 
 async function checkHeaderDrag(browser, baseUrl, touch) {
   const context = await browser.newContext({ viewport: { width: 1027, height: 1180 }, hasTouch: touch, isMobile: touch })
@@ -90,8 +91,8 @@ async function checkHeaderDrag(browser, baseUrl, touch) {
       await expect(header).not.toHaveAttribute('data-dk-glass-motion', '')
       await page.mouse.move(point.x, point.y)
       await page.mouse.down()
-      await expect(guide).toHaveAttribute('data-dk-glass-contact', '')
-      await expect(header).not.toHaveAttribute('data-dk-glass-contact', '')
+      await expect(header).toHaveAttribute('data-dk-glass-contact', '')
+      await expect(guide).not.toHaveAttribute('data-dk-glass-contact', '')
       await page.mouse.up()
       await expect(dialog).toBeVisible()
       assert(await dialog.evaluate(node => !node.closest('.eu-suite-header')))
@@ -186,6 +187,14 @@ export async function checkAnnotatedShell({ page, baseUrl, check, fresh }) {
   await check('glass-header-content-follows-drag-outside-island', async () => {
     const browser = page.context().browser()
     return [await checkHeaderDrag(browser, baseUrl, false), await checkHeaderDrag(browser, baseUrl, true)]
+  })
+
+  await check('glass-header-children-drag-or-activate', async () => {
+    const results = []
+    for (const touch of [false, true]) for (const reduced of [false, true]) {
+      results.push(await checkHeaderChildren(page.context().browser(), baseUrl, { touch, reduced }))
+    }
+    return results
   })
 
   await check('skip-past-header-with-enlarged-text', async () => {

@@ -2,14 +2,13 @@
  * From commit 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. Press targets and edge reflection adapted; see SOURCES.md. */
 // Mount independent surface maps and input feedback for one theme container.
 let nextFilterId = 0
-export function mountGlass(root) {
+export function mountGlass(root, animate = true) {
   const document = root.ownerDocument,
     window = document.defaultView
   if (
     !window?.matchMedia ||
-    !window.ResizeObserver ||
-    !window.CanvasRenderingContext2D ||
-    !document.createElement('canvas').getContext('2d')
+    (animate && (!window.ResizeObserver || !window.CanvasRenderingContext2D ||
+      !document.createElement('canvas').getContext('2d')))
   )
     return
   const {
@@ -42,7 +41,7 @@ export function mountGlass(root) {
   const owns = (target) =>
     target instanceof Element && target.closest('[data-dk-theme]') === root
   // Keep the material behind the frame if a very short sheet itself has to scroll.
-  on(root, 'scroll', ({ target }) => {
+  if (animate) on(root, 'scroll', ({ target }) => {
     if (owns(target) && target.matches('.dk-dialog[data-variant="sheet"]')) {
       target.style.setProperty('--dk-sheet-scroll', target.scrollTop + 'px')
     }
@@ -57,7 +56,7 @@ export function mountGlass(root) {
     '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-button:not([data-variant=ghost]),.dk-dialog,.dk-tooltip,.dk-slider-thumb,.dk-field select'
   // A cached curved surface refracts only the backdrop; foreground content stays exact.
   // It is rebuilt only after a real size change, never on pointer motion or scrolling.
-  if (CSS?.supports('backdrop-filter', 'url("#dk-backdrop-probe")')) {
+  if (animate && CSS?.supports('backdrop-filter', 'url("#dk-backdrop-probe")')) {
     const ns = 'http://www.w3.org/2000/svg',
       defs = document.createElementNS(ns, 'svg')
     defs.setAttribute('aria-hidden', 'true')
@@ -441,6 +440,12 @@ export function mountGlass(root) {
       target.closest('[inert],:disabled,[aria-disabled=true],.eu-glass-switch[data-disabled],.dk-slider-control')
     )
       return []
+    // A pointer drag on grouped chrome carries the entire frame, including links
+    // and buttons. Text entry, native pickers and independent hosts keep ownership.
+    const host = target.closest('[data-eu-glass-host]')
+    if (point && owns(host) && host.matches(groupSelector) && !isEditing(target) && !target.closest('select'))
+      return [host]
+    if (!animate || reduced.matches) return []
     const control = target.closest(controlSelector)
     if (control?.matches('select[data-dk-picker]')) {
       const anchor = control.parentElement
@@ -458,11 +463,7 @@ export function mountGlass(root) {
     const panel = target.closest(panelSelector)
     if (control && panel?.matches('.dk-dialog')) return [control]
     if (!panel && !control) {
-      const host = target.closest('[data-eu-glass-host]')
-      // Grouped chrome moves as one piece. Links and fields keep their own press.
-      if (host?.matches(groupSelector)) {
-        return owns(host) && !target.closest('a[href],button,input,select,textarea,[contenteditable]') ? [host] : []
-      }
+      if (host?.matches(groupSelector)) return []
       // Other hosts can contain fixed overlays. Move only the decorative lens.
       const layer = host?.querySelector('[data-eu-glass-layer]')
       return owns(layer) ? [layer] : []
@@ -647,7 +648,7 @@ export function mountGlass(root) {
     }
     if (typeof g.id === 'number' && g.capture.hasPointerCapture?.(g.id))
       g.capture.releasePointerCapture(g.id)
-    queueMotion()
+    if (g.parts.length) queueMotion()
   }
   function clearMotion(container) {
     if (
@@ -670,13 +671,15 @@ export function mountGlass(root) {
   }
   function beginMotion(target, id, type, x, y) {
     const parts = motionParts(target, type === 'keyboard' ? null : { x, y })
-    if (!parts.length || reduced.matches) return
+    if (!parts.length) return
     if (gesture) endMotion(null, true)
     // Native selection, links and scrollable panel contents keep ownership
     // of the gesture. They can still pull the spring without a pointer capture.
-    const native = isEditing(target) || !!target.closest('a[href],[contenteditable=true]')
-      || parts.some(el => el.matches('.dk-dialog,.dk-tooltip,[data-eu-glass-layer]'))
-    const records = parts.map(getMotion)
+    const group = parts[0].matches(groupSelector)
+    const native = !group && (isEditing(target) || !!target.closest('a[href],[contenteditable=true]')
+      || parts.some(el => el.matches('.dk-dialog,.dk-tooltip,[data-eu-glass-layer]')))
+    // Reduced motion still distinguishes a drag from a click, without creating a spring.
+    const records = animate && !reduced.matches ? parts.map(getMotion) : []
     gesture = {
       id,
       type,
@@ -694,7 +697,7 @@ export function mountGlass(root) {
       s.target = [s.pose[0], s.pose[1], s.peak, s.peakY]
       s.el.setAttribute('data-dk-glass-contact', '')
     }
-    queueMotion()
+    if (records.length) queueMotion()
   }
   on(root, 'pointerdown', (event) => {
     if (!owns(event.target)) return
@@ -712,7 +715,7 @@ export function mountGlass(root) {
       event.clientY,
     )
   })
-  on(root, 'mousedown', (event) => {
+  if (animate) on(root, 'mousedown', (event) => {
     const tip = event.target.closest?.('.dk-tooltip')
     // Pressing a keyboard-opened tip would blur its trigger and dismiss it mid-drag.
     if (event.button === 0 && owns(tip) && document.activeElement
@@ -777,7 +780,7 @@ export function mountGlass(root) {
       // scrolls vertically. Keep the spring tracking the touch until a real pan.
       g.touchPan = true
       g.native = true
-      if (g.parts.some(state => state.group)) g.panOrigin = { x: window.scrollX, y: window.scrollY }
+      if (g.capture.matches(groupSelector)) g.panOrigin = { x: window.scrollX, y: window.scrollY }
     } else endMotion(event, true)
   }, { passive: true })
   on(window, 'touchmove', (event) => {
@@ -818,11 +821,16 @@ export function mountGlass(root) {
   )
   on(root, 'dragstart', (event) => {
     if (
-      motionParts(event.target).length &&
+      motionParts(event.target, { x: event.clientX, y: event.clientY }).length &&
       !isEditing(event.target) && !gesture?.native
     )
       event.preventDefault()
   })
+  on(window, 'blur', () => clearMotion())
+  if (!animate) return () => {
+    controller.abort()
+    clearMotion()
+  }
   on(root, 'keydown', (event) => {
     if (
       event.repeat ||
@@ -840,7 +848,6 @@ export function mountGlass(root) {
       endMotion()
   })
   on(root, 'close', (event) => clearMotion(event.target), true)
-  on(window, 'blur', () => clearMotion())
   on(window, 'resize', () => clearMotion())
   on(document, 'visibilitychange', () => {
     if (document.hidden) clearMotion()

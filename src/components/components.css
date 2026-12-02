@@ -50,7 +50,7 @@
     grid-template-columns: minmax(0, 1fr);
     align-content: center;
     row-gap: 2px;
-    min-block-size: 28px;
+    min-block-size: 26px;
     padding-block: 3px;
   }
   .eu-select-field__popover .list-box-item + .list-box-item {

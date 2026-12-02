@@ -94,6 +94,71 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
       await closeBeforeReveal(trigger, mobile.locator('.popover'), 'Escape')
     } finally { await touch.close() }
   })
+  await check('reading-glass-interrupted-return-focus', async () => {
+    await fresh(1000, 800, baseUrl + '#glass')
+    const layout = button('版面设置')
+    const preview = button('阅读预览')
+    const sheet = dialog('版面设置')
+    // Exercise an ordinary pointer close before interrupting the next entrance.
+    await layout.click()
+    await sheet.getByRole('button', { name: '关闭版面设置' }).click()
+    await expect(sheet).toHaveCount(0)
+    await expect(layout).toBeFocused()
+
+    for (const after of ['opener', 'title', 'reopen']) {
+      // Act on the mounted close button and on the actual removal of that panel.
+      // Even a machine that skips an opacity sample can exercise both boundaries.
+      const probe = await page.evaluateHandle(after => ({ result: new Promise(resolve => {
+        let overlay
+        let entering = false
+        const observer = new MutationObserver(() => {
+          if (!overlay) {
+            const close = document.querySelector('.eu-glass-overlay button[aria-label="关闭版面设置"]')
+            if (!close) return
+            overlay = close.closest('.eu-glass-overlay')
+            entering = overlay.hasAttribute('data-entering')
+            close.focus({ preventScroll: true })
+            close.click()
+          } else if (!overlay.isConnected) {
+            observer.disconnect()
+            clearTimeout(timeout)
+            if (after === 'title') document.querySelector('.eu-reading-controls input').focus({ preventScroll: true })
+            if (after === 'reopen') {
+              const button = document.querySelector('[data-gallery-focus="reading-preview"]')
+              button.focus({ preventScroll: true })
+              button.click()
+            }
+            resolve(entering)
+          }
+        })
+        const timeout = setTimeout(() => { observer.disconnect(); resolve(false) }, 5000)
+        observer.observe(document.body, { childList: true, subtree: true })
+      }) }), after)
+      try {
+        await layout.click()
+        assert(await probe.evaluate(state => state.result), 'The close must interrupt a mounted, entering sheet')
+      } finally { await probe.dispose() }
+      await expect(sheet).toHaveCount(0)
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      if (after === 'reopen') {
+        const modal = dialog('阅读预览')
+        await expect.poll(() => modal.evaluate(node => node.contains(document.activeElement))).toBe(true)
+        await page.keyboard.press('Escape')
+        await expect(modal).toHaveCount(0)
+        await expect(preview).toBeFocused()
+      } else {
+        await expect(after === 'title' ? title : layout).toBeFocused()
+      }
+    }
+    for (const name of ['阅读预览', '版面设置']) {
+      await button(name).press('Space')
+      await dialog(name).waitFor({ state: 'attached' })
+      await page.keyboard.press('Escape')
+      await expect(dialog(name)).toHaveCount(0)
+      await expect(button(name)).toBeFocused()
+    }
+    return { pointer: ['opener', 'title', 'reopen'], keyboard: ['阅读预览', '版面设置'] }
+  })
   await check('glass-offline-surface-optics', async () => {
     await fresh(1100, 820, offlineUrl + '#glass')
     const selectors = [

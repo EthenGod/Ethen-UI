@@ -8,8 +8,12 @@
 .eu-show-buttons-demo > .eu-show-button-line:first-child > .button:first-child { min-inline-size: min(100%, 11em); }
 .eu-show-buttons-demo > .eu-show-button-line:first-child > .button:last-child { min-inline-size: min(100%, 7em); }
 .eu-show-button-states { padding-top: 12px; border-top: 1px solid var(--eu-border); }
+.eu-show-button-states [role="status"] { min-inline-size: min(100%, 4em); }
 .eu-show-field-demo { display: grid; gap: 12px; max-width: 292px; margin-inline: auto; }
 .eu-show-field-demo .eu-field { gap: 5px; }
+.eu-show-field-demo .eu-field-group { row-gap: .5rem; }
+.eu-show-field-demo .eu-field:first-child { display: grid; grid-template-rows: auto auto minmax(1rem, auto); }
+.eu-show-field-demo .eu-show-foundation-note { margin-block-start: .5rem; }
 .eu-show-field-demo .label { font-size: var(--eu-preview-body); }
 .eu-show-selection-demo { display: grid; gap: 10px; width: min(100%, 284px); margin-inline: auto; }
 .eu-show-selection-demo .label { font-size: var(--eu-preview-body); }

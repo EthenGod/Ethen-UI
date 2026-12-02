@@ -32,20 +32,33 @@ async function edge(page, name) {
     const root = document.documentElement, cs = getComputedStyle(root)
     const rgb = (x,y) => [...ctx.getImageData(x,y,1,1).data].slice(0,3)
     const centerX = Math.floor((innerWidth + document.body.clientWidth) / 2)
-    const pixels=[2,23,110,349,550,698].map(y => ({y,track:rgb(innerWidth-1,y),middle:rgb(centerX,y)}))
+    const handle=document.querySelector('.eu-document-scrollbar > .eu-scroll-thumb')?.getBoundingClientRect()
+    const headerBottom=Math.max(0,document.querySelector('.eu-suite-header')?.getBoundingClientRect().bottom ?? 0)
+    const thumbY=handle ? Math.round(handle.top + handle.height / 2) : 23
+    const rail=document.querySelector('.eu-document-scrollbar')
+    const railBottom=rail ? Math.floor(rail.getBoundingClientRect().bottom)-1 : innerHeight-1
+    const railVisible=!rail || Number(getComputedStyle(rail).opacity) === 1
+    const pixels=[Math.min(railBottom,Math.ceil(headerBottom)+9),thumbY,349,550,railBottom].map(y => ({
+      y,track:rgb(innerWidth-1,y),middle:rgb(centerX,y),adjacent:rgb(document.body.clientWidth-1,y)
+    }))
     ctx.clearRect(0,0,1,1); ctx.fillStyle=cs.backgroundColor; ctx.fillRect(0,0,1,1)
     return { viewport:innerWidth, content:root.getBoundingClientRect().width, client:root.clientWidth,
       body:document.body.clientWidth, scheme:cs.colorScheme, gutter:cs.scrollbarGutter, bar:cs.scrollbarColor,
-      canvas:cs.backgroundColor, canvasRgb:rgb(0,0), overflow:cs.overflowY, pixels }
+      canvas:cs.backgroundColor, canvasRgb:rgb(0,0), overflow:cs.overflowY, pixels, thumbY, headerBottom, railVisible }
   },png)
   result.edges.push({name,...row})
   if (phase === 'after') {
     assert.equal(row.gutter,'stable',name)
     assert.equal(row.content,row.body,name)
     const railWidth = name.startsWith('glass-') ? 10 : 12
-    assert(Math.abs(row.viewport-row.content-railWidth) <= 1,name+' keeps the themed native rail reserved')
+    assert(Math.abs(row.viewport-row.content-railWidth) <= 1,name+' keeps the themed rail reserved')
     assert.equal(row.scheme,name.includes('-dark-')?'dark':'light',name)
-    for (const {track} of row.pixels) assert.deepEqual(track,row.canvasRgb,name+' track and canvas paint')
+    if (row.railVisible) {
+      for (const {track} of row.pixels) assert.deepEqual(track,row.canvasRgb,name+' track and canvas paint')
+    } else {
+      // When a glass overlay owns the viewport its shade covers the entire scene, including this edge.
+      for (const {track,adjacent} of row.pixels) assert(track.some(v=>v<245) || adjacent.every(v=>v>=245), name+' no white gutter beside the shaded scene')
+    }
     assert(Math.min(...row.canvasRgb)<245,name+' unthemed canvas')
     if (name.endsWith('-dark-native')) assert.notDeepEqual(row.pixels[1].middle,row.canvasRgb,name+' painted thumb')
   }
@@ -63,10 +76,12 @@ async function scrollbar(page, native) {
     await enter(page,lib,'dark')
     await edge(page,lib+'-dark-'+kind)
     if (native) {
-      // CDP mouse input reaches the platform scrollbar, outside the DOM.
-      const railX = await page.evaluate(() => Math.floor((innerWidth + document.body.clientWidth) / 2))
-      await page.mouse.move(railX,28); await page.mouse.down()
-      await page.mouse.move(railX,260,{steps:12}); await page.mouse.up()
+      const grip = await page.evaluate(() => {
+        const box=document.querySelector('.eu-document-scrollbar > .eu-scroll-thumb')?.getBoundingClientRect()
+        return { x: Math.floor((innerWidth + document.body.clientWidth)/2), y: box ? box.top+box.height/2 : 28 }
+      })
+      await page.mouse.move(grip.x,grip.y); await page.mouse.down()
+      await page.mouse.move(grip.x,grip.y+190,{steps:12}); await page.mouse.up()
       await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(80)
       const dragged = await page.evaluate(()=>scrollY)
       await page.keyboard.press('Control+Home')

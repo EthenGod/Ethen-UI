@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium, expect } from '@playwright/test'
 
-const [baseUrl = 'http://127.0.0.1:4184/', output = 'artifacts/v7-review/default', phase = 'after'] = process.argv.slice(2)
+const [baseUrl = 'http://127.0.0.1:4184/', output = 'artifacts/default-control-details', phase = 'after'] = process.argv.slice(2)
 assert(['before', 'after'].includes(phase))
 const directory = resolve(output, phase)
 mkdirSync(directory, { recursive: true })
@@ -98,7 +98,8 @@ async function menu(width, touch, font, mode) {
     assert.equal(shape.marks, 0)
     if (touch) assert(shape.rowHeight >= 44)
     if (phase === 'after' && !touch && font === 16) {
-      assert(shape.height < 110 && shape.rowHeight < 32)
+      assert.equal(shape.rowHeight, 26, 'Compact desktop rows should be 26px at the standard text size')
+      assert(shape.height < 94, 'The three single-line options should fit below the previous 94px menu height')
       assert(parseFloat(shape.rowRadius) > 6 && parseFloat(shape.radius) > parseFloat(shape.rowRadius))
     }
     report.menus.push({ width, touch, font, mode, ...shape })

@@ -47,29 +47,50 @@ async function documentRail(png) {
     const thumb = Array.from(pixels.slice(inkStart, inkStart + 3))
     const paintedWidth = Array.from({length:width}, (_,x) =>
       thumb.every((v,i) => pixels[(middle*width+x)*4+i] === v)).filter(Boolean).length
-    return { width, overflow: document.scrollingElement.scrollHeight > innerHeight, runs, thumb, paintedWidth }
+    const trackStart = (middle * width + width - 1) * 4
+    const track = Array.from(pixels.slice(trackStart, trackStart + 3))
+    return { width, overflow: document.scrollingElement.scrollHeight > innerHeight, runs, thumb, track, paintedWidth }
   }, png.toString('base64'))
 }
 
-async function outer(url, phase, library, route, mode) {
+function contrast(a, b) {
+  const luminance = rgb => rgb.reduce((sum, byte, index) => {
+    const value = byte / 255
+    return sum + [.2126,.7152,.0722][index] * (value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4)
+  }, 0)
+  const values = [luminance(a), luminance(b)].sort((a, b) => a - b)
+  return (values[1]+.05)/(values[0]+.05)
+}
+
+async function outer(url, phase, library, route, mode, scene) {
   await enter(url, library, route, mode)
+  if (scene) {
+    await page.getByRole('button', { name: scene + '背景' }).click()
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+  }
   await page.mouse.move(30, 40)
-  const name = [phase, library, mode, route].join('-')
+  const name = [phase, library, mode, route, scene].filter(Boolean).join('-')
   const data = await documentRail(await screen(name))
-  results.documents.push({ phase, library, route, mode, ...data })
+  const record = { phase, library, route, mode, scene, ...data }
+  results.documents.push(record)
   if (phase === 'before') return
   const rail = library === 'glass' ? 10 : 12
   const inset = library === 'glass' ? 6 : 8
   assert.equal(data.width, rail, name + ' themed gutter')
   if (!data.overflow) { assert.equal(data.runs.length, 0, name + ' empty document'); return }
   assert.equal(data.runs.length, 1, name + ' one persistent thumb without end buttons')
-  const colors = library === 'glass' ? { light: [205,206,214], dark: [67,72,78] } : { light: [187,187,187], dark: [96,96,96] }
-  assert.deepEqual(data.thumb, colors[mode], name + ' actual kit ink')
+  record.contrast = contrast(data.thumb, data.track)
+  assert(record.contrast >= 3, name + ' stationary thumb contrast: ' + record.contrast.toFixed(2))
   assert.equal(data.paintedWidth, 6, name + ' original centered 6px thumb')
   const [start, end] = data.runs[0]
   assert(start >= inset && end < 700 - inset && end > start + 10, name + ' rounded ends')
   const x = 320 - rail / 2, y = Math.round((start + end) / 2)
-  await page.mouse.move(x, y); await page.mouse.down()
+  await page.mouse.move(x, y)
+  const hover = await documentRail(await page.screenshot({ caret: 'hide' }))
+  record.activeContrast = contrast(hover.thumb, hover.track)
+  assert(record.activeContrast >= 3, name + ' active thumb contrast: ' + record.activeContrast.toFixed(2))
+  assert.notDeepEqual(hover.thumb, data.thumb, name + ' pointer highlights the native thumb')
+  await page.mouse.down()
   await page.mouse.move(x, y + 80, { steps: 8 }); await page.mouse.up()
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(40)
   await page.keyboard.press('Control+Home')
@@ -85,10 +106,20 @@ const axis = (frame, orientation) => frame.locator(':scope > .eu-scrollbar[data-
 
 async function nested(library, mode) {
   if (baseline) {
-    await enter(baseline, library, 'sample', mode)
-    await page.getByRole('button', { name: '查看实现' }).click()
-    await settledFrame(page)
-    await screen('before-' + library + '-' + mode + '-drawer-open')
+    // Isolate the historical drawer from the candidate's navigation and focus history.
+    const old = await browser.newPage(options)
+    try {
+      await enter(baseline, library, 'sample', mode, old)
+      await old.getByRole('button', { name: '查看实现' }).click()
+      const dialog = old.getByRole('dialog')
+      await expect(dialog).toBeVisible()
+      await expect.poll(() => dialog.evaluate(el => {
+        const r = el.getBoundingClientRect()
+        return r.left >= -1 && r.right <= innerWidth + 1 && r.top < innerHeight && r.bottom > 0 &&
+          !document.getAnimations().some(a => a.playState === 'running' && a.effect?.getComputedTiming().endTime <= 1200)
+      })).toBe(true)
+      await screen('before-' + library + '-' + mode + '-drawer-open', old)
+    } finally { await old.close() }
   }
   await enter(base, library, 'sample', mode)
   const trigger = page.getByRole('button', { name: '查看实现' })
@@ -387,6 +418,7 @@ try {
         if (baseline) await outer(baseline, 'before', library, route, mode)
         await outer(base, 'after', library, route, mode)
       }
+      if (library === 'glass') for (const scene of ['海蓝','银灰']) await outer(base, 'after', library, 'gallery', mode, scene)
       await nested(library, mode)
     }
   }

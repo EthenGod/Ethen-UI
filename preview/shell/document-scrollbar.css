@@ -3,14 +3,16 @@
 html:has(:is(.eu-suite-root,.eu-proof-root)) {
   --eu-doc-rail: 12px;
   --eu-doc-inset: 8px;
-  --eu-doc-ink: light-dark(#bbb, #606060);
-  --eu-doc-active: light-dark(#838383, #7b7b7b);
+  /* Use the next kit gray step for a persistent thumb on the gallery canvas. */
+  --eu-doc-ink: light-dark(#8d8d8d, #6e6e6e);
+  --eu-doc-active: light-dark(#646464, #8d8d8d);
 }
 html:has(:is(.eu-suite-root,.eu-proof-root)[data-library="glass"]) {
   --eu-doc-rail: 10px;
   --eu-doc-inset: 6px;
-  --eu-doc-ink: light-dark(#cdced6, #43484e);
-  --eu-doc-active: light-dark(#8b8d98, #696e77);
+  /* Slate 11 clears all three scene backgrounds while retaining the kit geometry. */
+  --eu-doc-ink: light-dark(#60646c, #b0b4ba);
+  --eu-doc-active: light-dark(#43484e, #cdced6);
 }
 @media (forced-colors: none) {
   @supports selector(::-webkit-scrollbar-thumb) {

@@ -28,6 +28,7 @@
 .eu-scroll-frame > .eu-scroll-viewport { scrollbar-width: none; }
 .eu-scroll-frame.eu-scroll-code { border-radius: var(--suite-radius, 8px); }
 .eu-scroll-code .eu-scroll-viewport { white-space: pre; overflow-wrap: normal; }
+.eu-scroll-code > .eu-scroll-viewport:not([data-has-overflow-y]) { overscroll-behavior-y: auto; }
 @media (prefers-reduced-motion: reduce) {
   .eu-scroll-frame { --dk-fast: 0s; --dk-enter: 0s; --dk-exit: 0s; }
 }

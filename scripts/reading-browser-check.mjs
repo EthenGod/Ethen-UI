@@ -174,7 +174,7 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
       const guideButton = page.getByRole('button', { name: '接入项目' })
       const guide = page.getByRole('dialog')
       const guides = []
-      for (const size of [{ width: 320, height: 568 }, { width: 640, height: 340 }]) {
+      for (const size of [{ width: 320, height: 700 }, { width: 320, height: 568 }, { width: 640, height: 340 }]) {
         await page.setViewportSize(size)
         await guideButton.click()
         await expect(guide).toBeVisible()
@@ -189,6 +189,24 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
         const body = guide.locator('.modal__body, .dk-dialog-body')
         const bodyHeight = await body.evaluate(node => node.clientHeight)
         assert(bodyHeight >= size.height / 2, 'Guide chrome leaves less than half the viewport for content')
+        if (size.height === 700) {
+          const code = guide.locator('pre.eu-suite-code')
+          const point = await code.evaluate(el => {
+            const rect = el.getBoundingClientRect()
+            const bounds = el.closest('.eu-scroll-body').getBoundingClientRect()
+            const x = rect.left + rect.width / 2
+            const y = (Math.max(rect.top, bounds.top) + Math.min(rect.bottom, bounds.bottom)) / 2
+            return { x, y, hit: el.contains(document.elementFromPoint(x, y)),
+              inline: el.scrollWidth - el.clientWidth, block: el.scrollHeight - el.clientHeight }
+          })
+          assert(point.hit && point.inline > 0 && point.block <= 1, 'Exercise a horizontal-only code viewport')
+          const originalY = await page.evaluate(() => scrollY)
+          const start = await body.evaluate(el => el.scrollTop)
+          await page.mouse.move(point.x, point.y)
+          await page.mouse.wheel(0, 160)
+          await expect.poll(() => body.evaluate(el => el.scrollTop)).toBeGreaterThan(start)
+          assert.equal(await page.evaluate(() => scrollY), originalY)
+        }
         const footer = guide.getByRole('link', { name: 'AI 接入规范' })
         await guide.getByRole('heading', { name: '安装', exact: true }).hover()
         await page.mouse.wheel(0, 1600)

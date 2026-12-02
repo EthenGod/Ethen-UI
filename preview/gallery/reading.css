@@ -21,6 +21,8 @@
 .eu-reading-glass-fields legend { padding: 0; margin-block-end: 14px; font-size: var(--eu-preview-body); font-weight: 600; }
 .eu-reading-glass-fields .dk-picker-anchor, .eu-reading-glass-fields select { inline-size: 100%; min-inline-size: 0; }
 .eu-reading-glass-fields .eu-suite-glass-toggle { justify-content: space-between; }
+/* The sheet refracts a bright strip of the gallery immediately behind this small label. */
+.eu-glass-theme[data-dk-mode="dark"] .eu-reading-glass-fields .eu-suite-glass-toggle > label { color: #fff; }
 .eu-reading-controls :is(.eu-field-group, .eu-reading-glass-fields) { row-gap: 0; }
 /* Reuse the gap between fields for the title's validation message. */
 .eu-reading-controls :is(.eu-field, .dk-field):has(input) {

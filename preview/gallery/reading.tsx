@@ -1,7 +1,6 @@
-import { lazy, Suspense, useState, type ReactNode } from 'react'
+import { lazy, useState } from 'react'
 import { ArrowUpRight, Check, SlidersHorizontal } from 'lucide-react'
 import { Field, FieldGroup, SelectField } from '../../src/components/index.js'
-import { useTheme } from '../../src/theme.js'
 import { ShellButton, ShellDialog, ShellSurface, ShellToggle } from '../shell/skin.js'
 import type { LibraryStyle } from './cards.js'
 import photo from '../samples/little-bahama-bank.jpg'
@@ -9,11 +8,6 @@ import './reading.css'
 
 export const loadGlassReadingFields = () => import('./reading-glass.js')
 const GlassReadingFields = lazy(loadGlassReadingFields)
-const Transition = lazy(() => import('../../src/motion/content-transition.js').then(
-  module => ({ default: module.ContentTransition }),
-  // The text remains useful when a stale page can no longer fetch its optional animation.
-  () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }),
-))
 
 export const sizes = [{ id: '14', label: '小号 · 14 px' }, { id: '16', label: '标准 · 16 px' }, { id: '20', label: '大号 · 20 px' }]
 export const spacings = [{ id: '1.45', label: '紧凑' }, { id: '1.7', label: '标准' }, { id: '2', label: '宽松' }]
@@ -57,9 +51,9 @@ export function ReadingStudio({ library, settings, update }: ReadingFieldsProps 
   const [overlay, setOverlay] = useState<'dialog' | 'sheet' | null>(null)
   const [draft, setDraft] = useState(settings)
   const [hasAdjusted, setHasAdjusted] = useState(false)
-  const { reducedMotion } = useTheme()
-  const summary = spacings.find(item => item.id === settings.spacing)?.label + '行距 · ' + (settings.caption ? '显示署名' : '隐藏署名')
-  const feedback = <>{hasAdjusted && <Check size={13} />}{summary}</>
+  const feedback = hasAdjusted
+    ? '已应用' + spacings.find(item => item.id === settings.spacing)?.label + '行距，' + (settings.caption ? '显示署名' : '隐藏署名')
+    : ''
   const changeOverlay = (variant: 'dialog' | 'sheet', open: boolean) => setOverlay(open ? variant : null)
   function apply() {
     update({ spacing: draft.spacing, caption: draft.caption })
@@ -72,13 +66,9 @@ export function ReadingStudio({ library, settings, update }: ReadingFieldsProps 
         <Fields settings={settings} update={update} />
         <div className="eu-reading-actions">
           <ShellButton data-gallery-focus="reading-preview" variant="primary" size="md" isDisabled={!settings.title.trim()} onPress={() => setOverlay('dialog')}>阅读预览<ArrowUpRight size={15} /></ShellButton>
-          <ShellButton data-gallery-focus="reading-layout" variant="secondary" size="md" onPress={() => { setDraft(settings); setOverlay('sheet') }}><SlidersHorizontal size={15} />版面设置</ShellButton>
+          <ShellButton data-gallery-focus="reading-layout" variant="secondary" size="md" onPress={() => { setHasAdjusted(false); setDraft(settings); setOverlay('sheet') }}>{hasAdjusted ? <Check size={15} /> : <SlidersHorizontal size={15} />}版面设置</ShellButton>
         </div>
-        <div className="eu-reading-summary" role="status" aria-live="polite">
-          {!reducedMotion && (overlay === 'sheet' || hasAdjusted)
-            ? <Suspense fallback={feedback}><Transition stateKey={summary}>{feedback}</Transition></Suspense>
-            : feedback}
-        </div>
+        <span className="eu-suite-sr" role="status">{feedback}</span>
       </div>
       <Proof settings={settings} />
     </ShellSurface>

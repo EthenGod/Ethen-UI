@@ -17,10 +17,6 @@
 .eu-reading .eu-reading-controls legend { font-size: var(--eu-preview-heading); font-weight: 600; letter-spacing: -.04em; line-height: 1.25; margin-block-end: 17px; }
 .eu-reading-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 20px; }
 .eu-reading-actions button { flex: 0 1 auto; }
-.eu-reading-summary { color: var(--suite-muted); margin-block-start: 10px; font-size: var(--eu-preview-caption); line-height: 1.5; min-height: 1.5em; }
-.eu-reading-summary .eu-content-transition { position: relative; }
-.eu-reading-summary > svg { display: inline; vertical-align: -.15em; margin-inline-end: 5px; }
-.eu-reading-summary .eu-content-transition > div { display: flex; align-items: center; gap: 5px; }
 .eu-reading-glass-fields { display: grid; min-inline-size: 0; gap: 14px; border: 0; padding: 0; margin: 0; }
 .eu-reading-glass-fields legend { padding: 0; margin-block-end: 14px; font-size: var(--eu-preview-body); font-weight: 600; }
 .eu-reading-glass-fields .dk-picker-anchor, .eu-reading-glass-fields select { inline-size: 100%; min-inline-size: 0; }

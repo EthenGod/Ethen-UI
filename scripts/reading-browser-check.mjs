@@ -80,12 +80,48 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
       }
       await picker.press('Space')
       await expect(popup).toHaveCSS('opacity', '1')
+      const selected = popup.getByRole('option', { selected: true })
+      await expect(selected).toHaveAccessibleName('蔷薇粉')
+      await expect(popup.locator('[data-slot="list-box-item-indicator"]')).toHaveCount(0)
+      assert((await selected.boundingBox()).height >= 44, 'Touch options need a full hit target')
+      await mobile.keyboard.press('Home')
+      await expect(popup.getByRole('option').first()).toBeFocused()
+      await expect(selected).toHaveAccessibleName('蔷薇粉')
       await mobile.keyboard.press('Escape')
       await expect(popup).toHaveCount(0)
       await expect(picker).toBeFocused()
       const trigger = mobile.getByRole('button', { name: '点开浮层', exact: true })
       await closeBeforeReveal(trigger, mobile.locator('.popover'), 'Escape')
     } finally { await touch.close() }
+  })
+  await check('glass-offline-surface-optics', async () => {
+    await fresh(1100, 820, offlineUrl + '#glass')
+    const selectors = [
+      '.eu-reading-controls .dk-button[data-variant="outline"]',
+      '.eu-reading-spread > .eu-suite-material-layer',
+      '.eu-suite-card > .eu-suite-material-layer',
+      '.eu-suite-header .eu-suite-material-layer',
+    ]
+    await page.waitForFunction(selectors => selectors.every(selector =>
+      document.querySelector(selector)?.style.getPropertyValue('--dk-glass-optics')), selectors)
+    const [control, ...surfaces] = await page.evaluate(selectors => selectors.map(selector => {
+      const element = document.querySelector(selector)
+      const id = element.style.getPropertyValue('--dk-glass-optics').match(/#([^")]+)/)[1]
+      const filter = document.getElementById(id)
+      const map = filter.querySelector('feDisplacementMap')
+      const response = filter.querySelector('feComponentTransfer[result="environmentLight"], feComponentTransfer[result="lightScatter"]')
+      return {
+        selector, images: filter.querySelectorAll('feImage').length, scale: Number(map.getAttribute('scale')),
+        response: [...response.children].map(channel =>
+          ['type', 'amplitude', 'exponent', 'offset', 'slope'].map(name => channel.getAttribute(name))),
+      }
+    }), selectors)
+    assert(control.scale > 0 && control.images === 1, 'The original glass control must refract its backdrop')
+    for (const surface of surfaces) {
+      assert(surface.scale > 0 && surface.images === 9, surface.selector + ' lost its nine-slice refraction')
+      assert.deepEqual(surface.response, control.response, surface.selector + ' must return the same light as the controls')
+    }
+    return { control, surfaces }
   })
   for (const library of ['default', 'glass']) {
     await check('reading-' + library + '-layout-and-guide-scroll', async () => {
@@ -172,8 +208,19 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
         .filter(entry => new URL(entry.name, location.href).pathname.endsWith('.js'))
         .map(entry => ({ name: new URL(entry.name, location.href).pathname.split('/').at(-1), bytes: entry.encodedBodySize })))
       if (library === 'default') assert(!initialAssets.some(asset => /glass[-.]/.test(asset.name)), 'Default gallery loaded a glass chunk')
-      assert(!initialAssets.some(asset => asset.name.startsWith('content-transition-')), 'Status motion should load on interaction')
+      assert(!initialAssets.some(asset => asset.name.startsWith('content-transition-')), 'The reading form loads without the optional motion demo')
       await screenshot('reading-' + library + '-desktop.png')
+      if (library === 'default') {
+        const before = await title.boundingBox()
+        await title.focus()
+        await expect.poll(() => title.evaluate(node => {
+          const style = getComputedStyle(node)
+          return style.boxShadow.includes(style.borderColor + ' 0px 0px 0px 1px')
+        })).toBe(true)
+        const focused = await title.boundingBox()
+        assert.equal(focused.width, before.width)
+        assert.equal(focused.height, before.height)
+      }
       await title.fill(' ')
       await expect(title).toHaveAttribute('aria-invalid', 'true')
       await expect(button('阅读预览')).toBeDisabled()

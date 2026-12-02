@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { ShellButton } from './skin.js'
 
@@ -7,10 +7,22 @@ export function Brand() { return <><span className="eu-suite-mark" aria-hidden="
 export function CopyCode({ code }: { code: string }) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  useEffect(() => () => clearTimeout(timer.current), [])
+  const latest = useRef(0)
+  useLayoutEffect(() => {
+    setStatus('idle')
+    return () => { latest.current++; clearTimeout(timer.current) }
+  }, [code])
   async function copy() {
+    const attempt = ++latest.current
     clearTimeout(timer.current)
-    try { await navigator.clipboard.writeText(code); setStatus('copied') } catch { setStatus('failed') }
+    try {
+      await navigator.clipboard.writeText(code)
+    } catch {
+      if (attempt === latest.current) setStatus('failed')
+      return
+    }
+    if (attempt !== latest.current) return
+    setStatus('copied')
     timer.current = setTimeout(() => setStatus('idle'), 2400)
   }
   return <div className="eu-suite-copy"><ShellButton variant="secondary" onPress={copy}>

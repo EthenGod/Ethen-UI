@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium, expect } from '@playwright/test'
 import { checkSamples } from './sample-browser-check.mjs'
 import { checkReading } from './reading-browser-check.mjs'
+import { checkAnnotatedShell } from './annotation-shell-check.mjs'
 import { checkNarrowControls } from './check-narrow-controls.mjs'
 
 // Tests the shipped component gallery, never the Vite development server.
@@ -1138,6 +1139,7 @@ try {
 
   await checkReading({ page, baseUrl, offlineUrl: pathToFileURL(offlinePath).href, fresh, check, screenshot,
     traceOverlayExit, assertFloatingSheet, assertFocusTrapped, assertDialogFits, noOverflow })
+  await checkAnnotatedShell({ page, baseUrl, check, fresh })
 
   await check('no-browser-runtime-errors', async () => {
     assert.deepEqual(report.pageErrors, [], 'Page exceptions must be resolved')

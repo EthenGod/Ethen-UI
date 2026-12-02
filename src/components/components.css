@@ -38,11 +38,20 @@
     max-width: min(30rem, calc(100vw - 24px));
   }
 
+  .eu-select-field__popover [data-slot="list-box"] {
+    padding: 4px;
+  }
+
   .eu-select-field__popover .list-box-item {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: center;
     row-gap: 2px;
+    min-block-size: 32px;
+    padding-block: 4px;
+  }
+  .eu-select-field__popover .list-box-item + .list-box-item {
+    margin-block-start: 2px;
   }
 
   @media (any-pointer: coarse) {

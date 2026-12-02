@@ -40,9 +40,6 @@ async function checkSkin(sample, scenario) {
       await input.evaluate(el => el.setSelectionRange(1, 4, 'backward'))
     }
     if (scenario === 'panel') {
-      // The optional reading-summary animation can be missing at the same time.
-      if (!sample) await page.route('**/assets/content-transition-*.js', route =>
-        route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not found' }))
       await trigger.click()
       await expect(page.getByRole('dialog')).toBeVisible()
     }

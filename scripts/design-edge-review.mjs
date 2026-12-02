@@ -157,7 +157,7 @@ async function textContrast(page, target, prefix, selector, center=true) {
 }
 
 async function glassForms(page) {
-  const sel='label,legend,.eu-reading-summary,.dk-muted,.dk-error,.eu-glass-required,.eu-lg-state,.eu-lg-range-heading,.dk-dialog-header p,.dk-range output,.dk-range-heading span,.dk-slider-endpoints span,.eu-proof-states > span'
+  const sel='label,legend,.dk-muted,.dk-error,.eu-glass-required,.eu-lg-state,.eu-lg-range-heading,.dk-dialog-header p,.dk-range output,.dk-range-heading span,.dk-slider-endpoints span,.eu-proof-states > span'
   for(const [scene,title] of Object.entries(scenes)) {
     await enter(page,'glass','dark')
     await page.getByRole('button',{name:title+'背景'}).click()

@@ -9,7 +9,7 @@ import { initialReading, loadGlassReadingFields, ReadingStudio } from './gallery
 import { CollectionBrowser, type InspectMode, type LibraryStyle } from './gallery/cards.js'
 import { ShellButton, ShellDialog, ShellSegmented, ShellSurface, ShellToggle } from './shell/skin.js'
 import { currentLibrary, initialDisplay, SkinLoadNotice, useLibraryRequest } from './shell/library-request.js'
-import { initialPreferences, previewHref } from './shell/preferences.js'
+import { initialPreferences, previewHref, usePreviewThemeColor } from './shell/preferences.js'
 import { Brand, CopyCode } from './shell/shared.js'
 import type { ShowcaseItem } from './gallery/types.js'
 import '../src/styles.css'
@@ -85,6 +85,15 @@ function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scen
   const shell = useRef<HTMLDivElement | null>(null)
   const focusOrigin = useRef<HTMLElement | null>(null)
   const restore = useRef<{ selector: string; selection?: Pick<HTMLInputElement, 'selectionStart' | 'selectionEnd' | 'selectionDirection'> } | null>(null)
+  const measureHeader = useCallback((header: HTMLElement | null) => {
+    if (!header) return
+    const style = document.documentElement.style
+    const measure = () => style.setProperty('--eu-gallery-header-height', header.offsetHeight + 'px')
+    const observer = new ResizeObserver(measure)
+    measure()
+    observer.observe(header)
+    return () => { observer.disconnect(); style.removeProperty('--eu-gallery-header-height') }
+  }, [])
   const attachShell = useCallback((node: HTMLDivElement | null) => {
     shell.current = node
     if (!node || !restore.current) return
@@ -97,6 +106,7 @@ function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scen
     }
   }, [])
   const { resolvedMode } = useTheme()
+  usePreviewThemeColor(library, resolvedMode, scene)
   useEffect(() => { if (library) document.title = libraryNames[library] + ' — Ethen UI' }, [library])
   useEffect(() => {
     const sync = () => {
@@ -167,7 +177,7 @@ function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scen
       section?.focus({ preventScroll: true })
       section?.scrollIntoView({ behavior: instant ? 'instant' : 'smooth', block: 'start' })
     }}>跳到组件展示</a>
-    <header className="eu-suite-header">{library === 'glass' && <ShellSurface aria-hidden="true" className="eu-suite-header-material" />}<div className="eu-suite-header-inner">
+    <header ref={measureHeader} className="eu-suite-header" data-eu-glass-host={library === 'glass' ? '' : undefined}>{library === 'glass' && <ShellSurface aria-hidden="true" className="eu-suite-header-material" />}<div className="eu-suite-header-inner">
       <a href="#default" className="eu-suite-brand" aria-label="Ethen UI 首页" onClick={event => { event.preventDefault(); choose('default'); window.scrollTo({ top: 0 }) }}><Brand /></a>
       <nav className="eu-suite-libraries" aria-label="组件库风格"><ShellSegmented label="组件库风格" value={requestedLibrary} options={collectionOptions} onChange={value => choose(value as LibraryStyle)} /></nav>
       <div className="eu-suite-header-actions">

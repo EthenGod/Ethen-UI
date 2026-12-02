@@ -4,7 +4,7 @@
 
 - 仓库：https://github.com/EthenGod/Desktop-UI-Kit
 - 固定提交：`6e2c8a657069e7e8a73dc69a2fae6f25241def5b`
-- `glass-runtime.js`：原 `src/components/glass-runtime.js`，blob `796c54e3dcf489f83b1e047b8e8cfd70a8c78697`。仅增加来源注释，保留曲面折射纹理、输入反馈、节流和清理逻辑。
+- `glass-runtime.js` 源自 `src/components/glass-runtime.js`，上游 blob 为 `796c54e3dcf489f83b1e047b8e8cfd70a8c78697`。沿用曲面折射纹理、按压弹簧、橡皮筋位移和回弹。这里适配了大表面的反射光和按压命中范围。可编辑输入、浮层内容和展厅内容外壳将指针位移传给弹簧，同时保留原生选字、点击和滚动；分离渲染的装饰镜片仅移动镜片本身。
 - `glass-runtime.d.ts`：原声明，blob `c1e3921d2470208eebfd6460a91d5af8631f6c9f`。
 - `glass-surface.css`：保留原 `src/components/glass-surface.css`，blob `c5e8bf3d447ebc20b3588a5b73557befa7f6b155`。实际构建用 `material.css`，增加独立根选择器作用域、React Aria 的 pending 状态映射与下拉镜片的重置样式兼容，不重新设计材质。
 - `upstream-theme.css`：保留原 `src/theme.css`，blob `465a966bed9bec0a7f76e6c727d987162ef3b3c1`。实际构建用 `theme.css`，去除无关主题与全局根规则，保留原玻璃 token 值。
@@ -49,3 +49,7 @@ Portal 实际挂载期间另外持有公开 usePreventScroll 的计数锁，因�
 ## 作用域与级联
 
 新增的材质根前缀使用 `:where(.eu-glass-theme)`，不增加原 `.dk-*` 选择器的优先级。否则基础不透明背景会压住 `@scope` 内的透明材质，基础 position 也会压住使用者的定位类。调色板选择器同样使用 `:where()`；主题 token 选择器已为零优先级。`@scope` 的根选择器不计入内部规则优先级。明确的减少动画规则保留必要的强制覆盖。
+
+## 大表面的边缘折射
+
+阅读面板、卡片和悬浮标题栏使用上游的九片法线纹理。原工具栏的反射光曲线在大片浅色或蓝色背景上形成明显的亮边。这里沿用上游玻璃按钮的反射响应，RGB 指数为 2，反射光的 alpha 系数为 0.07。光色仍取自折射后的局部背景，再以法线遮罩限制在边缘。曲面位移、九片拉伸和 CSS 降级仍使用原实现。

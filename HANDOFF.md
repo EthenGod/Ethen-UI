@@ -1,5 +1,9 @@
 # Ethen UI 项目交接
 
+## 展厅批注复核
+
+工作分支以上一版私有展厅 v5 的 `1323bb5` 为对照。双击构建后的 `out/Ethen-UI-Preview.html` 可以进入两套展厅；本机采集的 `artifacts/annotations/pairs/index.html` 可逐项对照相同操作。截图按运行时资产校验，线上只包含产品展厅和接入下载。[九处批注](docs/verification/gallery-annotations.md) · [27 条设计核对](docs/verification/annotation-tips.md)
+
 ## 从本机展厅接手
 
 `work/control-refinements` 在 `eabb77b` 和 `590aab1` 的同尺寸展厅上复核了筛选卡片互挡、长玻璃选单的收起方向、搜索清除键和放大字号后的布局。宽窗搜索「输入」后立即清空，或在 320px 窗口放大浏览器默认字号，打开「版面设置」试选行距。[本轮三版对照](http://127.0.0.1:4184/vibe-review/) · [上一轮两版对照](http://127.0.0.1:4184/control-refinements/)

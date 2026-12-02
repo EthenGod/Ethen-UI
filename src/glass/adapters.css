@@ -21,6 +21,10 @@
   .dk-field :is(.dk-muted, .dk-error) { font-size: var(--dk-caption); line-height: 1.45; overflow-wrap: anywhere; }
   .dk-field input[readonly] { color:var(--dk-muted); }
 
+  /* Glass surfaces can live in horizontal as well as vertical scrollports. */
+  .dk-glass-surface, .dk-button, .dk-segments, .dk-tab-list,
+  .dk-segments > button, .dk-tab-list > button { touch-action: manipulation; }
+
   @supports (appearance: base-select) and selector(::picker(select)) {
     select[data-dk-picker] { --dk-menu-shift: 0px; }
     select[data-dk-picker]::picker(select) {
@@ -97,6 +101,10 @@
     overflow: hidden;
     opacity: 1;
     transition: none;
+  }
+  /* Compose the contact spring with the modal's viewport centering. */
+  .dk-dialog[data-variant='dialog'][data-dk-glass-motion] {
+    translate: calc(-50% + var(--eu-glass-drag-x, 0px)) calc(-50% + var(--eu-glass-drag-y, 0px));
   }
   /* Match the original sheet selector's specificity: its Base UI transition
      must not also run when React Aria removes the retained keyframe. */

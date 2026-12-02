@@ -170,8 +170,37 @@
 .eu-theme[data-eu-density="compact"] :where(.input) { height: var(--eu-control-height); }
 .eu-theme[data-eu-density="compact"] :where(.select__trigger) { padding-block: 4px; }
 .eu-theme :where(.input[readonly]) { background: var(--eu-surface-secondary); color: var(--eu-muted); }
+/* One extra pixel follows the existing field edge without moving the text.
+   Keep HeroUI's own shadow stack so autofill still paints its inset layer. */
+.eu-theme :where(.input:focus, .textarea:focus, .search-field__group:focus-within) {
+  --eu-field-focus-ink: var(--eu-muted);
+  --field-shadow: 0 0 transparent;
+  --tw-ring-shadow: 0 0 0 1px var(--eu-field-focus-ink);
+  border-color: var(--eu-field-focus-ink);
+}
+.eu-theme :where(.input, .textarea, .search-field__group):is([data-invalid="true"], [aria-invalid="true"]):is(:focus, :focus-within) {
+  --eu-field-focus-ink: var(--danger);
+  outline-width: 0;
+}
+@media (forced-colors: active) {
+  .eu-theme :is(.input:focus, .textarea:focus, .search-field__group:focus-within) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
 .eu-theme :where(.label, [data-slot="label"]) { font-weight: 500; }
 .eu-theme :where(.checkbox__control), .eu-theme :where(.checkbox__control)::before { border-radius: 5px; }
+.eu-theme :where(.checkbox__control) { inline-size: 1.125rem; block-size: 1.125rem; }
+.eu-theme :where(.checkbox:not([data-selected], [data-indeterminate], [data-invalid], [data-disabled]) .checkbox__control) {
+  border-color: color-mix(in srgb, var(--eu-muted) 70%, var(--eu-control-border));
+}
+.eu-theme :where(.checkbox:not([data-selected], [data-indeterminate], [data-invalid], [data-disabled]) [data-hovered="true"] .checkbox__control) {
+  border-color: var(--eu-muted);
+}
+.eu-theme :where(.checkbox__content[data-focus-visible="true"] .checkbox__control) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
 .eu-theme :where(.switch__content, .checkbox__content, .radio__content) { min-block-size: 24px; }
 @media (pointer: coarse) {
   .eu-theme :where(.switch__content, .checkbox__content, .radio__content) { min-block-size: 44px; }
@@ -216,6 +245,30 @@
 .eu-theme :where(.select__popover, .popover, .combo-box__popover, .tooltip) { border: 1px solid var(--eu-border); border-radius: var(--eu-radius-lg); }
 .eu-theme :where(.list-box-item) { border-radius: 7px; }
 .eu-theme :where(.select__popover .list-box-item[data-selected="true"]) { background: var(--accent-soft); }
+.eu-theme .eu-select-field__popover { border-radius: var(--eu-radius-md); }
+.eu-theme .eu-select-field__popover .list-box-item { border-radius: calc(var(--eu-radius-md) - 4px); }
+.eu-theme .eu-select-field__popover .list-box-item[data-selected="true"] .label { font-weight: 600; }
+.eu-theme .eu-select-field__popover .list-box-item[data-disabled="true"],
+.eu-theme .eu-select-field__popover .list-box-item[data-disabled="true"] :is(.label, .description) {
+  color: var(--eu-muted);
+  opacity: 1;
+}
+.eu-theme .eu-select-field__popover .list-box-item[data-focus-visible="true"] {
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+@media (forced-colors: active) {
+  .eu-theme .eu-select-field__popover .list-box-item[data-selected="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  .eu-theme .eu-select-field__popover .list-box-item[data-selected="true"] :is(.label, .description) { color: HighlightText; }
+  .eu-theme .eu-select-field__popover .list-box-item[data-disabled="true"] :is(.label, .description) { color: GrayText; }
+  .eu-theme .eu-select-field__popover .list-box-item[data-focus-visible="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .eu-theme .eu-select-field__popover .list-box-item[data-selected="true"][data-focus-visible="true"] { outline-color: HighlightText; }
+}
 .eu-theme :where(.modal__dialog, .drawer__dialog) { border: 1px solid var(--eu-border); border-radius: var(--eu-radius-xl); box-shadow: var(--eu-overlay-shadow); }
 .eu-theme :where(.modal__heading, .drawer__heading) { font-weight: 600; letter-spacing: -.02em; }
 .eu-theme :where(.popover, .select__popover, .tooltip)[data-entering="true"] { animation-duration: var(--eu-enter); animation-timing-function: var(--eu-ease-out); }

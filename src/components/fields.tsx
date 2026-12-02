@@ -178,7 +178,6 @@ export function SelectField({
             <ListBox.Item key={item.id} id={item.id} textValue={item.label} aria-label={item.label}>
               <Label>{item.label}</Label>
               {item.description ? <Description>{item.description}</Description> : null}
-              <ListBox.ItemIndicator />
             </ListBox.Item>
           ))}
         </ListBox>

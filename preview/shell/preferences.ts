@@ -1,7 +1,21 @@
+import { useLayoutEffect } from 'react'
 import type { ColorMode } from '../../src/theme.js'
 import type { LibraryStyle } from '../gallery/cards.js'
 
 interface Preferences { mode: ColorMode; reduced: boolean; scene: string }
+
+export function usePreviewThemeColor(library: LibraryStyle | null, resolvedMode: 'light' | 'dark', scene?: string) {
+  useLayoutEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    if (!meta) return
+    // CSS resolves the viewport base for this skin, including the flat material fallback.
+    const sync = () => { meta.content = getComputedStyle(meta).backgroundColor }
+    sync()
+    const media = ['(prefers-reduced-transparency: reduce)', '(forced-colors: active)'].map(query => window.matchMedia(query))
+    media.forEach(query => query.addEventListener('change', sync))
+    return () => media.forEach(query => query.removeEventListener('change', sync))
+  }, [library, resolvedMode, scene])
+}
 
 export function initialPreferences(): Preferences {
   const query = new URLSearchParams(location.search)

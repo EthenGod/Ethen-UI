@@ -29,7 +29,7 @@ function MaterialToggle({ label, checked, onChange }: ShellToggleProps) {
 function MaterialSurface({ children, ...props }: ComponentPropsWithoutRef<'div'>) {
   // The real material is a sibling behind the content. Its z-index:0 lens must
   // never become an ancestor of the example's fixed, theme-local portals.
-  return <div {...props}><GlassSurface className="eu-suite-material-layer" aria-hidden="true" />{children}</div>
+  return <div {...props} data-eu-glass-host=""><GlassSurface className="eu-suite-material-layer" data-eu-glass-layer="" aria-hidden="true" />{children}</div>
 }
 function MaterialDialog({ open, onOpenChange, title, description, closeLabel, children, variant, actions,
   className = 'eu-suite-inspector eu-suite-glass-inspector' }: ShellDialogProps) {

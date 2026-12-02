@@ -1,5 +1,5 @@
 /*! Desktop-UI-Kit glass-runtime.js, GPL-3.0-only. Copyright EthenGod and contributors.
- * Exact runtime from commit 6e2c8a657069e7e8a73dc69a2fae6f25241def5b; see SOURCES.md. */
+ * From commit 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. Press targets and edge reflection adapted; see SOURCES.md. */
 // Mount independent surface maps and input feedback for one theme container.
 let nextFilterId = 0
 export function mountGlass(root) {
@@ -191,6 +191,9 @@ export function mountGlass(root) {
         filter.setAttribute('filterUnits', 'userSpaceOnUse')
         filter.setAttribute('primitiveUnits', 'userSpaceOnUse')
         filter.setAttribute('color-interpolation-filters', 'sRGB')
+        // Use the original controls' light response on large lenses too. Their
+        // nine-slice normal still bends the backdrop and masks light to the rim.
+        const lightResponse = `<feFuncR type="gamma" exponent="2"/><feFuncG type="gamma" exponent="2"/><feFuncB type="gamma" exponent="2"/><feFuncA type="linear" slope=".07"${header ? ' data-rim-light=""' : ''}/>`
         filter.innerHTML = `${sliced ? Array.from({ length: 9 }, (_, i) => '<feImage result="normal' + i + '" preserveAspectRatio="none"/>').join('') + '<feMerge result="normal">' + Array.from({ length: 9 }, (_, i) => '<feMergeNode in="normal' + i + '"/>').join('') + '</feMerge>' : '<feImage result="normal" preserveAspectRatio="none"/>'}
           <feComponentTransfer in="normal" result="normalField"><feFuncR type="linear" slope="1.003937" intercept="-.003937"/><feFuncG type="linear" slope="1.003937" intercept="-.003937"/></feComponentTransfer>
           <feGaussianBlur in="SourceGraphic" stdDeviation="${blur}" data-dk-blur="" result="frosted"/>
@@ -199,9 +202,9 @@ export function mountGlass(root) {
             header
               ? `<feColorMatrix in="normal" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 1 0 0" result="rimMask"/>
           <feGaussianBlur in="glassBody" stdDeviation="2.5" result="nearbyLight"/>
-          <feComponentTransfer in="nearbyLight" result="environmentLight"><feFuncR type="gamma" amplitude="1.4" exponent="1.35" offset="-.04"/><feFuncG type="gamma" amplitude="1.4" exponent="1.35" offset="-.04"/><feFuncB type="gamma" amplitude="1.4" exponent="1.35" offset="-.04"/><feFuncA type="linear" slope=".72" data-rim-light=""/></feComponentTransfer>
+          <feComponentTransfer in="nearbyLight" result="environmentLight">${lightResponse}</feComponentTransfer>
           <feComposite in="environmentLight" in2="rimMask" operator="in" result="lightScatter"/>`
-              : '<feComponentTransfer in="glassBody" result="lightScatter"><feFuncR type="gamma" exponent="2"/><feFuncG type="gamma" exponent="2"/><feFuncB type="gamma" exponent="2"/><feFuncA type="linear" slope=".07"/></feComponentTransfer>'
+              : `<feComponentTransfer in="glassBody" result="lightScatter">${lightResponse}</feComponentTransfer>`
           }
           <feBlend in="glassBody" in2="lightScatter" mode="screen"/>`
         defs.append(filter)
@@ -413,9 +416,9 @@ export function mountGlass(root) {
         for (const el of records.keys()) pressure(el, 0, true)
       })
   }
-  const panelSelector = '.dk-glass-surface,.dk-segments,.dk-tab-list'
+  const panelSelector = '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-dialog,.dk-tooltip'
   const controlSelector =
-    '.dk-segments>button,.dk-tab-list>button,.dk-button,.dk-field select'
+    '.dk-segments>button,.dk-tab-list>button,.dk-button,.dk-field select,.dk-field input,.eu-glass-switch'
   const states = new Map(),
     mirrors = new WeakMap(),
     rest = [0, 0, 1, 1]
@@ -433,11 +436,10 @@ export function mountGlass(root) {
   function motionParts(target, point) {
     if (
       !owns(target) ||
-      target.closest('[inert],:disabled,[aria-disabled=true]')
+      target.closest('[inert],:disabled,[aria-disabled=true],.eu-glass-switch[data-disabled],.dk-slider-control')
     )
       return []
-    const control = target.closest(controlSelector),
-      panel = target.closest(panelSelector)
+    const control = target.closest(controlSelector)
     if (control?.matches('select[data-dk-picker]')) {
       const anchor = control.parentElement
       if (target.closest('option, optgroup')) return [anchor]
@@ -449,6 +451,16 @@ export function mountGlass(root) {
       }
       return [control]
     }
+    if (control?.matches('.dk-field input')) return [control]
+    if (control?.matches('.eu-glass-switch')) return [control.querySelector('.dk-switch')].filter(owns)
+    const panel = target.closest(panelSelector)
+    if (control && panel?.matches('.dk-dialog')) return [control]
+    if (!panel && !control) {
+      // The gallery mounts fixed-overlay hosts next to a decorative lens.
+      // Move the lens alone, so a fixed descendant keeps its viewport.
+      const layer = target.closest('[data-eu-glass-host]')?.querySelector('[data-eu-glass-layer]')
+      return owns(layer) ? [layer] : []
+    }
     return [...new Set([panel, control].filter(owns))]
   }
   function getMotion(el) {
@@ -456,13 +468,15 @@ export function mountGlass(root) {
     const c = getComputedStyle(el),
       panel = el.matches(panelSelector),
       row = el.matches('[role=option]'),
-      header = el.matches('.dk-glass-surface')
+      large = el.matches('.dk-glass-surface,.dk-dialog')
     const peak = panel ? 1.008 : row ? 1.012 : 1.018,
       maxScale = panel ? 1.014 : row ? 1.022 : 1.028
     const state = {
       el,
+      host: el.hasAttribute('data-eu-glass-layer') ? el.closest('[data-eu-glass-host]:not([aria-hidden=true])') : el,
       panel,
       picker: el.matches('.dk-picker-anchor'),
+      centered: el.matches('.dk-dialog[data-variant="dialog"]'),
       pose: [...rest],
       velocity: [0, 0, 0, 0],
       target: [...rest],
@@ -477,11 +491,11 @@ export function mountGlass(root) {
         'borderBottomRightRadius',
         'borderBottomLeftRadius',
       ].map((k) => parseFloat(c[k]) || 0),
-      peak: header ? 1 + Math.min(0.004, 6 / el.offsetWidth) : peak,
-      peakY: header ? 1.018 : peak,
-      limit: header ? 2.5 : panel ? 4 : 2.5,
-      maxScale: header ? 1 + Math.min(0.008, 8 / el.offsetWidth) : maxScale,
-      maxScaleY: header ? 1.03 : maxScale,
+      peak: large ? 1 + Math.min(0.004, 6 / el.offsetWidth) : peak,
+      peakY: large ? 1 + Math.min(0.018, 6 / el.offsetHeight) : peak,
+      limit: large ? 2.5 : panel ? 4 : 2.5,
+      maxScale: large ? 1 + Math.min(0.008, 8 / el.offsetWidth) : maxScale,
+      maxScaleY: large ? 1 + Math.min(0.03, 8 / el.offsetHeight) : maxScale,
     }
     states.set(el, state)
     el.setAttribute('data-dk-glass-motion', '')
@@ -493,6 +507,10 @@ export function mountGlass(root) {
       el.style.removeProperty('--dk-picker-translate')
       el.style.removeProperty('--dk-picker-scale')
     } else {
+      if (state.centered) {
+        el.style.removeProperty('--eu-glass-drag-x')
+        el.style.removeProperty('--eu-glass-drag-y')
+      }
       for (const node of [el, mirrors.get(mirror) === state ? mirror : null]) {
         if (node) {
           for (const key of ['translate', 'scale', 'border-radius'])
@@ -521,7 +539,10 @@ export function mountGlass(root) {
       el.style.setProperty('--dk-picker-scale', pose[2] + ' ' + pose[3])
       return
     }
-    el.style.translate = pose[0] + 'px ' + pose[1] + 'px'
+    if (state.centered) {
+      el.style.setProperty('--eu-glass-drag-x', pose[0] + 'px')
+      el.style.setProperty('--eu-glass-drag-y', pose[1] + 'px')
+    } else el.style.translate = pose[0] + 'px ' + pose[1] + 'px'
     el.style.scale = pose[2] + ' ' + pose[3]
     el.style.borderRadius = radius
       .map((r, i) => Math.max(0, r + (i % 2 ? -bend : bend)) + 'px')
@@ -567,7 +588,7 @@ export function mountGlass(root) {
     for (const state of [...states.values()]) {
       if (
         !state.el.isConnected ||
-        state.el.closest('[aria-hidden=true]') ||
+        state.host?.closest('[aria-hidden=true]') ||
         state.el.closest('dialog:not([open])')
       ) {
         dropMotion(state)
@@ -608,7 +629,7 @@ export function mountGlass(root) {
     )
       return
     gesture = null
-    if (g.dragged || (cancelled && g.moved)) suppressClick = true
+    if (!g.native && (g.dragged || (cancelled && g.moved))) suppressClick = true
     for (const state of g.parts) {
       state.held = false
       state.target = [...rest]
@@ -627,7 +648,7 @@ export function mountGlass(root) {
     ) {
       const g = gesture
       gesture = null
-      if (g.dragged) suppressClick = true
+      if (g.dragged && !g.native) suppressClick = true
       if (typeof g.id === 'number' && g.capture.hasPointerCapture?.(g.id))
         g.capture.releasePointerCapture(g.id)
       for (const state of g.parts) dropMotion(state)
@@ -643,7 +664,10 @@ export function mountGlass(root) {
     const parts = motionParts(target, type === 'keyboard' ? null : { x, y })
     if (!parts.length || reduced.matches) return
     if (gesture) endMotion(null, true)
-    const editing = isEditing(target)
+    // Native selection, links and scrollable panel contents keep ownership
+    // of the gesture. They can still pull the spring without a pointer capture.
+    const native = isEditing(target) || !!target.closest('a[href],[contenteditable=true]')
+      || parts.some(el => el.matches('.dk-dialog,.dk-tooltip,[data-eu-glass-layer]'))
     const records = parts.map(getMotion)
     gesture = {
       id,
@@ -652,7 +676,7 @@ export function mountGlass(root) {
       y,
       last: performance.now(),
       parts: records,
-      editing,
+      native,
       dragged: false,
       moved: false,
       capture: parts.at(-1),
@@ -680,69 +704,85 @@ export function mountGlass(root) {
       event.clientY,
     )
   })
-  on(
-    window,
-    'pointermove',
-    (event) => {
-      const g = gesture
-      if (!g || g.id !== event.pointerId || g.editing) return
-      const dx = event.clientX - g.x,
-        dy = event.clientY - g.y
-      if (!g.dragged) {
-        if (Math.hypot(dx, dy) <= 6) return
-        g.moved = true
-        if (g.type === 'touch' && Math.abs(dy) > Math.abs(dx)) {
-          endMotion(event, true)
-          return
-        }
-        g.dragged = true
-        g.capture.setPointerCapture(g.id)
-        for (const s of g.parts) {
-          s.base = [...s.pose]
-          s.el.setAttribute('data-dk-glass-dragging', '')
-        }
-      }
-      const now = performance.now(),
-        dt = bound((now - g.last) / 1000, 0.008, 0.05)
-      g.last = now
-      for (const s of g.parts) {
-        const rubber = (v) =>
-          s.limit *
-          Math.tanh((Math.sign(v) * Math.max(0, Math.abs(v) - 6)) / 55)
-        const x = bound(s.base[0] + rubber(dx), -s.limit, s.limit),
-          y = bound(s.base[1] + rubber(dy), -s.limit, s.limit)
-        const next = [
-          x,
-          y,
-          bound(
-            s.base[2] + Math.abs(x) * 0.001 - Math.abs(y) * 0.00015,
-            1,
-            s.maxScale,
-          ),
-          bound(
-            s.base[3] + Math.abs(y) * 0.001 - Math.abs(x) * 0.00015,
-            1,
-            s.maxScaleY,
-          ),
-        ]
-        s.velocity = next.map((v, i) =>
-          bound((v - s.pose[i]) / dt, i > 1 ? -0.08 : -24, i > 1 ? 0.08 : 24),
-        )
-        s.pose = next
-        paintMotion(s)
-      }
-    },
-    { passive: true },
-  )
-  on(window, 'pointerup', endMotion, { passive: true })
-  on(window, 'pointercancel', (event) => endMotion(event, true), {
-    passive: true,
+  on(root, 'mousedown', (event) => {
+    const tip = event.target.closest?.('.dk-tooltip')
+    // Pressing a keyboard-opened tip would blur its trigger and dismiss it mid-drag.
+    if (event.button === 0 && owns(tip) && document.activeElement
+      ?.getAttribute('aria-describedby')?.split(/\s+/).includes(tip.id)) event.preventDefault()
   })
+  function moveMotion(event, id) {
+    const g = gesture
+    if (!g || g.id !== id) return
+    const dx = event.clientX - g.x,
+      dy = event.clientY - g.y
+    if (!g.dragged) {
+      if (Math.hypot(dx, dy) <= 6) return
+      g.moved = true
+      if (g.type === 'touch' && Math.abs(dy) > Math.abs(dx)) {
+        endMotion(event, true)
+        return
+      }
+      g.dragged = true
+      if (!g.native) g.capture.setPointerCapture(g.id)
+      for (const s of g.parts) {
+        s.base = [...s.pose]
+        s.el.setAttribute('data-dk-glass-dragging', '')
+      }
+    }
+    const now = performance.now(),
+      dt = bound((now - g.last) / 1000, 0.008, 0.05)
+    g.last = now
+    for (const s of g.parts) {
+      const rubber = (v) =>
+        s.limit *
+        Math.tanh((Math.sign(v) * Math.max(0, Math.abs(v) - 6)) / 55)
+      const x = bound(s.base[0] + rubber(dx), -s.limit, s.limit),
+        y = bound(s.base[1] + rubber(dy), -s.limit, s.limit)
+      const next = [
+        x,
+        y,
+        bound(
+          s.base[2] + Math.abs(x) * 0.001 - Math.abs(y) * 0.00015,
+          1,
+          s.maxScale,
+        ),
+        bound(
+          s.base[3] + Math.abs(y) * 0.001 - Math.abs(x) * 0.00015,
+          1,
+          s.maxScaleY,
+        ),
+      ]
+      s.velocity = next.map((v, i) =>
+        bound((v - s.pose[i]) / dt, i > 1 ? -0.08 : -24, i > 1 ? 0.08 : 24),
+      )
+      s.pose = next
+      paintMotion(s)
+    }
+  }
+  on(window, 'pointermove', (event) => moveMotion(event, event.pointerId), { passive: true })
+  on(window, 'pointerup', endMotion, { passive: true })
+  on(window, 'pointercancel', (event) => {
+    const g = gesture
+    if (g?.id === event.pointerId && g.type === 'touch' && g.dragged) {
+      // Chromium can cancel a horizontal pointer even on a page that only
+      // scrolls vertically. Keep the spring tracking the touch until a real pan.
+      g.touchPan = true
+      g.native = true
+    } else endMotion(event, true)
+  }, { passive: true })
+  on(window, 'touchmove', (event) => {
+    if (!gesture?.touchPan) return
+    if (event.touches.length === 1) moveMotion(event.touches[0], gesture.id)
+    else endMotion(null, true)
+  }, { passive: true })
+  on(window, 'scroll', () => { if (gesture?.touchPan) endMotion(null, true) }, { passive: true, capture: true })
+  on(window, 'touchend', () => { if (gesture?.touchPan) endMotion() }, { passive: true })
+  on(window, 'touchcancel', () => { if (gesture?.touchPan) endMotion(null, true) }, { passive: true })
   on(
     root,
     'lostpointercapture',
     (event) => {
-      if (gesture?.capture === event.target) endMotion(event, true)
+      if (gesture?.capture === event.target && !gesture.touchPan) endMotion(event, true)
     },
     true,
   )
@@ -761,7 +801,7 @@ export function mountGlass(root) {
   on(root, 'dragstart', (event) => {
     if (
       motionParts(event.target).length &&
-      !isEditing(event.target)
+      !isEditing(event.target) && !gesture?.native
     )
       event.preventDefault()
   })
@@ -769,7 +809,7 @@ export function mountGlass(root) {
     if (
       event.repeat ||
       !['Enter', ' '].includes(event.key) ||
-      isEditing(event.target)
+      (isEditing(event.target) && !event.target.matches('input[role=switch]'))
     )
       return
     const target = event.target.closest(controlSelector)

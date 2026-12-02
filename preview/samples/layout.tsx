@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react'
 import { ArrowLeft, ArrowUpRight, Code2, Moon, Sun } from 'lucide-react'
 import { Brand, CopyCode } from '../shell/shared.js'
+import { usePreviewThemeColor } from '../shell/preferences.js'
 import { ShellButton, ShellSegmented, ShellSurface, ShellToggle } from '../shell/skin.js'
 import { useTheme } from '../../src/theme.js'
 import type { LibraryStyle } from '../gallery/cards.js'
@@ -66,6 +67,7 @@ export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, ga
   }) {
   const glass = library === 'glass'
   const { resolvedMode } = useTheme()
+  usePreviewThemeColor(library, resolvedMode)
   const [layer, setLayer] = useState<'preview' | 'source' | null>(null)
   const nav = useRef<HTMLElement>(null)
   const preview = () => setLayer('preview')

@@ -21,7 +21,7 @@ function ButtonsPreview() {
       <Button variant="secondary" onPress={() => setLiked(value => !value)} aria-pressed={liked}><Heart size={16} fill={liked ? 'currentColor' : 'none'} />{liked ? '已收藏' : '收藏'}</Button>
     </div>
     <div className="eu-show-button-line"><Button variant="outline" size="sm" onPress={tryAction} isDisabled={status === 'pending'}>描边</Button><Button variant="ghost" size="sm" onPress={tryAction} isDisabled={status === 'pending'}>轻量<ArrowRight size={14} /></Button><Button variant="danger-soft" size="sm" onPress={() => setLiked(false)}>重置收藏</Button></div>
-    <div className="eu-show-button-line eu-show-button-states"><Button size="sm" isDisabled>禁用状态</Button><span className="eu-show-foundation-note" role="status">{status === 'done' ? '操作完成' : '默认 / 悬停 / 按下'}</span></div>
+    <div className="eu-show-button-line eu-show-button-states"><Button size="sm" isDisabled>禁用状态</Button><span className="eu-show-foundation-note" role="status">{status === 'done' ? '操作完成' : ''}</span></div>
   </div>
 }
 
@@ -32,7 +32,18 @@ function FieldsPreview() {
 
 function SelectionPreview() {
   const [selected, setSelected] = useState(true)
-  return <div className="eu-show-foundation eu-show-selection-demo"><ToggleField label="桌面通知" isSelected={selected} onChange={setSelected} /><ToggleField label="自动同步" isDisabled defaultSelected /><div className="eu-show-selection-divider" /><div className="eu-show-checks"><Checkbox defaultSelected><Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>设计</Checkbox.Content></Checkbox><Checkbox><Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>开发</Checkbox.Content></Checkbox><Checkbox isDisabled><Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>只读</Checkbox.Content></Checkbox></div></div>
+  return <div className="eu-show-foundation eu-show-selection-demo">
+    <ToggleField label="桌面通知" isSelected={selected} onChange={setSelected} />
+    <ToggleField label="自动同步" isDisabled defaultSelected />
+    <div className="eu-show-checks" role="group" aria-label="权限选项">
+      {['设计', '开发', '只读'].map(label => <Checkbox key={label} defaultSelected={label === '设计'} isDisabled={label === '只读'}>
+        <Checkbox.Content>
+          <Label>{label}</Label>
+          <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
+        </Checkbox.Content>
+      </Checkbox>)}
+    </div>
+  </div>
 }
 
 const paletteOptions = [{ id: 'blue', label: '远山蓝', description: '清晰的蓝色强调' }, { id: 'teal', label: '松石绿', description: '柔和的青绿色' }, { id: 'rose', label: '蔷薇粉', description: '温暖的玫瑰色' }]

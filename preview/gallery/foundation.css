@@ -11,11 +11,13 @@
 .eu-show-field-demo { display: grid; gap: 12px; max-width: 292px; margin-inline: auto; }
 .eu-show-field-demo .eu-field { gap: 5px; }
 .eu-show-field-demo .label { font-size: var(--eu-preview-body); }
-.eu-show-selection-demo { display: grid; gap: 17px; max-width: 284px; margin-inline: auto; }
+.eu-show-selection-demo { display: grid; gap: 10px; width: min(100%, 284px); margin-inline: auto; }
 .eu-show-selection-demo .label { font-size: var(--eu-preview-body); }
-.eu-show-selection-divider { height: 1px; background: var(--eu-border); }
-.eu-show-checks { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
-.eu-show-checks .checkbox__content { gap: 8px; font-size: var(--eu-preview-body); font-weight: 450; }
+.eu-show-checks { display: grid; padding-block-start: 8px; border-block-start: 1px solid var(--eu-border); }
+.eu-show-checks .checkbox__content { justify-content: space-between; gap: 12px; width: 100%; min-block-size: 32px; }
+@media (any-pointer: coarse) {
+  .eu-show-checks .checkbox__content { min-block-size: 44px; }
+}
 .eu-show-select-demo { display: grid; gap: 18px; max-width: 292px; margin-inline: auto; }
 .eu-show-select-demo .label { font-size: var(--eu-preview-body); }
 .eu-show-palette-sample { display: grid; grid-template-columns: repeat(4, 1fr); height: 30px; gap: 6px; }
@@ -78,6 +80,5 @@
   .eu-show-buttons-demo > .eu-show-button-line:first-child > .button { padding-inline: 8px; }
   .eu-show-buttons-demo > .eu-show-button-line:first-child > .button:first-child { min-inline-size: min(100%, 10em); }
   .eu-show-buttons-demo > .eu-show-button-line:first-child > .button:last-child { min-inline-size: min(100%, 6em); }
-  .eu-show-checks { gap: 16px; }
   .eu-show-profile-card { padding: 15px; }
 }

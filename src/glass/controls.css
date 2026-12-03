@@ -82,17 +82,22 @@
     box-shadow var(--dk-fast) ease-out;
 }
 .dk-field :is(input, select):where(:enabled:hover:not(:focus, [aria-invalid="true"])) { border-color: var(--dk-hover-border); }
-/* A flush contour thickens the existing edge without replacing the glass shadow. */
 .dk-field :is(input, select):enabled:is(:focus, :open) {
-  border-color: var(--dk-field-ring, var(--dk-muted));
-  outline: 1px solid var(--dk-field-ring, var(--dk-muted));
-  outline-offset: 0;
+  --dk-field-focus: var(--dk-field-ring, color-mix(in srgb, var(--dk-focus) 55%, var(--dk-muted)));
+  border-color: var(--dk-field-focus);
+  outline: none;
+  box-shadow: var(--dk-glass-control-shadow, 0 0 transparent),
+    0 0 7px 1px color-mix(in srgb, var(--dk-field-focus) 55%, transparent);
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  .dk-field :is(input, select):enabled:is(:focus, :open) {
+    outline: 2px solid var(--dk-field-focus);
+    outline-offset: -2px;
+    box-shadow: none;
+  }
 }
 @media (forced-colors: active) {
-  .dk-field :is(input, select):enabled:is(:focus, :open) {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
+  .dk-field :is(input, select):enabled:is(:focus, :open) { outline-color: Highlight; }
 }
 .dk-field input::placeholder { color: var(--dk-muted); }
 .dk-field input[aria-invalid="true"] { border-color: var(--red-9); }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronDown, FileText, Folder, Heart, Info, Layers, Palette, Plus, Sparkles, Sun, Volume2 } from 'lucide-react'
-import { Accordion, Avatar, Button, Card, Checkbox, Field, FieldGroup, Label, Modal, Notice, Popover, SelectField, Slider, Spinner, StatusBadge, Tabs, ToggleField, Tooltip } from '../../src/components/index.js'
+import { Accordion, Avatar, Button, Card, Checkbox, Field, FieldGroup, Label, Modal, Notice, Popover, SelectField, Slider, Spinner, StatusBadge, Tabs, ToggleField, TooltipGroup } from '../../src/components/index.js'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '../../src/layout/index.js'
 import type { ShowcaseItem } from './types.js'
 import './foundation.css'
@@ -18,7 +18,7 @@ function ButtonsPreview() {
   return <div className="eu-show-foundation eu-show-buttons-demo">
     <div className="eu-show-button-line">
       <Button onPress={tryAction} isPending={status === 'pending'}>{status === 'pending' ? <Spinner size="sm" color="current" aria-hidden="true" /> : status === 'done' ? <Check size={16} /> : <Plus size={16} />}{status === 'pending' ? '处理中' : status === 'done' ? '完成，再试一次' : '试试点击'}</Button>
-      <Button variant="secondary" onPress={() => setLiked(value => !value)} aria-pressed={liked}><Heart size={16} className="eu-show-favorite-icon" fill={liked ? 'currentColor' : 'transparent'} />{liked ? '已收藏' : '收藏'}</Button>
+      <Button variant="secondary" onPress={() => setLiked(value => !value)} aria-pressed={liked}><Heart size={16} className="eu-show-favorite-icon" aria-hidden="true" fill={liked ? 'currentColor' : 'transparent'} />收藏</Button>
     </div>
     <div className="eu-show-button-line"><Button variant="outline" size="sm" onPress={tryAction} isDisabled={status === 'pending'}>描边</Button><Button variant="ghost" size="sm" onPress={tryAction} isDisabled={status === 'pending'}>轻量<ArrowRight size={14} /></Button><Button variant="danger-soft" size="sm" onPress={() => setLiked(false)}>重置收藏</Button></div>
     <div className="eu-show-button-line eu-show-button-states"><Button size="sm" isDisabled>禁用状态</Button><span className="eu-show-foundation-note" role="status">{status === 'done' ? '操作完成' : ''}</span></div>
@@ -60,7 +60,12 @@ const tabFiles = {
 function TabsPreview() {
   return <Tabs className="eu-show-foundation eu-show-tabs-demo" defaultSelectedKey="create">
     <Tabs.ListContainer><Tabs.List aria-label="创作方式"><Tabs.Tab id="create">最近<Tabs.Indicator /></Tabs.Tab><Tabs.Tab id="explore">浏览<Tabs.Indicator /></Tabs.Tab><Tabs.Tab id="collect">收藏<Tabs.Indicator /></Tabs.Tab></Tabs.List></Tabs.ListContainer>
-    {(Object.keys(tabFiles) as (keyof typeof tabFiles)[]).map(key => <Tabs.Panel key={key} id={key}><div className="eu-show-tab-files">{tabFiles[key].map(file => <div className="eu-show-tab-file" key={file.title}><span><file.icon size={17} /></span><strong>{file.title}</strong><small>{file.meta}</small></div>)}</div></Tabs.Panel>)}
+    {(Object.keys(tabFiles) as (keyof typeof tabFiles)[]).map(key => <Tabs.Panel key={key} id={key}>
+      <div className="eu-show-tab-files">{tabFiles[key].map(file => <div className="eu-show-tab-file" key={file.title}>
+        <span aria-hidden="true"><file.icon size={file.icon === FileText ? 21 : 17} absoluteStrokeWidth strokeWidth={1.5} /></span>
+        <strong>{file.title}</strong><small>{file.meta}</small>
+      </div>)}</div>
+    </Tabs.Panel>)}
   </Tabs>
 }
 
@@ -81,7 +86,26 @@ function ModalPreview() {
 
 function PopoverPreview() {
   const [selected, setSelected] = useState('蓝色')
-  return <div className="eu-show-foundation eu-show-popover-demo"><div className="eu-show-button-line"><Tooltip delay={500} closeDelay={100}><Button variant="outline"><Info size={16} aria-hidden="true" />悬停提示</Button><Tooltip.Content><Tooltip.Arrow /><p>也支持键盘聚焦</p></Tooltip.Content></Tooltip><Popover><Button variant="secondary">点开浮层<ChevronDown size={14} /></Button><Popover.Content className="eu-show-foundation-popover"><Popover.Arrow /><Popover.Dialog><Popover.Heading>选择强调色</Popover.Heading><div className="eu-show-button-line">{['蓝色', '绿色', '粉色'].map(color => <Button key={color} size="sm" variant={selected === color ? 'primary' : 'secondary'} aria-pressed={selected === color} onPress={() => setSelected(color)}>{color}</Button>)}</div></Popover.Dialog></Popover.Content></Popover></div><span className="eu-show-foundation-note" role="status">当前选择：{selected}</span></div>
+  return <div className="eu-show-foundation eu-show-popover-demo">
+    <div className="eu-show-button-line"><TooltipGroup>
+      <TooltipGroup.Item label="也支持键盘聚焦">
+        <Button variant="outline"><Info size={16} aria-hidden="true" />悬停提示</Button>
+      </TooltipGroup.Item>
+      <Popover>
+        <TooltipGroup.Item label="选择强调色">
+          <Button variant="secondary">点开浮层<ChevronDown size={14} /></Button>
+        </TooltipGroup.Item>
+        <Popover.Content className="eu-show-foundation-popover"><Popover.Arrow /><Popover.Dialog>
+          <Popover.Heading>选择强调色</Popover.Heading>
+          <div className="eu-show-button-line">{['蓝色', '绿色', '粉色'].map(color =>
+            <Button key={color} size="sm" variant={selected === color ? 'primary' : 'secondary'}
+              aria-pressed={selected === color} onPress={() => setSelected(color)}>{color}</Button>
+          )}</div>
+        </Popover.Dialog></Popover.Content>
+      </Popover>
+    </TooltipGroup></div>
+    <span className="eu-show-foundation-note" role="status">当前选择：{selected}</span>
+  </div>
 }
 
 function FeedbackPreview() {
@@ -92,7 +116,7 @@ function FeedbackPreview() {
 
 function CardPreview() {
   const [following, setFollowing] = useState(false)
-  return <Card className="eu-show-foundation eu-show-profile-card"><Card.Header><Avatar size="lg" className="eu-show-profile-avatar"><Avatar.Fallback>E</Avatar.Fallback></Avatar><div><Card.Title>Ethen</Card.Title><Card.Description>产品设计师</Card.Description></div><span className="eu-show-profile-online" aria-label="在线" /></Card.Header><Card.Content><p>设计清晰、自然的界面。</p><div className="eu-show-profile-tags"><span>界面设计</span><span>交互设计</span></div></Card.Content><Card.Footer><span className="eu-show-profile-tag">Ethen Studio</span><Button size="sm" variant={following ? 'secondary' : 'primary'} aria-pressed={following} onPress={() => setFollowing(value => !value)}>{following ? <Check size={14} /> : <Plus size={14} />}{following ? '已关注' : '关注'}</Button></Card.Footer></Card>
+  return <Card className="eu-show-foundation eu-show-profile-card"><Card.Header><Avatar size="lg" className="eu-show-profile-avatar"><Avatar.Fallback>E</Avatar.Fallback></Avatar><div><Card.Title>Ethen</Card.Title><Card.Description>产品设计师</Card.Description></div><span className="eu-show-profile-online" aria-label="在线" /></Card.Header><Card.Content><p>设计清晰、自然的界面。</p><div className="eu-show-profile-tags"><span>界面设计</span><span>交互设计</span></div></Card.Content><Card.Footer><span className="eu-show-profile-tag">Ethen Studio</span><Button size="sm" variant={following ? 'secondary' : 'primary'} aria-pressed={following} onPress={() => setFollowing(value => !value)}>{following ? <Check size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}关注</Button></Card.Footer></Card>
 }
 
 function SliderPreview() {
@@ -279,22 +303,23 @@ export function ModalExample({ mode }: { mode?: ColorMode } = {}) {
 }` },
   { id: 'popover', name: 'Popover / Tooltip', title: '浮层与提示', description: '悬停提示与可交互的浮层。', category: 'components', source: 'HeroUI', tags: ['提示', '浮层', 'popover', 'tooltip', '悬停'], Preview: PopoverPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
-import { Button, Popover, Tooltip } from '@ethengod/ui'
+import { Button, Popover, TooltipGroup } from '@ethengod/ui'
 
 function PopoverDemoContent() {
-  return <>
-    <Tooltip delay={500} closeDelay={100}>
+  return <TooltipGroup>
+    <TooltipGroup.Item label="键盘聚焦时也会显示">
       <Button variant="outline">悬停提示</Button>
-      <Tooltip.Content>键盘聚焦时也会显示。</Tooltip.Content>
-    </Tooltip>
+    </TooltipGroup.Item>
     <Popover>
-      <Button variant="secondary">点开浮层</Button>
+      <TooltipGroup.Item label="选择强调色">
+        <Button variant="secondary">点开浮层</Button>
+      </TooltipGroup.Item>
       <Popover.Content><Popover.Arrow /><Popover.Dialog>
         <Popover.Heading>选择强调色</Popover.Heading>
         <p>这里可以放补充内容或操作。</p>
       </Popover.Dialog></Popover.Content>
     </Popover>
-  </>
+  </TooltipGroup>
 }
 
 export function PopoverExample({ mode }: { mode?: ColorMode } = {}) {
@@ -341,9 +366,9 @@ function CardDemoContent() {
       <Card.Title>Ethen</Card.Title>
       <Card.Description>设计清晰、自然的界面。</Card.Description>
     </Card.Header>
-    <Card.Footer><Button size="sm" aria-pressed={following}
+    <Card.Footer><Button size="sm" variant={following ? 'secondary' : 'primary'} aria-pressed={following}
       onPress={() => setFollowing(value => !value)}>
-      {following ? '已关注' : '关注'}
+      关注
     </Button></Card.Footer>
   </Card>
 }

@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium, expect } from '@playwright/test'
+import { checkSearchGestures } from './check-search-gestures.mjs'
 
 const [entry = 'out/Ethen-UI-Preview.html', evidence] = process.argv.slice(2)
 const base = /^(https?|file):/.test(entry) ? new URL(entry) : pathToFileURL(resolve(entry))
@@ -13,15 +14,15 @@ if (evidence) mkdirSync(evidence, { recursive: true })
 function appearance(el) {
   const box = el.getBoundingClientRect(), css = getComputedStyle(el)
   return {
-    layout: [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight, el.clientLeft, css.paddingInline],
+    layout: [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight, el.clientLeft, css.borderWidth, css.paddingInline],
     rect: [box.x, box.y, box.width, box.height], border: css.borderColor,
     outline: [css.outlineStyle, css.outlineWidth, css.outlineOffset, css.outlineColor],
-    shadow: css.boxShadow, filter: css.backdropFilter, background: css.backgroundColor,
+    shadow: css.boxShadow, filter: css.backdropFilter, background: css.backgroundColor, durations: css.transitionDuration,
   }
 }
 
 async function check(mode, width, feature) {
-  const height = width === 1027 ? 1200 : 740
+  const height = width === 1063 ? 1200 : 740
   const context = await browser.newContext({ colorScheme: mode, viewport: { width, height }, deviceScaleFactor: 1 })
   try {
     const page = await context.newPage(), errors = []
@@ -40,6 +41,8 @@ async function check(mode, width, feature) {
     await expect(title).toBeVisible()
     if (feature) assert(await page.evaluate(({ name, value }) => matchMedia('(' + name + ': ' + value + ')').matches, feature))
     const forced = feature?.name === 'forced-colors'
+    const highContrast = forced || feature?.name === 'prefers-contrast'
+    const solidMaterial = highContrast || feature?.name === 'prefers-reduced-transparency'
     const record = { mode, width, height, preference: feature?.name ?? 'normal', fields: {} }
     const capture = async phase => {
       if (evidence) await page.screenshot({ path: join(evidence, [mode, width, record.preference, phase].join('-') + '.png'), caret: 'hide' })
@@ -49,16 +52,23 @@ async function check(mode, width, feature) {
       const before = await control.evaluate(appearance)
       await interact()
       await expect(control).toBeFocused()
-      await expect(control).toHaveCSS('outline-width', forced ? '2px' : '1px')
-      await expect(control).toHaveCSS('outline-offset', forced ? '-2px' : '0px')
-      // Wait out the actual border transition before comparing its final color.
-      const ink = await control.evaluate(el => getComputedStyle(el).outlineColor)
-      if (!forced) await expect(control).toHaveCSS('border-color', ink)
+      await expect(control).toHaveCSS('outline-style', highContrast ? 'solid' : 'none')
+      await control.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)))
       const after = await control.evaluate(appearance)
       assert.deepEqual(after.layout, before.layout, name + ' moved its border or content')
-      assert.equal(after.shadow, before.shadow, name + ' replaced its material shadow')
       assert.equal(after.filter, before.filter, name + ' replaced its backdrop')
-      if (feature) assert.equal(after.filter, 'none')
+      if (solidMaterial) assert.equal(after.filter, 'none')
+      if (highContrast) {
+        assert.equal(after.outline[1], '2px')
+        assert.equal(after.outline[2], '-2px')
+        assert.equal(after.shadow, 'none')
+      } else {
+        assert.match(after.shadow, /0px 0px [1-9][\d.]*px [\d.]+px$/, name + ' needs a diffuse outer focus cue')
+        assert.notEqual(after.border, before.border)
+        if (before.shadow !== 'none') assert(after.shadow.startsWith(before.shadow + ', '), name + ' lost its original shadow')
+      }
+      // The shared theme gives reduced-motion transitions a .001ms duration.
+      if (feature?.name === 'prefers-reduced-motion') assert(after.durations.split(',').every(d => parseFloat(d) <= .000001))
       record.fields[name] = { before, after }
     }
     await capture('idle')
@@ -72,15 +82,24 @@ async function check(mode, width, feature) {
     await expect(title).toHaveAccessibleDescription(/填写标题/)
     if (!forced) {
       const errorInk = await title.locator('..').locator('.dk-error').evaluate(el => getComputedStyle(el).color)
-      await expect(title).toHaveCSS('outline-color', errorInk)
+      await expect(title).toHaveCSS('border-color', errorInk)
+      if (highContrast) await expect(title).toHaveCSS('outline-color', errorInk)
+      else await expect(title).not.toHaveCSS('box-shadow', record.fields.title.after.shadow)
     }
     await title.fill(initial)
     await checkFocus('size', select, () => title.press('Tab'))
     await select.press('Space')
     await expect(select).toHaveJSProperty('value', '16')
     await expect.poll(() => select.evaluate(el => el.matches(':open'))).toBe(true)
+    await expect(select).toHaveCSS('box-shadow', record.fields.size.after.shadow)
     await page.keyboard.press('Escape')
     await expect(select).toBeFocused()
+    await select.press('Shift+Tab')
+    await expect(title).toBeFocused()
+    await title.press('Tab')
+    await expect(select).toBeFocused()
+    await expect(title).toHaveCSS('box-shadow', record.fields.title.before.shadow)
+    await expect(select).toHaveCSS('box-shadow', record.fields.size.after.shadow)
     await checkFocus('search', search, async () => { await search.click(); await page.mouse.move(0, 0) })
     await search.fill('输入')
     await page.getByRole('button', { name: '清空组件搜索' }).click()
@@ -97,11 +116,16 @@ async function check(mode, width, feature) {
 
 try {
   for (const mode of ['light', 'dark']) {
-    for (const width of [1027, 320]) await check(mode, width)
+    for (const width of [1063, 320]) await check(mode, width)
   }
-  for (const [name, value] of [['forced-colors', 'active'], ['prefers-reduced-transparency', 'reduce'], ['prefers-contrast', 'more']]) {
+  for (const [name, value] of [['forced-colors', 'active'], ['prefers-reduced-transparency', 'reduce'], ['prefers-contrast', 'more'], ['prefers-reduced-motion', 'reduce']]) {
     await check('light', 320, { name, value })
   }
+  const searchGestures = []
+  for (const touch of [false, true]) {
+    for (const reduced of [false, true]) searchGestures.push(await checkSearchGestures(browser, base, { touch, reduced }))
+  }
+  if (evidence) writeFileSync(join(evidence, 'search-gestures.json'), JSON.stringify(searchGestures, null, 2) + '\n')
   if (evidence) writeFileSync(join(evidence, 'focus.json'), JSON.stringify(results, null, 2) + '\n')
-  console.log('Glass field focus passed in ' + results.length + ' gallery scenarios.')
+  console.log('Glass field focus passed in ' + results.length + ' focus and ' + searchGestures.length + ' search gesture scenarios.')
 } finally { await browser.close() }

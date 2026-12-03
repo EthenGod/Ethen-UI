@@ -44,13 +44,13 @@ describe('glass overlay lifecycle', () => {
     function Example() {
       const [host, setHost] = useState<HTMLDivElement | null>(null)
       return <GlassTheme effects={false}><div ref={setHost} data-testid="glass-host" />
-        <div style={{ transform: 'translateZ(0)' }}><GlassDialog portalContainer={host} trigger="检查" title="检查内容" /></div>
+        <div style={{ transform: 'translateZ(0)' }}><GlassDialog portalContainer={host} trigger="检查" title="Project" closeLabel="Close " /></div>
       </GlassTheme>
     }
     render(<Example />)
     await user.click(screen.getByRole('button', { name: '检查' }))
-    expect(screen.getByTestId('glass-host')).toContainElement(screen.getByRole('dialog', { name: '检查内容' }))
-    await user.keyboard('{Escape}')
+    expect(screen.getByTestId('glass-host')).toContainElement(screen.getByRole('dialog', { name: 'Project' }))
+    await user.click(screen.getByRole('button', { name: 'Close Project' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 

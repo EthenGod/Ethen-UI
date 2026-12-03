@@ -163,7 +163,6 @@
 
 .eu-theme :where(.input, .select__trigger, .search-field__group, .textarea) { border-radius: var(--eu-radius-md); }
 .eu-theme :where(.input, .select__trigger, .search-field__group) { min-height: var(--eu-control-height); }
-.eu-theme :where(.modal__heading, .drawer__heading) { font-size: var(--eu-type-heading); }
 .eu-theme :where(.avatar__fallback) { font-size: var(--eu-type-body); }
 .eu-theme :where(.input, .select__trigger, .select__value, .textarea, .search-field__input) { font-size: var(--eu-control-font-size); }
 .eu-theme :where(.select__value) { min-inline-size: 0; overflow-wrap: anywhere; }
@@ -254,8 +253,9 @@
   .eu-theme :where(.accordion__panel[data-expanded]) { height: calc-size(auto, size); }
 }
 .eu-theme :where(.card:not(.card--transparent)) { border: 1px solid var(--eu-border); border-radius: var(--eu-radius-lg); }
-.eu-theme :where(.card__title) { font-weight: 600; }
+.eu-theme :where(.card__title) { font-size: var(--eu-type-heading); font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
 .eu-theme :where(.select__popover, .popover, .combo-box__popover, .tooltip) { border: 1px solid var(--eu-border); border-radius: var(--eu-radius-lg); }
+.eu-theme .tooltip { max-inline-size: min(20rem, calc(100vw - 24px)); }
 .eu-theme :where(.list-box-item) { border-radius: 7px; }
 .eu-theme :where(.select__popover .list-box-item[data-selected="true"]) { background: var(--accent-soft); }
 .eu-theme .eu-select-field__popover { border-radius: calc(var(--eu-radius-sm) + 4px); }
@@ -297,14 +297,67 @@
   }
   .eu-theme .eu-select-field__popover .list-box-item[data-selected="true"][data-focus-visible="true"] { outline-color: HighlightText; }
 }
-.eu-theme :where(.modal__dialog, .drawer__dialog) { border: 1px solid var(--eu-border); border-radius: var(--eu-radius-xl); box-shadow: var(--eu-overlay-shadow); }
+.eu-theme :where(.modal__dialog, .drawer__dialog) {
+  --eu-dialog-title: var(--eu-type-title);
+  --eu-dialog-title-line: 2.125rem;
+  border: 1px solid var(--eu-border);
+  border-radius: var(--eu-radius-xl);
+  box-shadow: var(--eu-overlay-shadow);
+}
+@media (max-width: 26rem), (max-height: 30rem) {
+  .eu-theme :where(.modal__dialog, .drawer__dialog) {
+    --eu-dialog-title: var(--eu-type-heading);
+    --eu-dialog-title-line: 1.5rem;
+  }
+}
 .eu-theme :where(.drawer__dialog[data-placement="right"]) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.eu-theme :where(.modal__heading, .drawer__heading) { font-weight: 600; letter-spacing: -.02em; }
+.eu-theme :where(.modal__heading, .drawer__heading) {
+  font-size: var(--eu-dialog-title);
+  line-height: var(--eu-dialog-title-line);
+  font-weight: 600;
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+.eu-theme :where(.modal__close-trigger, .drawer__close-trigger) {
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  background-color: transparent;
+  transform: none;
+}
+.eu-theme :where(.modal__close-trigger, .drawer__close-trigger)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 8px;
+  border-radius: var(--eu-radius-md);
+  background-color: var(--eu-surface-secondary);
+  transition: background-color var(--eu-fast) ease-out, scale var(--eu-fast) var(--eu-ease-out);
+}
+.eu-theme :where(.modal__close-trigger, .drawer__close-trigger)[data-hovered]::before { background-color: var(--eu-hover); }
+.eu-theme :where(.modal__close-trigger, .drawer__close-trigger)[data-pressed]::before { background-color: var(--eu-hover); scale: .94; }
+.eu-theme :where(.modal__close-trigger, .drawer__close-trigger) [data-slot='close-button-icon'] { width: 14px; height: 14px; }
+.eu-theme :where(.modal__close-trigger, .drawer__close-trigger):is(:focus-visible, [data-focus-visible]) {
+  outline: 2px solid var(--focus);
+  outline-offset: -5px;
+}
+/* HeroUI also places an absolute CloseTrigger supplied outside the Header. */
+.eu-theme :where(.modal__dialog, .drawer__dialog):has(:is(.modal__close-trigger, .drawer__close-trigger)) > :where(.modal__header, .drawer__header):not(.eu-dialog-header) { padding-inline-end: 2.5rem; }
+.eu-theme :where(.modal__dialog, .drawer__dialog) > :is(.modal__close-trigger, .drawer__close-trigger) {
+  inset-block-start: calc(1.5rem + (var(--eu-dialog-title-line) - 44px) / 2);
+  inset-inline-end: 1rem;
+}
+.eu-theme[data-reduce-motion='true'] :where(.modal__close-trigger, .drawer__close-trigger)[data-pressed]::before { scale: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .eu-theme :where(.modal__close-trigger, .drawer__close-trigger)[data-pressed]::before { scale: 1; }
+}
+@media (forced-colors: active) {
+  .eu-theme :where(.modal__close-trigger, .drawer__close-trigger)::before { border: 1px solid ButtonText; }
+}
 .eu-theme :where(.popover, .select__popover, .tooltip)[data-entering="true"] { animation-duration: var(--eu-enter); animation-timing-function: var(--eu-ease-out); }
 .eu-theme :where(.popover, .select__popover, .tooltip)[data-exiting="true"] { animation-duration: var(--eu-exit); animation-timing-function: var(--eu-ease-in); }
-/* HeroUI 3.2.8 modal.css and overlay-motion.css define the positions, easing
- * and paired 100ms exit. Transitions reverse from the painted value when a
- * close arrives during entry. Older engines keep HeroUI's paired keyframes. */
+/* Keep HeroUI’s paired backdrop and container transitions reversible. Engines
+   without starting styles retain the upstream keyframes. */
 @supports (transition-behavior: allow-discrete) {
   @media (prefers-reduced-motion: no-preference) {
     /* RAC can request exit before it clears the entering flag. Shared
@@ -358,34 +411,29 @@
     .eu-theme .drawer__backdrop { transition-timing-function: var(--eu-ease-out); }
     .eu-theme .drawer__backdrop[data-exiting] { transition-timing-function: var(--eu-ease-in); }
 
-    .eu-theme .modal__backdrop { opacity: 1; transition: opacity 150ms var(--ease-out); }
-    .eu-theme .modal__container {
-      --eu-modal-entry-y: 0px;
-      --eu-modal-entry-scale: 1.05;
-      --eu-modal-exit-scale: .95;
+    .eu-theme :is(.modal__backdrop, .modal__container) {
       opacity: 1;
-      transition: opacity 250ms var(--ease-out-quad);
+      transition: opacity var(--eu-enter) var(--eu-ease-out);
     }
-    .eu-theme .modal__container--full { --eu-modal-entry-scale: 1; --eu-modal-exit-scale: 1; }
-    /* React Aria may mask its container while waiting for the keyboard. Keep
-       movement on the visible panel so cancelling before reveal leaves no
-       container transform for its enter and exit effects to compete over. */
-    .eu-theme .modal__dialog { transition: transform 250ms var(--ease-out-quad); }
-    .eu-theme .modal__container[data-placement='top'] { --eu-modal-entry-y: -.25rem; }
-    .eu-theme .modal__container[data-placement='bottom'] { --eu-modal-entry-y: .25rem; }
-    @media (width < 40rem) {
-      .eu-theme .modal__container[data-placement='auto'] { --eu-modal-entry-y: .25rem; }
+    .eu-theme .modal__container {
+      --eu-modal-offset: .25rem;
+      --eu-modal-scale: .97;
     }
-    .eu-theme :is(.modal__backdrop, .modal__container):is([data-entering], [data-exiting]) { animation: none; }
-    /* React Aria cancels pre-reveal transitions. Removing its entering flag
-       starts the visible transition, including when keyboard layout deferred it. */
-    .eu-theme :is(.modal__backdrop, .modal__container)[data-entering]:not([data-exiting]) { opacity: 0; }
-    .eu-theme .modal__container[data-entering]:not([data-exiting]) .modal__dialog { transform: translateY(var(--eu-modal-entry-y)) scale(var(--eu-modal-entry-scale)); }
-    .eu-theme :is(.modal__backdrop, .modal__container)[data-exiting] { opacity: 0; transition-duration: 100ms; }
-    .eu-theme .modal__container[data-exiting] .modal__dialog { transform: scale(var(--eu-modal-exit-scale)); transition-duration: 100ms; }
+    .eu-theme .modal__container[data-placement='top'] { --eu-modal-offset: -.25rem; }
+    .eu-theme .modal__container:has(.modal__dialog--full) { --eu-modal-offset: 0px; --eu-modal-scale: 1; }
+    /* The container owns presence while React Aria resolves keyboard placement.
+       Move its visible dialog through the same small offset in both directions. */
+    .eu-theme .modal__dialog { transition: transform var(--eu-enter) var(--eu-ease-out); }
+    .eu-theme :is(.modal__backdrop, .modal__container):is([data-entering], [data-exiting]) { animation: none; opacity: 0; }
+    .eu-theme .modal__container:is([data-entering], [data-exiting]) .modal__dialog { transform: translateY(var(--eu-modal-offset)) scale(var(--eu-modal-scale)); }
+    .eu-theme :is(.modal__backdrop, .modal__container)[data-exiting],
+    .eu-theme .modal__container[data-exiting] .modal__dialog {
+      transition-duration: var(--eu-exit);
+      transition-timing-function: var(--eu-ease-in);
+    }
     @starting-style {
       .eu-theme :is(.modal__backdrop, .modal__container) { opacity: 0; }
-      .eu-theme .modal__dialog { transform: translateY(var(--eu-modal-entry-y)) scale(var(--eu-modal-entry-scale)); }
+      .eu-theme .modal__dialog { transform: translateY(var(--eu-modal-offset)) scale(var(--eu-modal-scale)); }
     }
   }
 }

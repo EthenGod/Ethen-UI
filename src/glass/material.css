@@ -434,6 +434,7 @@
         --dk-glass-cast: #00000022;
         --dk-glass-panel-blur: 6px;
         --dk-glass-control-blur: 4px;
+        --dk-glass-control-shadow: inset 0 0 0 1px var(--dk-glass-edge), 0 2px 6px #00000006;
         --dk-glass-panel-tint: 30%;
         --dk-glass-control-tint: 20%;
         --dk-glass-tint: var(--dk-glass-panel-tint);
@@ -592,9 +593,7 @@
       }
       :is(.dk-segments, .dk-tab-list) {
         --dk-glass-blur: var(--dk-glass-control-blur);
-        box-shadow:
-          inset 0 0 0 1px var(--dk-glass-edge),
-          0 2px 6px #00000006;
+        box-shadow: var(--dk-glass-control-shadow);
       }
       .dk-dialog,
       .dk-tooltip {
@@ -609,9 +608,7 @@
       .dk-field select {
         --dk-glass-tint: var(--dk-glass-control-tint);
         --dk-glass-blur: var(--dk-glass-control-blur);
-        box-shadow:
-          inset 0 0 0 1px var(--dk-glass-edge),
-          0 2px 6px #00000006;
+        box-shadow: var(--dk-glass-control-shadow);
       }
       .dk-button[data-variant='primary'] {
         background: color-mix(

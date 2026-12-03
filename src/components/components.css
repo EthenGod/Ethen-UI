@@ -25,6 +25,13 @@
     min-width: 0;
   }
 
+  .eu-search-input__label {
+    display: flex;
+    align-self: stretch;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
   .eu-search-input .search-field__input {
     min-inline-size: 0;
   }
@@ -112,37 +119,19 @@
     gap: .25rem .75rem;
   }
   .eu-dialog-header > :is(.drawer__heading, .modal__heading) {
-    line-height: 1.5rem;
     overflow-wrap: anywhere;
   }
   .eu-dialog-header > .close-button {
     position: relative;
     inset: auto;
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
-    margin-block: -.125rem;
+    z-index: 1;
+    margin-block: calc((var(--eu-dialog-title-line, 1.5rem) - 44px) / 2);
+    margin-inline-end: -8px;
   }
   .eu-dialog-header > p { grid-column: 1 / -1; }
   /* Preserve HeroUI's header/body/footer gaps around the scrolling body. */
   :is(.drawer__header, .modal__header) + .eu-scroll-body { margin-block-start: .5rem; }
   .eu-scroll-body + :is(.drawer__footer, .modal__footer) { margin-block-start: 1.25rem; }
-  @media (any-pointer: coarse) {
-    /* The visible button stays centred on the first title line. */
-    .eu-dialog-header > .close-button { z-index: 1; }
-    .eu-dialog-header > .close-button:is(:active, [data-pressed]) {
-      /* Scaling the button would pull its extended target away from an edge tap. */
-      transform: none;
-      background-color: var(--default-hover);
-    }
-    :where(.eu-theme) :is(.modal__close-trigger, .drawer__close-trigger)::after {
-      content: "";
-      position: absolute;
-      inset: 50% auto auto 50%;
-      width: max(100%, 44px);
-      height: max(100%, 44px);
-      transform: translate(-50%, -50%);
-    }
-  }
   .eu-dialog-panel :is(.drawer__body, .modal__body) {
     min-block-size: 0;
     overflow-y: auto;

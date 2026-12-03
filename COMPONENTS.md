@@ -54,6 +54,8 @@
 
 以下名称保留 HeroUI v3 的实际 API：Accordion、Avatar、Button、ButtonGroup、Card、Checkbox、CheckboxGroup、Chip、ComboBox、Description、Drawer、FieldError、Form、Input、Label、ListBox、Modal、Popover、ProgressBar、Radio、RadioGroup、Select、Separator、Skeleton、Slider、Spinner、Switch、Tabs、TextArea、TextField、Tooltip。
 
+相邻工具按钮可放在 `TooltipGroup` 中，每个 `TooltipGroup.Item` 接收文字 `label`、一个可聚焦的触发器和可选的 `placement`。首次悬停沿用延迟，键盘聚焦立即显示。同组近邻共用无箭头气泡。交互内容使用 Popover。
+
 Button 使用 `onPress`、`isDisabled`、`isPending`。复杂组合查看已安装版本的 `node_modules/@heroui/react/docs/components/`。普通字段优先使用上表的完整组合，避免漏掉标签和错误关联。
 
 ## 液态玻璃风格组件库
@@ -80,6 +82,7 @@ Button 使用 `onPress`、`isDisabled`、`isPending`。复杂组合查看已安�
 | GlassSlider | 受控 `value: number`、`onValueChange(number)`、`label`；可选 `min/max/step/unit/disabled/name`。保留原生范围输入的键盘与表单行为。 |
 | GlassSegmented | `label`、`value`、`options=[{value,label,disabled?}]`、`onChange(value)`、`name?`。按钮组使用 radio 语义与方向键；选中层是单块连续玻璃。 |
 | GlassDialog | `trigger?`、`title`、`description?`、`children?`、`actions?`，`variant="dialog|sheet"`。支持 `open/defaultOpen/onOpenChange`；`closeLabel` 默认“关闭”，`closeButtonLabel` 为右上关闭按钮的可访问名称。`className` 加在材质面板上；`hideFooter` 隐藏内置页脚。trigger 是按钮内的文字/图标内容，不能再传一个 button；省略 trigger 时以 open/onOpenChange 接入外部触发器。 |
+| GlassTooltipGroup | 包住相邻的 GlassTooltip，让同一片玻璃在按钮间移动并适应文字尺寸。 |
 | GlassTooltip | `label`、`children`、`placement?`。children 提供一个可聚焦触发器，如 GlassButton。提示不能代替控件自身标签。 |
 
 ```tsx

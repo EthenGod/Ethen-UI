@@ -162,19 +162,36 @@ export async function checkAnnotatedShell({ page, baseUrl, check, fresh }) {
 
   await check('glass-header-island-and-scroll', async () => {
     const measurements = []
-    for (const [width, height] of [[1027, 1180], [320, 700], [640, 340]]) {
+    for (const [width, height] of [[1226, 1200], [1027, 1180], [320, 700], [640, 340]]) {
       await fresh(width, height, baseUrl + '?mode=dark#glass')
       const header = page.locator('.eu-suite-header')
       const idle = await header.evaluate(node => {
         const r = node.getBoundingClientRect()
         const lens = node.querySelector('.eu-suite-material-layer')
         const styles = getComputedStyle(lens)
-        const shell = node.parentElement.getBoundingClientRect()
-        return { x: r.left - shell.left, y: r.y, right: shell.right - r.right,
+        return { x: r.left, y: r.y, right: window.innerWidth - r.right,
           radii: [styles.borderTopLeftRadius, styles.borderTopRightRadius, styles.borderBottomRightRadius, styles.borderBottomLeftRadius].map(parseFloat) }
       })
       assert(idle.y >= 4 && idle.x >= 6 && Math.abs(idle.x - idle.right) < 1)
       assert(idle.radii.every(r => r >= 12))
+      if (width === 1226) {
+        const rail = page.locator('.eu-document-scrollbar')
+        await expect(rail).toHaveAttribute('data-has-overflow-y', '')
+        const rect = await header.boundingBox()
+        const fullHeight = await page.evaluate(() => document.documentElement.scrollHeight + 120)
+        await page.setViewportSize({ width, height: fullHeight })
+        await expect(rail).not.toHaveAttribute('data-has-overflow-y', '')
+        assert.deepEqual(await header.boundingBox(), rect, 'Hiding the document thumb moved the island')
+        await page.setViewportSize({ width, height })
+        await expect(rail).toHaveAttribute('data-has-overflow-y', '')
+        const opener = page.getByRole('button', { name: '版面设置', exact: true })
+        await opener.click()
+        await expect(page.getByRole('dialog', { name: '版面设置' })).toBeVisible()
+        assert.deepEqual(await header.boundingBox(), rect, 'Locking the document moved the island')
+        await page.keyboard.press('Escape')
+        await expect(opener).toBeFocused()
+        assert.deepEqual(await header.boundingBox(), rect, 'Releasing the document lock moved the island')
+      }
       await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' }))
       const scrolled = await header.boundingBox()
       if (height > 440) assert(Math.abs(scrolled.y - idle.y) <= 1)

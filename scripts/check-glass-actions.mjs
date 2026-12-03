@@ -12,15 +12,48 @@ const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_C
 const results = { browser: browser.version(), phase, cases: [] }
 mkdirSync(output, { recursive: true })
 
-async function inspect({ triggerName, title, actions, sample = false, library = 'glass', mode = 'dark', width = 1063, height = 1200, touch = false }) {
-  const page = await browser.newPage({ viewport: { width, height }, colorScheme: mode, hasTouch: touch })
+// Return over the original button before releasing: a drag must leave the draft open.
+async function pullAction(page, button, cdp, reduced) {
+  const box = await button.boundingBox()
+  const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  const touchEvent = (type, point) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: point ? [point] : [] })
+  const move = (x, y) => cdp ? touchEvent('touchMove', { x, y }) : page.mouse.move(x, y)
+  const read = () => button.evaluate(el => {
+    const style = getComputedStyle(el)
+    return { dx: parseFloat(style.translate) || 0, scale: parseFloat(style.scale) || 1 }
+  })
+  if (cdp) await touchEvent('touchStart', point)
+  else {
+    await page.mouse.move(point.x, point.y)
+    await page.mouse.down()
+  }
+  if (!reduced) await expect.poll(async () => (await read()).scale).toBeGreaterThan(1.005)
+  for (let step = 1; step <= 4; step++) await move(point.x - 15 * step, point.y)
+  const drag = await read()
+  if (reduced) assert.deepEqual(drag, { dx: 0, scale: 1 })
+  else {
+    assert(drag.dx < -1 && drag.dx >= -2.51, 'The action must follow the Kit rubber band')
+    await expect(button).toHaveAttribute('data-dk-glass-dragging', '')
+  }
+  await move(point.x, point.y)
+  if (cdp) await touchEvent('touchEnd')
+  else await page.mouse.up()
+  await expect(button).not.toHaveAttribute('data-dk-glass-contact', '')
+  await expect(button).not.toHaveAttribute('data-dk-glass-motion', '')
+  await expect(button).toBeVisible()
+  assert.deepEqual(await read(), { dx: 0, scale: 1 })
+  return drag
+}
+
+async function inspect({ triggerName, title, actions, sample = false, library = 'glass', mode = 'dark', width = 1063, height = 1200, touch = false, reduced = false }) {
+  const page = await browser.newPage({ viewport: { width, height }, colorScheme: mode, hasTouch: touch, reducedMotion: reduced && touch ? 'reduce' : 'no-preference' })
   try {
     if (dir) await page.route(origin + '**', route => {
       const name = decodeURIComponent(new URL(route.request().url()).pathname).slice(1) || 'index.html'
       const file = resolve(dir, name)
       return file.startsWith(dir + sep) && existsSync(file) ? route.fulfill({ path: file }) : route.fulfill({ status: 404 })
     })
-    await page.goto(origin + (sample ? '?sample&' : '?') + 'mode=' + mode + '#' + library)
+    await page.goto(origin + (sample ? '?sample&' : '?') + 'mode=' + mode + (reduced && !touch ? '&motion=reduced' : '') + '#' + library)
     const button = name => page.getByRole('button', { name, exact: true })
     const opener = button(triggerName), dialog = page.getByRole('dialog', { name: title, exact: true })
     const press = element => touch ? element.tap() : element.click()
@@ -45,8 +78,9 @@ async function inspect({ triggerName, title, actions, sample = false, library = 
         overflow: body ? body.scrollHeight - body.clientHeight : 0,
       }
     })
-    const name = [library, mode, title, width + 'x' + height].join('-')
-    results.cases.push({ name, ...measurements })
+    const name = [library, mode, title, width + 'x' + height].join('-') + (reduced ? '-reduced' : '')
+    const record = { name, ...measurements }
+    results.cases.push(record)
     assert.deepEqual(measurements.buttons, actions)
     assert.equal(measurements.hasFooter, actions.length > 0)
     for (const r of measurements.buttonRects) {
@@ -73,6 +107,14 @@ async function inspect({ triggerName, title, actions, sample = false, library = 
     }
     await page.screenshot({ path: join(output, name + '.png'), caret: 'hide' })
     if (title === '版面设置') {
+      if (library === 'glass' && phase === 'after') {
+        const cdp = touch ? await page.context().newCDPSession(page) : null
+        record.pulls = []
+        for (const action of actions) {
+          record.pulls.push(await pullAction(page, dialog.getByRole('button', { name: action, exact: true }), cdp, reduced))
+        }
+        await cdp?.detach()
+      }
       const caption = dialog.getByRole('switch', { name: '显示图片署名' })
       const proof = page.locator('.eu-reading-spread .eu-reading-proof figcaption')
       await caption.press('Space')
@@ -98,6 +140,10 @@ try {
   const reading = { triggerName: '版面设置', title: '版面设置', actions: ['取消', '应用排版'] }
   for (const mode of ['dark', 'light']) await inspect({ ...reading, mode })
   for (const library of ['glass', 'default']) await inspect({ ...reading, library, width: 320, height: 360, touch: true })
+  if (phase === 'after') {
+    await inspect({ ...reading, width: 1226, reduced: true })
+    await inspect({ ...reading, width: 320, height: 360, touch: true, reduced: true })
+  }
   await inspect({ ...reading, library: 'default' })
   await inspect({ triggerName: '打开侧边面板', title: '外观与偏好', actions: ['关闭'] })
   await inspect({ triggerName: '新建项目', title: '新建项目', actions: ['完成'] })

@@ -5,6 +5,7 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   const doc = header.ownerDocument
   const win = doc.defaultView!
   const root = doc.documentElement
+  const island = header.matches('.eu-suite-glass .eu-suite-header') ? header : null
   const rail = doc.createElement('div')
   const thumb = doc.createElement('div')
   rail.className = 'eu-document-scrollbar eu-scrollbar'
@@ -67,6 +68,18 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
       const nativeAxes = doc.body.scrollWidth > root.clientWidth + 1
       root.toggleAttribute('data-eu-document-rail', !nativeAxes)
       rail.hidden = nativeAxes
+    }
+    if (island) {
+      // Center the island in the window, including the kit's reserved rail. A
+      // classic system scrollbar occupies unpaintable pixels even above the rail.
+      const width = win.innerWidth
+      const reserved = parseFloat(win.getComputedStyle(root).marginInlineEnd) || 0
+      const nativeInset = Math.max(0, width - root.offsetWidth - reserved)
+      // The 100vw cap responds immediately to resizing. Some engines subtract a
+      // stable native gutter from viewport units, so add back only that difference.
+      const viewportUnit = parseFloat(win.getComputedStyle(island).maxWidth)
+      island.style.setProperty('--eu-island-vw-gap', Math.max(0, width - viewportUnit) + 'px')
+      island.style.setProperty('--eu-island-native-inset', nativeInset + 'px')
     }
     inset = parseFloat(win.getComputedStyle(rail).getPropertyValue('--dk-rail-inset')) || 0
     geometry()

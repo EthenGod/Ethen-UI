@@ -1,5 +1,7 @@
 # 未完成事项与验收条件
 
+两批反馈的工程与视觉对照见[两套展厅复验](../verification/gallery-v11.md)。V01 等 Ethen 复看当前版本。
+
 玻璃表单聚焦、抽屉操作区和滑块圆端已与 v9 对照。V01 继续留给 Ethen 复看。[三处组件的复验记录](../verification/gallery-v10.md)
 
 v9 在云端复现了 v8 的混合输入菜单尺寸。Ethen 的设备配置仍未知，视觉确认保留在 V01。玻璃顶栏和滚动条的实测范围见[三处反馈复验](../verification/gallery-v9.md)。

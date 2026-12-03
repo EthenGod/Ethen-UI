@@ -3,14 +3,15 @@
 /*! Adapted from Desktop-UI-Kit controls, GPL-3.0-only.
  * Copyright EthenGod and contributors; revision 6e2c8a657069e7e8a73dc69a2fae6f25241def5b.
  * Native form and material contracts retained; Base UI behavior adapted to React Aria. */
-import { useContext, useEffect, useId, useRef, useState, type ComponentPropsWithoutRef, type FocusEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react'
+import { useEffect, useId, useRef, useState, type ComponentPropsWithoutRef, type FocusEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import {
   Button as AriaButton, Dialog as AriaDialog, DialogTrigger, Heading, Modal, ModalOverlay,
-  Switch as AriaSwitch, Tooltip as AriaTooltip, TooltipTrigger, TooltipTriggerStateContext,
+  Switch as AriaSwitch, TooltipTrigger,
   type ButtonProps as AriaButtonProps, type TooltipProps as AriaTooltipProps,
 } from 'react-aria-components'
+import { GroupTooltipContent, SharedTooltipGroup } from '../components/tooltip-group.js'
 import { ScrollArea } from '../components/scroll-area.js'
-import { GlassSelection } from './glass.js'
+import { GlassSelection, useGlassReducedMotion } from './glass.js'
 import { GlassOverlayScrollLock, useGlassOverlayAnimations } from './overlay-lifecycle.js'
 
 const classes = (...values: (string | undefined | false)[]) => values.filter(Boolean).join(' ')
@@ -230,9 +231,9 @@ export function GlassDialog({ trigger, title, description, children, actions, va
         <AriaDialog className="eu-glass-dialog-content" aria-describedby={description ? descriptionId : undefined}>
           {({ close }) => <>
             <header className="dk-dialog-header">
-              <div><Heading slot="title">{title}</Heading>{description && <p id={descriptionId}>{description}</p>}</div>
+              <div><Heading slot="title" tabIndex={-1}>{title}</Heading>{description && <p id={descriptionId}>{description}</p>}</div>
               <GlassButton size="icon" variant="ghost" aria-label={closeButtonLabel ?? `${closeLabel}${title}`} onPress={close}>
-                <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="m3 3 10 10m0-10L3 13" /></svg>
+                <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" aria-hidden="true"><path d="m9 9 10 10m0-10L9 19" /></svg>
               </GlassButton>
             </header>
             {children != null && <ScrollArea label={title + "内容"} className="eu-scroll-body" viewport={<div className="dk-dialog-body" />}>{children}</ScrollArea>}
@@ -252,17 +253,13 @@ export interface GlassTooltipProps {
   placement?: AriaTooltipProps['placement']
 }
 
-function GlassTooltipContent({ label, placement }: Pick<GlassTooltipProps, 'label' | 'placement'>) {
-  const state = useContext(TooltipTriggerStateContext)
-  // RAC skips the exit when another tooltip takes over. Reset the old exit
-  // hook too, so blurring its trigger cannot remount an unpositioned tooltip.
-  if (state && !state.isOpen && state.shouldSkipAnimation) return null
-  return <AriaTooltip className="dk-tooltip" placement={placement} offset={8}>{label}</AriaTooltip>
+export function GlassTooltipGroup({ children }: { children: ReactNode }) {
+  return <SharedTooltipGroup reduced={useGlassReducedMotion()}>{children}</SharedTooltipGroup>
 }
 
 export function GlassTooltip({ label, children, placement = 'top' }: GlassTooltipProps) {
   return <TooltipTrigger delay={500} closeDelay={100}>
     {children}
-    <GlassTooltipContent label={label} placement={placement} />
+    <GroupTooltipContent label={label} placement={placement} className="dk-tooltip" offset={8} />
   </TooltipTrigger>
 }

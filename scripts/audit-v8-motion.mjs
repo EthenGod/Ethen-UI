@@ -16,8 +16,7 @@ function positions(controls) {
   }))
 }
 
-// Hold the real CSS transition halfway through the keyboard toggle. Reset from
-// the other button while it is held so even a slow renderer can check the turn.
+// Pause the actual fill transition midway, then reverse from that frame.
 async function sampleFavorite(icon, trigger) {
   const trace = await icon.evaluateHandle(svg => {
     // A CSS colour may serialize as rgb(), rgba() or another supported space.
@@ -53,12 +52,10 @@ async function sampleFavorite(icon, trigger) {
   } finally { await trace.dispose() }
 }
 
-async function checkFavorite(buttons, glass, reduced) {
-  const icon = buttons.locator('.lucide-heart')
-  const favorite = buttons.getByRole('button', { name: glass ? '收藏玻璃样式' : '收藏', exact: true })
-  const reset = buttons.getByRole('button', { name: glass ? '重置' : '重置收藏', exact: true })
+async function checkFavorite(favorite, reset, reduced) {
+  const icon = favorite.locator('.lucide-heart')
   const select = await sampleFavorite(icon, favorite)
-  await expect(buttons.getByRole('button', { name: glass ? '收藏玻璃样式' : '已收藏', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(favorite).toHaveAttribute('aria-pressed', 'true')
   const clear = await sampleFavorite(icon, reset)
   await expect(favorite).toHaveAttribute('aria-pressed', 'false')
   if (reduced) {
@@ -123,7 +120,14 @@ async function check(page, library, profile) {
     compare('reset', idle, await positions(row))
   }
 
-  record.favorite = await checkFavorite(buttons, glass, Boolean(profile.fontSize || profile.reduce))
+  const reduced = Boolean(profile.fontSize || profile.reduce)
+  const favorite = buttons.getByRole('button', { name: glass ? '收藏玻璃样式' : /^(已)?收藏$/, exact: true })
+  const reset = buttons.getByRole('button', { name: glass ? '重置' : '重置收藏', exact: true })
+  record.favorite = await checkFavorite(favorite, reset, reduced)
+  if (glass) {
+    const studioFavorite = card('surface').getByRole('button', { name: '收藏 Ethen Studio', exact: true })
+    record.studioFavorite = await checkFavorite(studioFavorite, studioFavorite, reduced)
+  }
 
   await buttons.locator('header button').press('Space')
   const dialog = page.getByRole('dialog')

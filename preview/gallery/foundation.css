@@ -4,7 +4,7 @@
 .eu-show-buttons-demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 306px; margin-inline: auto; }
 .eu-show-buttons-demo .eu-show-button-line { justify-content: center; }
 .eu-show-buttons-demo .button { white-space: nowrap; }
-/* Reserve enough space for the longest completed and selected labels. */
+/* Keep both controls in place as the primary action completes. */
 .eu-show-buttons-demo > .eu-show-button-line:first-child > .button:first-child { min-inline-size: min(100%, 11em); }
 .eu-show-buttons-demo > .eu-show-button-line:first-child > .button:last-child { min-inline-size: min(100%, 7em); }
 .eu-show-button-states { padding-top: 12px; border-top: 1px solid var(--eu-border); }
@@ -39,7 +39,7 @@
 .eu-show-tab-files { display: grid; }
 .eu-show-tab-file { min-width: 0; display: flex; align-items: center; gap: 11px; padding: 12px 5px; }
 .eu-show-tab-file + .eu-show-tab-file { border-top: 1px solid var(--eu-border); }
-.eu-show-tab-file > span { display: grid; flex-shrink: 0; place-items: center; width: 30px; height: 34px; border: 1px solid var(--eu-border); border-radius: 7px; background: var(--eu-surface); color: var(--eu-muted); }
+.eu-show-tab-file > span { display: grid; flex-shrink: 0; place-items: center; width: 34px; height: 34px; border: 1px solid var(--eu-border); border-radius: 7px; background: var(--eu-surface); color: var(--eu-muted); }
 .eu-show-tab-file strong { min-width: 0; font-size: var(--eu-preview-body); font-weight: 500; }
 .eu-show-tab-file small { margin-left: auto; flex-shrink: 0; color: var(--eu-muted); font-size: var(--eu-preview-caption); }
 .eu-show-accordion-demo { max-width: 300px; margin-inline: auto; font-size: var(--eu-preview-body); }
@@ -60,7 +60,6 @@
 .eu-show-profile-card { position: relative; max-width: 292px; margin: 0 auto; padding: 18px; gap: 14px; overflow: hidden; border: 1px solid var(--eu-border); border-radius: 14px; box-shadow: var(--eu-shadow); }
 .eu-show-profile-card .card__header { display: flex; flex-direction: row; align-items: center; gap: 12px; }
 .eu-show-profile-avatar { width: 42px; height: 42px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--eu-primary) 15%, transparent); color: var(--eu-primary); border-radius: 12px; flex-shrink: 0; font-size: var(--eu-preview-heading); }
-.eu-show-profile-card .card__title { font-size: var(--eu-preview-body); line-height: 1.4; }
 .eu-show-profile-card .card__description { font-size: var(--eu-preview-caption); margin-top: 3px; line-height: 1.5; }
 .eu-show-profile-online { width: 7px; height: 7px; border-radius: 50%; margin-left: auto; align-self: start; margin-top: 6px; background: #30a46c; box-shadow: 0 0 0 3px color-mix(in srgb, #30a46c 9%, transparent); }
 .eu-show-profile-card .card__content { gap: 10px; }

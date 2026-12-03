@@ -18,13 +18,13 @@
 - 使用 gray、slate、blue 的明暗 CSS，保留原 sRGB 和 Display-P3 色值，只将选择器限制在 `.eu-glass-theme`。
 - 完整声明：`RADIX-COLORS-LICENSE.txt`。
 
-仅显式导入 glass 入口时加载运行时；仅导入 glass.css 时加载材质样式。CSS 降级为普通半透明/不透明表面；曲面折射取决于浏览器的 SVG backdrop-filter 支持。强制颜色、高对比度和减少透明度沿用原始回退。减少动画时停用输入动效。
+仅显式导入 glass 入口时加载运行时；仅导入 glass.css 时加载材质样式。CSS 降级为普通半透明/不透明表面；曲面折射取决于浏览器的 SVG backdrop-filter 支持。强制颜色、高对比度和减少透明度沿用原始回退。带装饰的搜索框把镜片、输入和图标交给同一材质弹簧，直接按清空键仍能独立响应。减少动画时停用输入动效。
 
 ## 完整玻璃控件
 
 `controls.tsx` 迁移原库 `fields.tsx` 和 `segmented-control.tsx` 的原生表单、键盘和单层选中逻辑。按钮、开关、弹窗与提示使用已有 React Aria 处理输入、焦点和浮层，再适配原材质 DOM。保留 GPL-3.0-only 声明。
 
-- GlassField：原生 input，标签、说明和错误关联保留。原库输入框为不透明背景；本次在 `adapters.css` 补充 32% 着色填充、4px 背景模糊和内圈高光，使文字输入与整套玻璃控件一致。该扩展仅使用 CSS 材质，不为 input 添加物理折射 runtime，不拦截文本编辑；高对比度、强制颜色或减少透明度时保留原不透明回退。聚焦通过边沿加宽 1px 保留内高光和投影，错误边框与贴边描边使用随套件分发的明暗错误色。
+- GlassField：原生 input，标签、说明和错误关联保留。原库输入框为不透明背景；本次在 `adapters.css` 补充 32% 着色填充、4px 背景模糊和内圈高光，使文字输入与整套玻璃控件一致。该扩展仅使用 CSS 材质，不为 input 添加物理折射 runtime，不拦截文本编辑；高对比度、强制颜色或减少透明度时保留原不透明回退。聚焦时在原有投影外叠加柔光，保留细边与内高光。错误和高对比模式分别使用主题错误色和可辨的实线轮廓。
 - GlassSelect 使用原生 select。支持 base-select 时，菜单的镜片与外框独立，已选项使用着色和字重，键盘移动焦点保留独立描边。结构镜片与尺寸层默认通过 inline display:none 隐藏，材质分支用 display:block!important 显示，避免 Tailwind preflight 的分层 [hidden] !important 规则隐藏镜片。尺寸层仍 visibility:hidden，两个结构层保持 aria-hidden。系统接管的菜单使用平台原生外观。
 - GlassSegmented：原玻璃分支的 roving focus、方向键和 Home/End，禁用项跳过；一块 GlassSelection 连续移动。
 - GlassSlider：`slider.tsx` 来自原 `glass-range.tsx`，blob `a77ce147cfe1d0402f9f76c0c627240ee5326069`。保留 42×28 拇指、速度形变、方向与小数步长处理，补充应用减少动画响应。已填轨道在原裁剪层内平移，圆头半径保持固定，强制颜色用系统色区分填充和余轨。

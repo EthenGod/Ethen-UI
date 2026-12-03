@@ -2,6 +2,7 @@
 
 import { useCallback, useLayoutEffect, useRef } from 'react'
 import { usePreventScroll } from 'react-aria/usePreventScroll'
+import { focusWithoutScrolling } from '@react-aria/utils'
 
 /** Mounted inside the actual portal, including its retained exit frames. */
 export function GlassOverlayScrollLock() {
@@ -19,6 +20,32 @@ function longestTiming(properties: string, durations: string, delays: string) {
   const offsets = delays.split(',').map(milliseconds)
   return Math.max(0, ...properties.split(',').map((property, index) =>
     property.trim() && property.trim() !== 'none' ? lengths[index % lengths.length] + offsets[index % offsets.length] : 0))
+}
+
+// Virtual activation can defer React Aria's focus until unrelated page transitions
+// finish. Keep its normal choice whenever focus has already reached a live element.
+function recoverEnteredDialogFocus(overlay: HTMLElement) {
+  const panel = overlay.querySelector<HTMLElement>(':scope > .dk-dialog')
+  const dialog = panel?.querySelector<HTMLElement>(':scope > .eu-glass-dialog-content')
+  const title = dialog?.querySelector<HTMLElement>(':scope > .dk-dialog-header h2')
+  if (!panel || !dialog || !title) return
+  const recover = () => {
+    const doc = dialog.ownerDocument
+    const active = doc.activeElement
+    if (!dialog.isConnected || !doc.hasFocus() || (active && active !== doc.body && !active.closest('[inert]'))
+      || title.closest('[data-entering], [data-exiting], [hidden], [inert], [aria-hidden="true"]')) return
+    // An inner modal or another portal can sit above this one. Use the visible
+    // panel, including a sheet on the side of the viewport, to identify its owner.
+    const box = dialog.getBoundingClientRect()
+    const root = dialog.getRootNode() as Document | ShadowRoot
+    const hit = root.elementFromPoint?.(box.x + box.width / 2, box.y + box.height / 2)
+    if (hit?.closest('[role="dialog"], [role="alertdialog"], dialog[open]') === dialog) focusWithoutScrolling(title)
+  }
+  // With CSS starting styles the panel's movement starts as RAC clears its
+  // entering flag. Settle that local movement before focusing the visible title.
+  const motion = panel.getAnimations?.().find(animation => 'transitionProperty' in animation && animation.transitionProperty === 'transform')
+  if (motion) void motion.finished.then(recover, recover)
+  else recover()
 }
 
 /**
@@ -99,7 +126,13 @@ export function useGlassOverlayAnimations(isOpen: boolean) {
       })
     })
   }, [])
-  const onEnter = useCallback((element: HTMLElement) => waitForSurfaces(element, true), [waitForSurfaces])
+  const onEnter = useCallback((overlay: HTMLElement) => {
+    const entered = waitForSurfaces(overlay, true)
+    void Promise.resolve(entered).then(() => {
+      if (overlay.isConnected) overlay.ownerDocument.defaultView?.requestAnimationFrame(() => recoverEnteredDialogFocus(overlay))
+    })
+    return entered
+  }, [waitForSurfaces])
   const onExit = useCallback((element: HTMLElement) => waitForSurfaces(element, false), [waitForSurfaces])
   return { onEnter, onExit }
 }

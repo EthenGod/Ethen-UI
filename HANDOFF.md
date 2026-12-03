@@ -2,6 +2,8 @@
 
 ## 展厅批注复核
 
+玻璃阅读区可试焦点和顶栏拖动；两套的「新建项目」「版面设置」及相邻提示可检查退出、折返和回焦。两批批注在同一工作分支依次整合。[逐项复验与重跑](docs/verification/gallery-v11.md)
+
 v10 调整了玻璃表单焦点、浮层底部操作和音量轨道。打开玻璃展厅，在阅读区切换标题和字号的焦点，打开「版面设置」，然后在「滑块」卡里拖动音量即可复看。[v9 同尺寸对照与复验](docs/verification/gallery-v10.md)
 
 私有展厅 v9 从 v8 的实际入口对照了正文字号菜单、玻璃顶栏抓取和滚动条背景。混合输入时，用哪种设备打开菜单会决定这一次的行高。[三处对照与复验](docs/verification/gallery-v9.md)
@@ -37,7 +39,7 @@ npm exec -- vite preview --host 127.0.0.1 --port 4184 --strictPort
 
 包名为 `@ethengod/ui`，使用 ESM、React 19 和锁文件中的依赖。默认入口使用 HeroUI 3.2.8 的组件与 `Theme`，玻璃入口使用 `GlassTheme` 和独立样式。玻璃材质源自 Desktop-UI-Kit 的固定提交 `6e2c8a657069e7e8a73dc69a2fae6f25241def5b`，沿用 GPL-3.0-only。分栏、动效和页面组合按需引入。[组件手册](COMPONENTS.md) · [来源与许可](THIRD-PARTY.md)
 
-展厅有 12 张默认卡和 10 张玻璃卡。独立示例补查表单、动效、页面组合以及文档中的实际程序。机器目录按真实公开入口登记组件、主题和 hook，`9be4a14` 对应 71 个运行时导出。[项目地图](PROJECT_MAP.md) · [AI 接入](AI_INTEGRATION.md) · [组件目录](catalog.json)
+展厅有 12 张默认卡和 10 张玻璃卡。独立示例补查表单、动效、页面组合以及文档中的实际程序。机器目录按真实公开入口登记组件、主题和 hook，当前 73 个运行时导出包含两套相邻提示的组控件。[项目地图](PROJECT_MAP.md) · [AI 接入](AI_INTEGRATION.md) · [组件目录](catalog.json)
 
 ## 历次验证
 

@@ -45,6 +45,7 @@ export type {
   TabsProps,
 } from "@heroui/react";
 
+export { TooltipGroup } from "./tooltip-group.js";
 export { Drawer } from "./drawer.js";
 export { Field, ToggleField, SelectField, SearchInput } from "./fields.js";
 export { FieldGroup, type FieldGroupProps } from "./field-group.js";

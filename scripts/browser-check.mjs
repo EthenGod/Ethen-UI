@@ -96,6 +96,23 @@ const libraryChoice = library => stylesNav().getByRole('button', { name: collect
   .or(stylesNav().getByRole('radio', { name: collections[library].label, exact: true }))
 const detailChoice = (dialog, label) => dialog.getByRole('button', { name: label, exact: true })
   .or(dialog.getByRole('radio', { name: label, exact: true }))
+// A neighboring trigger takes the actual accessible surface, including its lens.
+async function expectHintHandoff(previous, next, text, { shared = true, resize = false } = {}) {
+  const tip = page.getByRole('tooltip')
+  const surface = await tip.elementHandle()
+  const width = await surface.evaluate(node => node.offsetWidth)
+  try {
+    await next.hover()
+    await expect(tip).toHaveText(text)
+    assert.equal(await tip.evaluate((node, prior) => node === prior, surface), shared, 'Only nearby tips share a DOM surface')
+    if (resize) assert.notEqual(await tip.evaluate(node => node.offsetWidth), width, 'The bubble must fit the new text')
+    await expect(next).toHaveAttribute('aria-describedby', await tip.getAttribute('id'))
+    await expect(previous).not.toHaveAttribute('aria-describedby', /.+/)
+  } finally {
+    await surface.dispose()
+  }
+}
+
 async function expectSelected(control) {
   const attribute = await control.getAttribute('role') === 'radio' ? 'aria-checked' : 'aria-pressed'
   await expect(control).toHaveAttribute(attribute, 'true')
@@ -257,6 +274,7 @@ async function traceOverlayExit({ trigger, dialog, kind, close, drawer = false }
             exiting: connected && (overlay.hasAttribute('data-exiting') || lens.hasAttribute('data-exiting')),
             backdropOpacity: overlayStyle ? Number(overlayStyle.opacity) : null,
             lensOpacity: lensStyle ? Number(lensStyle.opacity) : null,
+            contentOpacity: connected && kind === 'glass' ? Number(getComputedStyle(element).opacity) : null,
             lensFilter, liveFilter: filterId ? document.getElementById(filterId)?.localName === 'filter' : null,
             shadeOpacity: connected && shade ? Number(getComputedStyle(shade).opacity) : null,
             overlayBackgroundImage: overlayStyle?.backgroundImage ?? null,
@@ -325,6 +343,14 @@ async function traceOverlayExit({ trigger, dialog, kind, close, drawer = false }
   evidence.opacity = { lowestOpacity, maximumRebound }
   if (kind === 'glass') {
     assert.equal(evidence.before.wallpaperCount, 1, 'Glass uses one persistent page wallpaper')
+    if (!drawer) {
+      const last = exitFrames.at(-1)
+      assert(last.contentOpacity < .9, 'The centered dialog’s contents must recede before removal')
+      if (evidence.blurSupported) {
+        const opacity = /opacity\(([\d.e+-]+)(%)?\)/.exec(last.lensFilter)
+        assert(opacity && Number(opacity[1]) / (opacity[2] ? 100 : 1) < .9, 'The live backdrop filter must blend back into the page before unmount')
+      }
+    }
     for (const sample of exitFrames) {
       assert.equal(sample.lensOpacity, 1, `The glass lens must keep opacity 1 through exit: ${JSON.stringify(sample)}`)
       assert.equal(sample.backdropOpacity, 1, 'Fade the separate shade, not the parent glass compositing layer')
@@ -386,11 +412,14 @@ try {
     assert(layout.visibleStages.length >= 3, `Three live previews must be visible on the first desktop screen: ${JSON.stringify(layout)}`)
     assert.equal(layout.globalAppShells, 0, 'The site must remain a component gallery')
     for (const id of collections.default.ids) await expect(card(id)).toBeAttached()
+    await expect(card('buttons').locator('.eu-suite-stage')).toHaveCSS('border-block-width', '1px')
     await noOverflow('desktop default collection')
     await screenshot('gallery-default-light.png')
     await chooseLibrary('glass')
     for (const id of collections.glass.ids) await expect(card(id)).toBeAttached()
     await expect(card('buttons')).toHaveCount(0)
+    await expect(card('glass-buttons').locator('.eu-suite-stage')).toHaveCSS('border-block-width', '0px')
+    await expect(card('glass-switch').locator('.eu-lg-settings > div').first()).toHaveCSS('border-bottom-width', '1px')
     await noOverflow('desktop glass collection')
     await screenshot('gallery-glass-light.png')
     return { ...layout, glassCards: 10 }
@@ -445,10 +474,11 @@ try {
     await expect(card('buttons').getByRole('button', { name: '处理中', exact: true })).toBeVisible()
     await expect(card('buttons').getByRole('button', { name: '完成，再试一次', exact: true })).toBeVisible()
     await expect(card('buttons').getByRole('button', { name: '禁用状态', exact: true })).toBeDisabled()
-    await card('buttons').getByRole('button', { name: '收藏', exact: true }).click()
-    await expect(card('buttons').getByRole('button', { name: '已收藏', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    const favorite = card('buttons').getByRole('button', { name: '收藏', exact: true })
+    await favorite.click()
+    await expect(favorite).toHaveAttribute('aria-pressed', 'true')
     await card('buttons').getByRole('button', { name: '重置收藏', exact: true }).click()
-    await expect(card('buttons').getByRole('button', { name: '收藏', exact: true })).toHaveAttribute('aria-pressed', 'false')
+    await expect(favorite).toHaveAttribute('aria-pressed', 'false')
     const field = card('fields').getByRole('textbox', { name: '项目名称', exact: true })
     await field.fill('')
     await expect(card('fields').getByText('请输入项目名称', { exact: true })).toBeVisible()
@@ -471,6 +501,12 @@ try {
 
   await check('default-tabs-select-accordion-and-feedback', async () => {
     await fresh()
+    const markers = await card('tabs').locator('.eu-show-tab-file > span').evaluateAll(elements => elements.map(el => {
+      const rect = el.getBoundingClientRect()
+      return [rect.width, rect.height]
+    }))
+    assert.equal(markers.length, 2)
+    assert(markers.every(([width, height]) => width === height && width === markers[0][0]))
     const browse = card('tabs').getByRole('tab', { name: '浏览', exact: true })
     await browse.click()
     await expect(card('tabs').getByText('颜色与间距', { exact: true })).toBeVisible()
@@ -538,6 +574,14 @@ try {
     await hint.hover()
     await expect(page.getByRole('tooltip')).toContainText('也支持键盘聚焦')
     const trigger = card('popover').getByRole('button', { name: '点开浮层', exact: true })
+    await expect(page.getByRole('tooltip').locator('[data-slot="tooltip-arrow"]')).toHaveCount(0)
+    await expectHintHandoff(hint, trigger, '选择强调色', { resize: true })
+    // This same pair can be placed far apart in a toolbar consumer.
+    const line = hint.locator('..')
+    await line.evaluate(node => { node.style.columnGap = '85px' })
+    try {
+      await expectHintHandoff(trigger, hint, '也支持键盘聚焦', { shared: false })
+    } finally { await line.evaluate(node => node.style.removeProperty('column-gap')) }
     await page.mouse.move(1, 1)
     await expect(page.getByRole('tooltip')).not.toBeAttached()
     await trigger.focus()
@@ -547,14 +591,22 @@ try {
     await trigger.click()
     const popover = page.getByRole('dialog', { name: '选择强调色', exact: true })
     await expect(popover).toBeVisible()
+    await expect(page.locator('.popover [data-slot="popover-overlay-arrow"]')).toBeVisible()
     await popover.getByRole('button', { name: '绿色', exact: true }).click()
     await expect(popover.getByRole('button', { name: '绿色', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await page.keyboard.press('Escape')
     await expect(popover).not.toBeVisible()
     await expect(trigger).toBeFocused()
     await expect(card('popover').getByRole('status')).toHaveText('当前选择：绿色')
-    await card('card').getByRole('button', { name: '关注', exact: true }).click()
-    await expect(card('card').getByRole('button', { name: '已关注', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    const heading = card('card').getByRole('heading', { name: 'Ethen', exact: true })
+    await expect(heading).toHaveCSS('font-size', '18px')
+    await expect(heading).toHaveCSS('font-weight', '650')
+    await expect(heading).toHaveCSS('overflow-wrap', 'anywhere')
+    const follow = card('card').getByRole('button', { name: '关注', exact: true })
+    await follow.click()
+    await expect(follow).toHaveAttribute('aria-pressed', 'true')
+    await follow.press('Space')
+    await expect(follow).toHaveAttribute('aria-pressed', 'false')
   })
 
   await check('both-collections-inspector-code-copy-and-focus', async () => {
@@ -877,8 +929,15 @@ try {
       assert.equal(material.background, 'rgba(0, 0, 0, 0)', 'The refractive surface must not be covered by an opaque background')
       assert.notEqual(material.backdropFilter, 'none', 'Glass must retain a blur or optical filter')
     }
-    await stage.getByRole('button', { name: '收藏', exact: true }).click()
-    await expect(stage.getByRole('button', { name: '已收藏', exact: true })).toBeVisible()
+    await expect(stage.locator('.eu-lg-surface-demo strong')).toHaveCSS('overflow-wrap', 'anywhere')
+    const favorite = stage.getByRole('button', { name: '收藏 Ethen Studio', exact: true })
+    await expect(favorite).toHaveAttribute('aria-pressed', 'false')
+    await favorite.click()
+    await expect(favorite).toHaveAttribute('aria-pressed', 'true')
+    await expect(favorite.locator('svg')).toHaveAttribute('fill', 'currentColor')
+    await favorite.press('Space')
+    await expect(favorite).toHaveAttribute('aria-pressed', 'false')
+    await expect(favorite.locator('svg')).toHaveAttribute('fill', 'transparent')
     await page.getByRole('button', { name: '蓝灰背景', exact: true }).click()
     await expect(root()).toHaveAttribute('data-scene', 'ribbon')
     const wallpaper = page.locator('.eu-suite-wallpaper')
@@ -956,8 +1015,12 @@ try {
     await info.hover()
     await expect(infoTip).toHaveCSS('opacity', '1')
     await expect(info).toBeFocused()
-    await tips.getByRole('button', { name: '下载', exact: true }).hover()
+    const download = tips.getByRole('button', { name: '下载', exact: true })
+    const copy = tips.getByRole('button', { name: '复制', exact: true })
+    await expectHintHandoff(info, download, '下载组件示例')
     await expect(page.getByRole('tooltip', { name: '下载组件示例' })).toHaveCSS('opacity', '1')
+    await expectHintHandoff(download, copy, '复制示例代码到剪贴板', { resize: true })
+    await expectHintHandoff(copy, info, '查看组件信息', { shared: false })
     await card('glass-slider').getByRole('button', { name: '日常' }).click()
     await expect(page.locator('.dk-tooltip')).toHaveCount(0)
     const session = await page.context().newCDPSession(page)
@@ -985,6 +1048,7 @@ try {
           trigger: card(id).getByRole('button', { name: triggerName, exact: true }),
           dialog: page.getByRole('dialog', { name: title, exact: true }),
           kind: 'glass',
+          drawer: id === 'glass-sheet',
           close: () => page.keyboard.press('Escape'),
         }) })
       }
@@ -1158,7 +1222,7 @@ try {
     await expect(card('glass-slider').locator('.eu-glass-theme')).toHaveAttribute('data-dk-mode', 'dark')
     await chooseLibrary('default')
     await card('buttons').getByRole('button', { name: '收藏', exact: true }).click()
-    await expect(card('buttons').getByRole('button', { name: '已收藏', exact: true })).toBeVisible()
+    await expect(card('buttons').getByRole('button', { name: '收藏', exact: true })).toHaveAttribute('aria-pressed', 'true')
     const networkDependencies = networkRequests.slice(requestsBefore).filter(url => /^https?:/.test(url))
     assert.deepEqual(networkDependencies, [], 'The offline file must not request network assets')
     return { protocol: 'file:', collections: 2, externalRequests: networkDependencies.length }

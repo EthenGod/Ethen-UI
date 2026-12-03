@@ -159,6 +159,39 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
     }
     return { pointer: ['opener', 'title', 'reopen'], keyboard: ['阅读预览', '版面设置'] }
   })
+  await check('glass-virtual-entry-focus-during-unrelated-transition', async () => {
+    await fresh(1000, 800, baseUrl + '#glass')
+    // Keep a real page transition active while an assistive-technology style
+    // click opens an external and a built-in trigger. It must not own modal focus.
+    const background = await page.evaluateHandle(() => new Promise(resolve => {
+      const element = document.createElement('span')
+      element.setAttribute('aria-hidden', 'true')
+      element.style.cssText = 'position:fixed;left:-10px;width:1px;height:1px;pointer-events:none;transition:opacity 30s linear'
+      document.body.append(element)
+      getComputedStyle(element).opacity
+      element.addEventListener('transitionrun', () => resolve(element), { once: true })
+      element.style.opacity = '.3'
+    }))
+    try {
+      for (const name of ['阅读预览', '新建项目']) {
+        const trigger = page.getByRole('button', { name, exact: true })
+        await trigger.scrollIntoViewIfNeeded()
+        await trigger.evaluate(node => { node.focus({ preventScroll: true }); node.click() })
+        const layer = dialog(name)
+        await expect.poll(() => layer.evaluate(node => node.contains(document.activeElement))).toBe(true)
+        // React Aria may re-announce the dialog after 500ms for VoiceOver.
+        await page.waitForTimeout(600)
+        assert(await layer.evaluate(node => node.contains(document.activeElement)), 'The open dialog retained focus')
+        assert(await background.evaluate(node => node.getAnimations().some(a => a.playState === 'running')))
+        await page.keyboard.press('Escape')
+        await expect(layer).toHaveCount(0)
+        await expect(trigger).toBeFocused()
+      }
+    } finally {
+      await background.evaluate(node => node.remove())
+      await background.dispose()
+    }
+  })
   await check('glass-offline-surface-optics', async () => {
     await fresh(1100, 820, offlineUrl + '#glass')
     const selectors = [

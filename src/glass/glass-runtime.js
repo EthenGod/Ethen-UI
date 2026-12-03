@@ -447,8 +447,9 @@ export function mountGlass(root, animate = true) {
       const child = target.closest('button,a[href]')
       return child && child !== host && host.contains(child) ? [host, child] : [host]
     }
-    if (!animate || reduced.matches) return []
     const control = target.closest(controlSelector)
+    // A reduced-motion button still rejects a drag released over the button.
+    if (!animate || reduced.matches) return control?.matches('.dk-button') ? [control] : []
     if (control?.matches('select[data-dk-picker]')) {
       const anchor = control.parentElement
       if (target.closest('option, optgroup')) return [anchor]
@@ -460,7 +461,10 @@ export function mountGlass(root, animate = true) {
       }
       return [control]
     }
-    if (control?.matches('.dk-field input')) return [control]
+    // Carry a decorated input and its adornments on one spring. The input is
+    // still the native press target for the caret, text selection and scrolling.
+    if (control?.matches('.dk-field input'))
+      return [owns(host) && host.dataset.euGlassHost === 'field' ? host : control]
     if (control?.matches('.eu-glass-switch')) return [control.querySelector('.dk-switch')].filter(owns)
     const panel = target.closest(panelSelector)
     if (control && panel?.matches('.dk-dialog')) return [control]
@@ -701,6 +705,8 @@ export function mountGlass(root, animate = true) {
     }
     if (records.length) queueMotion()
   }
+  // React Aria's portalled controls stop the bubbling press at their Portal.
+  // Observe the native contact before that boundary; activation stays with the control.
   on(root, 'pointerdown', (event) => {
     if (!owns(event.target)) return
     suppressClick = false
@@ -716,7 +722,7 @@ export function mountGlass(root, animate = true) {
       event.clientX,
       event.clientY,
     )
-  })
+  }, { capture: true, passive: true })
   if (animate) on(root, 'mousedown', (event) => {
     const tip = event.target.closest?.('.dk-tooltip')
     // Pressing a keyboard-opened tip would blur its trigger and dismiss it mid-drag.
@@ -775,7 +781,8 @@ export function mountGlass(root, animate = true) {
     }
   }
   on(window, 'pointermove', (event) => moveMotion(event, event.pointerId), { passive: true })
-  on(window, 'pointerup', endMotion, { passive: true })
+  // A portalled child can consume the release as well as the initial press.
+  on(window, 'pointerup', endMotion, { capture: true, passive: true })
   on(window, 'pointercancel', (event) => {
     const g = gesture
     if (g?.id === event.pointerId && g.type === 'touch' && g.dragged) {
@@ -785,7 +792,7 @@ export function mountGlass(root, animate = true) {
       g.native = true
       if (g.capture.matches(groupSelector)) g.panOrigin = { x: window.scrollX, y: window.scrollY }
     } else endMotion(event, true)
-  }, { passive: true })
+  }, { capture: true, passive: true })
   on(window, 'touchmove', (event) => {
     if (!gesture?.touchPan) return
     if (event.touches.length === 1) moveMotion(event.touches[0], gesture.id)
@@ -834,22 +841,6 @@ export function mountGlass(root, animate = true) {
     controller.abort()
     clearMotion()
   }
-  on(root, 'keydown', (event) => {
-    if (
-      event.repeat ||
-      !['Enter', ' '].includes(event.key) ||
-      (isEditing(event.target) && !event.target.matches('input[role=switch]'))
-    )
-      return
-    const target = event.target.closest(controlSelector)
-    if (!owns(target)) return
-    beginMotion(event.target, 'keyboard', 'keyboard', 0, 0)
-    if (gesture) pointer?.press(target)
-  })
-  on(window, 'keyup', (event) => {
-    if (gesture?.id === 'keyboard' && ['Enter', ' '].includes(event.key))
-      endMotion()
-  })
   on(root, 'close', (event) => clearMotion(event.target), true)
   on(window, 'resize', () => clearMotion())
   on(document, 'visibilitychange', () => {
@@ -1169,17 +1160,18 @@ export function mountGlass(root, animate = true) {
       if (event.button === 0)
         press(event.target, event.clientX, event.clientY, event.pointerId)
     },
-    { passive: true },
+    { capture: true, passive: true },
   )
-  on(window, 'pointerup', release, { passive: true })
-  on(window, 'pointercancel', () => clear(), { passive: true })
+  on(window, 'pointerup', release, { capture: true, passive: true })
+  on(window, 'pointercancel', () => clear(), { capture: true, passive: true })
   on(
     window,
     'keyup',
-    () => {
+    (event) => {
+      if (gesture?.id === 'keyboard' && ['Enter', ' '].includes(event.key)) endMotion()
       if (contact?.id === 'keyboard') release()
     },
-    { passive: true },
+    { capture: true, passive: true },
   )
   on(root, 'pointerleave', () => clear(), { passive: true })
   on(window, 'blur', () => clear())
@@ -1190,7 +1182,14 @@ export function mountGlass(root, animate = true) {
     root,
     'keydown',
     (event) => {
-      if (!event.repeat) clear()
+      if (event.repeat) return
+      clear()
+      if (!['Enter', ' '].includes(event.key) ||
+        (isEditing(event.target) && !event.target.matches('input[role=switch]'))) return
+      const target = event.target.closest(controlSelector)
+      if (!owns(target)) return
+      beginMotion(event.target, 'keyboard', 'keyboard', 0, 0)
+      if (gesture) press(target)
     },
     true,
   )
@@ -1212,7 +1211,6 @@ export function mountGlass(root, animate = true) {
       clear()
     })
   pointer = {
-    press,
     refresh: (target) => {
       if (target?.contains(activeTarget) || target === contact?.surface) queue()
     },

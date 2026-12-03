@@ -15,7 +15,7 @@ function MaterialSegmented({ className = '', ...props }: ShellSegmentedProps) {
 }
 function MaterialSearch({ value, onChange, inputRef }: ShellSearchProps) {
   const localInput = useRef<HTMLInputElement | null>(null)
-  return <div className="eu-suite-search eu-suite-glass-search">
+  return <div className="eu-suite-search eu-suite-glass-search" data-eu-glass-host="field">
     <Search size={16} aria-hidden="true" />
     <GlassField label="搜索组件" type="search" placeholder="搜索组件…" value={value} onChange={event => onChange(event.target.value)}
       ref={(element: HTMLInputElement | null) => { localInput.current = element; if (typeof inputRef === 'function') inputRef(element); else if (inputRef) inputRef.current = element }} />

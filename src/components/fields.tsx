@@ -236,9 +236,11 @@ export function SearchInput({
       className={cn("eu-search-input", className)}
       onChange={onValueChange}
     >
-      <Label className="eu-visually-hidden">{label}</Label>
       <SearchField.Group>
-        <SearchField.SearchIcon aria-hidden="true" />
+        <Label className="eu-search-input__label">
+          <span className="eu-visually-hidden">{label}</span>
+          <SearchField.SearchIcon aria-hidden="true" />
+        </Label>
         <SearchField.Input ref={ref} placeholder={placeholder} />
         <SearchField.ClearButton aria-label={clearLabel} />
       </SearchField.Group>

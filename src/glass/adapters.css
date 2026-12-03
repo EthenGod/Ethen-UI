@@ -65,10 +65,6 @@
         border-color: color-mix(in srgb, var(--dk-control-border) 50%, transparent);
         box-shadow: var(--dk-glass-control-shadow);
       }
-      .dk-field input:enabled:hover:not(:focus, [readonly], [aria-invalid='true']) {
-        background: color-mix(in srgb, var(--dk-surface) 38%, transparent);
-        border-color: var(--dk-hover-border);
-      }
     }
   }
   .dk-button[data-variant='primary'][data-size='default'] { font-size: var(--dk-body); }
@@ -205,12 +201,18 @@
     max-width: min(260px, calc(100vw - 32px));
     opacity: 1;
     transform-origin: var(--trigger-anchor-point, center);
-    transition: transform var(--dk-fast) ease-out;
+    --eu-glass-popup-strength: 1;
+    transition-property: transform, --eu-glass-popup-strength, color, background-color, border-color, box-shadow;
+    transition-duration: var(--dk-fast);
+    transition-timing-function: ease-out;
   }
   .dk-tooltip[data-placement='bottom'] { --eu-glass-tooltip-offset: translateY(-3px); }
   .dk-tooltip[data-placement='left'] { --eu-glass-tooltip-offset: translateX(3px); }
   .dk-tooltip[data-placement='right'] { --eu-glass-tooltip-offset: translateX(-3px); }
-  .dk-tooltip:is([data-entering], [data-exiting]) { transform: var(--eu-glass-tooltip-offset) scale(.97); }
+  .dk-tooltip:is([data-entering], [data-exiting]) {
+    --eu-glass-popup-strength: 0;
+    transform: var(--eu-glass-tooltip-offset) scale(.97);
+  }
   .dk-tooltip[data-exiting] { transition-timing-function: ease-in; }
 
   @keyframes eu-glass-shade-in { from { opacity: 0; } to { opacity: 1; } }

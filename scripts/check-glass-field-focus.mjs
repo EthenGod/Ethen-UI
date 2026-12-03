@@ -25,8 +25,44 @@ function appearance(el) {
         ctx.fillRect(0, 0, 1, 1)
         return [...ctx.getImageData(0, 0, 1, 1).data]
       }),
+    environment: css.getPropertyValue('--eu-glass-environment'),
     shadow: css.boxShadow, filter: css.backdropFilter, background: css.backgroundColor, durations: css.transitionDuration,
   }
+}
+
+async function checkPointerLight(page, title) {
+  const layer = page.locator('.eu-suite-glass > .dk-light-overlay')
+  const spot = layer.locator('.dk-light-spot')
+  const box = await title.boundingBox()
+  const border = await title.evaluate(el => getComputedStyle(el).borderColor)
+  await title.hover({ position: { x: box.width * .32, y: box.height / 2 } })
+  await expect(layer).toHaveAttribute('data-on', '')
+  await expect(title).toHaveCSS('border-color', border)
+  await expect(spot).toHaveCSS('backdrop-filter', /brightness/)
+  await expect(layer.locator('canvas,img')).toHaveCount(0)
+  const clip = await layer.boundingBox()
+  assert(Math.abs(clip.width - box.width) <= 2.5 && Math.abs(clip.height - box.height) <= 2.5,
+    'The light must stay clipped to the input, including inside a card')
+  const localX = () => spot.evaluate(el => parseFloat(el.style.left))
+  const x = await localX()
+  await title.hover({ position: { x: box.width * .76, y: box.height / 2 } })
+  await expect.poll(localX).toBeGreaterThan(x + box.width * .35)
+  await page.mouse.down()
+  try {
+    await expect(layer).toHaveAttribute('data-contact', '')
+    await expect.poll(() => spot.evaluate(el => parseFloat(getComputedStyle(el).scale))).toBeGreaterThan(1.45)
+  } finally { await page.mouse.up() }
+  await expect(layer).not.toHaveAttribute('data-contact', '')
+  await expect(spot).toHaveCSS('scale', '1')
+  const colors = new Set()
+  for (const name of ['蓝灰背景', '海蓝背景', '银灰背景']) {
+    await page.getByRole('button', { name, exact: true }).click()
+    await title.focus()
+    await title.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)))
+    colors.add(await title.evaluate(el => getComputedStyle(el).boxShadow))
+    await expect(title).toHaveCSS('border-color', border)
+  }
+  assert.equal(colors.size, 3, 'Each gallery background should supply its own focus light')
 }
 
 async function check(mode, width, feature) {
@@ -75,7 +111,8 @@ async function check(mode, width, feature) {
         assert.equal(after.border, before.border, name + ' replaced the resting material border')
         assert(after.glowColors.length > 0, name + ' has no visible focus halo')
         for (const [r, g, b, alpha] of after.glowColors) {
-          assert(alpha > 0 && Math.max(r, g, b) - Math.min(r, g, b) <= 2, name + ' has a tinted focus halo')
+          assert(alpha > 0 && after.environment, name + ' has no visible ambient focus color')
+          assert(Math.max(r, g, b) - Math.min(r, g, b) > 2, name + ' lost the gallery background hue')
         }
         if (before.shadow !== 'none') assert(after.shadow.startsWith(before.shadow + ', '), name + ' lost its original shadow')
       }
@@ -123,6 +160,11 @@ async function check(mode, width, feature) {
     const saved = await readonly.inputValue()
     await readonly.press('a')
     await expect(readonly).toHaveValue(saved)
+    if (!feature && width === 1063) await checkPointerLight(page, title)
+    if (feature) {
+      await readonly.hover()
+      await expect(page.locator('.dk-light-overlay[data-on]')).toHaveCount(0)
+    }
     assert.deepEqual(errors, [])
     results.push(record)
   } finally { await context.close() }

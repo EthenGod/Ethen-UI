@@ -25,7 +25,7 @@
 `controls.tsx` 迁移原库 `fields.tsx` 和 `segmented-control.tsx` 的原生表单、键盘和单层选中逻辑。按钮、开关、弹窗与提示使用已有 React Aria 处理输入、焦点和浮层，再适配原材质 DOM。保留 GPL-3.0-only 声明。
 
 - GlassField：原生 input，标签、说明和错误关联保留。原库输入框为不透明背景；本次在 `adapters.css` 补充 32% 着色填充、4px 背景模糊和内圈高光，使文字输入与整套玻璃控件一致。该扩展仅使用 CSS 材质，不为 input 添加物理折射 runtime，不拦截文本编辑；高对比度、强制颜色或减少透明度时保留原不透明回退。聚焦时在原有投影外叠加柔光，保留细边与内高光。错误和高对比模式分别使用主题错误色和可辨的实线轮廓。
-- GlassSelect 使用原生 select。支持 base-select 时，菜单的镜片与外框独立，已选项使用着色和字重，键盘移动焦点保留独立描边。结构镜片与尺寸层默认通过 inline display:none 隐藏，材质分支用 display:block!important 显示，避免 Tailwind preflight 的分层 [hidden] !important 规则隐藏镜片。尺寸层仍 visibility:hidden，两个结构层保持 aria-hidden。系统接管的菜单使用平台原生外观。
+- GlassSelect 使用原生 select。支持 base-select 时，菜单的镜片与外框独立，已选项使用着色和字重，键盘移动焦点保留独立描边。结构镜片与尺寸层默认通过 inline display:none 隐藏，材质分支用 display:block!important 显示，避免 Tailwind preflight 的分层 [hidden] !important 规则隐藏镜片。尺寸层仍 visibility:hidden，两个结构层保持 aria-hidden。可定制选单在浏览器顶层同步过渡文字、着色、阴影和折射输出。系统接管的菜单使用平台原生外观。
 - GlassSegmented：原玻璃分支的 roving focus、方向键和 Home/End，禁用项跳过；一块 GlassSelection 连续移动。
 - GlassSlider：`slider.tsx` 来自原 `glass-range.tsx`，blob `a77ce147cfe1d0402f9f76c0c627240ee5326069`。保留 42×28 拇指、速度形变、方向与小数步长处理，补充应用减少动画响应。已填轨道在原裁剪层内平移，圆头半径保持固定，强制颜色用系统色区分填充和余轨。
 - GlassButton / GlassSwitch：原 `button.css` / `switch.css` 的尺寸和状态，行为由 React Aria 提供。
@@ -33,7 +33,7 @@
 - GlassDialog / GlassTooltip：保留原浮层材质、圆角和抽屉四边间距，适配 React Aria 的进入退出属性。镜片层始终 opacity=1，遮罩单独淡入，避免过渡期间丢失折射。GlassDialog 的 trigger 可省略，直接接收 open/onOpenChange；className 设置在实际材质 Modal 上，hideFooter 与 closeButtonLabel 用于详情或指南等受控浮层。
 - GlassTheme：独立处理系统明暗和减少动画，通过自身 PortalProvider 保留弹层主题和运行时归属。effects=false 只保留 CSS 材质。
 
-`controls.css` 保留原按钮、字段、开关、分段、滑块和浮层基础规则，限制在玻璃作用域。`adapters.css` 对接 React Aria 状态和动画，不覆盖原折射算法。单个 GlassTheme 只挂载一套输入光层；展示页应仅对当前可见区域启用 effects。
+`controls.css` 保留原按钮、字段、开关、分段、滑块和浮层基础规则，限制在玻璃作用域。`adapters.css` 对接 React Aria 状态和动画，不覆盖原折射算法。单个 GlassTheme 只挂载一套输入光层。指针位置决定局部补光的中心，按压与释放调整照亮的范围。CSS 背景滤镜和柔边遮罩作用于实际玻璃表面。原有曲面折射与按压弹簧继续使用上游实现。展示页仅对当前可见区域启用 effects。补光的行为参考了 [WinUI v2.5.0 RevealHoverLight](https://github.com/microsoft/microsoft-ui-xaml/blob/v2.5.0/dev/Lights/RevealHoverLight.cpp)。
 
 ## 浮层动画生命周期
 

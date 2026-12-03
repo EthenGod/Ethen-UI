@@ -848,8 +848,9 @@ export function mountGlass(root, animate = true) {
   })
   on(reduced, 'change', () => clearMotion())
   watch(root, { childList: true, subtree: true }, (changes) => {
-    if (!states.size || !changes.some((change) => change.removedNodes.length))
-      return
+    if (!changes.some((change) => change.removedNodes.length)) return
+    pointer?.prune()
+    if (!states.size) return
     if (gesture?.parts.some((s) => !s.el.isConnected)) clearMotion()
     else
       for (const state of [...states.values()])
@@ -859,100 +860,19 @@ export function mountGlass(root, animate = true) {
   host.className = 'dk-light-overlay'
   host.setAttribute('aria-hidden', 'true')
   if ('showPopover' in host) host.setAttribute('popover', 'manual')
-  host.innerHTML =
-    '<div class="dk-light-wash"><canvas aria-hidden="true"></canvas></div><div class="dk-light-clip"><canvas class="dk-light-sheen" aria-hidden="true"></canvas><canvas class="dk-light-spread" aria-hidden="true"></canvas></div>'
+  const spot = document.createElement('span')
+  spot.className = 'dk-light-spot'
+  host.append(spot)
   root.append(host)
-  const wash = host.children[0],
-    base = wash.firstElementChild,
-    glass = host.children[1]
-  const sheen = glass.children[0],
-    spread = glass.children[1]
   let point = null,
     activeTarget = null,
-    material = null,
-    pulseTarget = null,
+    surface = null,
+    contact = null,
     modal = null
-  let frame = 0,
-    mouse = false
-  let wave = null,
-    contact = null
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+  let frame = 0
   const lightAllowed = () =>
     !reduced.matches && !forced.matches && !contrast.matches && !opaque.matches
 
-  // A long C2 tail and stratified sub-level dithering avoid an alpha cutoff at the perimeter.
-  const thresholds = Array.from({ length: 64 }, (_, i) => {
-    let x = i % 8,
-      y = Math.floor(i / 8),
-      v = 0
-    for (let b = 0; b < 3; b++) {
-      v = v * 4 + 2 * ((x & 1) ^ (y & 1)) + (y & 1)
-      x >>= 1
-      y >>= 1
-    }
-    return (v + 0.5) / 64
-  })
-  function smoothEnd(r, start, end) {
-    const t = clamp((r - start) / (end - start), 0, 1)
-    return 1 - t * t * t * (t * (t * 6 - 15) + 10)
-  }
-  let textureKey = ''
-  function buildTextures() {
-    const dark = root.dataset.dkMode === 'dark',
-      dpr = Math.min(2, window.devicePixelRatio || 1)
-    const key = dark + ':' + dpr
-    if (key === textureKey) return
-    textureKey = key
-    function paint(canvas, cssSize, profile, color) {
-      const size = Math.round(cssSize * dpr),
-        half = size / 2
-      canvas.width = canvas.height = size
-      const ctx = canvas.getContext('2d'),
-        image = ctx.createImageData(size, size)
-      for (let y = 0; y < size; y++)
-        for (let x = 0; x < size; x++) {
-          const dx = (x + 0.5 - half) / dpr,
-            dy = (y + 0.5 - half) / dpr,
-            r = Math.hypot(dx, dy)
-          const shift = ((x >> 3) * 13 + (y >> 3) * 7) & 7
-          const noise =
-            thresholds[((y + shift) & 7) * 8 + ((x + shift * 3) & 7)]
-          const i = (y * size + x) * 4
-          image.data[i] = color[0]
-          image.data[i + 1] = color[1]
-          image.data[i + 2] = color[2]
-          image.data[i + 3] = Math.floor(255 * profile(r) + noise)
-        }
-      ctx.putImageData(image, 0, 0)
-    }
-    paint(
-      base,
-      640,
-      (r) =>
-        (dark ? 0.042 : 0.032) *
-        Math.exp((-r * r) / (2 * 78 * 78)) *
-        smoothEnd(r, 230, 310),
-      dark ? [214, 228, 247] : [255, 255, 255],
-    )
-    paint(
-      sheen,
-      400,
-      (r) =>
-        ((dark ? 0.034 : 0.024) * Math.exp((-r * r) / (2 * 27 * 27)) +
-          (dark ? 0.025 : 0.017) * Math.exp((-r * r) / (2 * 64 * 64))) *
-        smoothEnd(r, 140, 195),
-      [235, 244, 255],
-    )
-    spread.width = sheen.width
-    spread.height = sheen.height
-    spread.getContext('2d').drawImage(sheen, 0, 0)
-  }
-  buildTextures()
-  watch(
-    root,
-    { attributes: true, attributeFilter: ['data-dk-mode'] },
-    buildTextures,
-  )
   function lift(target) {
     const next = target?.closest('dialog[open],[role=dialog]') || null
     if (
@@ -964,162 +884,84 @@ export function mountGlass(root, animate = true) {
     }
     modal = next
   }
-  function placeGlass(target, x, y) {
-    if (!target?.isConnected) {
-      glass.removeAttribute('data-on')
-      return
-    }
-    const r = target.getBoundingClientRect()
-    Object.assign(glass.style, {
-      left: r.left + 'px',
-      top: r.top + 'px',
-      width: r.width + 'px',
-      height: r.height + 'px',
-      borderRadius: getComputedStyle(target).borderRadius,
+  function placeLight(target, x, y) {
+    const rect = target.getBoundingClientRect()
+    // Keep the optical keyline untouched. Only the small masked spot inside
+    // this frame samples the actual background under the pointer.
+    const left = rect.left + 1, top = rect.top + 1
+    const radius = getComputedStyle(target).borderRadius
+    Object.assign(host.style, {
+      left: left + 'px',
+      top: top + 'px',
+      width: Math.max(0, rect.width - 2) + 'px',
+      height: Math.max(0, rect.height - 2) + 'px',
+      borderRadius: radius,
     })
-    sheen.style.left = x - r.left + 'px'
-    sheen.style.top = y - r.top + 'px'
-    glass.setAttribute('data-on', '')
-  }
-  function locateSpread(surface, x, y) {
-    const r = surface.getBoundingClientRect()
-    spread.style.left = x - r.left + 'px'
-    spread.style.top = y - r.top + 'px'
+    spot.style.left = x - left + 'px'
+    spot.style.top = y - top + 'px'
+    host.setAttribute('data-on', '')
   }
   function lightSurface(target) {
-    if (!owns(target) || target.closest(':disabled,[aria-disabled=true]'))
-      return null
-    if (target.closest('option, optgroup')) return null
+    if (!owns(target) || target.closest('option,optgroup,:disabled,[aria-disabled=true],[data-disabled],[inert]')) return null
     if (target.matches('.dk-slider-input'))
       return target.parentElement.querySelector('.dk-slider-thumb')
-    const surface = target.closest(glassSelector)
-    return owns(surface) ? surface : null
+    const el = target.closest(glassSelector + ',' + controlSelector + ',[data-eu-glass-host]')
+    if (el?.matches('.eu-glass-switch')) return el.querySelector('.dk-switch')
+    if (el?.matches('.dk-dialog-header > .dk-button')) return el.querySelector('svg') || el
+    return owns(el) ? el : null
   }
   function drawLight() {
     frame = 0
     const pos = contact || point
-    if (!pos || !lightAllowed()) {
+    activeTarget = pos && (document.elementFromPoint(pos.x, pos.y) || contact?.surface)
+    surface = contact?.surface || lightSurface(activeTarget)
+    if (!surface?.isConnected || !lightAllowed()) {
       host.removeAttribute('data-on')
       return
     }
-    activeTarget = document.elementFromPoint(pos.x, pos.y) || contact?.surface
-    if (!activeTarget) return
-    lift(activeTarget)
-    if (!contact && !owns(activeTarget)) {
-      host.removeAttribute('data-on')
-      glass.removeAttribute('data-on')
-      material = null
-      return
-    }
-    if (mouse && fine.matches && point) {
-      wash.style.transform =
-        'translate3d(' + point.x + 'px,' + point.y + 'px,0)'
-      host.setAttribute('data-on', '')
-    } else host.removeAttribute('data-on')
-    const next = contact?.surface || lightSurface(activeTarget)
-    if (next !== material && wave && next !== pulseTarget) {
-      wave.cancel()
-      wave = null
-      pulseTarget = null
-    }
-    material = next
-    if (material) {
-      placeGlass(material, pos.x, pos.y)
-      if (contact) locateSpread(material, pos.x, pos.y)
-    } else glass.removeAttribute('data-on')
+    lift(surface)
+    placeLight(surface, pos.x, pos.y)
   }
   function queue() {
-    if (
-      (contact || (point && mouse && fine.matches)) &&
-      lightAllowed() &&
-      !frame
-    )
+    if ((contact || point) && lightAllowed() && !frame)
       frame = requestAnimationFrame(drawLight)
   }
   function clear(target) {
-    if (
-      target &&
-      !target.contains(activeTarget) &&
-      !target.contains(pulseTarget) &&
-      !target.contains(contact?.surface)
-    )
-      return
-    optics?.pressure(contact?.surface || pulseTarget, 0, true)
+    if (target && !target.contains(surface) && !target.contains(contact?.surface)) return
+    optics?.pressure(contact?.surface || surface, 0, true)
     cancelAnimationFrame(frame)
     frame = 0
     point = null
     activeTarget = null
-    material = null
+    surface = null
     contact = null
-    wave?.cancel()
-    wave = null
-    pulseTarget = null
+    host.removeAttribute('data-contact')
     host.removeAttribute('data-on')
-    glass.removeAttribute('data-on')
-  }
-  function prepare(target, x, y) {
-    const surface = lightSurface(target)
-    if (!lightAllowed() || !surface) return null
-    const r = target.getBoundingClientRect()
-    x ??= r.left + r.width / 2
-    y ??= r.top + r.height / 2
-    lift(target)
-    placeGlass(surface, x, y)
-    locateSpread(surface, x, y)
-    pulseTarget = surface
-    return { surface, x, y }
   }
   function press(target, x, y, id = 'keyboard') {
-    const next = prepare(target, x, y)
-    if (!next) return
-    if (contact?.surface !== next.surface)
-      optics?.pressure(contact?.surface || pulseTarget, 0)
-    optics?.pressure(next.surface, 1)
-    const state = getComputedStyle(spread),
-      opacity = Number(state.opacity),
-      transform = state.transform
-    wave?.cancel()
-    contact = { ...next, id }
-    material = next.surface
-    wave = spread.animate(
-      [
-        {
-          transform:
-            opacity > 0.01 ? transform : 'translate(-50%,-50%) scale(.42)',
-          opacity,
-        },
-        { transform: 'translate(-50%,-50%) scale(.88)', opacity: 1 },
-      ],
-      { duration: 160, easing: 'ease-out', fill: 'forwards' },
-    )
-    wave.onfinish = queue
+    const next = lightSurface(target)
+    if (!lightAllowed() || !next) return
+    if (x == null || y == null) {
+      const rect = next.getBoundingClientRect()
+      x = rect.left + rect.width / 2
+      y = rect.top + rect.height / 2
+    }
+    if (contact?.surface && contact.surface !== next) optics?.pressure(contact.surface, 0)
+    optics?.pressure(next, 1)
+    activeTarget = target
+    surface = next
+    contact = { surface: next, x, y, id }
+    lift(next)
+    placeLight(next, x, y)
+    host.setAttribute('data-contact', '')
     queue()
   }
   function release(event) {
     if (!contact || (event && contact.id !== event.pointerId)) return
     optics?.pressure(contact.surface, 0)
-    const state = getComputedStyle(spread),
-      from = { transform: state.transform, opacity: state.opacity }
     contact = null
-    wave?.cancel()
-    if (!lightAllowed()) {
-      clear()
-      return
-    }
-    const surface = pulseTarget
-    wave = spread.animate(
-      [from, { transform: 'translate(-50%,-50%) scale(1.2)', opacity: 0 }],
-      { duration: 260, easing: 'ease-out' },
-    )
-    wave.onfinish = () => {
-      wave = null
-      pulseTarget = null
-      if (!point || !mouse) {
-        glass.removeAttribute('data-on')
-        material = null
-      }
-    }
-    if (!surface?.isConnected) clear()
+    host.removeAttribute('data-contact')
+    if (!point || !lightAllowed()) host.removeAttribute('data-on')
     else queue()
   }
   // The cursor is native. Only the material light follows page input.
@@ -1137,7 +979,6 @@ export function mountGlass(root, animate = true) {
         if (point) clear()
         return
       }
-      mouse = true
       point = { x: event.clientX, y: event.clientY }
       queue()
     },
@@ -1149,12 +990,10 @@ export function mountGlass(root, animate = true) {
     (event) => {
       if (!event.isPrimary || !owns(event.target)) return
       if (event.pointerType === 'mouse') {
-        mouse = true
         point = { x: event.clientX, y: event.clientY }
         activeTarget = event.target
         queue()
       } else {
-        mouse = false
         clear()
       }
       if (event.button === 0)
@@ -1202,15 +1041,13 @@ export function mountGlass(root, animate = true) {
     },
     true,
   )
-  on(window, 'resize', () => {
-    clear()
-    buildTextures()
-  })
+  on(window, 'resize', () => clear())
   for (const preference of [fine, reduced, contrast, forced, opaque])
     on(preference, 'change', () => {
       clear()
     })
   pointer = {
+    prune: () => { if (surface && !root.contains(surface)) clear() },
     refresh: (target) => {
       if (target?.contains(activeTarget) || target === contact?.surface) queue()
     },

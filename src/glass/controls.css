@@ -81,19 +81,18 @@
   transition: border-color var(--dk-fast) ease-out, background-color var(--dk-fast) ease-out,
     box-shadow var(--dk-fast) ease-out;
 }
-.dk-field :is(input, select):where(:enabled:hover:not(:focus, [aria-invalid="true"])) { border-color: var(--dk-hover-border); }
 .dk-field :is(input, select):enabled:is(:focus, :open) {
-  --dk-field-focus: var(--dk-field-ring, var(--gray-12));
+  --dk-field-focus: var(--dk-field-ring, color-mix(in oklab,
+    var(--eu-glass-environment, var(--dk-muted)) 54%, var(--dk-text)));
   outline: none;
-  /* Keep the translucent keyline. The closer shadow defines the edge while
-     the wider one eases it into the material behind the field. */
+  /* The two soft lobes pick up the surrounding material's tone. */
   box-shadow: var(--dk-glass-control-shadow, 0 0 transparent),
-    0 0 3px 1px color-mix(in srgb, var(--dk-field-focus) 34%, transparent),
-    0 0 7px 1px color-mix(in srgb, var(--dk-field-focus) 18%, transparent);
+    0 0 4px 1px color-mix(in srgb, var(--dk-field-focus) 49%, transparent),
+    0 0 9px 1px color-mix(in srgb, var(--dk-field-focus) 24%, transparent);
 }
 @media (prefers-contrast: more), (forced-colors: active) {
   .dk-field :is(input, select):enabled:is(:focus, :open) {
-    outline: 2px solid var(--dk-field-focus);
+    outline: 2px solid var(--dk-field-ring, var(--dk-text));
     outline-offset: -2px;
     box-shadow: none;
   }

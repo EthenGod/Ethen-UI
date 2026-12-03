@@ -9,6 +9,7 @@ import { checkReading } from './reading-browser-check.mjs'
 import { checkAnnotatedShell } from './annotation-shell-check.mjs'
 import { checkNarrowControls } from './check-narrow-controls.mjs'
 import { checkGlassSliderFill } from './check-glass-slider-fill.mjs'
+import { checkGlassPopupPresence } from './check-glass-popup-presence.mjs'
 
 // Tests the shipped component gallery, never the Vite development server.
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -825,6 +826,29 @@ try {
       await page.keyboard.press('Enter')
       await expect(picker).not.toHaveValue(value)
     }
+  })
+
+  await check('glass-popup-optics-and-reversal', async () => {
+    await fresh(1226, 1180, baseUrl + '#glass')
+    return checkGlassPopupPresence(page)
+  })
+
+  await check('glass-native-picker-dismisses-before-its-sheet', async () => {
+    await fresh(1226, 1180, baseUrl + '#glass')
+    const trigger = page.getByRole('button', { name: '版面设置', exact: true })
+    await trigger.click()
+    const sheet = page.getByRole('dialog', { name: '版面设置', exact: true })
+    const picker = sheet.getByRole('combobox', { name: '正文行距', exact: true })
+    await picker.press('Space')
+    await expect.poll(() => picker.evaluate(node => node.matches(':open'))).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(picker).toBeFocused()
+    await expect.poll(() => picker.evaluate(node => getComputedStyle(node, '::picker(select)').display)).toBe('none')
+    await expect(sheet).toBeVisible()
+    await expect(page.locator('.eu-reading-sheet[data-exiting], .eu-glass-overlay[data-exiting]')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(sheet).toHaveCount(0)
+    await expect(trigger).toBeFocused()
   })
 
   await check('glass-picker-scrollport-and-exit-edge', async () => {

@@ -1,4 +1,9 @@
 /*! Desktop-UI-Kit 6e2c8a657069e7e8a73dc69a2fae6f25241def5b; GPL-3.0-only. Original material rules; root selectors scoped. */
+@property --eu-glass-popup-strength {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
 :where(.eu-glass-theme) .dk-glass-surface {
   position: relative;
   box-sizing: border-box;
@@ -11,75 +16,44 @@
 }
 :where(.eu-glass-theme) .dk-light-overlay {
   position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: auto;
+  width: 0;
+  height: 0;
   max-width: none;
   max-height: none;
+  margin: 0;
   border: 0;
   padding: 0;
-  margin: 0;
   background: none;
   overflow: clip;
   pointer-events: none !important;
   z-index: 10000;
-  color: inherit;
 }
 :where(.eu-glass-theme) .dk-light-overlay::backdrop {
   background: none;
   pointer-events: none;
 }
-:where(.eu-glass-theme) .dk-light-overlay * {
-  pointer-events: none !important;
-}
-:where(.eu-glass-theme) .dk-light-wash {
+:where(.eu-glass-theme) .dk-light-spot {
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 640px;
-  height: 640px;
-  margin: -320px;
-  opacity: 0;
-  transition: opacity 180ms ease-out;
-}
-:where(.eu-glass-theme) .dk-light-wash canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-:where(.eu-glass-theme) .dk-light-overlay[data-on] .dk-light-wash {
-  opacity: 1;
-}
-:where(.eu-glass-theme) .dk-light-clip {
-  position: absolute;
-  overflow: hidden;
+  width: clamp(76px, calc(28% + 44px), 168px);
+  height: clamp(48px, calc(28% + 46px), 104px);
+  translate: -50% -50%;
+  scale: 1;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 160ms ease-out;
-  mask-image:
-    linear-gradient(
-      90deg,
-      transparent,
-      #000 16px,
-      #000 calc(100% - 16px),
-      transparent
-    ),
-    linear-gradient(transparent, #000 12px, #000 calc(100% - 12px), transparent);
-  mask-composite: intersect;
+  background-color: color-mix(in srgb, var(--eu-glass-environment, var(--dk-muted)) 8%, transparent);
+  backdrop-filter: brightness(1.10) saturate(1.14);
+  mask-image: radial-gradient(ellipse closest-side, #000, rgb(0 0 0 / 73%) 29%, rgb(0 0 0 / 23%) 63%, transparent);
+  transition: opacity var(--dk-exit) ease-in, scale var(--dk-exit) ease-out;
 }
-:where(.eu-glass-theme) .dk-light-clip[data-on] {
+:where(.eu-glass-theme) .dk-light-overlay[data-on] > .dk-light-spot {
+  opacity: .78;
+  transition-timing-function: ease-out;
+}
+:where(.eu-glass-theme) .dk-light-overlay[data-contact] > .dk-light-spot {
   opacity: 1;
-}
-:where(.eu-glass-theme) .dk-light-clip canvas {
-  position: absolute;
-  width: 400px;
-  height: 400px;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-:where(.eu-glass-theme) .dk-light-spread {
-  opacity: 0;
+  scale: 1.55 1.35;
+  transition-duration: var(--dk-fast);
 }
 :where(.eu-glass-theme[data-dk-theme="graphite-sky"] [data-dk-theme]:not([data-dk-theme="graphite-sky"])) {
   user-select: text;
@@ -473,10 +447,20 @@
         select[data-dk-picker] {
           --dk-picker-closed-opacity: 1;
         }
+        /* The options and their independent lens inherit the native top layer's
+           presentation strength. Keep the host opaque throughout a reversal. */
         select[data-dk-picker]::picker(select) {
+          --eu-glass-popup-strength: 0;
+          --eu-popup-paint: calc(100% * var(--eu-glass-popup-strength));
           background: transparent;
-          border-color: color-mix(in srgb, var(--dk-border) 32%, transparent);
-          box-shadow: inset 0 0 0 1px var(--dk-glass-edge), 0 8px 28px var(--dk-glass-cast);
+          border-color: color-mix(in srgb, var(--dk-border) calc(32% * var(--eu-glass-popup-strength)), transparent);
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dk-glass-edge) var(--eu-popup-paint), transparent),
+            0 8px 28px color-mix(in srgb, var(--dk-glass-cast) var(--eu-popup-paint), transparent);
+          transition-property: opacity, transform, display, overlay, --eu-glass-popup-strength;
+        }
+        select[data-dk-picker]:open::picker(select) { --eu-glass-popup-strength: 1; }
+        @starting-style {
+          select[data-dk-picker]:open::picker(select) { --eu-glass-popup-strength: 0; }
         }
         .dk-picker-glass, .dk-picker-size {
           /* Override the inline native-picker fallback, without a [hidden]
@@ -511,21 +495,12 @@
           inset: calc(0px - var(--dk-picker-padding)) 0 auto;
           height: var(--dk-picker-height, min(20rem, 50dvh));
           border-radius: var(--dk-panel-radius);
-          background: color-mix(in srgb, var(--dk-surface) var(--dk-glass-panel-tint), transparent);
-          backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-panel-blur))) saturate(145%);
+          background: color-mix(in srgb, var(--dk-surface) calc(var(--dk-glass-panel-tint) * var(--eu-glass-popup-strength)), transparent);
+          backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-panel-blur))) saturate(145%) opacity(var(--eu-glass-popup-strength));
         }
         select[data-dk-picker] > :is(option, optgroup) {
-          transition: background-color var(--dk-fast) ease-out, opacity var(--dk-exit) ease-in;
-        }
-        select[data-dk-picker]:not(:open) > :is(option, optgroup) {
-          opacity: 0;
-        }
-        select[data-dk-picker]:open > :is(option, optgroup) {
-          transition-duration: var(--dk-fast), var(--dk-enter);
-          transition-timing-function: ease-out, ease-out;
-        }
-        @starting-style {
-          select[data-dk-picker]:open > :is(option, optgroup) { opacity: 0; }
+          opacity: var(--eu-glass-popup-strength);
+          transition: background-color var(--dk-fast) ease-out;
         }
         select[data-dk-picker] option:enabled:is(:hover, :focus-visible) {
           background: var(--dk-glass-hover-fill);
@@ -633,9 +608,6 @@
       .dk-field select:open {
         background: color-mix(in srgb, var(--dk-subtle) 26%, transparent);
       }
-      .dk-field select:enabled:hover:not(:focus, :open, [aria-invalid='true']) {
-        border-color: var(--dk-hover-border);
-      }
       .dk-button[data-variant='outline'] {
         background: color-mix(in srgb, var(--dk-muted) 5%, transparent);
         box-shadow: inset 0 0 0 1px var(--dk-glass-edge);
@@ -657,6 +629,13 @@
         border: 1px solid color-mix(in srgb, var(--dk-border) 32%, transparent);
         border-radius: var(--dk-radius, 12px);
         color: var(--dk-text);
+        backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-panel-blur))) saturate(145%) opacity(var(--eu-glass-popup-strength));
+      }
+      .dk-tooltip:is([data-entering], [data-exiting]) {
+        color: transparent;
+        background-color: transparent;
+        border-color: transparent;
+        box-shadow: none;
       }
       .dk-slider-thumb {
         --dk-glass-blur: 0.65px;
@@ -770,13 +749,8 @@
     }
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  :where(.eu-glass-theme) .dk-light-wash,
-  :where(.eu-glass-theme) .dk-light-clip {
-    display: none;
-  }
-}
 @media print,
+  (prefers-reduced-motion: reduce),
   (forced-colors: active),
   (prefers-contrast: more),
   (prefers-reduced-transparency: reduce) {

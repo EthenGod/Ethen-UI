@@ -54,6 +54,7 @@ button,a,input,select { -webkit-tap-highlight-color:transparent; }
 }
 .eu-suite-glass {
   min-height:100dvh;
+  --eu-glass-environment:color-mix(in oklab,var(--lg-b) 54%,var(--lg-c));
   --suite-line:color-mix(in srgb,var(--dk-border) 60%,transparent);
   --suite-muted:var(--dk-muted); --suite-ink:var(--dk-text); --suite-card:var(--dk-surface);
   --suite-stage:color-mix(in srgb,var(--dk-surface) 16%,transparent);

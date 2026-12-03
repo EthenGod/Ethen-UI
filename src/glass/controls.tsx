@@ -80,6 +80,16 @@ function positionPickerMotion(event: FocusEvent<HTMLDivElement>) {
   if (select.dataset.euPickerSide !== side) select.dataset.euPickerSide = side
 }
 
+// Let the browser dismiss the active option list before its enclosing dialog
+// handles Escape. OS pickers do not dispatch DOM key events from their options.
+function dismissPickerFirst(event: KeyboardEvent<HTMLDivElement>) {
+  if (event.key !== 'Escape' || !(event.target instanceof HTMLOptionElement)) return
+  const select = event.target.closest('select')
+  if (select && getComputedStyle(select).appearance === 'base-select' && select.matches(':open')) {
+    event.stopPropagation()
+  }
+}
+
 /** Native selection, keyboard and form behavior; the popup has its own draggable lens. */
 export function GlassSelect({ label, id, children, className, error, description, 'aria-describedby': describedBy, ...props }: GlassSelectProps) {
   const generated = useId()
@@ -119,7 +129,8 @@ export function GlassSelect({ label, id, children, className, error, description
   </select>
   return <div className={classes('dk-field', className)}>
     <label htmlFor={selectId}>{label}{props.required && <span className="eu-glass-required" aria-hidden="true">*</span>}</label>
-    {isPicker ? <div className="dk-picker-anchor" ref={picker} onFocusCapture={positionPickerMotion} onBlurCapture={positionPickerMotion}>{select}</div> : select}
+    {isPicker ? <div className="dk-picker-anchor" ref={picker} onFocusCapture={positionPickerMotion} onBlurCapture={positionPickerMotion}
+      onKeyDown={dismissPickerFirst}>{select}</div> : select}
     {description && <div id={selectId + '-description'} className="dk-muted">{description}</div>}
     {error && <div id={selectId + '-error'} className="dk-error">{error}</div>}
   </div>

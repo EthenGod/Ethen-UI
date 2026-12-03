@@ -11,12 +11,14 @@
   background: var(--proof-paper);
 }
 .eu-proof-glass {
+  --eu-glass-environment:#bdd4d0;
   --proof-ink: var(--dk-text);
   --proof-muted: #324344;
   --proof-rule: rgb(22 49 51 / 23%);
   color: var(--proof-ink);
 }
 .eu-proof-glass[data-dk-mode="dark"] {
+  --eu-glass-environment:rgb(16 31 32);
   --proof-muted: #d0dcd9;
   --proof-rule: rgb(211 235 233 / 25%);
 }

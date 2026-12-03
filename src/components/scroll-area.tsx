@@ -1,0 +1,111 @@
+'use client'
+
+/*! Adapted from EthenGod/Desktop-UI-Kit, src/components/scroll-area, revision
+ * 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. GPL-3.0-only. */
+import { ScrollArea as BaseScrollArea } from '@base-ui/react/scroll-area'
+import { useLayoutEffect, useRef, type ReactElement, type ReactNode, type RefObject } from 'react'
+import { cn } from '../lib/cn.js'
+
+function Scrollbar({ orientation, viewport }: {
+  orientation: 'vertical' | 'horizontal'; viewport: RefObject<HTMLDivElement | null>
+}) {
+  const track = useRef<HTMLDivElement>(null)
+  const thumb = useRef<HTMLDivElement>(null)
+  const vertical = orientation === 'vertical'
+
+  useLayoutEffect(() => {
+    const rail = track.current!
+    const handle = thumb.current!
+    const view = viewport.current!
+    const overflow = vertical ? 'data-has-overflow-y' : 'data-has-overflow-x'
+    const sizeProperty = vertical ? '--scroll-area-thumb-height' : '--scroll-area-thumb-width'
+    let previouslyOverflowing = rail.hasAttribute(overflow)
+    let settle: number | undefined
+
+    // Base UI recalculates the thumb when overflow ends. Keep its last visible frame for the exit.
+    function remember() {
+      const overflowing = rail.hasAttribute(overflow)
+      if (overflowing !== previouslyOverflowing) {
+        previouslyOverflowing = overflowing
+        // If a resize reverses during the fade, ease from the frozen frame to the live native offset.
+        if (!overflowing && Number(getComputedStyle(rail).opacity) > 0) rail.setAttribute('data-resuming', '')
+        if (rail.hasAttribute('data-resuming')) {
+          window.clearTimeout(settle)
+          const fadeMs = parseFloat(getComputedStyle(rail).transitionDuration) * 1000
+          settle = window.setTimeout(() => rail.removeAttribute('data-resuming'), fadeMs)
+        }
+      }
+      if (!overflowing) return
+      // Native scroll offsets can reset before React commits the new overflow attribute.
+      if (vertical ? view.scrollHeight <= view.clientHeight : view.scrollWidth <= view.clientWidth) return
+      const size = rail.style.getPropertyValue(sizeProperty)
+      if (!(parseFloat(size) > 0)) return
+      const offset = handle.style.transform || 'none'
+      if (rail.style.getPropertyValue('--dk-last-size') !== size) rail.style.setProperty('--dk-last-size', size)
+      if (rail.style.getPropertyValue('--dk-last-offset') !== offset) rail.style.setProperty('--dk-last-offset', offset)
+    }
+    remember()
+    const observer = new MutationObserver(remember)
+    observer.observe(rail, { attributes: true, attributeFilter: ['style', overflow] })
+    observer.observe(handle, { attributes: true, attributeFilter: ['style'] })
+    // A native clamp also sets data-scrolling. Only a new input should interrupt the handoff.
+    const frame = rail.parentElement!
+    const directInput = () => rail.removeAttribute('data-resuming')
+    frame.addEventListener('wheel', directInput, { passive: true })
+    frame.addEventListener('pointerdown', directInput)
+    frame.addEventListener('keydown', directInput)
+    return () => {
+      observer.disconnect()
+      window.clearTimeout(settle)
+      frame.removeEventListener('wheel', directInput)
+      frame.removeEventListener('pointerdown', directInput)
+      frame.removeEventListener('keydown', directInput)
+    }
+  }, [vertical, viewport])
+
+  useLayoutEffect(() => {
+    const rail = track.current!
+    let timeout: number | undefined
+    function rest() {
+      window.clearTimeout(timeout)
+      rail.removeAttribute('data-pointer-moving')
+    }
+    function move(event: PointerEvent) {
+      if (event.pointerType === 'touch') return
+      rail.setAttribute('data-pointer-moving', '')
+      window.clearTimeout(timeout)
+      timeout = window.setTimeout(rest, 500)
+    }
+    rail.addEventListener('pointermove', move)
+    rail.addEventListener('pointerleave', rest)
+    return () => {
+      rest()
+      rail.removeEventListener('pointermove', move)
+      rail.removeEventListener('pointerleave', rest)
+    }
+  }, [])
+
+  const start = 'var(--dk-rail-inset)'
+  const end = vertical ? 'calc(var(--scroll-area-corner-height, 0px) + var(--dk-rail-inset))'
+    : 'calc(var(--scroll-area-corner-width, 0px) + var(--dk-rail-inset))'
+  return <BaseScrollArea.Scrollbar ref={track} keepMounted orientation={orientation}
+    onPointerDown={event => event.stopPropagation()} className="eu-scrollbar"
+    style={vertical ? { top: start, bottom: end } : { insetInlineStart: start, insetInlineEnd: end }}>
+    <BaseScrollArea.Thumb ref={thumb} className="eu-scroll-thumb" />
+  </BaseScrollArea.Scrollbar>
+}
+
+export function ScrollArea({ label, children, className, content, viewport: renderViewport }: {
+  label?: string; children: ReactNode; className?: string; content?: ReactElement; viewport?: ReactElement
+}) {
+  const viewport = useRef<HTMLDivElement>(null)
+  return <BaseScrollArea.Root className={cn('eu-scroll-frame', className)}>
+    <BaseScrollArea.Viewport ref={viewport} render={renderViewport} className="eu-scroll-viewport" role={label ? "region" : undefined} aria-label={label}
+      {...(!label && { tabIndex: -1 })}>
+      <BaseScrollArea.Content render={content} className="eu-scroll-content" style={{ minWidth: 0 }}>{children}</BaseScrollArea.Content>
+    </BaseScrollArea.Viewport>
+    <Scrollbar orientation="vertical" viewport={viewport} />
+    <Scrollbar orientation="horizontal" viewport={viewport} />
+    <BaseScrollArea.Corner />
+  </BaseScrollArea.Root>
+}

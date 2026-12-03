@@ -29,6 +29,9 @@
   background: transparent;
   border-color: transparent;
   color: var(--dk-muted);
+  /* Glass options and outline buttons share this translucent state layer. */
+  --dk-button-hover: var(--dk-glass-hover-fill, var(--dk-hover));
+  --dk-button-active: var(--dk-button-hover);
 }
 .dk-button[data-size="small"], .dk-button[data-size="icon"] {
   min-height: 32px;
@@ -36,22 +39,22 @@
   font-size: var(--dk-caption);
 }
 .dk-button[data-size="icon"] { min-width: 32px; padding: 0 4px; }
-.dk-button:hover:not(:disabled, [aria-disabled="true"]) {
+.dk-button:is([data-hovered], [data-pressed]):not(:disabled, [aria-disabled="true"]) {
   background: var(--dk-button-hover);
   color: var(--dk-text);
 }
-.dk-button[data-variant="outline"]:hover:not(:disabled, [aria-disabled="true"]) {
+.dk-button[data-variant="outline"]:is([data-hovered], [data-pressed]):not(:disabled, [aria-disabled="true"]) {
   border-color: var(--dk-hover-border);
 }
-.dk-button[data-variant="primary"]:hover:not(:disabled, [aria-disabled="true"]) {
+.dk-button[data-variant="primary"]:is([data-hovered], [data-pressed]):not(:disabled, [aria-disabled="true"]) {
   background: var(--dk-solid-hover);
   color: var(--dk-solid-ink);
 }
-.dk-button:active:not(:disabled, [aria-disabled="true"]) {
+.dk-button[data-pressed]:not(:disabled, [aria-disabled="true"]) {
   background: var(--dk-button-active);
   transform: scale(var(--dk-button-press));
 }
-.dk-button[data-variant="primary"]:active:not(:disabled, [aria-disabled="true"]) {
+.dk-button[data-variant="primary"][data-pressed]:not(:disabled, [aria-disabled="true"]) {
   background: var(--dk-solid-hover);
   color: var(--dk-solid-ink);
 }
@@ -78,15 +81,25 @@
   transition: border-color var(--dk-fast) ease-out, background-color var(--dk-fast) ease-out,
     box-shadow var(--dk-fast) ease-out;
 }
-.dk-field :is(input, select):where(:enabled:hover:not(:focus, [aria-invalid="true"])) { border-color: var(--dk-hover-border); }
-.dk-field :is(input:focus, select:open) {
-  --dk-field-ring: var(--dk-focus);
-  border-color: var(--dk-field-ring);
-  box-shadow: 0 0 0 var(--dk-input-ring-width) var(--dk-field-ring);
-  outline: var(--dk-input-outline-width) solid var(--dk-field-ring);
-  outline-offset: 2px;
+.dk-field :is(input, select):enabled:is(:focus, :open) {
+  --dk-field-focus: var(--dk-field-ring, color-mix(in oklab,
+    var(--eu-glass-environment, var(--dk-muted)) 54%, var(--dk-text)));
+  outline: none;
+  /* The two soft lobes pick up the surrounding material's tone. */
+  box-shadow: var(--dk-glass-control-shadow, 0 0 transparent),
+    0 0 4px 1px color-mix(in srgb, var(--dk-field-focus) 49%, transparent),
+    0 0 9px 1px color-mix(in srgb, var(--dk-field-focus) 24%, transparent);
 }
-.dk-field input[aria-invalid="true"]:focus { --dk-field-ring: var(--red-9); }
+@media (prefers-contrast: more), (forced-colors: active) {
+  .dk-field :is(input, select):enabled:is(:focus, :open) {
+    outline: 2px solid var(--dk-field-ring, var(--dk-text));
+    outline-offset: -2px;
+    box-shadow: none;
+  }
+}
+@media (forced-colors: active) {
+  .dk-field :is(input, select):enabled:is(:focus, :open) { outline-color: Highlight; }
+}
 .dk-field input::placeholder { color: var(--dk-muted); }
 .dk-field input[aria-invalid="true"] { border-color: var(--red-9); }
 .dk-field :disabled { opacity: .6; }

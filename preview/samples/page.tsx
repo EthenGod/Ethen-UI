@@ -1,6 +1,7 @@
 import { lazy, startTransition, Suspense, useEffect, useRef, useState } from 'react'
 import { DialogPanel } from '../../src/components/index.js'
 import { Theme } from '../../src/theme.js'
+import { usePreviewAppearance } from '../shell/appearance.js'
 import { initialPreferences, previewHref } from '../shell/preferences.js'
 import { currentLibrary, initialDisplay, SkinLoadNotice, useLibraryRequest } from '../shell/library-request.js'
 import { SampleLayout, type OverlayProps, type SampleFocus, type SampleProps } from './layout.js'
@@ -30,6 +31,7 @@ export default function SampleApp() {
   const [initial] = useState(initialPreferences)
   const [mode, setMode] = useState(initial.mode)
   const [reduced, setReduced] = useState(initial.reduced)
+  const appearance = usePreviewAppearance(mode, reduced)
   const [buttonState, setButtonState] = useState<ButtonState>('ready')
   const savedFocus = useRef<SampleFocus | null>(null)
   useEffect(() => {
@@ -66,13 +68,13 @@ export default function SampleApp() {
   const props: SampleProps = {
     library, selectedLibrary, title, format, buttonState, reduced, savedFocus,
     onTitleChange: setTitle, onFormatChange: setFormat, onButtonStateChange: setButtonState,
-    onReducedChange: setReduced, onToggleMode: setMode,
+    onReducedChange: setReduced, onToggleMode: setMode, targetMode: appearance.target,
     galleryHref: previewHref(library, false, { mode, reduced, scene: initial.scene }),
     onLibraryChange: choose,
     recovery: library === 'default' && loadFailed && <SkinLoadNotice retry={() => { savedFocus.current = 'style'; choose('glass') }} pending={selectedLibrary === 'glass'}
       freshHref={previewHref('glass', true, { mode, reduced, scene: initial.scene })} />,
   }
-  return <Theme className="eu-proof-root" mode={mode} motion={reduced ? 'reduced' : 'system'} data-library={library}>
+  return <Theme className="eu-proof-root" mode={appearance.displayed} motion={reduced ? 'reduced' : 'system'} data-library={library}>
     <Suspense fallback={loading}>
       {library === 'glass' ? <GlassSample {...props} />
         : <SampleLayout {...props} Form={CoverForm} Overlay={DefaultOverlay} code={code} />}

@@ -57,6 +57,13 @@ async function checkOverlay(item) {
             left: panel.getBoundingClientRect().left,
             exiting: root.hasAttribute('data-exiting'),
           }
+          if (item.name === 'Modal' && sample.exiting) {
+            const backdrop = root.closest('.modal__backdrop')
+            sample.exitTimings = [backdrop, root, panel].map(el => {
+              const css = getComputedStyle(el)
+              return [css.transitionDuration, css.transitionTimingFunction]
+            })
+          }
           frames.push(sample)
           if (!before && sample.opacity >= .22 && sample.opacity <= .8) {
             before = sample
@@ -85,6 +92,14 @@ async function checkOverlay(item) {
   const rebound = Math.max(0, ...exit.map(frame => frame.opacity - trace.before.opacity))
   const excessTravel = item.name === 'Drawer' ? Math.max(0, ...trace.frames.map(frame => frame.left - trace.width)) : 0
   if (phase === 'after') {
+    if (item.name === 'Modal') {
+      // The backdrop contains the fading container. A fast ease-out on each
+      // used to multiply to just 4% visible opacity halfway through dismissal.
+      const [backdrop, container, panel] = exit[0].exitTimings
+      assert.deepEqual(backdrop, container, 'The scrim and container must retire together')
+      assert.deepEqual(container, panel, 'The panel movement must finish with the fade')
+      assert(parseFloat(backdrop[0]) >= .16, 'The full exit must leave time to see its middle frames')
+    }
     assert(rebound < .08, item.name + ' flashed on interruption: ' + rebound)
     assert(excessTravel <= 1, 'The drawer started past the viewport edge by ' + excessTravel + 'px')
   }
@@ -211,8 +226,14 @@ async function checkDrawerGesture(placement) {
     const box = await panel.boundingBox()
     const grip = await panel.locator(placement === 'top' ? '.drawer__footer' : '.drawer__header').boundingBox()
     const distance = (horizontal ? box.width : box.height) * fraction
-    const x = placement === 'left' ? grip.x + grip.width - 18 : grip.x + 18
+    // A right-aligned close button owns the end of the header. Start in its
+    // free centre for every placement, leaving room for a 38% gesture.
+    const x = grip.x + grip.width / 2
     const y = grip.y + grip.height / 2
+    assert(await panel.evaluate((el, point) => {
+      const hit = document.elementFromPoint(point.x, point.y)
+      return el.contains(hit) && !hit?.closest('button')
+    }, { x, y }), 'The drawer drag must start on a non-interactive grip')
     await page.mouse.move(x, y)
     await page.mouse.down()
     await page.mouse.move(x + (horizontal ? direction * distance : 0), y + (horizontal ? 0 : direction * distance), { steps: 6 })

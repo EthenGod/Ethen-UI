@@ -101,6 +101,13 @@ async function navigate(entry, url, library) {
     await expect(shell).toHaveAttribute('data-library', library)
     const shortDrawer = await closeAfterScroll(p, session,
       entry === 'http' ? { width: 640, height: 320 } : { width: 320, height: 340 })
+    const restored = await p.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      content: document.documentElement.scrollWidth,
+      scale: visualViewport.scale,
+    }))
+    assert(restored.content <= restored.viewport + 1 && Math.abs(restored.scale - 1) < .01,
+      'Rotating back to portrait enlarged the document: ' + JSON.stringify(restored))
     await p.getByRole('button', { name:'跟随系统主题' }).tap()
     await expect(shell).toHaveAttribute('data-eu-mode', 'dark')
     await p.getByText('减少动态效果', { exact:true }).tap()

@@ -44,12 +44,14 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     const events = new win.AbortController(), options = { signal: events.signal }
     let displayed = state.current.value, width = 0, frame = 0, dragFrame = 0, shapeTimer = 0
     let drag: Drag | null = null
+    let pointerValue: number | undefined, nativeValue: number | undefined
     function paint(n: number) {
       displayed = n
       const progress = Math.max(0, Math.min(1, (n - Number(input.min)) / (Number(input.max) - Number(input.min) || 1)))
-      const rtl = getComputedStyle(input).direction === 'rtl'
-      fill.style.transformOrigin = rtl ? 'right center' : 'left center'
-      fill.style.transform = `scaleX(${progress})`
+      const rtl = drag?.rtl ?? (getComputedStyle(input).direction === 'rtl')
+      // Reveal a full-size capsule through the rail clip so its moving cap
+      // keeps the same radius at low values and under the refracting thumb.
+      fill.style.setProperty('--dk-slider-shift', `${(rtl ? 1 : -1) * (1 - progress) * 100}%`)
       thumb.style.translate = `${(rtl ? 1 - progress : progress) * width}px 0`
     }
     function move(n: number, duration = 180, immediate = false) {
@@ -82,6 +84,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       const step = Number(input.step) || 1
       const steps = Math.min(Math.floor((g.max - g.min) / step + 1e-10), Math.round((visual - g.min) / step))
       const next = Number((g.min + steps * step).toPrecision(14))
+      pointerValue = next
       if (next !== state.current.value) state.current.onValueChange(next)
       paint(visual)
       if (reduced?.matches || motion.current) return
@@ -99,6 +102,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       drag = null
       clearShape()
       control.classList.remove('is-scrubbing')
+      if (cancelled) fill.removeAttribute('data-follow')
       if (input.hasPointerCapture(g.id)) input.releasePointerCapture(g.id)
       move(state.current.value, 120, cancelled)
     }
@@ -113,6 +117,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
         grab: Math.abs(event.clientX - center) < 21 ? event.clientX - center : 0, latestY: event.clientY,
         startY: event.clientY, previousX: event.clientX, previousAt: win.performance.now() }
       event.preventDefault(); input.focus({ preventScroll: true }); input.setPointerCapture(event.pointerId)
+      fill.setAttribute('data-follow', '')
       control.classList.add('is-scrubbing'); paintDrag()
     }, options)
     input.addEventListener('pointermove', event => {
@@ -123,6 +128,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     input.addEventListener('pointerup', event => finish(event), options)
     input.addEventListener('pointercancel', event => finish(event, true), options)
     input.addEventListener('lostpointercapture', event => finish(event, true), options)
+    input.addEventListener('input', () => { nativeValue = input.valueAsNumber }, options)
     input.addEventListener('keydown', event => { if (event.key === 'Escape') finish(undefined, true) }, options)
     win.addEventListener('blur', () => finish(undefined, true), options)
     win.addEventListener('resize', () => { finish(undefined, true); measure() }, options)
@@ -132,7 +138,12 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     reflect.current = () => {
       if (input.disabled) finish(undefined, true)
       if (reduced?.matches || motion.current) clearShape()
-      if (!drag) move(state.current.value)
+      if (!drag) {
+        const next = state.current.value, direct = next === nativeValue
+        if (direct || next !== pointerValue) fill.removeAttribute('data-follow')
+        move(next, 180, direct)
+      }
+      nativeValue = undefined
     }
     return () => {
       events.abort(); observer?.disconnect()

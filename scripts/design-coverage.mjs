@@ -9,10 +9,10 @@ export const coverage = [
   ['default-slider','拖动和方向键调节','Slider'],
   ['default-select','打开下拉、选择末项并回焦','Select SelectField'],
   ['default-fields','编辑、只读、禁用和错误','Field FieldGroup'],
-  ['default-popover','提示、悬浮面板与回焦','Popover Tooltip'],
+  ['default-popover','相邻提示的交接、悬浮面板与回焦','Popover TooltipGroup'],
   ['default-modal','输入、取消和确认','Modal'],
   ['default-feedback','保存、警告和失败反馈','Notice StatusBadge'],
-  ['controls','输入搜索、键盘单选、成组按钮、校验和进度','ButtonGroup CheckboxGroup Chip ComboBox Description FieldError Form Input Label ListBox ProgressBar Radio RadioGroup Separator Skeleton TextArea TextField Theme useTheme useThemeContainer'],
+  ['controls','输入搜索、键盘单选、成组按钮、校验和进度','ButtonGroup CheckboxGroup Chip ComboBox Description FieldError Form Input Label ListBox ProgressBar Radio RadioGroup Separator Skeleton TextArea TextField Theme Tooltip useTheme useThemeContainer'],
   ['list','长文件名、筛选、加载、空、失败、重试、侧栏与详情','AppShell DataListPage DetailDrawer Drawer EmptyState PageHeader SearchInput'],
   ['settings','表单、只读字段、等待、失败、重置和保存','Panel SettingRow SettingsPage'],
   ['default-cover-sample','受控封面表单；展厅样板提供弹窗和抽屉','DialogPanel'],
@@ -26,6 +26,7 @@ export const coverage = [
   ['glass-glass-segmented','选中镜片、禁用项与方向键','GlassSegmented GlassSelection'],
   ['glass-glass-dialog','输入、退出、快速重开与回焦','GlassDialog'],
   ['glass-glass-tooltip','悬停与聚焦提示','GlassTooltip'],
+  ['glass','相邻触发器复用悬停气泡，键盘移交说明并关闭','GlassTooltipGroup'],
   ['glass-glass-surface','镜片、明暗、静态材质及减少动效','GlassTheme GlassSurface'],
 ]
 

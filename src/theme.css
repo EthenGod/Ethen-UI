@@ -18,8 +18,8 @@
   --eu-control-height: 40px;
   --eu-type-caption: .75rem;
   --eu-type-body: .875rem;
-  --eu-type-heading: 1.125rem;
-  --eu-type-title: 1.75rem;
+  --eu-type-heading: 1.0625rem;
+  --eu-type-title: 1.625rem;
   --eu-control-font-size: var(--eu-type-body);
   --eu-fast: 150ms;
   --eu-enter: 250ms;
@@ -127,8 +127,8 @@
   letter-spacing: 0;
   transition: transform var(--eu-enter) var(--eu-spring), background-color var(--eu-fast) ease-out, border-color var(--eu-fast) ease-out, box-shadow var(--eu-fast) ease-out;
 }
-.eu-theme :where(.button--sm) { --eu-button-radius: var(--eu-radius-sm); height: 32px; min-height: 32px; padding-inline: 12px; font-size: 12px; }
-.eu-theme :where(.button--lg) { --eu-button-radius: 12px; height: 44px; min-height: 44px; padding-inline: 20px; font-size: 14px; }
+.eu-theme :where(.button--sm) { --eu-button-radius: var(--eu-radius-sm); height: 32px; min-height: max(32px, 1.5em); padding-inline: 12px; font-size: var(--eu-type-caption); }
+.eu-theme :where(.button--lg) { --eu-button-radius: 12px; height: 44px; min-height: max(44px, 1.5em); padding-inline: 20px; font-size: var(--eu-type-body); }
 .eu-theme :where(.button-group .button) { border-radius: 0; }
 .eu-theme :where(.button-group--horizontal .button:first-child) { border-start-start-radius: var(--eu-button-radius); border-end-start-radius: var(--eu-button-radius); }
 .eu-theme :where(.button-group--horizontal .button:last-child) { border-start-end-radius: var(--eu-button-radius); border-end-end-radius: var(--eu-button-radius); }
@@ -163,13 +163,56 @@
 
 .eu-theme :where(.input, .select__trigger, .search-field__group, .textarea) { border-radius: var(--eu-radius-md); }
 .eu-theme :where(.input, .select__trigger, .search-field__group) { min-height: var(--eu-control-height); }
-.eu-theme :where(.modal__heading, .drawer__heading) { font-size: var(--eu-type-heading); }
 .eu-theme :where(.avatar__fallback) { font-size: var(--eu-type-body); }
-.eu-theme :where(.input, .select__trigger, .textarea, .search-field__input) { font-size: var(--eu-control-font-size); }
-.eu-theme[data-eu-density="compact"] :where(.input, .select__trigger) { height: var(--eu-control-height); }
+.eu-theme :where(.input, .select__trigger, .select__value, .textarea, .search-field__input) { font-size: var(--eu-control-font-size); }
+.eu-theme :where(.select__value) { min-inline-size: 0; overflow-wrap: anywhere; }
+.eu-theme[data-eu-density="compact"] :where(.input) { height: var(--eu-control-height); }
+.eu-theme[data-eu-density="compact"] :where(.select__trigger) { padding-block: 4px; }
 .eu-theme :where(.input[readonly]) { background: var(--eu-surface-secondary); color: var(--eu-muted); }
+/* One extra pixel follows the existing field edge without moving the text.
+   Keep HeroUI's own shadow stack so autofill still paints its inset layer. */
+.eu-theme :where(.input:focus, .textarea:focus, .search-field__group:focus-within) {
+  --eu-field-focus-ink: var(--eu-muted);
+  --field-shadow: 0 0 transparent;
+  --tw-ring-shadow: 0 0 0 1px var(--eu-field-focus-ink);
+  border-color: var(--eu-field-focus-ink);
+}
+.eu-theme :where(.input, .textarea, .search-field__group):is([data-invalid="true"], [aria-invalid="true"]):is(:focus, :focus-within) {
+  --eu-field-focus-ink: var(--danger);
+  outline-width: 0;
+}
+@media (forced-colors: active) {
+  .eu-theme :is(.input:focus, .textarea:focus, .search-field__group:focus-within) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
 .eu-theme :where(.label, [data-slot="label"]) { font-weight: 500; }
-.eu-theme :where(.checkbox__control), .eu-theme :where(.checkbox__control)::before { border-radius: 5px; }
+.eu-theme :where(.checkbox__control) { inline-size: 1.125rem; block-size: 1.125rem; border-radius: 5px; }
+/* Paint the border and selected fill on one contour. Keep HeroUI's animated indicator. */
+.eu-theme :where(.checkbox__control)::before { content: none; }
+.eu-theme :where(.checkbox:is([data-selected], [data-indeterminate]) .checkbox__control) {
+  background-color: var(--eu-checkbox-fill, var(--accent));
+  border-color: var(--eu-checkbox-fill, var(--accent));
+}
+.eu-theme :where(.checkbox:not([data-disabled]) [data-hovered="true"]) { --eu-checkbox-fill: var(--accent-hover); }
+.eu-theme :where(.checkbox:not([data-disabled]) [data-pressed="true"]) {
+  --eu-checkbox-fill: color-mix(in srgb, var(--accent) 80%, var(--eu-text));
+}
+.eu-theme :where(.checkbox:is([aria-invalid="true"], [data-invalid]) .checkbox__control) { --eu-checkbox-fill: var(--danger); }
+.eu-theme :where(.checkbox:not([data-selected], [data-indeterminate], [data-invalid], [data-disabled]) .checkbox__control) {
+  border-color: color-mix(in srgb, var(--eu-muted) 70%, var(--eu-control-border));
+}
+.eu-theme :where(.checkbox:not([data-selected], [data-indeterminate], [data-invalid], [data-disabled]) [data-hovered="true"] .checkbox__control) {
+  border-color: var(--eu-muted);
+}
+.eu-theme :where(.checkbox:not([data-selected], [data-indeterminate], [data-invalid], [data-disabled]) [data-pressed="true"] .checkbox__control) {
+  background-color: var(--accent-soft-hover);
+}
+.eu-theme :where(.checkbox__content[data-focus-visible="true"] .checkbox__control) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
 .eu-theme :where(.switch__content, .checkbox__content, .radio__content) { min-block-size: 24px; }
 @media (pointer: coarse) {
   .eu-theme :where(.switch__content, .checkbox__content, .radio__content) { min-block-size: 44px; }
@@ -210,17 +253,113 @@
   .eu-theme :where(.accordion__panel[data-expanded]) { height: calc-size(auto, size); }
 }
 .eu-theme :where(.card:not(.card--transparent)) { border: 1px solid var(--eu-border); border-radius: var(--eu-radius-lg); }
-.eu-theme :where(.card__title) { font-weight: 600; }
+.eu-theme :where(.card__title) { font-size: var(--eu-type-heading); font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
+.eu-theme :where(.card__title + .card__description) { margin-block-start: .5rem; }
 .eu-theme :where(.select__popover, .popover, .combo-box__popover, .tooltip) { border: 1px solid var(--eu-border); border-radius: var(--eu-radius-lg); }
+.eu-theme .tooltip { max-inline-size: min(20rem, calc(100vw - 24px)); }
 .eu-theme :where(.list-box-item) { border-radius: 7px; }
 .eu-theme :where(.select__popover .list-box-item[data-selected="true"]) { background: var(--accent-soft); }
-.eu-theme :where(.modal__dialog, .drawer__dialog) { border: 1px solid var(--eu-border); border-radius: var(--eu-radius-xl); box-shadow: var(--eu-overlay-shadow); }
-.eu-theme :where(.modal__heading, .drawer__heading) { font-weight: 600; letter-spacing: -.02em; }
+.eu-theme .eu-select-field__popover { border-radius: calc(var(--eu-radius-sm) + 4px); }
+.eu-theme .eu-select-field__popover .list-box-item { border-radius: var(--eu-radius-sm); }
+@media (hover: hover) {
+  .eu-theme .eu-select-field__popover .list-box-item {
+    transition: transform var(--eu-enter) var(--eu-ease-out), box-shadow var(--eu-fast) var(--eu-ease-out), background-color var(--eu-fast) var(--eu-ease-out);
+  }
+  .eu-theme .eu-select-field__popover :where(.list-box-item[data-selected="true"][data-hovered="true"]:not([data-disabled])) {
+    background-color: var(--accent-soft-hover);
+  }
+}
+.eu-theme .eu-select-field__popover .list-box-item[data-selected="true"] .label { font-weight: 600; }
+.eu-theme .eu-select-field__popover .list-box-item[data-disabled="true"],
+.eu-theme .eu-select-field__popover .list-box-item[data-disabled="true"] :is(.label, .description) {
+  color: var(--eu-muted);
+  opacity: 1;
+}
+.eu-theme .eu-select-field__popover .list-box-item[data-focus-visible="true"] {
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+@media (forced-colors: active) {
+  .eu-theme :where(.checkbox:is([data-selected], [data-indeterminate]) .checkbox__control) {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    border-color: Highlight;
+    outline-color: Highlight;
+  }
+  .eu-theme :where(.checkbox:is([data-selected], [data-indeterminate]) .checkbox__indicator svg) { color: HighlightText; }
+  .eu-theme .eu-select-field__popover .list-box-item[data-selected="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  .eu-theme .eu-select-field__popover .list-box-item[data-selected="true"] :is(.label, .description) { color: HighlightText; }
+  .eu-theme .eu-select-field__popover .list-box-item[data-disabled="true"] :is(.label, .description) { color: GrayText; }
+  .eu-theme .eu-select-field__popover .list-box-item[data-focus-visible="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .eu-theme .eu-select-field__popover .list-box-item[data-selected="true"][data-focus-visible="true"] { outline-color: HighlightText; }
+}
+.eu-theme :where(.modal__dialog, .drawer__dialog) {
+  --eu-dialog-title: var(--eu-type-title);
+  --eu-dialog-title-line: 2rem;
+  border: 1px solid var(--eu-border);
+  border-radius: var(--eu-radius-xl);
+  box-shadow: var(--eu-overlay-shadow);
+}
+@media (max-width: 26rem), (max-height: 30rem) {
+  .eu-theme :where(.modal__dialog, .drawer__dialog) {
+    --eu-dialog-title: var(--eu-type-heading);
+    --eu-dialog-title-line: 1.5rem;
+  }
+}
+.eu-theme :where(.drawer__dialog[data-placement="right"]) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.eu-theme :where(.modal__heading, .drawer__heading) {
+  margin-block-end: .5rem;
+  font-size: var(--eu-dialog-title);
+  line-height: var(--eu-dialog-title-line);
+  font-weight: 600;
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+.eu-theme :where(.modal__close-trigger, .drawer__close-trigger) {
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  background-color: transparent;
+  transform: none;
+}
+.eu-theme :where(.modal__close-trigger, .drawer__close-trigger)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 8px;
+  border-radius: var(--eu-radius-md);
+  background-color: var(--eu-surface-secondary);
+  transition: background-color var(--eu-fast) ease-out, scale var(--eu-fast) var(--eu-ease-out);
+}
+.eu-theme :where(.modal__close-trigger, .drawer__close-trigger)[data-hovered]::before { background-color: var(--eu-hover); }
+.eu-theme :where(.modal__close-trigger, .drawer__close-trigger)[data-pressed]::before { background-color: var(--eu-hover); scale: .94; }
+.eu-theme :where(.modal__close-trigger, .drawer__close-trigger) [data-slot='close-button-icon'] { width: 14px; height: 14px; }
+.eu-theme :where(.modal__close-trigger, .drawer__close-trigger):is(:focus-visible, [data-focus-visible]) {
+  outline: 2px solid var(--focus);
+  outline-offset: -5px;
+}
+/* HeroUI also places an absolute CloseTrigger supplied outside the Header. */
+.eu-theme :where(.modal__dialog, .drawer__dialog):has(:is(.modal__close-trigger, .drawer__close-trigger)) > :where(.modal__header, .drawer__header):not(.eu-dialog-header) { padding-inline-end: 2.5rem; }
+.eu-theme :where(.modal__dialog, .drawer__dialog) > :is(.modal__close-trigger, .drawer__close-trigger) {
+  inset-block-start: calc(1.5rem + (var(--eu-dialog-title-line) - 44px) / 2);
+  inset-inline-end: 1rem;
+}
+.eu-theme[data-reduce-motion='true'] :where(.modal__close-trigger, .drawer__close-trigger)[data-pressed]::before { scale: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .eu-theme :where(.modal__close-trigger, .drawer__close-trigger)[data-pressed]::before { scale: 1; }
+}
+@media (forced-colors: active) {
+  .eu-theme :where(.modal__close-trigger, .drawer__close-trigger)::before { border: 1px solid ButtonText; }
+}
 .eu-theme :where(.popover, .select__popover, .tooltip)[data-entering="true"] { animation-duration: var(--eu-enter); animation-timing-function: var(--eu-ease-out); }
 .eu-theme :where(.popover, .select__popover, .tooltip)[data-exiting="true"] { animation-duration: var(--eu-exit); animation-timing-function: var(--eu-ease-in); }
-/* HeroUI 3.2.8 modal.css and overlay-motion.css define the positions, easing
- * and paired 100ms exit. Transitions reverse from the painted value when a
- * close arrives during entry. Older engines keep HeroUI's paired keyframes. */
+/* Keep HeroUI’s paired backdrop and container transitions reversible. Engines
+   without starting styles retain the upstream keyframes. */
 @supports (transition-behavior: allow-discrete) {
   @media (prefers-reduced-motion: no-preference) {
     /* RAC can request exit before it clears the entering flag. Shared
@@ -246,6 +385,12 @@
       }
       @starting-style { opacity: 0; scale: .95; translate: var(--eu-float-offset); }
     }
+    /* React Aria clips the popup while waiting for keyboard placement. If it
+       closes before reveal, a pending enter effect can cancel the exit
+       transition and leave focus in the invisible list. */
+    .eu-theme :is(.popover, .select__popover)[data-exiting][style*="clip-path: inset(50%)"] {
+      transition-property: none;
+    }
 
     /* Slide the panel by its own size. HeroUI keeps the separate transform
        property for pointer-driven dismissal. */
@@ -268,34 +413,29 @@
     .eu-theme .drawer__backdrop { transition-timing-function: var(--eu-ease-out); }
     .eu-theme .drawer__backdrop[data-exiting] { transition-timing-function: var(--eu-ease-in); }
 
-    .eu-theme .modal__backdrop { opacity: 1; transition: opacity 150ms var(--ease-out); }
-    .eu-theme .modal__container {
-      --eu-modal-entry-y: 0px;
-      --eu-modal-entry-scale: 1.05;
-      --eu-modal-exit-scale: .95;
+    .eu-theme :is(.modal__backdrop, .modal__container) {
       opacity: 1;
-      transition: opacity 250ms var(--ease-out-quad);
+      transition: opacity var(--eu-enter) var(--eu-ease-out);
     }
-    .eu-theme .modal__container--full { --eu-modal-entry-scale: 1; --eu-modal-exit-scale: 1; }
-    /* React Aria may mask its container while waiting for the keyboard. Keep
-       movement on the visible panel so cancelling before reveal leaves no
-       container transform for its enter and exit effects to compete over. */
-    .eu-theme .modal__dialog { transition: transform 250ms var(--ease-out-quad); }
-    .eu-theme .modal__container[data-placement='top'] { --eu-modal-entry-y: -.25rem; }
-    .eu-theme .modal__container[data-placement='bottom'] { --eu-modal-entry-y: .25rem; }
-    @media (width < 40rem) {
-      .eu-theme .modal__container[data-placement='auto'] { --eu-modal-entry-y: .25rem; }
+    .eu-theme .modal__container {
+      --eu-modal-offset: .25rem;
+      --eu-modal-scale: .97;
     }
-    .eu-theme :is(.modal__backdrop, .modal__container):is([data-entering], [data-exiting]) { animation: none; }
-    /* React Aria cancels pre-reveal transitions. Removing its entering flag
-       starts the visible transition, including when keyboard layout deferred it. */
-    .eu-theme :is(.modal__backdrop, .modal__container)[data-entering]:not([data-exiting]) { opacity: 0; }
-    .eu-theme .modal__container[data-entering]:not([data-exiting]) .modal__dialog { transform: translateY(var(--eu-modal-entry-y)) scale(var(--eu-modal-entry-scale)); }
-    .eu-theme :is(.modal__backdrop, .modal__container)[data-exiting] { opacity: 0; transition-duration: 100ms; }
-    .eu-theme .modal__container[data-exiting] .modal__dialog { transform: scale(var(--eu-modal-exit-scale)); transition-duration: 100ms; }
+    .eu-theme .modal__container[data-placement='top'] { --eu-modal-offset: -.25rem; }
+    .eu-theme .modal__container:has(.modal__dialog--full) { --eu-modal-offset: 0px; --eu-modal-scale: 1; }
+    /* The container owns presence while React Aria resolves keyboard placement.
+       Move its visible dialog through the same small offset in both directions. */
+    .eu-theme .modal__dialog { transition: transform var(--eu-enter) var(--eu-ease-out); }
+    .eu-theme :is(.modal__backdrop, .modal__container):is([data-entering], [data-exiting]) { animation: none; opacity: 0; }
+    .eu-theme .modal__container:is([data-entering], [data-exiting]) .modal__dialog { transform: translateY(var(--eu-modal-offset)) scale(var(--eu-modal-scale)); }
+    .eu-theme :is(.modal__backdrop, .modal__container)[data-exiting],
+    .eu-theme .modal__container[data-exiting] .modal__dialog {
+      transition-duration: var(--eu-exit);
+      transition-timing-function: var(--eu-ease-in);
+    }
     @starting-style {
       .eu-theme :is(.modal__backdrop, .modal__container) { opacity: 0; }
-      .eu-theme .modal__dialog { transform: translateY(var(--eu-modal-entry-y)) scale(var(--eu-modal-entry-scale)); }
+      .eu-theme .modal__dialog { transform: translateY(var(--eu-modal-offset)) scale(var(--eu-modal-scale)); }
     }
   }
 }
@@ -312,7 +452,7 @@
 .eu-theme [data-reduce-motion="true"], .eu-theme[data-reduce-motion="true"] { --eu-fast: 0ms; --eu-enter: 0ms; --eu-exit: 0ms; }
 /* Theme resolves both the system preference and the in-app control here.
    Keep press colour and the slider's drag ring without jumping in size. */
-.eu-theme[data-reduce-motion="true"] :is(.button, .drawer__trigger):is(:active, [data-pressed]) { transform: none; }
+.eu-theme[data-reduce-motion="true"] :is(.button, .drawer__trigger, .eu-select-field__popover .list-box-item):is(:active, [data-pressed]) { transform: none; }
 .eu-theme[data-reduce-motion="true"] .slider__thumb[data-dragging="true"]::after { scale: 1; }
 .eu-theme[data-reduce-motion="true"] *, .eu-theme[data-reduce-motion="true"] *::before, .eu-theme[data-reduce-motion="true"] *::after {
   animation-duration: .001ms !important;

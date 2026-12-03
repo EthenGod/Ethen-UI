@@ -3,13 +3,15 @@
 /*! Adapted from Desktop-UI-Kit controls, GPL-3.0-only.
  * Copyright EthenGod and contributors; revision 6e2c8a657069e7e8a73dc69a2fae6f25241def5b.
  * Native form and material contracts retained; Base UI behavior adapted to React Aria. */
-import { useId, useRef, useState, type ComponentPropsWithoutRef, type KeyboardEvent, type ReactNode, type Ref } from 'react'
+import { useEffect, useId, useRef, useState, type ComponentPropsWithoutRef, type FocusEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import {
   Button as AriaButton, Dialog as AriaDialog, DialogTrigger, Heading, Modal, ModalOverlay,
-  Switch as AriaSwitch, Tooltip as AriaTooltip, TooltipTrigger,
+  Switch as AriaSwitch, TooltipTrigger,
   type ButtonProps as AriaButtonProps, type TooltipProps as AriaTooltipProps,
 } from 'react-aria-components'
-import { GlassSelection } from './glass.js'
+import { GroupTooltipContent, SharedTooltipGroup } from '../components/tooltip-group.js'
+import { ScrollArea } from '../components/scroll-area.js'
+import { GlassSelection, useGlassReducedMotion } from './glass.js'
 import { GlassOverlayScrollLock, useGlassOverlayAnimations } from './overlay-lifecycle.js'
 
 const classes = (...values: (string | undefined | false)[]) => values.filter(Boolean).join(' ')
@@ -61,12 +63,60 @@ export interface GlassSelectProps extends ComponentPropsWithoutRef<'select'> {
   ref?: Ref<HTMLSelectElement>
 }
 
+// Read the native picker's resolved block side at entry and exit. The focused
+// option can scroll completely out of its menu while keeping keyboard focus.
+function positionPickerMotion(event: FocusEvent<HTMLDivElement>) {
+  const option = event.target
+  if (option.tagName !== 'OPTION') return
+  if (event.relatedTarget?.tagName === 'OPTION' && event.currentTarget.contains(event.relatedTarget)) return
+  const select = option.closest('select')
+  if (!select) return
+  const areas = getComputedStyle(select, '::picker(select)').getPropertyValue('position-area').split(' ')
+  if (!areas[0] || areas[0] === 'none') return
+  // Logical placement serializes block first. A physical Y keyword can follow the X keyword.
+  const above = areas[0] === 'start' || areas[0] === 'self-start'
+    || areas.some(area => ['top', 'y-start', 'self-y-start', 'block-start', 'self-block-start'].includes(area))
+  const side = above ? 'above' : 'below'
+  if (select.dataset.euPickerSide !== side) select.dataset.euPickerSide = side
+}
+
+// Let the browser dismiss the active option list before its enclosing dialog
+// handles Escape. OS pickers do not dispatch DOM key events from their options.
+function dismissPickerFirst(event: KeyboardEvent<HTMLDivElement>) {
+  if (event.key !== 'Escape' || !(event.target instanceof HTMLOptionElement)) return
+  const select = event.target.closest('select')
+  if (select && getComputedStyle(select).appearance === 'base-select' && select.matches(':open')) {
+    event.stopPropagation()
+  }
+}
+
 /** Native selection, keyboard and form behavior; the popup has its own draggable lens. */
 export function GlassSelect({ label, id, children, className, error, description, 'aria-describedby': describedBy, ...props }: GlassSelectProps) {
   const generated = useId()
   const selectId = id ?? generated
   const detail = [describedBy, description && selectId + '-description', error && selectId + '-error'].filter(Boolean).join(' ')
   const isPicker = !props.multiple && (props.size ?? 0) <= 1
+  const picker = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const anchor = picker.current
+    if (!isPicker || !anchor || !globalThis.CSS?.supports?.('selector(::picker(select))')) return
+    let timeout: number | undefined
+    function activity(event: Event) {
+      // Events from a customizable select's top-layer picker retarget to its options.
+      if (!(event.target instanceof HTMLOptionElement)
+        && !(event.target instanceof HTMLSelectElement && event.target.matches(':open'))) return
+      anchor!.setAttribute('data-scroll-active', '')
+      window.clearTimeout(timeout)
+      timeout = window.setTimeout(() => anchor!.removeAttribute('data-scroll-active'), 500)
+    }
+    const events = ['focusin', 'pointerdown', 'pointermove', 'wheel', 'keydown']
+    for (const event of events) anchor.addEventListener(event, activity, { passive: true })
+    return () => {
+      window.clearTimeout(timeout)
+      anchor.removeAttribute('data-scroll-active')
+      for (const event of events) anchor.removeEventListener(event, activity)
+    }
+  }, [isPicker])
   const select = <select {...props} id={selectId} data-dk-picker={isPicker || undefined}
     aria-invalid={error ? true : props['aria-invalid']} aria-describedby={detail || undefined}>
     {isPicker && <>
@@ -79,7 +129,8 @@ export function GlassSelect({ label, id, children, className, error, description
   </select>
   return <div className={classes('dk-field', className)}>
     <label htmlFor={selectId}>{label}{props.required && <span className="eu-glass-required" aria-hidden="true">*</span>}</label>
-    {isPicker ? <div className="dk-picker-anchor">{select}</div> : select}
+    {isPicker ? <div className="dk-picker-anchor" ref={picker} onFocusCapture={positionPickerMotion} onBlurCapture={positionPickerMotion}
+      onKeyDown={dismissPickerFirst}>{select}</div> : select}
     {description && <div id={selectId + '-description'} className="dk-muted">{description}</div>}
     {error && <div id={selectId + '-error'} className="dk-error">{error}</div>}
   </div>
@@ -191,12 +242,12 @@ export function GlassDialog({ trigger, title, description, children, actions, va
         <AriaDialog className="eu-glass-dialog-content" aria-describedby={description ? descriptionId : undefined}>
           {({ close }) => <>
             <header className="dk-dialog-header">
-              <div><Heading slot="title">{title}</Heading>{description && <p id={descriptionId}>{description}</p>}</div>
+              <div><Heading slot="title" tabIndex={-1}>{title}</Heading>{description && <p id={descriptionId}>{description}</p>}</div>
               <GlassButton size="icon" variant="ghost" aria-label={closeButtonLabel ?? `${closeLabel}${title}`} onPress={close}>
-                <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="m3 3 10 10m0-10L3 13" /></svg>
+                <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" aria-hidden="true"><path d="m9 9 10 10m0-10L9 19" /></svg>
               </GlassButton>
             </header>
-            {children != null && <div className="dk-dialog-body">{children}</div>}
+            {children != null && <ScrollArea label={title + "内容"} className="eu-scroll-body" viewport={<div className="dk-dialog-body" />}>{children}</ScrollArea>}
             {!hideFooter && <div className="dk-dialog-actions"><GlassButton onPress={close}>{closeLabel}</GlassButton>{actions}</div>}
           </>}
         </AriaDialog>
@@ -213,9 +264,13 @@ export interface GlassTooltipProps {
   placement?: AriaTooltipProps['placement']
 }
 
+export function GlassTooltipGroup({ children }: { children: ReactNode }) {
+  return <SharedTooltipGroup reduced={useGlassReducedMotion()}>{children}</SharedTooltipGroup>
+}
+
 export function GlassTooltip({ label, children, placement = 'top' }: GlassTooltipProps) {
   return <TooltipTrigger delay={500} closeDelay={100}>
     {children}
-    <AriaTooltip className="dk-tooltip" placement={placement} offset={8}>{label}</AriaTooltip>
+    <GroupTooltipContent label={label} placement={placement} className="dk-tooltip" offset={8} />
   </TooltipTrigger>
 }

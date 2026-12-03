@@ -1,3 +1,5 @@
+export const interfaceFontSizes = [12, 14, 17, 26]
+
 // Browser-side measure. Exclude hidden accessibility-only nodes, SVG paths and
 // the reader's adjustable document body. Controls and their text count once.
 export function measureType() {

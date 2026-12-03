@@ -35,8 +35,6 @@ export function SettingsPage({ title, description, children, dirty, pending, onS
       <PageHeader title={title} description={description} actions={<StatusBadge tone={tone}>{label}</StatusBadge>} />
       <form className="eu-settings-form" onSubmit={submit} aria-busy={pending} aria-describedby={statusId}>
         <div className="eu-settings-sections">{children}</div>
-        {state === 'error' && <Notice tone="danger" title="保存失败">{saveError}</Notice>}
-        {state === 'saved' && savedMessage && <Notice tone="success" title={savedMessage} />}
         <footer className="eu-settings-footer">
           <p id={statusId} className="eu-settings-status" role="status">
             {pending ? '正在保存更改…' : saveError ? '请检查更改后重试' : dirty ? '更改后记得保存' : <><Check size={15} aria-hidden="true" />所有更改已保存</>}
@@ -49,6 +47,8 @@ export function SettingsPage({ title, description, children, dirty, pending, onS
             </Button>
           </div>
         </footer>
+        {state === 'error' && <Notice tone="danger" title="保存失败">{saveError}</Notice>}
+        {state === 'saved' && savedMessage && <Notice tone="success" title={savedMessage} />}
       </form>
     </section>
   )

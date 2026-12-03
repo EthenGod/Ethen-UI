@@ -145,32 +145,38 @@ export async function checkSamples({ page, baseUrl, offlineUrl, check, screensho
         const dialog = page.getByRole('dialog', { name: layer.title })
         await trigger.click()
         await assertDialogFits(dialog)
+        // A centered dialog can fit before its first visible entry frame. Escape
+        // at that instant legitimately closes it without a retained exit.
+        await expect.poll(() => dialog.evaluate(node => {
+          const overlay = node.closest('.eu-glass-overlay, .modal__backdrop, .drawer__backdrop')
+          const shade = overlay.querySelector('.eu-glass-shade') ?? overlay
+          return node.contains(document.activeElement) && getComputedStyle(shade).opacity === '1'
+            && !overlay.matches('[data-entering]') && !overlay.querySelector('[data-entering]')
+        })).toBe(true)
         const handle = await trigger.elementHandle()
         assert(handle)
         // The pointer remains blocked by the retiring backdrop. Exercise the
         // controlled case separately by activating the real trigger in its exit.
         const armed = await dialog.evaluateHandle((element, trigger) => {
           const overlay = element.closest('.eu-glass-overlay, .modal__backdrop, .drawer__backdrop')
-          const state = { finished: null }
-          state.finished = new Promise(resolve => {
-            const timer = setTimeout(() => { observer.disconnect(); resolve(false) }, 2500)
-            const observer = new MutationObserver(() => {
-              if (!overlay.hasAttribute('data-exiting') && !overlay.querySelector('[data-exiting]')) return
-              observer.disconnect()
-              clearTimeout(timer)
-              const old = overlay.getAnimations({ subtree: true }).filter(a => Number.isFinite(a.effect.getComputedTiming().endTime))
-              const duringExit = overlay.isConnected
-              trigger.click()
-              Promise.allSettled(old.map(a => a.finished)).then(() =>
-                requestAnimationFrame(() => requestAnimationFrame(() => resolve(duringExit))))
-            })
-            observer.observe(overlay, { attributes: true, subtree: true, attributeFilter: ['data-exiting'] })
+          const state = { reopened: false, stop: () => observer.disconnect() }
+          const observer = new MutationObserver(() => {
+            if (!overlay.isConnected || (!overlay.hasAttribute('data-exiting') && !overlay.querySelector('[data-exiting]'))) return
+            observer.disconnect()
+            const exits = overlay.getAnimations({ subtree: true })
+              .filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a => a.finished)
+            trigger.click()
+            Promise.allSettled(exits).then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+              state.reopened = overlay.isConnected && !overlay.matches('[data-exiting]') && !overlay.querySelector('[data-exiting]')
+            })))
           })
+          observer.observe(overlay, { attributes: true, subtree: true, attributeFilter: ['data-exiting'] })
           return state
         }, handle)
         try {
           await page.keyboard.press('Escape')
-          assert(await armed.evaluate(state => state.finished), 'Reopen must reach the trigger while the exiting overlay is mounted')
+          await expect.poll(() => armed.evaluate(state => state.reopened),
+            { message: 'The real trigger must reverse the mounted exiting overlay', timeout: 2500 }).toBe(true)
           await expect(dialog).toBeVisible()
           await expect(page.locator('.eu-glass-overlay, .modal__backdrop, .drawer__backdrop')).toHaveCount(1)
           await assertFocusTrapped(dialog)
@@ -179,6 +185,7 @@ export async function checkSamples({ page, baseUrl, offlineUrl, check, screensho
           await expect(trigger).toBeFocused()
           evidence.push({ title: layer.title, reopenedWhileExiting: true, focusReturned: true })
         } finally {
+          await armed.evaluate(state => state.stop()).catch(() => {})
           await armed.dispose()
           await handle.dispose()
         }

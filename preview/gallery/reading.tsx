@@ -1,7 +1,6 @@
-import { lazy, Suspense, useState, type ReactNode } from 'react'
+import { lazy, useCallback, useRef, useState, type Ref } from 'react'
 import { ArrowUpRight, Check, SlidersHorizontal } from 'lucide-react'
 import { Field, FieldGroup, SelectField } from '../../src/components/index.js'
-import { useTheme } from '../../src/theme.js'
 import { ShellButton, ShellDialog, ShellSurface, ShellToggle } from '../shell/skin.js'
 import type { LibraryStyle } from './cards.js'
 import photo from '../samples/little-bahama-bank.jpg'
@@ -9,11 +8,6 @@ import './reading.css'
 
 export const loadGlassReadingFields = () => import('./reading-glass.js')
 const GlassReadingFields = lazy(loadGlassReadingFields)
-const Transition = lazy(() => import('../../src/motion/content-transition.js').then(
-  module => ({ default: module.ContentTransition }),
-  // The text remains useful when a stale page can no longer fetch its optional animation.
-  () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }),
-))
 
 export const sizes = [{ id: '14', label: '小号 · 14 px' }, { id: '16', label: '标准 · 16 px' }, { id: '20', label: '大号 · 20 px' }]
 export const spacings = [{ id: '1.45', label: '紧凑' }, { id: '1.7', label: '标准' }, { id: '2', label: '宽松' }]
@@ -38,10 +32,10 @@ function DefaultFields({ settings, update, layout }: ReadingFieldsProps) {
   </FieldGroup>
 }
 
-function Proof({ settings, expanded = false }: { settings: ReadingSettings; expanded?: boolean }) {
-  return <article className="eu-reading-proof" aria-label="排版样张">
-    <figure><img src={photo} alt="巴哈马浅滩上交错的沙脊与海水" />
-      {settings.caption && <figcaption>NASA / Little Bahama Bank</figcaption>}
+function Proof({ settings, expanded = false, imageDraggable, ref }: { settings: ReadingSettings; expanded?: boolean; imageDraggable?: boolean; ref?: Ref<HTMLElement> }) {
+  return <article ref={ref} className="eu-reading-proof" aria-label="排版样张">
+    <figure><img src={photo} draggable={imageDraggable} alt="巴哈马浅滩上交错的沙脊与海水" />
+      <figcaption aria-hidden={!settings.caption || undefined}>NASA / Little Bahama Bank</figcaption>
     </figure>
     <div className="eu-reading-text"><h3>{settings.title.trim() || '未命名文档'}</h3>
       <div style={{ fontSize: Number(settings.size), lineHeight: Number(settings.spacing) }}>
@@ -57,9 +51,41 @@ export function ReadingStudio({ library, settings, update }: ReadingFieldsProps 
   const [overlay, setOverlay] = useState<'dialog' | 'sheet' | null>(null)
   const [draft, setDraft] = useState(settings)
   const [hasAdjusted, setHasAdjusted] = useState(false)
-  const { reducedMotion } = useTheme()
-  const summary = spacings.find(item => item.id === settings.spacing)?.label + '行距 · ' + (settings.caption ? '显示署名' : '隐藏署名')
-  const feedback = <>{hasAdjusted && <Check size={13} />}{summary}</>
+  const feedback = hasAdjusted
+    ? '已应用' + spacings.find(item => item.id === settings.spacing)?.label + '行距，' + (settings.caption ? '显示署名' : '隐藏署名')
+    : ''
+  const opening = useRef<{ target: HTMLElement } | null>(null)
+  function openLayer(variant: 'dialog' | 'sheet', target: Element) {
+    opening.current = library === 'glass' && target instanceof HTMLElement ? { target } : null
+    if (variant === 'sheet') { setHasAdjusted(false); setDraft(settings) }
+    setOverlay(variant)
+  }
+  const panelContent = useCallback((proof: HTMLElement | null) => {
+    if (!proof) return
+    const panel = proof.closest('[role="dialog"]')
+    const doc = proof.ownerDocument
+    const win = doc.defaultView
+    return () => {
+      const session = opening.current
+      if (!win || !panel || !session || (doc.activeElement !== doc.body && !panel.contains(doc.activeElement))) return
+      // An interrupted controlled overlay can leave focus on body. Wait for the
+      // actual content to unmount and let React Aria or a newer interaction win.
+      const events = new win.AbortController()
+      const cancel = () => events.abort()
+      const options = { capture: true, signal: events.signal }
+      doc.addEventListener('focusin', cancel, options)
+      doc.addEventListener('pointerdown', cancel, options)
+      doc.addEventListener('keydown', cancel, options)
+      win.requestAnimationFrame(() => {
+        const interrupted = events.signal.aborted
+        cancel()
+        if (!interrupted && opening.current === session && !proof.isConnected && session.target.isConnected
+          && doc.hasFocus() && doc.activeElement === doc.body && !doc.querySelector('[role="dialog"], [role="alertdialog"], dialog[open]')) {
+          session.target.focus({ preventScroll: true })
+        }
+      })
+    }
+  }, [])
   const changeOverlay = (variant: 'dialog' | 'sheet', open: boolean) => setOverlay(open ? variant : null)
   function apply() {
     update({ spacing: draft.spacing, caption: draft.caption })
@@ -67,28 +93,24 @@ export function ReadingStudio({ library, settings, update }: ReadingFieldsProps 
     setOverlay(null)
   }
   return <section className="eu-reading" aria-label="阅读排版试用">
-    <ShellSurface className="eu-reading-spread">
+    <ShellSurface className="eu-reading-spread" data-eu-glass-host={library === 'glass' ? 'surface' : undefined}>
       <div className="eu-reading-controls">
         <Fields settings={settings} update={update} />
         <div className="eu-reading-actions">
-          <ShellButton data-gallery-focus="reading-preview" variant="primary" size="md" isDisabled={!settings.title.trim()} onPress={() => setOverlay('dialog')}>阅读预览<ArrowUpRight size={15} /></ShellButton>
-          <ShellButton data-gallery-focus="reading-layout" variant="secondary" size="md" onPress={() => { setDraft(settings); setOverlay('sheet') }}><SlidersHorizontal size={15} />版面设置</ShellButton>
+          <ShellButton data-gallery-focus="reading-preview" variant="primary" size="md" isDisabled={!settings.title.trim()} onPress={event => openLayer('dialog', event.target)}>阅读预览<ArrowUpRight size={15} /></ShellButton>
+          <ShellButton data-gallery-focus="reading-layout" variant="secondary" size="md" onPress={event => openLayer('sheet', event.target)}>{hasAdjusted ? <Check size={15} /> : <SlidersHorizontal size={15} />}版面设置</ShellButton>
         </div>
-        <div className="eu-reading-summary" role="status" aria-live="polite">
-          {!reducedMotion && (overlay === 'sheet' || hasAdjusted)
-            ? <Suspense fallback={feedback}><Transition stateKey={summary}>{feedback}</Transition></Suspense>
-            : feedback}
-        </div>
+        <span className="eu-suite-sr" role="status">{feedback}</span>
       </div>
-      <Proof settings={settings} />
+      <Proof settings={settings} imageDraggable={library === 'glass' ? false : undefined} />
     </ShellSurface>
     <ShellDialog open={overlay === 'dialog'} onOpenChange={open => changeOverlay('dialog', open)} title="阅读预览"
-      closeLabel="关闭阅读预览" className="eu-reading-modal"><Proof settings={settings} expanded /></ShellDialog>
+      closeLabel="关闭阅读预览" className="eu-reading-modal"><Proof ref={panelContent} settings={settings} expanded /></ShellDialog>
     <ShellDialog open={overlay === 'sheet'} onOpenChange={open => changeOverlay('sheet', open)} title="版面设置"
       variant="sheet" closeLabel="关闭版面设置" className="eu-reading-sheet"
       actions={<ShellButton variant="primary" size="md" onPress={apply}>应用排版</ShellButton>}>
       <Fields layout settings={draft} update={patch => setDraft(previous => ({ ...previous, ...patch }))} />
-      <Proof settings={draft} />
+      <Proof ref={panelContent} settings={draft} />
     </ShellDialog>
   </section>
 }

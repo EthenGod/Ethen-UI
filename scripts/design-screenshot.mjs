@@ -18,6 +18,10 @@ export async function settledFrame(page) {
     const start = rect()
     for (let i = 0; i < 5; i++) await new Promise(done => requestAnimationFrame(done))
     const end = rect()
+    // React Aria can keep a touch modal transparent while waiting for the
+    // on-screen keyboard, before its entrance animation or geometry changes.
+    const layers = [n.closest('.modal__container'), n.closest('.modal__backdrop')]
+    if (layers.some(layer => layer && getComputedStyle(layer).opacity !== '1')) return false
     return Math.abs(start.left - end.left) < .55 && Math.abs(start.top - end.top) < .55 &&
       end.right <= innerWidth + 1 && end.left >= -1 && end.top < innerHeight && end.bottom > 0
   })).toBe(true)

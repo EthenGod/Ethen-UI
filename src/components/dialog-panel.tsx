@@ -1,6 +1,7 @@
 'use client'
 
 import { Modal } from '@heroui/react'
+import { ScrollArea } from './scroll-area.js'
 import { Drawer } from './drawer.js'
 import { useId, type ReactNode } from 'react'
 import { cn } from '../lib/cn.js'
@@ -30,7 +31,7 @@ export function DialogPanel({ open, onOpenChange, title, description, variant = 
         <Drawer.CloseTrigger aria-label={closeLabel} />
         {note}
       </Drawer.Header>
-      <Drawer.Body>{children}</Drawer.Body>
+      <ScrollArea label={title + "内容"} className="eu-scroll-body" viewport={<Drawer.Body />}>{children}</ScrollArea>
       {actions && <Drawer.Footer>{actions}</Drawer.Footer>}
     </Drawer.Dialog></Drawer.Content>
   </Drawer.Backdrop>
@@ -41,7 +42,7 @@ export function DialogPanel({ open, onOpenChange, title, description, variant = 
         <Modal.CloseTrigger aria-label={closeLabel} />
         {note}
       </Modal.Header>
-      <Modal.Body>{children}</Modal.Body>
+      <ScrollArea label={title + "内容"} className="eu-scroll-body" viewport={<Modal.Body />}>{children}</ScrollArea>
       {actions && <Modal.Footer>{actions}</Modal.Footer>}
     </Modal.Dialog></Modal.Container>
   </Modal.Backdrop>

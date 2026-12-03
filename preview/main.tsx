@@ -2,6 +2,8 @@ import { StrictMode, Suspense, lazy, startTransition, useCallback, useEffect, us
 import { createRoot } from 'react-dom/client'
 import { ArrowUpRight, Check, Code2, Download, Droplets, Layers2, Moon, Sun } from 'lucide-react'
 import { name as packageName, version as packageVersion } from '../package.json'
+import { ScrollArea } from '../src/components/scroll-area.js'
+import { observeDocumentScrollbar } from './shell/document-scrollbar.js'
 import { Theme, useTheme, type ColorMode } from '../src/theme.js'
 import { Notice } from '../src/components/index.js'
 import { foundationDemos } from './gallery/foundation.js'
@@ -9,7 +11,8 @@ import { initialReading, loadGlassReadingFields, ReadingStudio } from './gallery
 import { CollectionBrowser, type InspectMode, type LibraryStyle } from './gallery/cards.js'
 import { ShellButton, ShellDialog, ShellSegmented, ShellSurface, ShellToggle } from './shell/skin.js'
 import { currentLibrary, initialDisplay, SkinLoadNotice, useLibraryRequest } from './shell/library-request.js'
-import { initialPreferences, previewHref } from './shell/preferences.js'
+import { usePreviewAppearance } from './shell/appearance.js'
+import { initialPreferences, previewHref, usePreviewThemeColor } from './shell/preferences.js'
 import { Brand, CopyCode } from './shell/shared.js'
 import type { ShowcaseItem } from './gallery/types.js'
 import '../src/styles.css'
@@ -52,7 +55,7 @@ function Inspector({ item, open, tab, onTab, onOpenChange }: { item: ShowcaseIte
     <div className="eu-suite-inspector-toolbar"><ShellSegmented label="详情视图" className="eu-suite-view-tabs" value={tab} options={viewOptions} onChange={value => onTab(value as InspectMode)} />{tab === 'code' && item && <CopyCode code={item.code} />}</div>
     {tab === 'preview' && Preview
       ? <div className={'eu-show-stage eu-suite-enlarged ' + (item?.stageClassName ?? '')}><Preview /></div>
-      : <pre className="eu-suite-code" tabIndex={0} aria-label={(item?.name ?? '') + ' 最小用法'}><code>{item?.code}</code></pre>}
+      : <ScrollArea label={(item?.name ?? '') + ' 最小用法'} className="eu-scroll-code" viewport={<pre className="eu-suite-code" />} content={<code />}>{item?.code}</ScrollArea>}
     {tab === 'preview' && <p className="eu-suite-inspector-note">{item?.description}</p>}
   </ShellDialog>
 }
@@ -68,12 +71,12 @@ function UsageGuide({ library, open, onOpenChange }: { library: LibraryStyle; op
       </a>
       <pre><code>npm install ./vendor/{archiveName}</code></pre>
     </div>
-    <div className="eu-suite-guide-code-title"><h3>最小用法</h3><CopyCode code={code} /></div><pre className="eu-suite-code" tabIndex={0} aria-label="接入项目最小用法"><code>{code}</code></pre>
+    <div className="eu-suite-guide-code-title"><h3>最小用法</h3><CopyCode code={code} /></div><ScrollArea label="接入项目最小用法" className="eu-scroll-code" viewport={<pre className="eu-suite-code" />} content={<code />}>{code}</ScrollArea>
     <div className="eu-suite-guide-links"><a href="./downloads/README.md" download>使用文档<Download size={14} /></a><a href="./downloads/AI_INTEGRATION.md" download>AI 接入规范<Download size={14} /></a></div>
   </ShellDialog>
 }
 
-function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scene, setScene }: { library: LibraryStyle | null; setLibrary: (style: LibraryStyle) => void; mode: ColorMode; setMode: (value: ColorMode) => void; reduced: boolean; setReduced: (value: boolean) => void; scene: string; setScene: (value: string) => void }) {
+function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduced, scene, setScene }: { library: LibraryStyle | null; setLibrary: (style: LibraryStyle) => void; target: 'light' | 'dark'; mode: ColorMode; setMode: (value: ColorMode) => void; reduced: boolean; setReduced: (value: boolean) => void; scene: string; setScene: (value: string) => void }) {
   // State lives above the lazy skin, including retained content during overlay exits.
   const [query, setQuery] = useState('')
   const { requested: requestedLibrary, choose: requestLibrary, loadFailed, returnToDefault } = useLibraryRequest('replace')
@@ -83,8 +86,25 @@ function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scen
   const [inspectorTab, setInspectorTab] = useState<InspectMode>('preview')
   const [guideOpen, setGuideOpen] = useState(false)
   const shell = useRef<HTMLDivElement | null>(null)
+  const syncHeaderHeight = useRef<(() => void) | null>(null)
   const focusOrigin = useRef<HTMLElement | null>(null)
   const restore = useRef<{ selector: string; selection?: Pick<HTMLInputElement, 'selectionStart' | 'selectionEnd' | 'selectionDirection'> } | null>(null)
+  const measureHeader = useCallback((header: HTMLElement | null) => {
+    if (!header) return
+    const stopScrollbar = observeDocumentScrollbar(header)
+    const style = document.documentElement.style
+    const measure = () => style.setProperty('--eu-gallery-header-height', header.offsetHeight + 'px')
+    const observer = new ResizeObserver(measure)
+    syncHeaderHeight.current = measure
+    measure()
+    observer.observe(header)
+    return () => {
+      observer.disconnect()
+      stopScrollbar?.()
+      syncHeaderHeight.current = null
+      style.removeProperty('--eu-gallery-header-height')
+    }
+  }, [])
   const attachShell = useCallback((node: HTMLDivElement | null) => {
     shell.current = node
     if (!node || !restore.current) return
@@ -97,6 +117,7 @@ function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scen
     }
   }, [])
   const { resolvedMode } = useTheme()
+  usePreviewThemeColor(library, resolvedMode, scene)
   useEffect(() => { if (library) document.title = libraryNames[library] + ' — Ethen UI' }, [library])
   useEffect(() => {
     const sync = () => {
@@ -164,15 +185,17 @@ function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scen
       const section = document.getElementById('components')
       // A system preference change can precede React's media-query notification.
       const instant = reduced || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      // A wrapped header can change height before ResizeObserver delivers its next notification.
+      syncHeaderHeight.current?.()
       section?.focus({ preventScroll: true })
       section?.scrollIntoView({ behavior: instant ? 'instant' : 'smooth', block: 'start' })
     }}>跳到组件展示</a>
-    <header className="eu-suite-header">{library === 'glass' && <ShellSurface aria-hidden="true" className="eu-suite-header-material" />}<div className="eu-suite-header-inner">
+    <header ref={measureHeader} className="eu-suite-header" data-eu-glass-host={library === 'glass' ? 'group' : undefined}>{library === 'glass' && <ShellSurface aria-hidden="true" className="eu-suite-header-material" />}<div className="eu-suite-header-inner">
       <a href="#default" className="eu-suite-brand" aria-label="Ethen UI 首页" onClick={event => { event.preventDefault(); choose('default'); window.scrollTo({ top: 0 }) }}><Brand /></a>
       <nav className="eu-suite-libraries" aria-label="组件库风格"><ShellSegmented label="组件库风格" value={requestedLibrary} options={collectionOptions} onChange={value => choose(value as LibraryStyle)} /></nav>
       <div className="eu-suite-header-actions">
         <ShellButton variant="secondary" data-gallery-focus="guide" className="eu-suite-doc-button" onPress={() => setGuideOpen(true)}>接入项目<ArrowUpRight size={14} /></ShellButton>
-        <ShellButton isIconOnly className="eu-suite-icon-button" aria-label={resolvedMode === 'dark' ? '切换浅色模式' : '切换深色模式'} onPress={() => setMode(resolvedMode === 'dark' ? 'light' : 'dark')}>{resolvedMode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</ShellButton>
+        <ShellButton isIconOnly data-eu-theme-toggle="" className="eu-suite-icon-button" aria-label={target === 'dark' ? '切换浅色模式' : '切换深色模式'} onPress={() => setMode(target === 'dark' ? 'light' : 'dark')}>{resolvedMode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</ShellButton>
         <a href={repository} target="_blank" rel="noreferrer" className="eu-suite-repository" aria-label="打开 GitHub 仓库"><Code2 size={18} /></a>
       </div>
     </div></header>
@@ -181,7 +204,14 @@ function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scen
         <div><h1 id="collection-title">{library === 'default' ? '默认风格' : '液态玻璃'}<span>组件库</span></h1>
           <a className="eu-suite-sample-link" href={previewHref(library, true, { mode, reduced, scene })}>交互样板<ArrowUpRight size={14} /></a>
         </div>
-        {library === 'glass' && <div className="eu-suite-scenes" role="group" aria-label="玻璃背景"><span>背景</span>{[{ id: 'ribbon', label: '蓝灰' }, { id: 'blue', label: '海蓝' }, { id: 'neutral', label: '银灰' }].map(item => <ShellButton isIconOnly variant="secondary" key={item.id} className="eu-suite-scene" aria-label={item.label + '背景'} title={item.label} aria-pressed={scene === item.id} onPress={() => setScene(item.id)}><span className={'eu-suite-swatch eu-suite-scene-' + item.id}>{scene === item.id && <Check size={13} />}</span></ShellButton>)}</div>}
+        {library === 'glass' && <div className="eu-suite-scenes" role="group" aria-label="玻璃背景">
+          <span>背景</span>
+          {[{ id: 'ribbon', label: '蓝灰' }, { id: 'blue', label: '海蓝' }, { id: 'neutral', label: '银灰' }].map(item =>
+            <ShellButton isIconOnly variant="secondary" key={item.id} className="eu-suite-scene"
+              aria-label={item.label + '背景'} title={item.label} aria-pressed={scene === item.id} onPress={() => setScene(item.id)}>
+              <span aria-hidden="true" className={'eu-suite-swatch eu-suite-scene-' + item.id}><Check size={14} strokeWidth={2.5} /></span>
+            </ShellButton>)}
+        </div>}
       </section>
       {library === 'default' && loadFailed && <SkinLoadNotice retry={() => choose('glass')} pending={requestedLibrary === 'glass'} freshHref={previewHref('glass', false, { mode, reduced, scene })} />}
       <ReadingStudio library={library} settings={reading} update={patch => setReading(previous => ({ ...previous, ...patch }))} />
@@ -202,7 +232,8 @@ function PreviewApp() {
   const [mode, setMode] = useState(initial.mode)
   const [reduced, setReduced] = useState(initial.reduced)
   const [scene, setScene] = useState(initial.scene)
-  return <Theme className="eu-suite-root" data-library={library} data-scene={scene} mode={mode} accent="blue" motion={reduced ? 'reduced' : 'system'}><Gallery library={library} setLibrary={setLibrary} mode={mode} setMode={setMode} reduced={reduced} setReduced={setReduced} scene={scene} setScene={setScene} /></Theme>
+  const appearance = usePreviewAppearance(mode, reduced)
+  return <Theme className="eu-suite-root" data-library={library} data-scene={scene} mode={appearance.displayed} accent="blue" motion={reduced ? 'reduced' : 'system'}><Gallery library={library} setLibrary={setLibrary} target={appearance.target} mode={mode} setMode={setMode} reduced={reduced} setReduced={setReduced} scene={scene} setScene={setScene} /></Theme>
 }
 createRoot(document.getElementById('root')!).render(<StrictMode>{new URLSearchParams(location.search).has('sample')
   ? <Suspense fallback={loading}><SampleApp /></Suspense>

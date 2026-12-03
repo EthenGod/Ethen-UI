@@ -107,7 +107,11 @@ async function inspectGallery(library, width, height, preference) {
           observer.disconnect()
           const moves = nodes[0].getAnimations().flatMap(a => {
             const frames = a.effect?.getKeyframes()
-            if (!frames?.length || !('left' in frames[0])) return []
+            if (frames?.[0].translate) {
+              const [x, y = 0] = frames[0].translate.split(' ').map(parseFloat)
+              return [{ x, y, duration: a.effect.getTiming().duration }]
+            }
+            if (!frames?.[0].left) return []
             return [{ x: parseFloat(frames[0].left), y: parseFloat(frames[0].top), duration: a.effect.getTiming().duration }]
           })
           resolve({ moves, scroll: scrollY, opacity: getComputedStyle(nodes[0]).opacity })
@@ -127,6 +131,55 @@ async function inspectGallery(library, width, height, preference) {
     await page.getByRole('button', { name: '清空搜索', exact: true }).click()
     await expect(search).toBeFocused()
     await expect(cards).toHaveCount(library === 'default' ? 12 : 10)
+    if (width === 1280) {
+      const field = page.locator('[data-component="' + (library === 'default' ? 'fields' : 'glass-fields') + '"]')
+      await search.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+      // Freeze only the moving card at mid-flight. The next real edit can
+      // arrive at exactly that frame even on a heavily loaded test runner.
+      await field.evaluate(card => {
+        const grid = card.parentElement
+        window.filterReversal = []
+        const pos = () => ({ x: card.getBoundingClientRect().x, y: card.getBoundingClientRect().y })
+        const listener = () => {
+          const before = pos()
+          const observer = new MutationObserver(() => {
+            observer.disconnect()
+            const after = pos()
+            const returned = grid.children.length > 1 && grid.firstElementChild.querySelector('button')
+            let reachable
+            if (returned) {
+              const box = returned.getBoundingClientRect()
+              reachable = returned.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+            }
+            const movement = card.getAnimations().find(a => a.effect.getKeyframes().some(f => f.translate || f.left))
+            if (movement) { movement.pause(); movement.currentTime = 80 }
+            window.filterReversal.push({ before, after, reachable, middle: pos() })
+            if (window.filterReversal.length === 3) {
+              movement?.play()
+              grid.closest('section').removeEventListener('input', listener, true)
+            }
+          })
+          observer.observe(grid, { childList: true })
+        }
+        grid.closest('section').addEventListener('input', listener, true)
+      })
+      await search.fill('输入')
+      await expect(cards).toHaveCount(1)
+      await search.fill('')
+      await expect(cards).toHaveCount(library === 'default' ? 12 : 10)
+      await search.fill('输入')
+      await expect(cards).toHaveCount(1)
+      const reversal = await page.evaluate(() => window.filterReversal)
+      assert.equal(reversal.length, 3)
+      for (const { before, after } of [reversal[0], reversal[2]]) {
+        assert(Math.hypot(after.x - before.x, after.y - before.y) < 1, 'Card jumped while its path was clear')
+      }
+      assert.equal(reversal[1].reachable, true, 'Restoring cards must expose their controls on the first frame')
+      assert(Math.hypot(reversal[1].middle.x - reversal[1].after.x, reversal[1].middle.y - reversal[1].after.y) <= 16)
+      sample.reversal = reversal
+      await expect(search).toBeFocused()
+      await search.fill('')
+    }
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     assert(overflow <= 1)
     evidence.checks.push({ library, width, height, preference, toolbarY: ys, filter: sample, scrollBefore: start, overflow })

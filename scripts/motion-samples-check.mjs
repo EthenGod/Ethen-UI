@@ -9,7 +9,7 @@ assert(['before', 'after'].includes(phase))
 const directory = resolve(output, phase)
 mkdirSync(directory, { recursive: true })
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, ignoreDefaultArgs: ['--hide-scrollbars'] })
-const result = { browser: browser.version(), loads: [], overlays: [], formats: [], errors: [] }
+const result = { browser: browser.version(), loads: [], overlays: [], formats: [], segments: [], errors: [] }
 const changed = phase === 'after'
 
 async function openPage(path, viewport = { width: 320, height: 700 }, systemReduced = false) {
@@ -150,8 +150,15 @@ async function formMotion(lib, width, mode) {
               native.value = '3:2'
               native.dispatchEvent(new Event('change', { bubbles: true }))
             }
-            if (t < 520) requestAnimationFrame(frame)
-            else resolve({ initial: initial.width, square, turn, frames })
+            // The reversal starts on its sampled frame. A late first paint
+            // can put the return transition beyond a fixed clock window.
+            const targetWidth = reverse ? initial.width : square
+            const atTarget = (!reverse || turn !== null) && Math.abs(r.width - targetWidth) < 1
+            const settled = atTarget && !print.getAnimations().some(animation =>
+              animation.transitionProperty === 'aspect-ratio' && animation.playState !== 'finished')
+            // Keep the original observation window for late shifts and reduced motion.
+            if ((t < 520 || !settled) && t < 5000) requestAnimationFrame(frame)
+            else resolve({ initial: initial.width, square, turn, frames, settled })
           }
           frame()
         })
@@ -161,6 +168,8 @@ async function formMotion(lib, width, mode) {
     await changeFormat(page, lib)
     const path = await trace.evaluate(handle => handle.finished)
     await trace.dispose()
+    result.formats.push({ lib, width, mode, labelShift, loops, ...path })
+    if (changed) assert(path.settled, 'The crop did not settle at the requested width')
     const intermediates = path.frames.filter(frame => frame.width > path.square + 1 && frame.width < path.initial - 1)
     const centers = path.frames.map(frame => frame.center)
     assert(Math.max(...centers) - Math.min(...centers) <= 1)
@@ -173,11 +182,53 @@ async function formMotion(lib, width, mode) {
       assert.equal(intermediates.length, 0)
       assert(Math.abs(path.frames.at(-1).width - path.square) < 1)
     }
-    result.formats.push({ lib, width, mode, labelShift, loops, ...path })
+  } finally { await page.close() }
+}
+
+async function checkStateIndicator(preference) {
+  const page = await openPage('?sample' + (preference === 'app' ? '&motion=reduced' : '') + '#default',
+    { width: 390, height: 720 }, preference === 'system')
+  try {
+    const group = page.getByRole('radiogroup', { name: '预览按钮状态' })
+    const first = group.getByRole('radio').first()
+    await first.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(group.getByRole('radio', { name: '禁用' })).toBeFocused()
+    await page.keyboard.press('Space')
+    await expect(group.getByRole('radio', { name: '禁用' })).toBeChecked()
+    await group.evaluate(node => Promise.all(node.getAnimations({ subtree: true }).map(a => a.finished)))
+    const trace = await group.evaluate(async node => {
+      const buttons = node.querySelectorAll('button')
+      const x = () => new DOMMatrixReadOnly(getComputedStyle(node, '::before').transform).m41
+      const start = x()
+      buttons[2].click()
+      await Promise.resolve()
+      const end = x()
+      const movement = node.getAnimations({ subtree: true }).find(a => a.transitionProperty === 'transform')
+      if (movement) {
+        movement.pause()
+        movement.currentTime = movement.effect.getTiming().duration / 2
+      }
+      const middle = x()
+      buttons[1].click()
+      await Promise.resolve()
+      const turn = x()
+      await Promise.all(node.getAnimations({ subtree: true }).map(a => a.finished))
+      return { start, end, middle, turn, rest: x(), moving: !!movement,
+        step: buttons[2].offsetLeft - buttons[1].offsetLeft }
+    })
+    assert.equal(trace.moving, preference === 'full')
+    if (trace.moving) {
+      assert(trace.middle > trace.start + 1 && trace.middle < trace.start + trace.step - 1)
+      assert(Math.abs(trace.turn - trace.middle) < 1, 'Selection must turn from its painted position')
+    } else assert(Math.abs(trace.end - trace.start - trace.step) < 1)
+    assert(Math.abs(trace.rest - trace.start) < 1)
+    result.segments.push({ preference, ...trace })
   } finally { await page.close() }
 }
 
 try {
+  if (changed) for (const preference of ['full', 'app', 'system']) await checkStateIndicator(preference)
   await delayedSkin('sample')
   await delayedSkin('reading')
   if (changed) for (const layer of ['封面预览', '实现与来源', '封面画幅']) await delayedSkin('sample', layer)

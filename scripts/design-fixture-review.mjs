@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path'
 import { chromium, expect } from '@playwright/test'
 
 import { settledFrame } from './design-screenshot.mjs'
-import { measureType } from './design-type-measure.mjs'
+import { interfaceFontSizes, measureType } from './design-type-measure.mjs'
 import { captureBuild } from './design-capture-build.mjs'
 
 const [base = 'http://127.0.0.1:4184/review/', phase = 'after', checkout = '.', output = 'artifacts/design-audit'] = process.argv.slice(2)
@@ -30,6 +30,47 @@ async function exercise(page, id, shot, touch, size, mode) {
   const press = locator => touch ? locator.tap() : locator.click()
   const dialog = page.getByRole('dialog')
   const close = async () => { await page.keyboard.press('Escape'); await expect(dialog).toHaveCount(0) }
+  async function keyboardHint(target, name) {
+    // Start from the preceding focus stop so the trigger receives a real Tab.
+    await target.focus()
+    await page.keyboard.press('Shift+Tab')
+    const tip = page.getByRole('tooltip', { name, exact: true })
+    await expect(tip).toHaveCount(0)
+    // React Aria dismisses hints on scroll. From the prior focus stop, put
+    // the next trigger on screen before Tab so the inspection reads a live hint.
+    await target.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
+    await page.keyboard.press('Tab')
+    await expect(target).toBeFocused()
+    await expect(tip).toBeVisible()
+    await expect(target).toHaveAttribute('aria-describedby', await tip.getAttribute('id'))
+    return tip
+  }
+  async function checkHintGroup(first, firstLabel, second, secondLabel) {
+    const nextHint = page.getByRole('tooltip', { name: secondLabel, exact: true })
+    if (size === 'wide') {
+      await first.scrollIntoViewIfNeeded()
+      await page.mouse.move(0, 0)
+      await first.hover()
+      const firstHint = page.getByRole('tooltip', { name: firstLabel, exact: true })
+      await expect(firstHint).toHaveCSS('opacity', '1')
+      const original = await firstHint.elementHandle()
+      try {
+        await second.hover()
+        await expect(nextHint).toBeVisible()
+        assert(await nextHint.evaluate((node, previous) => node === previous, original), 'Adjacent hover targets must share the tooltip')
+      } finally { await original.dispose() }
+      await page.mouse.move(0, 0)
+      await expect(page.getByRole('tooltip')).toHaveCount(0)
+    }
+    await keyboardHint(first, firstLabel)
+    await page.keyboard.press('Tab')
+    await expect(second).toBeFocused()
+    await expect(nextHint).toBeVisible()
+    await expect(second).toHaveAttribute('aria-describedby', await nextHint.getAttribute('id'))
+    await page.keyboard.press('Escape')
+    await expect(nextHint).toHaveCount(0)
+  }
   const next = async key => { const input = role(key).first(); await input.focus(); await input.press('ArrowRight') }
   if (id.startsWith('glass-glass-') || id === 'guide-glass') {
     const modes = await content.locator('.eu-glass-theme').evaluateAll(nodes => nodes.map(n => n.dataset.dkMode))
@@ -46,6 +87,9 @@ async function exercise(page, id, shot, touch, size, mode) {
     const alert = page.waitForEvent('dialog'); await Promise.all([alert.then(async d => { assert.equal(d.message(), '已完成'); await d.accept() }), press(button('继续'))])
   } else if (['manual-glass', 'default-modal', 'default-popover', 'glass-glass-dialog', 'glass-glass-sheet'].includes(id)) {
     const trigger = button(({ 'manual-glass': '打开详情', 'default-modal': '打开弹窗', 'default-popover': '点开浮层', 'glass-glass-dialog': '新建项目', 'glass-glass-sheet': '打开偏好' })[id])
+    if (id === 'default-popover' && phase === 'after') {
+      await checkHintGroup(button('悬停提示'), '键盘聚焦时也会显示', trigger, '选择强调色')
+    }
     await press(trigger); await expect(dialog).toBeVisible()
     if (await dialog.getByRole('textbox').count()) await dialog.getByRole('textbox').fill('复核')
     await shoot(page, shot + '-open'); await close(); await expect(trigger).toBeFocused()
@@ -87,9 +131,17 @@ async function exercise(page, id, shot, touch, size, mode) {
     await role('radio', '原图').press('ArrowDown'); await expect(role('radio', '预览')).toBeChecked()
     const watermark = role('checkbox', '水印'); await watermark.press('Space'); await expect(watermark).toBeChecked()
     await press(button('75%')); await expect(role('progressbar')).toHaveAttribute('aria-valuenow', '75')
+    if (phase === 'after') {
+      const hint = await keyboardHint(button('保存备注'), '保存当前备注')
+      await page.keyboard.press('Escape')
+      await expect(hint).toHaveCount(0)
+    }
     await role('textbox', '备注').fill(''); await expect(button('保存备注')).toBeDisabled()
     await role('textbox', '备注').fill('沿岸校样'); await press(button('保存备注'))
   } else if (id === 'glass') {
+    if (phase === 'after') {
+      await checkHintGroup(button('保存'), '保存当前版本', button('查看'), '查看选中版本')
+    }
     const selected = role('radio', '初版'); await selected.focus(); await selected.press('ArrowRight')
     await expect(role('radio', '终稿')).toBeFocused(); await role('switch').press('Space'); await expect(button('保存')).toHaveAttribute('aria-busy', 'true')
   } else if (id === 'settings') {
@@ -189,11 +241,11 @@ try {
   await p.close()
   if (phase === 'after') {
     const bad = report.typography.filter(m => m.pageOverflow > 1 || m.clipped.length ||
-      Object.keys(m.sizes).some(n => !['12','14','18','28'].includes(n)))
+      Object.keys(m.sizes).some(n => !interfaceFontSizes.includes(Number(n))))
     assert.equal(bad.length, 0, bad.slice(0, 8).map(m => m.name).join(', '))
   }
   assert.deepEqual(await verify(), build)
-  writeFileSync(join(dir, 'fixtures.json'), JSON.stringify({ ...build, ...report }, null, 2) + '\n')
+  writeFileSync(join(dir, 'fixtures.json'), JSON.stringify({ ...build, interfaceFontSizes, ...report }, null, 2) + '\n')
 } finally { await browser.close() }
 console.log(report.cases.filter(c => c.passed).length, '/', report.cases.length, 'passed;', report.shots.length, 'screenshots')
 if (report.cases.some(c => !c.passed) || report.errors.length) process.exitCode = 1

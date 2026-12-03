@@ -63,22 +63,32 @@ export function AppShell({ brand, items, activeItem, onNavigate, children, heade
     }
   }, [mobile, menuOpen])
 
+  useLayoutEffect(() => {
+    // Move focus when opening, after inert is removed and before the next keypress.
+    // Resizing an already open shell must leave the user's current focus alone.
+    if (!menuOpen || !isMobileWidth()) return
+    const sidebar = sidebarRef.current
+    const selected = sidebar?.querySelector<HTMLButtonElement>('[aria-current="page"]')
+    const target = selected ?? sidebar?.querySelector<HTMLButtonElement>('button')
+    target?.focus()
+  }, [menuOpen])
+
   const navigate = (next: string) => {
     onNavigate(next)
     setMenuOpen(false)
-    if (mobile) requestAnimationFrame(() => contentRef.current?.focus())
+    if (mobile) contentRef.current?.focus()
   }
 
   return (
-    <div className={cn('eu-app-shell', className)}>
+    <div className={cn('eu-app-shell', className)} onKeyDown={event => {
+      if (event.key !== 'Escape' || event.defaultPrevented || !mobile || !menuOpen) return
+      if (event.target !== toggleRef.current && !sidebarRef.current?.contains(event.target as Node)) return
+      event.stopPropagation()
+      setMenuOpen(false)
+      toggleRef.current?.focus()
+    }}>
       <a className="eu-skip-link" href={`#${contentId}`}>跳到主要内容</a>
-      <aside ref={sidebarRef} id={sidebarId} className="eu-app-sidebar" data-mobile-open={menuOpen} inert={mobile && !menuOpen}
-        onKeyDown={event => {
-          if (mobile && event.key === 'Escape') {
-            setMenuOpen(false)
-            toggleRef.current?.focus()
-          }
-        }}>
+      <aside ref={sidebarRef} id={sidebarId} className="eu-app-sidebar" data-mobile-open={menuOpen} inert={mobile && !menuOpen}>
         <div className="eu-app-brand">{brand}</div>
         <nav className="eu-app-nav" aria-label={navigationLabel}>
           {items.map(item => (
@@ -96,13 +106,7 @@ export function AppShell({ brand, items, activeItem, onNavigate, children, heade
         <header ref={headerRef} className="eu-app-topbar">
           <Button ref={toggleRef} type="button" isIconOnly variant="ghost" size="sm" className="eu-app-menu-toggle"
             aria-label={menuOpen ? '收起导航' : '展开导航'} aria-expanded={menuOpen} aria-controls={sidebarId}
-            onPress={() => {
-              setMenuOpen(value => !value)
-              if (mobile && !menuOpen) requestAnimationFrame(() => {
-                const selected = sidebarRef.current?.querySelector<HTMLButtonElement>('[aria-current="page"]')
-                ;(selected ?? sidebarRef.current?.querySelector<HTMLButtonElement>('button'))?.focus()
-              })
-            }}>
+            onPress={() => setMenuOpen(value => !value)}>
             {menuOpen ? <X size={19} /> : <Menu size={19} />}
           </Button>
           {header}

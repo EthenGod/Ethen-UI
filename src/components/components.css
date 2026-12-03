@@ -25,8 +25,67 @@
     min-width: 0;
   }
 
+  .eu-search-input__label {
+    display: flex;
+    align-self: stretch;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .eu-search-input .search-field__input {
+    min-inline-size: 0;
+  }
+
+  /* Keep its space while exposing the clear action only for nonempty input. */
+  .eu-search-input[data-empty="true"] .search-field__clear-button {
+    visibility: hidden;
+  }
+
   .eu-select-field__popover {
+    --eu-select-row-height: 40px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     max-width: min(30rem, calc(100vw - 24px));
+  }
+
+  .eu-select-field__popover [data-slot="list-box"] {
+    padding: 3px;
+  }
+
+  .eu-select-field__popover .list-box-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    row-gap: 2px;
+    min-block-size: var(--eu-select-row-height);
+    padding-block: 3px;
+  }
+  .eu-select-field__popover .list-box-item + .list-box-item {
+    margin-block-start: 1px;
+  }
+
+  /* Use the input that opened this list. Keeping row geometry fixed until close
+     lets the user switch devices without moving another option under their finger. */
+  .eu-select-field__popover:is([data-opening-input="touch"], [data-opening-input="pen"]) {
+    --eu-select-row-height: 44px;
+  }
+  @media (pointer: coarse) {
+    .eu-select-field__popover:not([data-opening-input="mouse"]) {
+      --eu-select-row-height: 44px;
+    }
+  }
+
+  @media (any-pointer: coarse) {
+    .eu-search-input .search-field__clear-button {
+      min-inline-size: 44px;
+      min-block-size: 44px;
+      margin-inline-end: 0;
+      /* Keep HeroUI's original visible disc inside the touch target. */
+      padding: max(0px, calc((44px - 1.25rem) / 2));
+      border-radius: 50%;
+      background-clip: content-box;
+    }
   }
 
   .eu-select-field__popover .list-box-item :is(.label, .description) {
@@ -47,7 +106,7 @@
     max-inline-size: 100%;
     margin-block-end: .85rem;
     padding: 0;
-    font-size: var(--eu-type-heading, 1.125rem);
+    font-size: var(--eu-type-heading, 1.0625rem);
     font-weight: 600;
     overflow-wrap: anywhere;
   }
@@ -57,35 +116,36 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
-    gap: .25rem .75rem;
+    column-gap: .75rem;
+    row-gap: 0;
   }
   .eu-dialog-header > :is(.drawer__heading, .modal__heading) {
-    line-height: 1.5rem;
     overflow-wrap: anywhere;
   }
   .eu-dialog-header > .close-button {
     position: relative;
     inset: auto;
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
-    margin-block: -.125rem;
+    z-index: 1;
+    margin-block: calc((var(--eu-dialog-title-line, 1.5rem) - 44px) / 2);
+    margin-inline-end: -8px;
   }
   .eu-dialog-header > p { grid-column: 1 / -1; }
-  @media (any-pointer: coarse) {
-    /* The visible button stays centred on the first title line. */
-    :where(.eu-theme) :is(.modal__close-trigger, .drawer__close-trigger)::after {
-      content: "";
-      position: absolute;
-      inset: 50% auto auto 50%;
-      width: max(100%, 44px);
-      height: max(100%, 44px);
-      transform: translate(-50%, -50%);
-    }
-  }
+  /* Preserve HeroUI's header/body/footer gaps around the scrolling body. */
+  :is(.drawer__header, .modal__header) + .eu-scroll-body { margin-block-start: .5rem; }
+  .eu-scroll-body + :is(.drawer__footer, .modal__footer) { margin-block-start: 1.25rem; }
   .eu-dialog-panel :is(.drawer__body, .modal__body) {
     min-block-size: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+  @media (max-height: 440px) {
+    /* Enlarged text still needs a full form row between the fixed actions and title. */
+    .eu-dialog-panel:is(.drawer__dialog, .modal__dialog) {
+      padding: min(1.5rem, var(--eu-space-panel, 24px));
+    }
+    .eu-dialog-panel > :is(.drawer__footer, .modal__footer) {
+      margin-block-start: min(1.25rem, 20px);
+    }
   }
   .eu-dialog-panel__description {
     margin: 0;
@@ -147,7 +207,7 @@
 
   .eu-panel__title {
     margin: 0;
-    font-size: var(--eu-type-heading, 1.125rem);
+    font-size: var(--eu-type-heading, 1.0625rem);
     line-height: 1.45;
     font-weight: 600;
     letter-spacing: -0.01em;
@@ -250,6 +310,12 @@
     color: var(--foreground);
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    .eu-notice {
+      transition: background-color var(--eu-fast, 150ms) ease-out, border-color var(--eu-fast, 150ms) ease-out;
+    }
+  }
+
   .eu-notice__icon {
     flex: none;
     margin-block-start: 0.125rem;
@@ -308,7 +374,7 @@
   .eu-empty-state__title {
     margin: 0;
     max-width: 36ch;
-    font-size: var(--eu-type-heading, 1.125rem);
+    font-size: var(--eu-type-heading, 1.0625rem);
     font-weight: 600;
     overflow-wrap: anywhere;
   }
@@ -353,7 +419,7 @@
 
   .eu-page-header__title {
     margin: 0;
-    font-size: var(--eu-type-title, 1.75rem);
+    font-size: var(--eu-type-title, 1.625rem);
     font-weight: 600;
     line-height: 1.25;
     letter-spacing: -0.035em;

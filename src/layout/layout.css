@@ -1,9 +1,26 @@
 .eu-resizable-group { display:flex; width:100%; height:100%; min-height:0; }
 .eu-resizable-group[aria-orientation="vertical"] { flex-direction:column; }
-.eu-resizable-handle { position:relative; display:flex; align-items:center; justify-content:center; flex:none; width:1px; background:var(--eu-border,var(--border)); outline-offset:3px; }
+.eu-resizable-handle { position:relative; display:flex; align-items:center; justify-content:center; flex:none; width:1px; color:var(--eu-muted,var(--muted)); background:var(--eu-control-border,var(--border)); }
 .eu-resizable-handle::after { content:""; position:absolute; inset:0 -5px; }
-.eu-resizable-handle:focus-visible { outline:2px solid var(--eu-primary,var(--accent)); z-index:1; }
+.eu-resizable-handle:focus-visible { outline:2px solid currentColor; outline-offset:1px; z-index:1; }
 .eu-resizable-handle[aria-orientation="horizontal"] { width:100%; height:1px; }
 .eu-resizable-handle[aria-orientation="horizontal"]::after { inset:-5px 0; }
-.eu-resizable-grip { width:5px; height:28px; border:1px solid var(--eu-border,var(--border)); background:var(--eu-surface,var(--surface)); border-radius:8px; z-index:1; }
-.eu-resizable-handle[aria-orientation="horizontal"] .eu-resizable-grip { width:28px; height:5px; }
+.eu-resizable-grip {
+  position:absolute; z-index:1; display:flex; align-items:center; gap:7px;
+  pointer-events:none; opacity:0;
+  transition:opacity var(--eu-fast,150ms) ease-out;
+}
+.eu-resizable-grip::before,.eu-resizable-grip::after {
+  content:""; width:5px; height:5px; border:solid currentColor; border-width:0 1.5px 1.5px 0;
+}
+.eu-resizable-grip::before { transform:rotate(135deg); }
+.eu-resizable-grip::after { transform:rotate(-45deg); }
+.eu-resizable-handle[aria-orientation="horizontal"] .eu-resizable-grip { rotate:90deg; }
+@media (any-hover:hover) and (any-pointer:fine) {
+  .eu-resizable-handle:not([aria-disabled="true"]):is(:hover,[data-separator="hover"],[data-separator="active"]) .eu-resizable-grip { opacity:1; }
+}
+[data-reduce-motion="true"] .eu-resizable-grip { transition:none; }
+@media (prefers-reduced-motion:reduce) { .eu-resizable-grip { transition:none; } }
+@media (forced-colors:active) {
+  .eu-resizable-handle { background:ButtonText; forced-color-adjust:none; color:ButtonText; }
+}

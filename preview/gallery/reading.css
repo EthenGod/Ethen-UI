@@ -10,32 +10,44 @@
   border: 1px solid var(--suite-line);
   border-radius: var(--suite-radius);
 }
-.eu-suite-glass .eu-reading-spread { background: transparent; }
-.eu-reading-spread > .eu-suite-material-layer { position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none; }
+.eu-suite-glass .eu-reading-spread { background: transparent; border: 0; }
+.eu-suite-glass .eu-reading-spread .eu-reading-text { user-select: text; }
+.eu-reading-spread > .eu-suite-material-layer { position: absolute; inset: 0; z-index: 0; border: 0; border-radius: inherit; --dk-glass-edge: transparent; pointer-events: none; }
 .eu-reading-spread > :is(.eu-reading-controls, .eu-reading-proof) { position: relative; }
 .eu-reading-controls { container-type: inline-size; padding: clamp(20px, 3.1vw, 48px); align-self: center; min-inline-size: 0; }
 .eu-reading .eu-reading-controls legend { font-size: var(--eu-preview-heading); font-weight: 600; letter-spacing: -.04em; line-height: 1.25; margin-block-end: 17px; }
 .eu-reading-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 20px; }
 .eu-reading-actions button { flex: 0 1 auto; }
-.eu-reading-summary { color: var(--suite-muted); margin-block-start: 10px; font-size: var(--eu-preview-caption); line-height: 1.5; min-height: 1.5em; }
-.eu-reading-summary .eu-content-transition { position: relative; }
-.eu-reading-summary > svg { display: inline; vertical-align: -.15em; margin-inline-end: 5px; }
-.eu-reading-summary .eu-content-transition > div { display: flex; align-items: center; gap: 5px; }
 .eu-reading-glass-fields { display: grid; min-inline-size: 0; gap: 14px; border: 0; padding: 0; margin: 0; }
 .eu-reading-glass-fields legend { padding: 0; margin-block-end: 14px; font-size: var(--eu-preview-body); font-weight: 600; }
 .eu-reading-glass-fields .dk-picker-anchor, .eu-reading-glass-fields select { inline-size: 100%; min-inline-size: 0; }
 .eu-reading-glass-fields .eu-suite-glass-toggle { justify-content: space-between; }
+/* The sheet refracts a bright strip of the gallery immediately behind this small label. */
+.eu-glass-theme[data-dk-mode="dark"] .eu-reading-glass-fields .eu-suite-glass-toggle > label { color: #fff; }
+.eu-reading-controls :is(.eu-field-group, .eu-reading-glass-fields) { row-gap: 0; }
+/* Reuse the gap between fields for the title's validation message. */
+.eu-reading-controls :is(.eu-field, .dk-field):has(input) {
+  display: grid;
+  grid-template-rows: auto auto minmax(1.25rem, auto);
+}
 .eu-reading-proof { min-inline-size: 0; margin: 0; }
 .eu-reading-spread > .eu-reading-proof { margin: 14px; margin-inline-start: 0; align-self: stretch; border-radius: max(8px, calc(var(--suite-radius) - 6px)); overflow: hidden; background: var(--suite-stage); }
 .eu-reading-proof figure { position: relative; margin: 0; overflow: hidden; }
 .eu-reading-proof img { display: block; width: 100%; height: clamp(135px, 13vw, 212px); object-fit: cover; object-position: 50% 52%; }
 .eu-reading-proof figcaption { position: absolute; right: 9px; bottom: 7px; padding: 2px 6px; border-radius: 3px; background: #102e35cf; color: #fff; font: var(--eu-preview-caption)/1.5 ui-monospace, monospace; letter-spacing: .02em; }
+.eu-reading-proof figcaption[aria-hidden="true"] { opacity: 0; visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .eu-reading-proof figcaption { transition: opacity 150ms ease-out, visibility 0s; }
+  .eu-reading-proof figcaption[aria-hidden="true"] { transition: opacity 150ms ease-in, visibility 0s 150ms; }
+  [data-reduce-motion="true"] .eu-reading-proof figcaption { transition: none; }
+}
 .eu-reading-text { padding: clamp(16px, 2vw, 28px); overflow-wrap: anywhere; }
-.eu-reading-text h3 { font-family: "Songti SC", "Noto Serif CJK SC", SimSun, serif; font-size: var(--eu-preview-title); line-height: 1.2; font-weight: 600; letter-spacing: -.03em; margin: 0 0 .35em; }
+.eu-reading-text h3 { font-family: "Songti SC", "Noto Serif CJK SC", SimSun, serif; font-size: var(--eu-preview-title); line-height: 1.2; font-weight: 600; letter-spacing: -.03em; margin: 0 0 .625rem; }
 .eu-reading-text p { margin: 0; max-width: 44em; }
 .eu-reading-text p + p { margin-block-start: .75em; }
 .eu-reading-modal { width: min(620px, 100%); }
 .eu-reading-modal .eu-reading-text { padding-inline: 0; }
+:is(.eu-reading-modal, .eu-reading-sheet) .eu-reading-text h3 { margin-block-end: .875rem; }
 .eu-reading-modal .eu-reading-proof img { border-radius: 9px; }
 .eu-reading-sheet { max-inline-size: min(420px, 100%); }
 .eu-reading-layout-fields > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

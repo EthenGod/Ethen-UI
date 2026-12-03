@@ -15,7 +15,7 @@ function MaterialSegmented({ className = '', ...props }: ShellSegmentedProps) {
 }
 function MaterialSearch({ value, onChange, inputRef }: ShellSearchProps) {
   const localInput = useRef<HTMLInputElement | null>(null)
-  return <div className="eu-suite-search eu-suite-glass-search">
+  return <div className="eu-suite-search eu-suite-glass-search" data-eu-glass-host="field">
     <Search size={16} aria-hidden="true" />
     <GlassField label="搜索组件" type="search" placeholder="搜索组件…" value={value} onChange={event => onChange(event.target.value)}
       ref={(element: HTMLInputElement | null) => { localInput.current = element; if (typeof inputRef === 'function') inputRef(element); else if (inputRef) inputRef.current = element }} />
@@ -29,7 +29,7 @@ function MaterialToggle({ label, checked, onChange }: ShellToggleProps) {
 function MaterialSurface({ children, ...props }: ComponentPropsWithoutRef<'div'>) {
   // The real material is a sibling behind the content. Its z-index:0 lens must
   // never become an ancestor of the example's fixed, theme-local portals.
-  return <div {...props}><GlassSurface className="eu-suite-material-layer" aria-hidden="true" />{children}</div>
+  return <div data-eu-glass-host="" {...props}><GlassSurface className="eu-suite-material-layer" data-eu-glass-layer="" aria-hidden="true" />{children}</div>
 }
 function MaterialDialog({ open, onOpenChange, title, description, closeLabel, children, variant, actions,
   className = 'eu-suite-inspector eu-suite-glass-inspector' }: ShellDialogProps) {

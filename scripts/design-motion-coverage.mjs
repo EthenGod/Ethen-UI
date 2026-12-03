@@ -89,7 +89,7 @@ async function checkControls(page, settings) {
   const selectEvidence = []
   for (const label of ['香港', '上海', '成都']) {
     // The actual trigger opens the full collection even after a prior selection.
-    await press(form.getByRole('button', { name: '显示建议 城市' }))
+    await press(form.getByRole('button', { name: /城市/ }).and(form.locator('[data-slot="combo-box-trigger"]')))
     const option = page.getByRole('option', { name: label, exact: true })
     await expect(option).toBeAttached()
     const { hit, x, y, ms } = await measureOption(option)

@@ -4,12 +4,12 @@
 
 - 仓库：https://github.com/EthenGod/Desktop-UI-Kit
 - 固定提交：`6e2c8a657069e7e8a73dc69a2fae6f25241def5b`
-- `glass-runtime.js`：原 `src/components/glass-runtime.js`，blob `796c54e3dcf489f83b1e047b8e8cfd70a8c78697`。仅增加来源注释，保留曲面折射纹理、输入反馈、节流和清理逻辑。
-- `glass-runtime.d.ts`：原声明，blob `c1e3921d2470208eebfd6460a91d5af8631f6c9f`。
+- `glass-runtime.js` 源自 `src/components/glass-runtime.js`，上游 blob 为 `796c54e3dcf489f83b1e047b8e8cfd70a8c78697`。沿用曲面折射纹理、按压弹簧、橡皮筋位移和回弹。这里适配了大表面的反射光和按压命中范围。可编辑输入、浮层内容和展厅外壳保留原生选字、点击和滚动。容纳固定浮层的内容区单独移动装饰镜片。悬浮标题栏将浮层挂在外部，拖动空白处时，整栏带着内容与镜片一起移动。抓住链接或按钮时，外框与所抓控件各自沿指针方向产生弹性位移和拉伸，其他子项随外框移动。分段控件的选中镜片围绕所选按钮的中心缩放。指针越过拖动阈值后由外框捕获，取消松手时的点击。减少动画时只判定手势，保留轻触、键盘激活和纵向滚动。
+- `glass-runtime.d.ts`：源自原声明，增加内部输入模式参数，原 blob `c1e3921d2470208eebfd6460a91d5af8631f6c9f`。
 - `glass-surface.css`：保留原 `src/components/glass-surface.css`，blob `c5e8bf3d447ebc20b3588a5b73557befa7f6b155`。实际构建用 `material.css`，增加独立根选择器作用域、React Aria 的 pending 状态映射与下拉镜片的重置样式兼容，不重新设计材质。
 - `upstream-theme.css`：保留原 `src/theme.css`，blob `465a966bed9bec0a7f76e6c727d987162ef3b3c1`。实际构建用 `theme.css`，去除无关主题与全局根规则，保留原玻璃 token 值。
 - `glass.tsx`：移植原 `src/theme.tsx` 与 `src/components/glass-surface.tsx`。独立导出 GlassTheme、GlassSurface、GlassSelection，增加 effects 开关，并响应 Ethen UI 的减少动画设置。
-- 原玻璃运行时不依赖 Base UI。玻璃套件现在沿用原控件的材质 DOM；没有把 HeroUI 复合控件标记成 dk 控件，也没有增加 Base UI 依赖。
+- 玻璃光学运行时沿用原控件的材质 DOM。浮层中的滚动区域沿用 Desktop UI Kit 配套的 Base UI ScrollArea。出处与许可见 [THIRD-PARTY.md](../../THIRD-PARTY.md)。
 
 调色板来自原库锁定的 `@radix-ui/colors@3.0.0`（MIT）：
 
@@ -18,21 +18,24 @@
 - 使用 gray、slate、blue 的明暗 CSS，保留原 sRGB 和 Display-P3 色值，只将选择器限制在 `.eu-glass-theme`。
 - 完整声明：`RADIX-COLORS-LICENSE.txt`。
 
-仅显式导入 glass 入口时加载运行时；仅导入 glass.css 时加载材质样式。CSS 降级为普通半透明/不透明表面；曲面折射取决于浏览器的 SVG backdrop-filter 支持。强制颜色、高对比度和减少透明度沿用原始回退。减少动画时停用输入动效。
+运行时在每个 GlassTheme 内复用光学参数与几何尺寸一致的法线图，保留独立的 SVG 滤镜、按压状态和引用释放。阅读展示框以同一宿主移动装饰镜片与内容。中心玻璃浮层分别调整文字与材质的出入进度。
+
+仅显式导入 glass 入口时加载运行时；仅导入 glass.css 时加载材质样式。无法判读减少透明度媒体特性时使用现有不透明回退，运行时跳过没有使用方的光学图。CSS 降级为普通半透明/不透明表面；曲面折射取决于浏览器的 SVG backdrop-filter 支持。强制颜色、高对比度和减少透明度沿用原始回退。带装饰的搜索框把镜片、输入和图标交给同一材质弹簧，直接按清空键仍能独立响应。减少动画时停用输入动效。
 
 ## 完整玻璃控件
 
 `controls.tsx` 迁移原库 `fields.tsx` 和 `segmented-control.tsx` 的原生表单、键盘和单层选中逻辑。按钮、开关、弹窗与提示使用已有 React Aria 处理输入、焦点和浮层，再适配原材质 DOM。保留 GPL-3.0-only 声明。
 
-- GlassField：原生 input，标签、说明和错误关联保留。原库输入框为不透明背景；本次在 `adapters.css` 补充 32% 着色填充、4px 背景模糊和内圈高光，使文字输入与整套玻璃控件一致。该扩展仅使用 CSS 材质，不为 input 添加物理折射 runtime，不拦截文本编辑；高对比度、强制颜色或减少透明度时保留原不透明回退。错误边框使用随套件分发的明暗错误色，不依赖未引入的 Radix red token。
-- GlassSelect：原生 select。支持 base-select 时，菜单有独立镜片与拖动层；选项无选中圆点。结构镜片与尺寸层默认通过 inline display:none 隐藏，受支持的材质分支用 display:block!important 显示，避免 Tailwind preflight 的分层 [hidden] !important 规则隐藏镜片。尺寸层仍 visibility:hidden，两个结构层保持 aria-hidden；其他浏览器保留原生选择行为和隐藏回退。
+- GlassField：原生 input，标签、说明和错误关联保留。原库输入框为不透明背景；本次在 `adapters.css` 补充 32% 着色填充、4px 背景模糊和内圈高光，使文字输入与整套玻璃控件一致。该扩展仅使用 CSS 材质，不为 input 添加物理折射 runtime，不拦截文本编辑；高对比度、强制颜色或减少透明度时保留原不透明回退。聚焦时在原有投影外叠加柔光，保留细边与内高光。错误和高对比模式分别使用主题错误色和可辨的实线轮廓。
+- GlassSelect 使用原生 select。支持 base-select 时，菜单的镜片与外框独立，已选项使用着色和字重，键盘移动焦点保留独立描边。结构镜片与尺寸层默认通过 inline display:none 隐藏，材质分支用 display:block!important 显示，避免 Tailwind preflight 的分层 [hidden] !important 规则隐藏镜片。尺寸层仍 visibility:hidden，两个结构层保持 aria-hidden。可定制选单在浏览器顶层同步过渡文字、着色、阴影和折射输出。系统接管的菜单使用平台原生外观。
 - GlassSegmented：原玻璃分支的 roving focus、方向键和 Home/End，禁用项跳过；一块 GlassSelection 连续移动。
-- GlassSlider：`slider.tsx` 来自原 `glass-range.tsx`，blob `a77ce147cfe1d0402f9f76c0c627240ee5326069`。保留 42×28 拇指、速度形变、方向与小数步长处理，补充应用减少动画响应。
+- GlassSlider：`slider.tsx` 来自原 `glass-range.tsx`，blob `a77ce147cfe1d0402f9f76c0c627240ee5326069`。保留 42×28 拇指、速度形变、方向与小数步长处理，补充应用减少动画响应。指针拖动时仅已填轨道略微滞后，键盘与减少动效立即跟随。已填轨道在原裁剪层内平移，圆头半径保持固定，强制颜色用系统色区分填充和余轨。
 - GlassButton / GlassSwitch：原 `button.css` / `switch.css` 的尺寸和状态，行为由 React Aria 提供。
+- GlassButton 的轻量款沿用原玻璃菜单项与描边按钮的 `--dk-glass-hover-fill`，浅色采用 8% 辅助文字色，深色采用 10%。三种按钮均响应 React Aria 的 `data-hovered` 与 `data-pressed`，使触屏松手能清除悬停，键盘按住空格也有反馈。轻量款仍透出所在表面，主要与描边款保留独立镜片。
 - GlassDialog / GlassTooltip：保留原浮层材质、圆角和抽屉四边间距，适配 React Aria 的进入退出属性。镜片层始终 opacity=1，遮罩单独淡入，避免过渡期间丢失折射。GlassDialog 的 trigger 可省略，直接接收 open/onOpenChange；className 设置在实际材质 Modal 上，hideFooter 与 closeButtonLabel 用于详情或指南等受控浮层。
 - GlassTheme：独立处理系统明暗和减少动画，通过自身 PortalProvider 保留弹层主题和运行时归属。effects=false 只保留 CSS 材质。
 
-`controls.css` 保留原按钮、字段、开关、分段、滑块和浮层基础规则，限制在玻璃作用域。`adapters.css` 对接 React Aria 状态和动画，不覆盖原折射算法。单个 GlassTheme 只挂载一套输入光层；展示页应仅对当前可见区域启用 effects。
+`controls.css` 保留原按钮、字段、开关、分段、滑块和浮层基础规则，限制在玻璃作用域。`adapters.css` 对接 React Aria 状态和动画，不覆盖原折射算法。单个 GlassTheme 只挂载一套输入光层。指针位置决定局部补光的中心，按压与释放调整照亮的范围。CSS 背景滤镜和柔边遮罩作用于实际玻璃表面。原有曲面折射与按压弹簧继续使用上游实现。展示页仅对当前可见区域启用 effects。补光的行为参考了 [WinUI v2.5.0 RevealHoverLight](https://github.com/microsoft/microsoft-ui-xaml/blob/v2.5.0/dev/Lights/RevealHoverLight.cpp)。
 
 ## 浮层动画生命周期
 
@@ -49,3 +52,7 @@ Portal 实际挂载期间另外持有公开 usePreventScroll 的计数锁，因�
 ## 作用域与级联
 
 新增的材质根前缀使用 `:where(.eu-glass-theme)`，不增加原 `.dk-*` 选择器的优先级。否则基础不透明背景会压住 `@scope` 内的透明材质，基础 position 也会压住使用者的定位类。调色板选择器同样使用 `:where()`；主题 token 选择器已为零优先级。`@scope` 的根选择器不计入内部规则优先级。明确的减少动画规则保留必要的强制覆盖。
+
+## 大表面的边缘折射
+
+阅读面板、卡片和悬浮标题栏使用上游的九片法线纹理。原工具栏的反射光曲线在大片浅色或蓝色背景上形成明显的亮边。这里沿用上游玻璃按钮的反射响应，RGB 指数为 2，反射光的 alpha 系数为 0.07。光色仍取自折射后的局部背景，再以法线遮罩限制在边缘。曲面位移、九片拉伸和 CSS 降级仍使用原实现。

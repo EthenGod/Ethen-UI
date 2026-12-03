@@ -1,0 +1,132 @@
+/*! Adapted from EthenGod/Desktop-UI-Kit, src/components/scroll-area, revision
+ * 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. GPL-3.0-only. */
+/* Both themes share the upstream metrics. Glass inherits its own palette. */
+.eu-scroll-frame {
+  --dk-scroll-size: 6px;
+  --dk-rail-width: 12px;
+  --dk-rail-inset: 8px;
+  --dk-scroll-gutter: 12px;
+  --eu-scroll-focus: var(--focus, Highlight);
+  --dk-scroll-ink: light-dark(#bbb, #606060);
+  --dk-scroll-active: light-dark(#838383, #7b7b7b);
+  --dk-idle-scroll-gutter: 0px;
+  --dk-idle-scroll-opacity: 0;
+  --dk-fast: var(--eu-fast, 150ms);
+  --dk-enter: var(--eu-enter, 250ms);
+  --dk-exit: var(--eu-exit, 200ms);
+}
+.eu-glass-theme .eu-scroll-frame {
+  --dk-rail-width: 10px;
+  --dk-rail-inset: 6px;
+  --dk-scroll-gutter: 6px;
+  --eu-scroll-focus: var(--dk-focus, Highlight);
+  --dk-scroll-ink: var(--slate-7);
+  --dk-scroll-active: var(--slate-9);
+}
+.eu-scroll-frame.eu-scroll-body { flex: 1 1 auto; }
+.eu-scroll-body > .eu-scroll-viewport { border-radius: var(--dk-radius, var(--eu-radius-md, 10px)); }
+.eu-scroll-frame > .eu-scroll-viewport { scrollbar-width: none; }
+.eu-scroll-frame.eu-scroll-code { border-radius: var(--suite-radius, 8px); }
+.eu-scroll-code .eu-scroll-viewport { white-space: pre; overflow-wrap: normal; }
+.eu-scroll-code > .eu-scroll-viewport:not([data-has-overflow-y]) { overscroll-behavior-y: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .eu-scroll-frame { --dk-fast: 0s; --dk-enter: 0s; --dk-exit: 0s; }
+}
+:is([data-reduce-motion="true"], [data-eu-glass-reduced="true"]) .eu-scroll-frame { --dk-fast: 0s; --dk-enter: 0s; --dk-exit: 0s; }
+@media (forced-colors: active) {
+  .eu-scroll-frame .eu-scroll-thumb::before { forced-color-adjust: none; background: CanvasText; }
+  .eu-scrollbar:is(:active, [data-scrolling]) .eu-scroll-thumb::before { background: Highlight; }
+}
+.eu-scroll-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  --dk-rest-gutter: var(--dk-idle-scroll-gutter);
+  --dk-rest-opacity: var(--dk-idle-scroll-opacity);
+  --dk-gutter-y: 0px;
+  --dk-gutter-x: 0px;
+}
+.eu-scroll-frame[data-has-overflow-y] { --dk-gutter-y: var(--dk-rest-gutter); }
+.eu-scroll-frame[data-has-overflow-x] { --dk-gutter-x: var(--dk-rest-gutter); }
+.eu-scroll-frame[data-has-overflow-y]:has(> .eu-scroll-viewport:focus-visible,
+  > .eu-scrollbar[data-orientation="vertical"]:is([data-scrolling], [data-pointer-moving], :active)) {
+  --dk-gutter-y: var(--dk-scroll-gutter);
+}
+.eu-scroll-frame[data-has-overflow-x]:has(> .eu-scroll-viewport:focus-visible,
+  > .eu-scrollbar[data-orientation="horizontal"]:is([data-scrolling], [data-pointer-moving], :active)) {
+  --dk-gutter-x: var(--dk-scroll-gutter);
+}
+.eu-scroll-viewport {
+  min-inline-size: 0;
+  min-block-size: 0;
+  max-block-size: var(--eu-scroll-max-height, none);
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  flex: 1 1 auto;
+}
+.eu-scroll-content {
+  display: flow-root;
+  box-sizing: border-box;
+  margin-inline-end: var(--dk-gutter-y);
+  margin-block-end: var(--dk-gutter-x);
+  transition: margin-inline-end var(--dk-exit) ease-in, margin-block-end var(--dk-exit) ease-in;
+}
+.eu-scroll-viewport[data-has-overflow-y] > .eu-scroll-content,
+.eu-scroll-viewport[data-has-overflow-x] > .eu-scroll-content { transition-duration: var(--dk-enter); transition-timing-function: ease-out; }
+.eu-scroll-frame > .eu-scroll-viewport[tabindex="0"]:focus-visible {
+  outline: 2px solid var(--eu-scroll-focus);
+  outline-offset: -2px;
+}
+@media (forced-colors: active) {
+  .eu-scroll-frame > .eu-scroll-viewport[tabindex="0"]:focus-visible { outline-color: Highlight; }
+}
+.eu-scrollbar {
+  box-sizing: border-box;
+  overflow: clip;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--dk-exit) ease-in, visibility 0s var(--dk-exit);
+}
+.eu-scrollbar[data-orientation="vertical"] { inline-size: var(--dk-rail-width); }
+.eu-scrollbar[data-orientation="horizontal"] { block-size: var(--dk-rail-width); }
+.eu-scrollbar:is([data-orientation="vertical"][data-has-overflow-y], [data-orientation="horizontal"][data-has-overflow-x]) {
+  opacity: var(--dk-rest-opacity);
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity var(--dk-enter) ease-out, visibility 0s;
+}
+.eu-scrollbar:is([data-orientation="vertical"][data-has-overflow-y], [data-orientation="horizontal"][data-has-overflow-x]):is([data-scrolling], [data-pointer-moving], :active),
+.eu-scroll-viewport:focus-visible ~ .eu-scrollbar:is([data-orientation="vertical"][data-has-overflow-y], [data-orientation="horizontal"][data-has-overflow-x]) {
+  opacity: 1;
+}
+.eu-scrollbar[data-orientation="vertical"]:not([data-has-overflow-y]) > .eu-scroll-thumb {
+  height: var(--dk-last-size, 0px) !important;
+  transform: var(--dk-last-offset, none) !important;
+}
+.eu-scrollbar[data-orientation="horizontal"]:not([data-has-overflow-x]) > .eu-scroll-thumb {
+  width: var(--dk-last-size, 0px) !important;
+  transform: var(--dk-last-offset, none) !important;
+}
+.eu-scroll-thumb { position: relative; }
+.eu-scrollbar[data-resuming]:not(:active)[data-orientation="vertical"][data-has-overflow-y] > .eu-scroll-thumb {
+  transition: height var(--dk-fast) ease-out, transform var(--dk-fast) ease-out;
+}
+.eu-scrollbar[data-resuming]:not(:active)[data-orientation="horizontal"][data-has-overflow-x] > .eu-scroll-thumb {
+  transition: width var(--dk-fast) ease-out, transform var(--dk-fast) ease-out;
+}
+.eu-scroll-thumb::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 99px;
+  background: var(--dk-scroll-ink);
+  transition: background-color var(--dk-fast) ease-out;
+}
+.eu-scroll-thumb[data-orientation="vertical"]::before { inline-size: var(--dk-scroll-size); }
+.eu-scroll-thumb[data-orientation="horizontal"] { block-size: 100%; }
+.eu-scroll-thumb[data-orientation="horizontal"]::before { block-size: var(--dk-scroll-size); }
+.eu-scrollbar:is(:hover, :active, [data-scrolling]) .eu-scroll-thumb::before { background: var(--dk-scroll-active); }

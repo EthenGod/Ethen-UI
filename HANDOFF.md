@@ -1,6 +1,28 @@
 # Ethen UI 项目交接
 
+本轮在原有阅读展厅和影集入口复查了明暗切换、玻璃滑块、展示框拖动与弹层可读性。组件清单、前后指标和重跑入口见[全库复查](docs/verification/gallery-v14.md)。
+
+## 展厅批注复核
+
+从阅读区打开玻璃字号菜单，退出途中立即再开。移过标题字段并按住，可在三种背景下观察随指针移动的局部光。[下拉、提示与光效的对照和复验](docs/verification/gallery-v13.md)
+
+v11 的四处批注可从「点开浮层」「阅读预览」、玻璃的「工作空间」和「版面设置」复看。[同视口的前后测量](docs/verification/gallery-v12.md)
+
+玻璃阅读区可试焦点和顶栏拖动；两套的「新建项目」「版面设置」及相邻提示可检查退出、折返和回焦。两批批注在同一工作分支依次整合。[逐项复验与重跑](docs/verification/gallery-v11.md)
+
+v10 调整了玻璃表单焦点、浮层底部操作和音量轨道。打开玻璃展厅，在阅读区切换标题和字号的焦点，打开「版面设置」，然后在「滑块」卡里拖动音量即可复看。[v9 同尺寸对照与复验](docs/verification/gallery-v10.md)
+
+私有展厅 v9 从 v8 的实际入口对照了正文字号菜单、玻璃顶栏抓取和滚动条背景。混合输入时，用哪种设备打开菜单会决定这一次的行高。[三处对照与复验](docs/verification/gallery-v9.md)
+
+v8 从已发布的 v7 复现字号选单、滚道顶边、玻璃标题岛子控件拖动和背景色样，并从两套影集复查过渡与反馈。云端构建和复验命令见[四处前后对照与动效验收](docs/verification/gallery-v8.md)。
+
+私有展厅 v6 的八项反馈已经对应到实际控件。离线展厅仍在 `out/Ethen-UI-Preview.html`，同尺寸对照使用 `artifacts/v7-review/pairs/index.html`。本轮另查了两套影集、阅读首屏、展厅卡片和独立示例的状态变化。[八项及动效复验](docs/verification/gallery-v7.md)
+
+工作分支以上一版私有展厅 v5 的 `1323bb5` 为对照。双击构建后的 `out/Ethen-UI-Preview.html` 可以进入两套展厅；本机采集的 `artifacts/annotations/pairs/index.html` 可逐项对照相同操作。截图按运行时资产校验，线上只包含产品展厅和接入下载。[九处批注](docs/verification/gallery-annotations.md) · [27 条设计核对](docs/verification/annotation-tips.md)
+
 ## 从本机展厅接手
+
+`work/control-refinements` 在 `eabb77b` 和 `590aab1` 的同尺寸展厅上复核了筛选卡片互挡、长玻璃选单的收起方向、搜索清除键和放大字号后的布局。宽窗搜索「输入」后立即清空，或在 320px 窗口放大浏览器默认字号，打开「版面设置」试选行距。[本轮三版对照](http://127.0.0.1:4184/vibe-review/) · [上一轮两版对照](http://127.0.0.1:4184/control-refinements/)
 
 本机生产预览使用端口 4184。两套展厅的首屏都可以编辑文档标题、调字号、打开阅读预览和版面抽屉。从「交互样板」进入影集，可换画幅、查看封面和实际表单源码。展厅卡片上的「最小用法」用于接入组件。[默认展厅](http://127.0.0.1:4184/?mode=light#default) · [液态玻璃展厅](http://127.0.0.1:4184/?mode=dark#glass)
 
@@ -23,7 +45,7 @@ npm exec -- vite preview --host 127.0.0.1 --port 4184 --strictPort
 
 包名为 `@ethengod/ui`，使用 ESM、React 19 和锁文件中的依赖。默认入口使用 HeroUI 3.2.8 的组件与 `Theme`，玻璃入口使用 `GlassTheme` 和独立样式。玻璃材质源自 Desktop-UI-Kit 的固定提交 `6e2c8a657069e7e8a73dc69a2fae6f25241def5b`，沿用 GPL-3.0-only。分栏、动效和页面组合按需引入。[组件手册](COMPONENTS.md) · [来源与许可](THIRD-PARTY.md)
 
-展厅有 12 张默认卡和 10 张玻璃卡。独立示例补查表单、动效、页面组合以及文档中的实际程序。机器目录按真实公开入口登记组件、主题和 hook，`9be4a14` 对应 71 个运行时导出。[项目地图](PROJECT_MAP.md) · [AI 接入](AI_INTEGRATION.md) · [组件目录](catalog.json)
+展厅有 12 张默认卡和 10 张玻璃卡。独立示例补查表单、动效、页面组合以及文档中的实际程序。机器目录按真实公开入口登记组件、主题和 hook，当前 73 个运行时导出包含两套相邻提示的组控件。[项目地图](PROJECT_MAP.md) · [AI 接入](AI_INTEGRATION.md) · [组件目录](catalog.json)
 
 ## 历次验证
 

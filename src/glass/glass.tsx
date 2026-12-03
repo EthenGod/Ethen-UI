@@ -2,26 +2,12 @@
 
 /*! Adapted from Desktop-UI-Kit theme.tsx and glass-surface.tsx, GPL-3.0-only.
  * Copyright EthenGod and contributors; revision 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. */
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentPropsWithoutRef } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef } from 'react'
 import { UNSAFE_PortalProvider } from 'react-aria'
 import { mountGlass } from './glass-runtime.js'
+import { useSystemDark, useSystemReducedMotion } from '../lib/media.js'
 import { useTheme } from '../theme.js'
 
-const darkQuery = '(prefers-color-scheme: dark)'
-const motionQuery = '(prefers-reduced-motion: reduce)'
-function subscribeToAppearance(notify: () => void) {
-  const media = window.matchMedia?.(darkQuery)
-  media?.addEventListener('change', notify)
-  return () => media?.removeEventListener('change', notify)
-}
-const systemPrefersDark = () => window.matchMedia?.(darkQuery).matches ?? false
-const serverSnapshot = () => false
-function subscribeToMotion(notify: () => void) {
-  const media = window.matchMedia?.(motionQuery)
-  media?.addEventListener('change', notify)
-  return () => media?.removeEventListener('change', notify)
-}
-const systemPrefersReduced = () => window.matchMedia?.(motionQuery).matches ?? false
 const GlassMotionContext = createContext(false)
 export function useGlassReducedMotion() { return useContext(GlassMotionContext) }
 
@@ -36,14 +22,14 @@ export interface GlassThemeProps extends ComponentPropsWithoutRef<'div'> {
 /** Independent material scope. Load @ethengod/ui/glass.css once with this entry. */
 export function GlassTheme({ mode = 'system', effects = true, motion = 'system', className, children, ...props }: GlassThemeProps) {
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
-  const systemDark = useSyncExternalStore(subscribeToAppearance, systemPrefersDark, serverSnapshot)
-  const systemReduced = useSyncExternalStore(subscribeToMotion, systemPrefersReduced, serverSnapshot)
+  const systemDark = useSystemDark(mode === 'system')
+  const systemReduced = useSystemReducedMotion(motion !== 'reduced')
   const app = useTheme()
   const reduced = motion === 'reduced' || systemReduced || app.reducedMotion
   const resolved = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode
   const getContainer = useMemo(() => () => container ?? (typeof document === 'undefined' ? null : document.body), [container])
   useEffect(() => {
-    if (container && effects && !reduced) return mountGlass(container)
+    if (container && effects) return mountGlass(container, !reduced)
   }, [container, effects, reduced])
 
   return (
@@ -68,13 +54,31 @@ export function GlassSelection() {
     const surface = ref.current!
     const group = surface.parentElement!
     const win = group.ownerDocument.defaultView!
+    let viewportWidth = group.ownerDocument.documentElement.clientWidth
     function measure() {
       const selected = group.querySelector<HTMLElement>('button:is([aria-selected="true"],[aria-checked="true"])')
       surface.hidden = !selected
       if (!selected) return
-      surface.style.width = selected.offsetWidth + 'px'
-      surface.style.height = selected.offsetHeight + 'px'
-      surface.style.transform = `translate(${selected.offsetLeft}px,${selected.offsetTop}px)`
+      const nextViewport = group.ownerDocument.documentElement.clientWidth
+      const resized = viewportWidth !== nextViewport && group.hasAttribute('data-dk-selection-ready')
+      viewportWidth = nextViewport
+      if (resized) group.removeAttribute('data-dk-selection-ready')
+      const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = selected
+      // Before resize events are delivered, keep the previously measured end
+      // inside the narrower track. At the measured size the adjustment is zero.
+      surface.style.left = `clamp(${-offsetLeft}px, calc(100% - ${offsetLeft + offsetWidth}px), 0px)`
+      surface.style.width = offsetWidth + 'px'
+      surface.style.height = offsetHeight + 'px'
+      surface.style.transform = `translate(${offsetLeft}px,${offsetTop}px)`
+      // Individual scale runs before transform. Pivot around the translated
+      // button's center so its material and label stretch about the same point.
+      surface.style.transformOrigin = `calc(50% + ${offsetLeft}px) calc(50% + ${offsetTop}px)`
+      if (resized) {
+        // Commit the new geometry before enabling selection travel again.
+        // Retaining the prior orientation's moving pane can zoom out a mobile page.
+        void surface.offsetWidth
+        group.setAttribute('data-dk-selection-ready', '')
+      }
     }
     measure()
     const ready = win.requestAnimationFrame(() => group.setAttribute('data-dk-selection-ready', ''))
@@ -91,7 +95,7 @@ export function GlassSelection() {
     })
     observeSizes()
     changes.observe(group, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-checked', 'aria-selected'] })
-    if (!resize) win.addEventListener('resize', measure)
+    win.addEventListener('resize', measure)
     return () => {
       changes.disconnect()
       resize?.disconnect()

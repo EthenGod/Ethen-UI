@@ -13,6 +13,47 @@ const results = [], errors = []
 const details = []
 const settled = page => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
 
+async function checkTouchPan(page, cdp) {
+  async function swipe(target, dx, dy) {
+    await target.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    await settled(page)
+    const box = await target.boundingBox()
+    const x = box.x + Math.min(box.width / 2, 140), y = box.y + Math.min(box.height / 2, 36)
+    const send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+    await send('touchStart', [{ x, y }])
+    await settled(page)
+    for (let step = 1; step <= 8; step++) {
+      await send('touchMove', [{ x: x + dx * step / 8, y: y + dy * step / 8 }])
+      await settled(page)
+    }
+    const offset = await target.evaluate(node => getComputedStyle(node).translate)
+    await send('touchEnd', [])
+    return offset
+  }
+  const card = page.locator('[data-component="glass-buttons"]')
+  const favorite = card.locator('button[aria-pressed]')
+  const checked = await favorite.getAttribute('aria-pressed')
+  const offset = await swipe(favorite, 52, 0)
+  if (phase === 'after') assert(parseFloat(offset) > 0.5, 'The glass button lost horizontal touch tracking')
+  assert.equal(await favorite.getAttribute('aria-pressed'), checked, 'Dragging the button activated it')
+  await favorite.tap()
+  assert.notEqual(await favorite.getAttribute('aria-pressed'), checked)
+
+  const field = page.getByRole('textbox', { name: '文档标题' })
+  await field.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  const before = await page.evaluate(() => scrollY)
+  await swipe(field, 1, -105)
+  await page.waitForFunction(before => scrollY - before > 40, before)
+  await card.getByRole('button', { name: '最小用法' }).click()
+  const code = page.locator('pre.eu-suite-code')
+  await code.waitFor()
+  await settled(page)
+  await swipe(code, -100, 0)
+  await page.waitForFunction(() => document.querySelector('pre.eu-suite-code').scrollLeft > 35)
+  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').waitFor({ state: 'detached' })
+}
+
 async function drag(width, preference) {
   const touch = width === 320
   const mode = touch ? 'dark' : 'light'
@@ -75,6 +116,7 @@ async function drag(width, preference) {
     const end = Number(await input.inputValue())
     await input.press('ArrowRight')
     assert.equal(Number(await input.inputValue()), end + 1)
+    if (touch && preference === 'full') await checkTouchPan(page, cdp)
     results.push({ width, mode, input: touch ? 'touch' : 'mouse', preference, samples })
   } finally { await context.close() }
 }
@@ -120,10 +162,73 @@ async function checkFieldAndTooltip(width, height, flip) {
   } finally { await page.close() }
 }
 
+async function checkGlassContact() {
+  const page = await browser.newPage({ viewport: { width: 1027, height: 1180 } })
+  try {
+    const url = new URL(origin)
+    url.hash = 'glass'
+    await page.goto(url.href)
+    const title = page.getByRole('textbox', { name: '文档标题' })
+    await title.fill('沿岸阅读和观察记录')
+    await title.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const bounds = await title.boundingBox()
+    const x = bounds.x + 12, y = bounds.y + bounds.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    if (phase === 'after') await page.waitForFunction(() =>
+      parseFloat(getComputedStyle(document.activeElement).scale) > 1.005)
+    await page.mouse.move(x + 60, y, { steps: 6 })
+    const field = await title.evaluate(node => ({
+      scale: getComputedStyle(node).scale, offset: getComputedStyle(node).translate,
+      start: node.selectionStart, end: node.selectionEnd, value: node.value,
+      dragging: node.hasAttribute('data-dk-glass-dragging'),
+    }))
+    await page.mouse.up()
+    assert(field.end > field.start, 'Dragging the material input must select its text')
+    await page.keyboard.type('A')
+    assert.equal(await title.inputValue(), field.value.slice(0, field.start) + 'A' + field.value.slice(field.end))
+    await page.waitForFunction(() => !document.querySelector('.dk-field input[data-dk-glass-motion]'))
+    if (phase === 'after') assert(field.dragging && parseFloat(field.offset) > 0.5)
+
+    const trigger = page.locator('[data-component="glass-dialog"]').getByRole('button', { name: '新建项目' })
+    await trigger.click()
+    const panel = page.locator('.dk-dialog[data-variant="dialog"]')
+    await panel.waitFor()
+    await page.waitForFunction(() => !document.querySelector('.dk-dialog[data-entering]'))
+    await settled(page)
+    await panel.evaluate(node => Promise.allSettled(node.getAnimations().map(animation => animation.finished)))
+    const center = async () => {
+      const box = await panel.boundingBox()
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2, width: box.width }
+    }
+    const rest = await center()
+    const header = await panel.locator('.dk-dialog-header').boundingBox()
+    await page.mouse.move(header.x + 12, header.y + 9)
+    await page.mouse.down()
+    if (phase === 'after') await page.waitForFunction(() =>
+      parseFloat(getComputedStyle(document.querySelector('.dk-dialog')).scale) > 1.001)
+    const held = await center()
+    await page.mouse.move(header.x + 48, header.y + 9, { steps: 6 })
+    const pulled = await center()
+    await page.mouse.up()
+    await page.keyboard.press('Escape')
+    await panel.waitFor({ state: 'detached' })
+    assert(await trigger.evaluate(node => node === document.activeElement))
+    if (phase === 'after') {
+      assert(held.width > rest.width)
+      assert(Math.abs(held.x - rest.x) < 1 && Math.abs(held.y - rest.y) < 1,
+        'Press displaced the centered dialog: ' + JSON.stringify({ rest, held }))
+      assert(pulled.x > held.x && pulled.x - held.x < 3, 'Dialog drag must use a bounded elastic offset')
+    }
+    writeFileSync(join(directory, 'glass-contact.json'), JSON.stringify({ field, dialog: { rest, held, pulled } }, null, 2) + '\n')
+  } finally { await page.close() }
+}
+
 try {
   for (const width of [1024, 320]) for (const preference of ['full', 'app', 'system', 'during']) await drag(width, preference)
   await checkFieldAndTooltip(1024, 800, false)
   await checkFieldAndTooltip(320, 256, true)
+  await checkGlassContact()
   writeFileSync(join(directory, 'slider.json'), JSON.stringify({ browser: browser.version(), results, errors }, null, 2) + '\n')
   writeFileSync(join(directory, 'details.json'), JSON.stringify(details, null, 2) + '\n')
   assert.deepEqual(errors, [])

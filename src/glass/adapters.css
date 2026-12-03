@@ -1,10 +1,19 @@
 /* React Aria behavior adapted to Desktop-UI-Kit's material DOM. */
+@property --eu-glass-dialog-strength {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
 .eu-glass-theme {
   min-width: 0;
   color: var(--dk-text);
   font: var(--dk-body)/1.5 var(--dk-font);
 }
 @scope (.eu-glass-theme) to ([data-dk-theme]) {
+  /* Keep document scrolling and pinch zoom available during a grouped press. */
+  [data-eu-glass-host="group"] { touch-action: pan-y pinch-zoom; }
+  [data-eu-glass-host="group"][data-dk-glass-contact] { --dk-button-press: 1; }
+  [data-eu-glass-host="group"] :is(a, button) { user-select: none; }
   .dk-muted { color: var(--dk-muted); font-size: var(--dk-caption); }
   .dk-error { color: var(--eu-glass-error, #b42318); }
   .eu-glass-required { margin-inline-start: .2em; color: var(--eu-glass-error, #b42318); }
@@ -16,10 +25,35 @@
     font-weight: 500;
   }
   .dk-field:has(:is(input, select):disabled) > label { color: var(--dk-muted); }
-  .dk-field :is(input, select)[aria-invalid='true'] { border-color: var(--eu-glass-error, #b42318); }
-  .dk-field :is(input, select)[aria-invalid='true']:focus { --dk-field-ring: var(--eu-glass-error, #b42318); }
+  .dk-field :is(input, select)[aria-invalid='true'] {
+    --dk-field-ring: var(--eu-glass-error, #b42318);
+    border-color: var(--dk-field-ring);
+  }
   .dk-field :is(.dk-muted, .dk-error) { font-size: var(--dk-caption); line-height: 1.45; overflow-wrap: anywhere; }
   .dk-field input[readonly] { color:var(--dk-muted); }
+
+  /* Glass surfaces can live in horizontal as well as vertical scrollports. */
+  .dk-glass-surface, .dk-button, .dk-segments, .dk-tab-list,
+  .dk-segments > button, .dk-tab-list > button { touch-action: manipulation; }
+
+  @supports (appearance: base-select) and selector(::picker(select)) {
+    select[data-dk-picker] { --dk-menu-shift: 0px; }
+    select[data-dk-picker]::picker(select) {
+      /* The percentage is the space on the side chosen by the native picker.
+         Leave room for its two 4px margins when neither side fits half a viewport. */
+      max-block-size: min(20rem, 50dvh, calc(100% - 8px));
+      transform-origin: center top;
+    }
+    select[data-eu-picker-side='above']::picker(select) { transform-origin: center bottom; }
+    /* Keep the CSS-only lens painted outside its zero-height holder without
+       adding empty scroll space below a short list of options. */
+    .dk-picker-glass { contain: layout; }
+    /* The committed value stays distinct while keyboard focus moves to another row. */
+    select[data-dk-picker] option:checked { font-weight: 600; }
+    @media (any-pointer: coarse) {
+      select[data-dk-picker] option { min-block-size: max(44px, var(--dk-control-height)); }
+    }
+  }
 
   /* The upstream text input was opaque. This glass-field extension keeps native
      editing and uses a CSS material only; it does not add a refraction surface. */
@@ -29,15 +63,14 @@
         background: color-mix(in srgb, var(--dk-surface) 32%, transparent);
         backdrop-filter: blur(var(--dk-glass-control-blur, 4px)) saturate(145%);
         border-color: color-mix(in srgb, var(--dk-control-border) 50%, transparent);
-        box-shadow: inset 0 0 0 1px var(--dk-glass-edge), 0 2px 6px #00000006;
-      }
-      .dk-field input:enabled:hover:not(:focus, [readonly], [aria-invalid='true']) {
-        background: color-mix(in srgb, var(--dk-surface) 38%, transparent);
-        border-color: var(--dk-hover-border);
+        box-shadow: var(--dk-glass-control-shadow);
       }
     }
   }
   .dk-button[data-variant='primary'][data-size='default'] { font-size: var(--dk-body); }
+  @media (prefers-reduced-motion: no-preference) {
+    .dk-button[data-size='icon'][aria-pressed] > svg[fill] { transition: fill var(--dk-fast) ease-out; }
+  }
   .dk-button[data-focus-visible] {
     outline: 2px solid var(--dk-focus);
     outline-offset: 3px;
@@ -69,9 +102,17 @@
     opacity: 1;
     transition: none;
   }
+  /* Compose the contact spring with the modal's viewport centering. */
+  .dk-dialog[data-variant='dialog'][data-dk-glass-motion] {
+    translate: calc(-50% + var(--eu-glass-drag-x, 0px)) calc(-50% + var(--eu-glass-drag-y, 0px));
+  }
   /* Match the original sheet selector's specificity: its Base UI transition
      must not also run when React Aria removes the retained keyframe. */
-  .dk-dialog[data-variant='sheet'] { transition: none; }
+  .dk-dialog[data-variant='sheet'] {
+    /* Carry the floating sheet’s outer shadow beyond the viewport as well. */
+    --eu-glass-sheet-hidden: translateX(calc(100% + var(--dk-sheet-gap) + 28px));
+    transition: none;
+  }
   .eu-glass-dialog-content {
     display: flex;
     flex: 1 1 auto;
@@ -82,25 +123,45 @@
     outline: none;
   }
   .dk-dialog-header {
-    --eu-glass-close-size: 32px;
+    --eu-glass-heading-size: 1.625rem;
+    --eu-glass-heading-line: 2rem;
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 16px;
+    gap: 12px;
   }
-  .dk-dialog-header > div { min-width: 0; }
-  .dk-dialog[data-variant] .dk-dialog-header h2 { margin: 0; font-size: 1.125rem; line-height: 1.5rem; }
-  /* Refraction can put a bright patch of page content behind this small caption. */
-  :scope[data-dk-mode='dark'] .dk-dialog-header p { color: var(--dk-text); }
+  .dk-dialog-header > div { min-width: 0; overflow-wrap: anywhere; }
+  .dk-dialog[data-variant] .dk-dialog-header h2 {
+    margin: 0 0 .5rem;
+    font-size: var(--eu-glass-heading-size);
+    line-height: var(--eu-glass-heading-line);
+    font-weight: 600;
+    letter-spacing: -.02em;
+  }
+  .dk-dialog-header p { margin-block-start: 0; font-size: var(--dk-body); line-height: 1.45; }
+  /* Refraction can put a bright patch of page content behind the description. */
+  :scope[data-dk-mode='dark'] .dk-dialog-header p { color: color-mix(in srgb, var(--dk-text) 84%, var(--dk-muted)); }
   .dk-dialog-header > .dk-button {
+    --dk-button-hover: transparent;
+    --dk-button-active: transparent;
     flex: none;
-    inline-size: var(--eu-glass-close-size);
-    block-size: var(--eu-glass-close-size);
-    margin-block: calc((1.5rem - var(--eu-glass-close-size)) / 2);
-    margin-inline-end: calc((16px - var(--eu-glass-close-size)) / 2);
+    inline-size: 44px;
+    block-size: 44px;
+    margin-block: calc((var(--eu-glass-heading-line) - 44px) / 2);
+    margin-inline-end: -8px;
+    border-radius: var(--dk-radius);
   }
-  @media (any-pointer: coarse) {
-    .dk-dialog-header { --eu-glass-close-size: 44px; }
+  .dk-dialog-header > .dk-button:is(:focus-visible, [data-focus-visible]) { outline-offset: -5px; }
+  .dk-dialog-header > .dk-button svg {
+    border-radius: min(8px, var(--dk-radius));
+    background-color: color-mix(in srgb, var(--dk-text) 5%, transparent);
+    transition: background-color var(--dk-fast) ease-out;
+  }
+  .dk-dialog-header > .dk-button:is([data-hovered], [data-pressed]) svg {
+    background-color: color-mix(in srgb, var(--dk-text) 12%, transparent);
+  }
+  @media (max-width: 26rem), (max-height: 30rem) {
+    .dk-dialog-header { --eu-glass-heading-size: 1.0625rem; --eu-glass-heading-line: 1.5rem; }
   }
   .dk-dialog-body {
     overflow: auto;
@@ -111,34 +172,75 @@
     scrollbar-color: var(--dk-scroll-ink) transparent;
   }
   .dk-dialog[data-variant='sheet'] .dk-dialog-body { padding-inline: var(--dk-sheet-inset, 24px); }
-  .dk-dialog-actions { background: transparent; }
-  .dk-dialog[data-entering] { animation: eu-glass-dialog-in var(--dk-enter) var(--dk-spring) both; }
-  .dk-dialog[data-exiting] { animation: eu-glass-dialog-out var(--dk-exit) ease-in both; }
+  .dk-dialog-actions {
+    padding-inline-end: 12px;
+    border-block-start: 0;
+    background: transparent;
+  }
+  .dk-dialog[data-variant='sheet'] .dk-dialog-actions { padding-inline-end: 14px; }
+  .dk-dialog[data-variant='dialog'] > .eu-glass-dialog-content {
+    --eu-glass-dialog-strength: inherit;
+    opacity: var(--eu-glass-dialog-strength);
+  }
+  /* Blend the filtered pixels back into the page without flattening the lens
+     and its backdrop into a translucent compositing group. */
+  @supports (backdrop-filter: blur(1px)) {
+    @media screen and (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
+      :scope[data-dk-theme='graphite-sky'] .dk-dialog[data-variant='dialog'] {
+        /* Establish the lens before the type becomes legible. Both layers
+           follow the same reversible transition, including a mid-flight close. */
+        --eu-lens-progress: clamp(0, calc(1.5 * var(--eu-glass-dialog-strength)), 1);
+        --eu-lens-opacity: calc(var(--eu-lens-progress) * var(--eu-lens-progress) * (3 - 2 * var(--eu-lens-progress)));
+        /* Tint follows this live optical output without a second color animation. */
+        transition-property: transform, --eu-glass-dialog-strength, border-color, box-shadow;
+        --eu-dialog-frame-tint: color-mix(in srgb, var(--dk-surface) calc(var(--dk-glass-tint) * var(--eu-lens-opacity)), transparent);
+        background-color: var(--eu-dialog-frame-tint);
+        backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-blur))) saturate(145%) opacity(var(--eu-lens-opacity));
+      }
+      .dk-dialog[data-variant='dialog'] > .eu-glass-dialog-content {
+        opacity: calc(var(--eu-glass-dialog-strength) * var(--eu-glass-dialog-strength));
+      }
+    }
+  }
+  .dk-dialog[data-entering] { animation: eu-glass-dialog-presence var(--dk-enter) var(--dk-spring) both; }
+  .dk-dialog[data-exiting] { animation: eu-glass-dialog-presence var(--dk-exit) ease-out reverse both; }
   .dk-dialog[data-variant='sheet'][data-entering] { animation-name: eu-glass-sheet-in; }
-  .dk-dialog[data-variant='sheet'][data-exiting] { animation-name: eu-glass-sheet-out; }
+  .dk-dialog[data-variant='sheet'][data-exiting] { animation: eu-glass-sheet-out var(--dk-exit) ease-in both; }
   .dk-tooltip {
     --eu-glass-tooltip-offset: translateY(3px);
     z-index: 1100;
     max-width: min(260px, calc(100vw - 32px));
     opacity: 1;
     transform-origin: var(--trigger-anchor-point, center);
-    transition: transform var(--dk-fast) ease-out;
+    --eu-glass-popup-strength: 1;
+    transition-property: transform, --eu-glass-popup-strength, color, background-color, border-color, box-shadow;
+    transition-duration: var(--dk-fast);
+    transition-timing-function: ease-out;
   }
   .dk-tooltip[data-placement='bottom'] { --eu-glass-tooltip-offset: translateY(-3px); }
   .dk-tooltip[data-placement='left'] { --eu-glass-tooltip-offset: translateX(3px); }
   .dk-tooltip[data-placement='right'] { --eu-glass-tooltip-offset: translateX(-3px); }
-  .dk-tooltip:is([data-entering], [data-exiting]) { transform: var(--eu-glass-tooltip-offset) scale(.97); }
+  .dk-tooltip:is([data-entering], [data-exiting]) {
+    --eu-glass-popup-strength: 0;
+    transform: var(--eu-glass-tooltip-offset) scale(.97);
+  }
   .dk-tooltip[data-exiting] { transition-timing-function: ease-in; }
 
   @keyframes eu-glass-shade-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes eu-glass-shade-out { from { opacity: 1; } to { opacity: 0; } }
-  @keyframes eu-glass-dialog-in { from { transform: translateY(8px) scale(.97); } to { transform: translateY(0) scale(1); } }
-  @keyframes eu-glass-dialog-out { from { transform: translateY(0) scale(1); } to { transform: translateY(8px) scale(.97); } }
-  @keyframes eu-glass-sheet-in { from { transform: translateX(calc(100% + var(--dk-sheet-gap))); } to { transform: translateX(0); } }
-  @keyframes eu-glass-sheet-out { from { transform: translateX(0); } to { transform: translateX(calc(100% + var(--dk-sheet-gap))); } }
+  @keyframes eu-glass-dialog-presence {
+    from {
+      transform: translateY(8px) scale(.97);
+      --eu-glass-dialog-strength: 0;
+      background-color: var(--eu-dialog-frame-tint, transparent);
+      border-color: transparent;
+      box-shadow: none;
+    }
+  }
+  @keyframes eu-glass-sheet-in { from { transform: var(--eu-glass-sheet-hidden); } to { transform: translateX(0); } }
+  @keyframes eu-glass-sheet-out { from { transform: translateX(0); } to { transform: var(--eu-glass-sheet-hidden); } }
 
-  /* Start once at mount. A change of direction reuses the current painted
-     shade and position. The backdrop filter and optical lens never fade. */
+  /* Native transitions reverse from the current shade, position and surface strength. */
   @supports (transition-behavior: allow-discrete) {
     @media (prefers-reduced-motion: no-preference) {
       .eu-glass-shade { opacity: 1; transition: opacity var(--dk-enter) ease-out; }
@@ -146,16 +248,39 @@
       .eu-glass-overlay[data-exiting] > .eu-glass-shade { opacity: 0; transition: opacity var(--dk-exit) ease-in; }
       .dk-dialog[data-variant] {
         --eu-glass-panel-start: translateY(8px) scale(.97);
+        --eu-panel-time: var(--dk-enter);
+        --eu-panel-ease: var(--dk-spring);
         transform: none;
-        transition: transform var(--dk-enter) var(--dk-spring);
+        transition: transform var(--eu-panel-time) var(--eu-panel-ease);
       }
-      .dk-dialog[data-variant='sheet'] { --eu-glass-panel-start: translateX(calc(100% + var(--dk-sheet-gap))); }
+      .dk-dialog[data-variant='dialog'] {
+        transition-property: transform, --eu-glass-dialog-strength, background-color, border-color, box-shadow;
+        transition-timing-function: var(--eu-panel-ease), ease-out, ease-out, ease-out, ease-out;
+      }
+      .dk-dialog[data-variant='sheet'] { --eu-glass-panel-start: var(--eu-glass-sheet-hidden); }
       .dk-dialog[data-variant]:is([data-entering], [data-exiting]) { animation: none; }
       .dk-dialog[data-variant][data-entering]:not([data-exiting]) { transform: var(--eu-glass-panel-start); }
-      .dk-dialog[data-variant][data-exiting] { transform: var(--eu-glass-panel-start); transition: transform var(--dk-exit) ease-in; }
+      .dk-dialog[data-variant][data-exiting] {
+        --eu-panel-time: var(--dk-exit);
+        --eu-panel-ease: ease-in;
+        transition-timing-function: ease-in;
+        transform: var(--eu-glass-panel-start);
+      }
+      .dk-dialog[data-variant='dialog']:is([data-entering]:not([data-exiting]), [data-exiting]) {
+        --eu-glass-dialog-strength: 0;
+        background-color: var(--eu-dialog-frame-tint, transparent);
+        border-color: transparent;
+        box-shadow: none;
+      }
       @starting-style {
         .eu-glass-shade { opacity: 0; }
         .dk-dialog[data-variant] { transform: var(--eu-glass-panel-start); }
+        .dk-dialog[data-variant='dialog'] {
+          --eu-glass-dialog-strength: 0;
+          background-color: var(--eu-dialog-frame-tint, transparent);
+          border-color: transparent;
+          box-shadow: none;
+        }
       }
     }
   }
@@ -171,7 +296,7 @@
     animation: none !important;
   }
   :scope[data-eu-glass-reduced='true'] .eu-glass-shade { animation: none !important; }
-  :scope[data-eu-glass-reduced='true'] :is(.dk-button:active, .dk-tooltip) { transform: none !important; }
+  :scope[data-eu-glass-reduced='true'] :is(.dk-button[data-pressed], .dk-tooltip) { transform: none !important; }
   :scope[data-eu-glass-reduced='true'] .dk-slider-control.is-scrubbing .dk-slider-thumb { scale: 1; }
   :scope[data-eu-glass-reduced='true'] .dk-thumb { --dk-thumb-scale: 1; }
   @media (prefers-reduced-motion: reduce) {
@@ -179,6 +304,15 @@
     .dk-button, .dk-switch, .dk-thumb { transition: none !important; }
   }
   @media (forced-colors: active) {
+    /* Keep the system selection colors paired. Automatic text backplates
+       would otherwise put a Canvas patch behind HighlightText. */
+    .dk-segments[data-dk-selection-ready] > .dk-selection-pane { transition: none; }
+    .dk-segments > button[aria-checked='true'] {
+      forced-color-adjust: none;
+      color: HighlightText;
+      background: Highlight;
+    }
+    .dk-segments > button[aria-checked='true']:focus-visible { outline-color: HighlightText; }
     .dk-field :is(input, select), .dk-dialog, .dk-tooltip { background: Canvas; color: CanvasText; border-color: ButtonText; }
     .eu-glass-shade { background: Canvas; opacity: .8; }
     .dk-switch { background: ButtonFace; border-color: ButtonText; forced-color-adjust: none; }

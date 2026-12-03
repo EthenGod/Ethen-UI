@@ -42,7 +42,7 @@ html:has(.eu-suite-root[data-library="glass"][data-eu-mode="dark"][data-scene="n
 .eu-lg-surface-demo { width:244px; padding:18px; display:flex; flex-direction:column; gap:19px; }
 .eu-lg-surface-top { display:flex; align-items:center; justify-content:space-between; color:var(--dk-muted); }
 .eu-lg-monogram { display:grid; place-items:center; width:33px; height:33px; border:1px solid color-mix(in srgb,var(--dk-text) 12%,transparent); box-shadow:inset 0 1px 1px #fff8; border-radius:9px; font:600 var(--eu-preview-heading)/1 Georgia,serif; background:#ffffff18; color:var(--dk-text); }
-.eu-lg-surface-demo > div:nth-child(2) { display:flex; flex-direction:column; gap:5px; }
+.eu-lg-surface-demo > div:nth-child(2) { display:flex; flex-direction:column; gap:.5rem; }
 .eu-lg-surface-demo strong { font-size:var(--eu-preview-heading); font-weight:600; letter-spacing:-.5px; overflow-wrap:anywhere; }
 .eu-lg-surface-demo > div:nth-child(2) > span { color:var(--dk-muted); font-size:var(--eu-preview-caption); }
 .eu-lg-surface-bottom { display:flex; align-items:center; justify-content:space-between; gap:15px; }

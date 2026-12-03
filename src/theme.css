@@ -18,8 +18,8 @@
   --eu-control-height: 40px;
   --eu-type-caption: .75rem;
   --eu-type-body: .875rem;
-  --eu-type-heading: 1.125rem;
-  --eu-type-title: 1.75rem;
+  --eu-type-heading: 1.0625rem;
+  --eu-type-title: 1.625rem;
   --eu-control-font-size: var(--eu-type-body);
   --eu-fast: 150ms;
   --eu-enter: 250ms;
@@ -254,6 +254,7 @@
 }
 .eu-theme :where(.card:not(.card--transparent)) { border: 1px solid var(--eu-border); border-radius: var(--eu-radius-lg); }
 .eu-theme :where(.card__title) { font-size: var(--eu-type-heading); font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
+.eu-theme :where(.card__title + .card__description) { margin-block-start: .5rem; }
 .eu-theme :where(.select__popover, .popover, .combo-box__popover, .tooltip) { border: 1px solid var(--eu-border); border-radius: var(--eu-radius-lg); }
 .eu-theme .tooltip { max-inline-size: min(20rem, calc(100vw - 24px)); }
 .eu-theme :where(.list-box-item) { border-radius: 7px; }
@@ -299,7 +300,7 @@
 }
 .eu-theme :where(.modal__dialog, .drawer__dialog) {
   --eu-dialog-title: var(--eu-type-title);
-  --eu-dialog-title-line: 2.125rem;
+  --eu-dialog-title-line: 2rem;
   border: 1px solid var(--eu-border);
   border-radius: var(--eu-radius-xl);
   box-shadow: var(--eu-overlay-shadow);
@@ -312,6 +313,7 @@
 }
 .eu-theme :where(.drawer__dialog[data-placement="right"]) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .eu-theme :where(.modal__heading, .drawer__heading) {
+  margin-block-end: .5rem;
   font-size: var(--eu-dialog-title);
   line-height: var(--eu-dialog-title-line);
   font-weight: 600;

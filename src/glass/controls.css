@@ -83,11 +83,13 @@
 }
 .dk-field :is(input, select):where(:enabled:hover:not(:focus, [aria-invalid="true"])) { border-color: var(--dk-hover-border); }
 .dk-field :is(input, select):enabled:is(:focus, :open) {
-  --dk-field-focus: var(--dk-field-ring, color-mix(in srgb, var(--dk-focus) 55%, var(--dk-muted)));
-  border-color: var(--dk-field-focus);
+  --dk-field-focus: var(--dk-field-ring, var(--gray-12));
   outline: none;
+  /* Keep the translucent keyline. The closer shadow defines the edge while
+     the wider one eases it into the material behind the field. */
   box-shadow: var(--dk-glass-control-shadow, 0 0 transparent),
-    0 0 7px 1px color-mix(in srgb, var(--dk-field-focus) 55%, transparent);
+    0 0 3px 1px color-mix(in srgb, var(--dk-field-focus) 34%, transparent),
+    0 0 7px 1px color-mix(in srgb, var(--dk-field-focus) 18%, transparent);
 }
 @media (prefers-contrast: more), (forced-colors: active) {
   .dk-field :is(input, select):enabled:is(:focus, :open) {

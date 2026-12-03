@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path'
 import { chromium, expect } from '@playwright/test'
 
 import { settledFrame } from './design-screenshot.mjs'
-import { measureType } from './design-type-measure.mjs'
+import { interfaceFontSizes, measureType } from './design-type-measure.mjs'
 import { captureBuild } from './design-capture-build.mjs'
 
 const [base = 'http://127.0.0.1:4184/review/', phase = 'after', checkout = '.', output = 'artifacts/design-audit'] = process.argv.slice(2)
@@ -189,11 +189,11 @@ try {
   await p.close()
   if (phase === 'after') {
     const bad = report.typography.filter(m => m.pageOverflow > 1 || m.clipped.length ||
-      Object.keys(m.sizes).some(n => !['12','14','18','28'].includes(n)))
+      Object.keys(m.sizes).some(n => !interfaceFontSizes.includes(Number(n))))
     assert.equal(bad.length, 0, bad.slice(0, 8).map(m => m.name).join(', '))
   }
   assert.deepEqual(await verify(), build)
-  writeFileSync(join(dir, 'fixtures.json'), JSON.stringify({ ...build, ...report }, null, 2) + '\n')
+  writeFileSync(join(dir, 'fixtures.json'), JSON.stringify({ ...build, interfaceFontSizes, ...report }, null, 2) + '\n')
 } finally { await browser.close() }
 console.log(report.cases.filter(c => c.passed).length, '/', report.cases.length, 'passed;', report.shots.length, 'screenshots')
 if (report.cases.some(c => !c.passed) || report.errors.length) process.exitCode = 1

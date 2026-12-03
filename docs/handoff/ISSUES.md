@@ -1,5 +1,7 @@
 # 未完成事项与验收条件
 
+V01 继续等待 Ethen 复看标题留白、玻璃焦点和关闭键。[v11 到 v12 的四处对照](../verification/gallery-v12.md)
+
 两批反馈的工程与视觉对照见[两套展厅复验](../verification/gallery-v11.md)。V01 等 Ethen 复看当前版本。
 
 玻璃表单聚焦、抽屉操作区和滑块圆端已与 v9 对照。V01 继续留给 Ethen 复看。[三处组件的复验记录](../verification/gallery-v10.md)

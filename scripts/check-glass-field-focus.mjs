@@ -17,6 +17,14 @@ function appearance(el) {
     layout: [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight, el.clientLeft, css.borderWidth, css.paddingInline],
     rect: [box.x, box.y, box.width, box.height], border: css.borderColor,
     outline: [css.outlineStyle, css.outlineWidth, css.outlineOffset, css.outlineColor],
+    glowColors: [...css.boxShadow.matchAll(/((?:rgba?|color)\([^)]+\)) 0px 0px ([\d.]+)px [\d.]+px/g)]
+      .filter(match => Number(match[2]) > 0)
+      .map(([_, color]) => {
+        const ctx = new OffscreenCanvas(1, 1).getContext('2d')
+        ctx.fillStyle = color
+        ctx.fillRect(0, 0, 1, 1)
+        return [...ctx.getImageData(0, 0, 1, 1).data]
+      }),
     shadow: css.boxShadow, filter: css.backdropFilter, background: css.backgroundColor, durations: css.transitionDuration,
   }
 }
@@ -64,7 +72,11 @@ async function check(mode, width, feature) {
         assert.equal(after.shadow, 'none')
       } else {
         assert.match(after.shadow, /0px 0px [1-9][\d.]*px [\d.]+px$/, name + ' needs a diffuse outer focus cue')
-        assert.notEqual(after.border, before.border)
+        assert.equal(after.border, before.border, name + ' replaced the resting material border')
+        assert(after.glowColors.length > 0, name + ' has no visible focus halo')
+        for (const [r, g, b, alpha] of after.glowColors) {
+          assert(alpha > 0 && Math.max(r, g, b) - Math.min(r, g, b) <= 2, name + ' has a tinted focus halo')
+        }
         if (before.shadow !== 'none') assert(after.shadow.startsWith(before.shadow + ', '), name + ' lost its original shadow')
       }
       // The shared theme gives reduced-motion transitions a .001ms duration.
@@ -92,6 +104,7 @@ async function check(mode, width, feature) {
     await expect(select).toHaveJSProperty('value', '16')
     await expect.poll(() => select.evaluate(el => el.matches(':open'))).toBe(true)
     await expect(select).toHaveCSS('box-shadow', record.fields.size.after.shadow)
+    if (!highContrast) await expect(select).toHaveCSS('border-color', record.fields.size.before.border)
     await page.keyboard.press('Escape')
     await expect(select).toBeFocused()
     await select.press('Shift+Tab')
@@ -105,7 +118,8 @@ async function check(mode, width, feature) {
     await page.getByRole('button', { name: '清空组件搜索' }).click()
     await expect(search).toBeFocused()
     const readonly = page.getByRole('textbox', { name: '工作空间' })
-    await readonly.click()
+    const projectName = page.getByRole('textbox', { name: '项目名称', exact: true })
+    await checkFocus('workspace', readonly, () => projectName.press('Tab'))
     const saved = await readonly.inputValue()
     await readonly.press('a')
     await expect(readonly).toHaveValue(saved)

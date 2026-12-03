@@ -113,6 +113,18 @@ async function expectHintHandoff(previous, next, text, { shared = true, resize =
   }
 }
 
+async function expectGlassCloseShape(dialog) {
+  const close = dialog.locator('.dk-dialog-header').getByRole('button')
+  await expect(close).toHaveCSS('width', '44px')
+  await expect(close).toHaveCSS('height', '44px')
+  const face = await close.locator('svg').evaluate(icon => {
+    const style = getComputedStyle(icon)
+    return { radius: style.borderTopLeftRadius, size: parseFloat(style.width) }
+  })
+  assert(face.radius.endsWith('px') && parseFloat(face.radius) > 0 && parseFloat(face.radius) < face.size / 2,
+    'The close icon should have rounded corners inside the full hit target')
+}
+
 async function expectSelected(control) {
   const attribute = await control.getAttribute('role') === 'radio' ? 'aria-checked' : 'aria-pressed'
   await expect(control).toHaveAttribute(attribute, 'true')
@@ -591,7 +603,7 @@ try {
     await trigger.click()
     const popover = page.getByRole('dialog', { name: '选择强调色', exact: true })
     await expect(popover).toBeVisible()
-    await expect(page.locator('.popover [data-slot="popover-overlay-arrow"]')).toBeVisible()
+    await expect(page.locator('.popover [data-slot="popover-overlay-arrow"]')).toHaveCount(0)
     await popover.getByRole('button', { name: '绿色', exact: true }).click()
     await expect(popover.getByRole('button', { name: '绿色', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await page.keyboard.press('Escape')
@@ -599,7 +611,7 @@ try {
     await expect(trigger).toBeFocused()
     await expect(card('popover').getByRole('status')).toHaveText('当前选择：绿色')
     const heading = card('card').getByRole('heading', { name: 'Ethen', exact: true })
-    await expect(heading).toHaveCSS('font-size', '18px')
+    await expect(heading).toHaveCSS('font-size', '17px')
     await expect(heading).toHaveCSS('font-weight', '650')
     await expect(heading).toHaveCSS('overflow-wrap', 'anywhere')
     const follow = card('card').getByRole('button', { name: '关注', exact: true })
@@ -968,6 +980,7 @@ try {
     await trigger.click()
     const dialog = page.getByRole('dialog', { name: '新建项目', exact: true })
     await assertDialogFits(dialog)
+    await expectGlassCloseShape(dialog)
     assert.equal(await dialog.evaluate(element => element.closest('.eu-glass-theme')?.getAttribute('data-dk-mode')), 'dark')
     await dialog.getByRole('textbox', { name: '项目名称', exact: true }).fill('新的玻璃项目')
     await dialog.getByRole('combobox', { name: '可见范围', exact: true }).selectOption('team')
@@ -984,6 +997,7 @@ try {
     await sheetTrigger.click()
     const sheetDialog = page.getByRole('dialog', { name: '外观与偏好', exact: true })
     const gaps = await assertFloatingSheet(page.locator('.dk-dialog[data-variant="sheet"]'))
+    await expectGlassCloseShape(sheetDialog)
     assert.equal(await sheetDialog.evaluate(element => element.closest('.eu-glass-theme')?.getAttribute('data-dk-mode')), 'dark')
     await sheetDialog.getByRole('combobox', { name: '语言', exact: true }).selectOption('en')
     await expect(sheetDialog.getByRole('combobox', { name: '语言', exact: true })).toHaveValue('en')

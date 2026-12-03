@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import { chromium, expect } from '@playwright/test'
 
 import { settledFrame } from './design-screenshot.mjs'
-import { measureType } from './design-type-measure.mjs'
+import { interfaceFontSizes, measureType } from './design-type-measure.mjs'
 import { captureBuild } from './design-capture-build.mjs'
 
 const [base = 'http://127.0.0.1:4184/', phase = 'after', checkout = '.', output = 'artifacts/design-audit'] = process.argv.slice(2)
@@ -148,9 +148,9 @@ try {
   assert.deepEqual(errors, [])
   if (phase === 'after') {
     const missed = typography.filter(({ sizes, clipped, pageOverflow }) =>
-      Object.keys(sizes).some(n => !['12','14','18','28'].includes(n)) || clipped.length || pageOverflow > 1)
+      Object.keys(sizes).some(n => !interfaceFontSizes.includes(Number(n))) || clipped.length || pageOverflow > 1)
     assert.equal(missed.length, 0, 'Review the recorded typography and bounds for: ' + missed.slice(0, 8).map(m => m.name).join(', '))
   }
   assert.deepEqual(await verify(), build)
-  writeFileSync(join(dir, 'gallery.json'), JSON.stringify({ ...build, shots, measurements, typography, errors }, null, 2) + '\n')
+  writeFileSync(join(dir, 'gallery.json'), JSON.stringify({ ...build, interfaceFontSizes, shots, measurements, typography, errors }, null, 2) + '\n')
 } finally { await browser.close() }

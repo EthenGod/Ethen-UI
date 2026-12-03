@@ -95,7 +95,7 @@ function PopoverPreview() {
         <TooltipGroup.Item label="选择强调色">
           <Button variant="secondary">点开浮层<ChevronDown size={14} /></Button>
         </TooltipGroup.Item>
-        <Popover.Content className="eu-show-foundation-popover"><Popover.Arrow /><Popover.Dialog>
+        <Popover.Content className="eu-show-foundation-popover"><Popover.Dialog>
           <Popover.Heading>选择强调色</Popover.Heading>
           <div className="eu-show-button-line">{['蓝色', '绿色', '粉色'].map(color =>
             <Button key={color} size="sm" variant={selected === color ? 'primary' : 'secondary'}
@@ -314,7 +314,7 @@ function PopoverDemoContent() {
       <TooltipGroup.Item label="选择强调色">
         <Button variant="secondary">点开浮层</Button>
       </TooltipGroup.Item>
-      <Popover.Content><Popover.Arrow /><Popover.Dialog>
+      <Popover.Content><Popover.Dialog>
         <Popover.Heading>选择强调色</Popover.Heading>
         <p>这里可以放补充内容或操作。</p>
       </Popover.Dialog></Popover.Content>

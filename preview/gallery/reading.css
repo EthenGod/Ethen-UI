@@ -41,11 +41,12 @@
   [data-reduce-motion="true"] .eu-reading-proof figcaption { transition: none; }
 }
 .eu-reading-text { padding: clamp(16px, 2vw, 28px); overflow-wrap: anywhere; }
-.eu-reading-text h3 { font-family: "Songti SC", "Noto Serif CJK SC", SimSun, serif; font-size: var(--eu-preview-title); line-height: 1.2; font-weight: 600; letter-spacing: -.03em; margin: 0 0 .35em; }
+.eu-reading-text h3 { font-family: "Songti SC", "Noto Serif CJK SC", SimSun, serif; font-size: var(--eu-preview-title); line-height: 1.2; font-weight: 600; letter-spacing: -.03em; margin: 0 0 .625rem; }
 .eu-reading-text p { margin: 0; max-width: 44em; }
 .eu-reading-text p + p { margin-block-start: .75em; }
 .eu-reading-modal { width: min(620px, 100%); }
 .eu-reading-modal .eu-reading-text { padding-inline: 0; }
+:is(.eu-reading-modal, .eu-reading-sheet) .eu-reading-text h3 { margin-block-end: .875rem; }
 .eu-reading-modal .eu-reading-proof img { border-radius: 9px; }
 .eu-reading-sheet { max-inline-size: min(420px, 100%); }
 .eu-reading-layout-fields > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

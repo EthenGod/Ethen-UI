@@ -632,6 +632,8 @@
       .dk-field select:hover,
       .dk-field select:open {
         background: color-mix(in srgb, var(--dk-subtle) 26%, transparent);
+      }
+      .dk-field select:enabled:hover:not(:focus, :open, [aria-invalid='true']) {
         border-color: var(--dk-hover-border);
       }
       .dk-button[data-variant='outline'] {

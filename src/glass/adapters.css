@@ -127,8 +127,8 @@
     outline: none;
   }
   .dk-dialog-header {
-    --eu-glass-heading-size: 1.75rem;
-    --eu-glass-heading-line: 2.125rem;
+    --eu-glass-heading-size: 1.625rem;
+    --eu-glass-heading-line: 2rem;
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -136,13 +136,13 @@
   }
   .dk-dialog-header > div { min-width: 0; overflow-wrap: anywhere; }
   .dk-dialog[data-variant] .dk-dialog-header h2 {
-    margin: 0;
+    margin: 0 0 .5rem;
     font-size: var(--eu-glass-heading-size);
     line-height: var(--eu-glass-heading-line);
     font-weight: 600;
     letter-spacing: -.02em;
   }
-  .dk-dialog-header p { margin-block-start: 4px; font-size: var(--dk-body); line-height: 1.45; }
+  .dk-dialog-header p { margin-block-start: 0; font-size: var(--dk-body); line-height: 1.45; }
   /* Refraction can put a bright patch of page content behind the description. */
   :scope[data-dk-mode='dark'] .dk-dialog-header p { color: color-mix(in srgb, var(--dk-text) 84%, var(--dk-muted)); }
   .dk-dialog-header > .dk-button {
@@ -153,10 +153,11 @@
     block-size: 44px;
     margin-block: calc((var(--eu-glass-heading-line) - 44px) / 2);
     margin-inline-end: -8px;
-    border-radius: 50%;
+    border-radius: var(--dk-radius);
   }
+  .dk-dialog-header > .dk-button:is(:focus-visible, [data-focus-visible]) { outline-offset: -5px; }
   .dk-dialog-header > .dk-button svg {
-    border-radius: 50%;
+    border-radius: min(8px, var(--dk-radius));
     background-color: color-mix(in srgb, var(--dk-text) 5%, transparent);
     transition: background-color var(--dk-fast) ease-out;
   }
@@ -164,7 +165,7 @@
     background-color: color-mix(in srgb, var(--dk-text) 12%, transparent);
   }
   @media (max-width: 26rem), (max-height: 30rem) {
-    .dk-dialog-header { --eu-glass-heading-size: 1.125rem; --eu-glass-heading-line: 1.5rem; }
+    .dk-dialog-header { --eu-glass-heading-size: 1.0625rem; --eu-glass-heading-line: 1.5rem; }
   }
   .dk-dialog-body {
     overflow: auto;

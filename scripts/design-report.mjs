@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { cases, coverage } from './design-coverage.mjs'
+import { interfaceFontSizes } from './design-type-measure.mjs'
 import { captureLabel, compareBuilds } from './design-capture-build.mjs'
 
 const root = resolve(process.argv[2] || 'artifacts/design-audit')
@@ -28,7 +29,11 @@ const { before, after } = evidence
 assert.deepEqual([...before.shots].sort(), [...after.shots].sort(), 'Each frame needs a baseline at the same size')
 const snapshots = [...after.gallery.typography,...after.fixtures.typography]
 const sizes = [...new Set(snapshots.flatMap(m => Object.keys(m.sizes).map(Number)))].sort((a,b)=>a-b)
-assert.deepEqual(sizes,[12,14,18,28])
+// Captures made before the title-scale revision used the original four sizes.
+const recordedSizes = after.gallery.interfaceFontSizes
+assert.deepEqual(after.fixtures.interfaceFontSizes, recordedSizes)
+if (recordedSizes !== undefined) assert.deepEqual(recordedSizes, interfaceFontSizes)
+assert.deepEqual(sizes, recordedSizes ?? [12, 14, 18, 28])
 assert(snapshots.every(s=>!s.clipped.length && s.pageOverflow <= 1))
 compareBuilds(before, after)
 const oldBuild = captureLabel(before), newBuild = captureLabel(after)

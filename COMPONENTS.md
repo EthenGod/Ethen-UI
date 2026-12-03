@@ -54,7 +54,7 @@
 
 以下名称保留 HeroUI v3 的实际 API：Accordion、Avatar、Button、ButtonGroup、Card、Checkbox、CheckboxGroup、Chip、ComboBox、Description、Drawer、FieldError、Form、Input、Label、ListBox、Modal、Popover、ProgressBar、Radio、RadioGroup、Select、Separator、Skeleton、Slider、Spinner、Switch、Tabs、TextArea、TextField、Tooltip。
 
-相邻工具按钮可放在 `TooltipGroup` 中，每个 `TooltipGroup.Item` 接收文字 `label`、一个可聚焦的触发器和可选的 `placement`。首次悬停沿用延迟，键盘聚焦立即显示。同组近邻共用无箭头气泡。交互内容使用 Popover。
+相邻工具按钮可放在 `TooltipGroup` 中，每个 `TooltipGroup.Item` 接收文字 `label`、一个可聚焦的触发器和可选的 `placement`。首次悬停沿用延迟，键盘聚焦立即显示。同组近邻共用无箭头气泡。交互内容使用 Popover。强调色面板直接组合 Popover.Content 和 Popover.Dialog，由面板自身的边缘与触发位置表明归属。
 
 Button 使用 `onPress`、`isDisabled`、`isPending`。复杂组合查看已安装版本的 `node_modules/@heroui/react/docs/components/`。普通字段优先使用上表的完整组合，避免漏掉标签和错误关联。
 

@@ -35,12 +35,12 @@ describe('glass material isolation', () => {
     Object.defineProperty(buttons[1], 'offsetLeft', { configurable: true, value: 80 })
     const pane = view.container.querySelector('.dk-selection-pane') as HTMLElement
     act(() => { buttons[0].setAttribute('aria-selected', 'false'); buttons[1].setAttribute('aria-selected', 'true') })
-    await waitFor(() => expect(pane.style.left).toBe('80px'))
+    await waitFor(() => expect(pane.style.transform).toMatch(/translate\(80px(?:, ?0px)?\)/))
     view.unmount()
     buttons[1].setAttribute('aria-selected', 'false')
     buttons[0].setAttribute('aria-selected', 'true')
     await Promise.resolve()
-    expect(pane.style.left).toBe('80px')
+    expect(pane.style.transform).toMatch(/translate\(80px(?:, ?0px)?\)/)
   })
 
   it('removes the original runtime host and input handlers when disposed', () => {

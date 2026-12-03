@@ -54,20 +54,31 @@ export function GlassSelection() {
     const surface = ref.current!
     const group = surface.parentElement!
     const win = group.ownerDocument.defaultView!
+    let viewportWidth = group.ownerDocument.documentElement.clientWidth
     function measure() {
       const selected = group.querySelector<HTMLElement>('button:is([aria-selected="true"],[aria-checked="true"])')
       surface.hidden = !selected
       if (!selected) return
+      const nextViewport = group.ownerDocument.documentElement.clientWidth
+      const resized = viewportWidth !== nextViewport && group.hasAttribute('data-dk-selection-ready')
+      viewportWidth = nextViewport
+      if (resized) group.removeAttribute('data-dk-selection-ready')
       const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = selected
-      // Keep the horizontal origin and width relative to the same group.
-      // Each can then interpolate independently when labels differ in width.
-      const groupWidth = group.clientWidth
-      surface.style.left = groupWidth ? (100 * offsetLeft / groupWidth) + '%' : offsetLeft + 'px'
-      surface.style.width = groupWidth ? (100 * offsetWidth / groupWidth) + '%' : offsetWidth + 'px'
+      // Before resize events are delivered, keep the previously measured end
+      // inside the narrower track. At the measured size the adjustment is zero.
+      surface.style.left = `clamp(${-offsetLeft}px, calc(100% - ${offsetLeft + offsetWidth}px), 0px)`
+      surface.style.width = offsetWidth + 'px'
       surface.style.height = offsetHeight + 'px'
-      surface.style.transform = `translateY(${offsetTop}px)`
-      // The selected button's press scales around the same center as its pane.
-      surface.style.transformOrigin = `50% calc(50% + ${offsetTop}px)`
+      surface.style.transform = `translate(${offsetLeft}px,${offsetTop}px)`
+      // Individual scale runs before transform. Pivot around the translated
+      // button's center so its material and label stretch about the same point.
+      surface.style.transformOrigin = `calc(50% + ${offsetLeft}px) calc(50% + ${offsetTop}px)`
+      if (resized) {
+        // Commit the new geometry before enabling selection travel again.
+        // Retaining the prior orientation's moving pane can zoom out a mobile page.
+        void surface.offsetWidth
+        group.setAttribute('data-dk-selection-ready', '')
+      }
     }
     measure()
     const ready = win.requestAnimationFrame(() => group.setAttribute('data-dk-selection-ready', ''))
@@ -84,7 +95,7 @@ export function GlassSelection() {
     })
     observeSizes()
     changes.observe(group, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-checked', 'aria-selected'] })
-    if (!resize) win.addEventListener('resize', measure)
+    win.addEventListener('resize', measure)
     return () => {
       changes.disconnect()
       resize?.disconnect()

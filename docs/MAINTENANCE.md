@@ -56,7 +56,7 @@ GlassField、展厅搜索和 GlassSelect 聚焦时保留静止时的细边颜色
 - 默认 SelectField 按实际开启菜单的输入决定选项高度。鼠标 40px，手指和笔 44px，键盘或辅助技术依主指针选用行高。展开期间换用另一设备仍按原坐标选值，下次展开重新决定。长内容可以自然增高。
 - 默认 ToggleField 使用 `isSelected/onChange`，GlassSwitch 使用 `checked/onCheckedChange`。GlassSwitch 的 `label` 是可访问名称。外部可见标签以 `htmlFor` 关联开关的 `id`，点击文字也能操作。
 - GlassButton 首选 `pending`，也兼容继承的 React Aria `isPending`；两者任一为 true 时进入等待状态。按钮禁用使用 `isDisabled`。
-- GlassSegmented 保留 radio 语义、方向键、Home/End、禁用项跳过与单块 GlassSelection。抓住玻璃标题栏的分段时，单块镜片以所选按钮的中心随文字一起形变。标题栏捕获拖动，所抓子控件保留自己的弹簧，其他子项随标题栏整体移动。
+- GlassSegmented 保留 radio 语义、方向键、Home/End、禁用项跳过与单块 GlassSelection。选中底保留像素位移，窗口收窄时及时对齐，实际内容横溢和用户缩放仍由浏览器处理。抓住玻璃标题栏的分段时，单块镜片以所选按钮的中心随文字一起形变。标题栏捕获拖动，所抓子控件保留自己的弹簧，其他子项随标题栏整体移动。
 - GlassDialog 的 `trigger` 是按钮内文字或图标内容，不能传入另一个 button。省略 trigger 时，以 `open/onOpenChange` 接外部触发器。`className` 作用于实际材质面板，`hideFooter` 隐藏内置页脚，`closeButtonLabel` 命名右上关闭按钮。
 - 默认 Drawer 的尺寸设置在 `Drawer.Dialog`，`Drawer.Content` 是全屏定位层。玻璃抽屉使用 `GlassDialog variant="sheet"`，保留四边间距与四角圆角。
 

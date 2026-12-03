@@ -56,6 +56,12 @@ html:has(.eu-proof-root[data-library="glass"][data-eu-mode="light"]) {
     margin-inline-end: var(--eu-doc-rail);
     scrollbar-width: none;
   }
+  @supports selector(::-webkit-scrollbar-thumb) {
+    /* The kit reserves its own width. Keep the native horizontal scrollbar
+       available when wide content hands both axes back to the document. */
+    html[data-eu-document-rail] { scrollbar-width: auto; scrollbar-gutter: auto; }
+    html[data-eu-document-rail]::-webkit-scrollbar { width: 0; }
+  }
   html[data-eu-document-rail] .eu-suite-root[data-library="default"] .eu-suite-header::after {
     content: '';
     position: absolute;

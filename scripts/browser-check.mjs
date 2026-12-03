@@ -1211,21 +1211,14 @@ try {
   })
 
   await check('theme-switch-with-an-open-dialog', async () => {
-    const client = await page.context().newCDPSession(page)
-    let previousRate
-    try {
-      await client.send('Animation.enable')
-      previousRate = (await client.send('Animation.getPlaybackRate')).playbackRate
-      // Sample the actual transition between paints, including on slow runners.
-      // Restore normal playback before measuring dialog exit or focus return.
-      for (const library of ['default', 'glass']) {
-        await fresh(1226, 1200, baseUrl + '?mode=system#' + library)
-        const trigger = page.getByRole('button', { name: '阅读预览', exact: true })
-        await trigger.click()
-        const dialog = page.getByRole('dialog', { name: '阅读预览', exact: true })
-        const handle = await dialog.elementHandle()
-        try {
-          await client.send('Animation.setPlaybackRate', { playbackRate: .03 })
+    for (const library of ['default', 'glass']) {
+      await fresh(1226, 1200, baseUrl + '?mode=system#' + library)
+      const trigger = page.getByRole('button', { name: '阅读预览', exact: true })
+      await trigger.click()
+      const dialog = page.getByRole('dialog', { name: '阅读预览', exact: true })
+      const handle = await dialog.elementHandle()
+      try {
+        await sampleAnimation(page, async () => {
           await page.emulateMedia({ colorScheme: 'dark' })
           await expect(root()).toHaveAttribute('data-eu-mode', 'dark')
           assert(await handle.evaluate(node => node.isConnected && node.contains(document.activeElement)),
@@ -1242,15 +1235,10 @@ try {
             } finally { await reveal.dispose() }
           }
           await page.keyboard.press('Escape')
-          await client.send('Animation.setPlaybackRate', { playbackRate: previousRate })
-          await expect(dialog).not.toBeAttached()
-          await expect(trigger).toBeFocused()
-        } finally { await handle.dispose() }
-      }
-    } finally {
-      try {
-        if (previousRate !== undefined) await client.send('Animation.setPlaybackRate', { playbackRate: previousRate })
-      } finally { await client.detach() }
+        }, .03)
+        await expect(dialog).not.toBeAttached()
+        await expect(trigger).toBeFocused()
+      } finally { await handle.dispose() }
     }
   })
 

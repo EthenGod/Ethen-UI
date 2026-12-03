@@ -42,6 +42,8 @@
 
 ## API 与组件行为
 
+GlassField、展厅搜索和 GlassSelect 聚焦时保留边框与原材质阴影，用 1px 贴边描边加宽。增强选择器的展开态沿用同一轮廓，错误字段沿用主题错误色，强制配色使用系统焦点色。玻璃弹层动作区的末端内距与底部内距相等，正文仍可独立滚动。GlassSlider 在原裁剪轨内平移完整圆条，填充端与把手共用进度和方向。
+
 默认控件保留 HeroUI v3 API。Button 使用 `onPress`、`isDisabled`、`isPending`；RadioGroup 内使用 Radio，没有 `.Item`。复合组件查已安装版本的 `node_modules/@heroui/react/docs/components/`，不能混入 v2 或其他库的属性。
 
 两套接口对照以 [COMPONENTS.md](../COMPONENTS.md) 为准，维护时尤其留意：

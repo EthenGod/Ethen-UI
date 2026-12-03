@@ -360,10 +360,8 @@
   .dk-slider-fill {
     position: absolute;
     inset: 0;
-    border-radius: 0;
+    border-radius: inherit;
     background: var(--dk-accent);
-    transform-origin: left center;
-    transform: scaleX(1);
   }
   .dk-slider-thumb {
     position: absolute;
@@ -756,6 +754,13 @@
     }
   }
   @media (forced-colors: active) {
+    .dk-slider-fill-clip {
+      forced-color-adjust: none;
+      background: Canvas;
+      outline: 1px solid GrayText;
+      outline-offset: -1px;
+    }
+    .dk-slider-fill { background: Highlight; }
     .dk-selection-pane {
       background: Highlight;
       forced-color-adjust: none;

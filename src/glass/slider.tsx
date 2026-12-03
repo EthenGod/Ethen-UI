@@ -48,8 +48,9 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       displayed = n
       const progress = Math.max(0, Math.min(1, (n - Number(input.min)) / (Number(input.max) - Number(input.min) || 1)))
       const rtl = getComputedStyle(input).direction === 'rtl'
-      fill.style.transformOrigin = rtl ? 'right center' : 'left center'
-      fill.style.transform = `scaleX(${progress})`
+      // Reveal a full-size capsule through the rail clip so its moving cap
+      // keeps the same radius at low values and under the refracting thumb.
+      fill.style.transform = `translateX(${(rtl ? 1 : -1) * (1 - progress) * 100}%)`
       thumb.style.translate = `${(rtl ? 1 - progress : progress) * width}px 0`
     }
     function move(n: number, duration = 180, immediate = false) {

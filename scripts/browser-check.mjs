@@ -8,6 +8,7 @@ import { checkSamples } from './sample-browser-check.mjs'
 import { checkReading } from './reading-browser-check.mjs'
 import { checkAnnotatedShell } from './annotation-shell-check.mjs'
 import { checkNarrowControls } from './check-narrow-controls.mjs'
+import { checkGlassSliderFill } from './check-glass-slider-fill.mjs'
 
 // Tests the shipped component gallery, never the Vite development server.
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -823,6 +824,7 @@ try {
     await expect(picker).toBeFocused()
   })
 
+  await check('glass-slider-rounded-fill-and-system-colors', () => checkGlassSliderFill(browser, baseUrl))
   await check('glass-slider-pointer-keyboard-and-segmented-selection', async () => {
     await fresh(1440, 1000, baseUrl + '#glass')
     const slider = card('glass-slider').getByRole('slider', { name: '音量', exact: true })

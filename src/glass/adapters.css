@@ -20,8 +20,10 @@
     font-weight: 500;
   }
   .dk-field:has(:is(input, select):disabled) > label { color: var(--dk-muted); }
-  .dk-field :is(input, select)[aria-invalid='true'] { border-color: var(--eu-glass-error, #b42318); }
-  .dk-field :is(input, select)[aria-invalid='true']:focus { --dk-field-ring: var(--eu-glass-error, #b42318); }
+  .dk-field :is(input, select)[aria-invalid='true'] {
+    --dk-field-ring: var(--eu-glass-error, #b42318);
+    border-color: var(--dk-field-ring);
+  }
   .dk-field :is(.dk-muted, .dk-error) { font-size: var(--dk-caption); line-height: 1.45; overflow-wrap: anywhere; }
   .dk-field input[readonly] { color:var(--dk-muted); }
 
@@ -142,7 +144,12 @@
     scrollbar-color: var(--dk-scroll-ink) transparent;
   }
   .dk-dialog[data-variant='sheet'] .dk-dialog-body { padding-inline: var(--dk-sheet-inset, 24px); }
-  .dk-dialog-actions { background: transparent; }
+  .dk-dialog-actions {
+    padding-inline-end: 12px;
+    border-block-start: 0;
+    background: transparent;
+  }
+  .dk-dialog[data-variant='sheet'] .dk-dialog-actions { padding-inline-end: 14px; }
   .dk-dialog[data-entering] { animation: eu-glass-dialog-in var(--dk-enter) var(--dk-spring) both; }
   .dk-dialog[data-exiting] { animation: eu-glass-dialog-out var(--dk-exit) ease-in both; }
   .dk-dialog[data-variant='sheet'][data-entering] { animation-name: eu-glass-sheet-in; }

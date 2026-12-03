@@ -1,9 +1,9 @@
 import { useId, useState } from 'react'
 import { Button, ButtonGroup, Checkbox, CheckboxGroup, Chip, ComboBox, Description, FieldError, Form, Input, Label, ListBox,
-  Notice, Panel, ProgressBar, Radio, RadioGroup, Separator, Skeleton, StatusBadge, TextArea, TextField,
+  Notice, Panel, ProgressBar, Radio, RadioGroup, Separator, Skeleton, StatusBadge, TextArea, TextField, Tooltip,
   useTheme, useThemeContainer } from '../../src/index.js'
 import { AnimatedNumber, BorderBeam, ContentTransition, MotionProvider, Reveal, StaggerList, useReducedMotionPreference } from '../../src/motion/index.js'
-import { GlassButton, GlassField, GlassSegmented, GlassSelect, GlassSurface, GlassSwitch, GlassTheme } from '../../src/glass/index.js'
+import { GlassButton, GlassField, GlassSegmented, GlassSelect, GlassSurface, GlassSwitch, GlassTheme, GlassTooltip, GlassTooltipGroup } from '../../src/glass/index.js'
 
 export function Controls() {
   const [note, setNote] = useState('沿岸')
@@ -30,7 +30,10 @@ export function Controls() {
       <Skeleton style={{ width: '65%', height: '1rem', borderRadius: 6 }} aria-label="缩略图载入中" />
       <div className="eu-review-line"><Chip><Chip.Label>校样</Chip.Label></Chip>
         {(['neutral','success','warning','danger','info'] as const).map(tone => <StatusBadge key={tone} tone={tone}>{tone}</StatusBadge>)}</div>
-      <Button type="submit" isDisabled={!note}>保存备注</Button>
+      <Tooltip delay={0}>
+        <Button type="submit" isDisabled={!note}>保存备注</Button>
+        <Tooltip.Content>保存当前备注</Tooltip.Content>
+      </Tooltip>
       {saved && <Notice title="已保存" tone="success">{note}</Notice>}
       <output data-theme-probe>{theme.resolvedMode} / {theme.accent} / {theme.density} / {container?.matches('.eu-theme') ? '主题浮层宿主' : '等待宿主'}</output>
     </Form>
@@ -66,6 +69,9 @@ export function GlassStates({ mode, effects }: { mode: 'light' | 'dark'; effects
     <GlassSelect label="尺寸" required defaultValue="" error="请选择尺寸"><option value="">选择尺寸</option><option>大图</option></GlassSelect>
     <GlassSegmented label="版本" value={choice} onChange={choose} options={[{ value:'first', label:'初版' },{ value:'locked', label:'封存', disabled: true },{ value:'last', label:'终稿' }]} />
     <div className="eu-review-line"><GlassSwitch id={switchId} label="等待保存" checked={pending} onCheckedChange={setPending} /><label htmlFor={switchId}>等待保存</label></div>
-    <div className="eu-review-line"><GlassButton pending={pending} variant="primary">保存</GlassButton><GlassButton variant="outline">查看</GlassButton><GlassButton isDisabled>禁用</GlassButton></div>
+    <div className="eu-review-line"><GlassTooltipGroup>
+      <GlassTooltip label="保存当前版本"><GlassButton pending={pending} variant="primary">保存</GlassButton></GlassTooltip>
+      <GlassTooltip label="查看选中版本"><GlassButton variant="outline">查看</GlassButton></GlassTooltip>
+    </GlassTooltipGroup><GlassButton isDisabled>禁用</GlassButton></div>
   </GlassSurface></GlassTheme>
 }

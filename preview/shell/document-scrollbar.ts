@@ -70,9 +70,11 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
       rail.hidden = nativeAxes
     }
     if (island) {
-      // Center the island in the window, including the kit's reserved rail. A
-      // classic system scrollbar occupies unpaintable pixels even above the rail.
-      const width = win.innerWidth
+      // Include a classic scrollbar in the island's center. Mobile browsers
+      // can instead expand innerWidth to fit overflowing content after rotation.
+      const inner = win.innerWidth
+      const client = root.clientWidth
+      const width = inner > client && !win.matchMedia(`(min-width: ${inner - .5}px)`).matches ? client : inner
       const reserved = parseFloat(win.getComputedStyle(root).marginInlineEnd) || 0
       const nativeInset = Math.max(0, width - root.offsetWidth - reserved)
       // The 100vw cap responds immediately to resizing. Some engines subtract a

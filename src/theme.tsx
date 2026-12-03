@@ -1,22 +1,12 @@
-import { createContext, useContext, useMemo, useState, useSyncExternalStore, type HTMLAttributes } from 'react'
+import { createContext, useContext, useMemo, useState, type HTMLAttributes } from 'react'
 import { UNSAFE_PortalProvider } from 'react-aria'
+import { useSystemDark, useSystemReducedMotion } from './lib/media.js'
 import { cn } from './lib/cn.js'
 
 export type ColorMode = 'system' | 'light' | 'dark'
 export type Density = 'comfortable' | 'compact'
 export type Accent = 'blue' | 'indigo' | 'teal' | 'rose'
 export type MotionPreference = 'system' | 'reduced'
-
-function subscribeMedia(query: string, notify: () => void) {
-  const media = window.matchMedia?.(query)
-  media?.addEventListener('change', notify)
-  return () => media?.removeEventListener('change', notify)
-}
-const subscribeDark = (notify: () => void) => subscribeMedia('(prefers-color-scheme: dark)', notify)
-const subscribeMotion = (notify: () => void) => subscribeMedia('(prefers-reduced-motion: reduce)', notify)
-const getDark = () => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
-const getMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-const serverFalse = () => false
 
 type ThemeContextValue = {
   mode: ColorMode
@@ -39,8 +29,8 @@ export interface ThemeProps extends HTMLAttributes<HTMLDivElement> {
 
 /** Scoped theme. Overlays portal into the same root so nested themes stay independent. */
 export function Theme({ mode = 'system', density = 'comfortable', accent = 'blue', motion = 'system', className, children, ...props }: ThemeProps) {
-  const systemDark = useSyncExternalStore(subscribeDark, getDark, serverFalse)
-  const systemReduced = useSyncExternalStore(subscribeMotion, getMotion, serverFalse)
+  const systemDark = useSystemDark(mode === 'system')
+  const systemReduced = useSystemReducedMotion(motion !== 'reduced')
   const [portalContainer, setContainer] = useState<HTMLDivElement | null>(null)
   const resolvedMode = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode
   const reducedMotion = motion === 'reduced' || systemReduced

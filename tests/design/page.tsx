@@ -20,7 +20,7 @@ const examples = Object.fromEntries(Object.entries(programs).map(([path, module]
   if (!entry) throw new Error('Missing example component in ' + path)
   return [path.split('/').at(-1)!.slice(0, -4), entry[1]]
 }))
-const cases = { controls: '表单与反馈', list: '列表与详情', settings: '项目设置', motion: '动效', glass: '玻璃状态', starter: 'Registry 设置示例' }
+const pages = ['controls', 'list', 'settings', 'motion', 'glass', 'starter']
 const params = new URLSearchParams(location.search)
 const id = params.get('case') || 'controls'
 const drawerPlacement = (['left', 'right', 'top', 'bottom'] as const).find(side => side === params.get('drawer'))
@@ -42,7 +42,7 @@ function Program({ name }: { name: string }) {
   return name.startsWith('glass-') ? <GlassTheme mode={mode}>{form}</GlassTheme> : form
 }
 function ControlsPage() {
-  const options = [...Object.keys(cases), ...Object.keys(examples)]
+  const options = [...pages, ...Object.keys(examples)]
   const labels: Record<string,string> = caseNames
   const next = new URLSearchParams(params)
   next.set('mode', mode === 'light' ? 'dark' : 'light')

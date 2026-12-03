@@ -27,12 +27,44 @@ export async function checkGlassSliderFill(browser, baseUrl) {
     for (const [key, value] of [[null, '64'], ['Home', '0'], ['ArrowRight', '1'], ['End', '100']]) {
       if (key) await input.press(key)
       await expect(input).toHaveValue(value)
-      await expect.poll(async () => (await geometry()).widthError).toBeLessThan(.6)
       const details = await geometry()
-      assert(details.endError < .6, 'Fill and thumb separated')
+      assert(details.widthError < .6 && details.endError < .6, 'Keyboard and initial values must paint immediately')
       if (value === '64') assert(details.capRadius >= details.railRadius - .1, 'The moving cap lost its curvature')
       readings.push({ value, ...details })
     }
+    // Inspect an actual intermediate CSS frame, including the capped distance on a large jump.
+    const clock = await page.context().newCDPSession(page)
+    let follow
+    try {
+      await clock.send('Animation.enable')
+      await clock.send('Animation.setPlaybackRate', { playbackRate: .05 })
+      const rail = await input.locator('..').locator('.dk-slider-rail').boundingBox()
+      const y = rail.y + rail.height / 2
+      await page.mouse.move(rail.x + rail.width, y)
+      await page.mouse.down()
+      await page.mouse.move(rail.x + rail.width * .4, y)
+      await expect(input).toHaveValue('40')
+      follow = await input.evaluate(node => {
+        const rail = node.parentElement.querySelector('.dk-slider-rail')
+        const fill = rail.querySelector('.dk-slider-fill')
+        const animation = fill.getAnimations().find(a => a.transitionProperty === '--eu-glass-slider-follow')
+        if (!animation) return null
+        const duration = Number(animation.effect.getTiming().duration)
+        animation.pause()
+        animation.currentTime = duration / 2
+        const end = fill.getBoundingClientRect().right - rail.getBoundingClientRect().x
+        const thumb = parseFloat(getComputedStyle(rail.lastElementChild).translate)
+        animation.play()
+        return { duration, gap: end - thumb, thumbError: Math.abs(thumb / rail.clientWidth - .4) }
+      })
+      assert(follow && follow.duration < 100 && follow.gap > .25 && follow.gap < 6.6 && follow.thumbError < .01,
+        'Only the fill should trail the pointer, within the refracting thumb')
+    } finally {
+      await page.mouse.up()
+      await clock.send('Animation.setPlaybackRate', { playbackRate: 1 })
+      await clock.detach()
+    }
+    await expect.poll(async () => (await geometry()).endError).toBeLessThan(.6)
     await page.emulateMedia({ forcedColors: 'active' })
     const colors = await input.evaluate(node => {
       const rail = node.parentElement.querySelector('.dk-slider-rail')
@@ -44,7 +76,7 @@ export async function checkGlassSliderFill(browser, baseUrl) {
       }
     })
     assert.notEqual(colors.track, colors.fill, 'Forced colors hid the fill against its track')
-    return { readings, colors }
+    return { readings, follow, colors }
   } finally {
     await page.close()
   }

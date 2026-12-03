@@ -32,9 +32,9 @@ function DefaultFields({ settings, update, layout }: ReadingFieldsProps) {
   </FieldGroup>
 }
 
-function Proof({ settings, expanded = false, ref }: { settings: ReadingSettings; expanded?: boolean; ref?: Ref<HTMLElement> }) {
+function Proof({ settings, expanded = false, imageDraggable, ref }: { settings: ReadingSettings; expanded?: boolean; imageDraggable?: boolean; ref?: Ref<HTMLElement> }) {
   return <article ref={ref} className="eu-reading-proof" aria-label="排版样张">
-    <figure><img src={photo} alt="巴哈马浅滩上交错的沙脊与海水" />
+    <figure><img src={photo} draggable={imageDraggable} alt="巴哈马浅滩上交错的沙脊与海水" />
       <figcaption aria-hidden={!settings.caption || undefined}>NASA / Little Bahama Bank</figcaption>
     </figure>
     <div className="eu-reading-text"><h3>{settings.title.trim() || '未命名文档'}</h3>
@@ -93,7 +93,7 @@ export function ReadingStudio({ library, settings, update }: ReadingFieldsProps 
     setOverlay(null)
   }
   return <section className="eu-reading" aria-label="阅读排版试用">
-    <ShellSurface className="eu-reading-spread">
+    <ShellSurface className="eu-reading-spread" data-eu-glass-host={library === 'glass' ? 'surface' : undefined}>
       <div className="eu-reading-controls">
         <Fields settings={settings} update={update} />
         <div className="eu-reading-actions">
@@ -102,7 +102,7 @@ export function ReadingStudio({ library, settings, update }: ReadingFieldsProps 
         </div>
         <span className="eu-suite-sr" role="status">{feedback}</span>
       </div>
-      <Proof settings={settings} />
+      <Proof settings={settings} imageDraggable={library === 'glass' ? false : undefined} />
     </ShellSurface>
     <ShellDialog open={overlay === 'dialog'} onOpenChange={open => changeOverlay('dialog', open)} title="阅读预览"
       closeLabel="关闭阅读预览" className="eu-reading-modal"><Proof ref={panelContent} settings={settings} expanded /></ShellDialog>

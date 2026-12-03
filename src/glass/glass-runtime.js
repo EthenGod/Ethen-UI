@@ -56,7 +56,10 @@ export function mountGlass(root, animate = true) {
     '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-button:not([data-variant=ghost]),.dk-dialog,.dk-tooltip,.dk-slider-thumb,.dk-field select'
   // A cached curved surface refracts only the backdrop; foreground content stays exact.
   // It is rebuilt only after a real size change, never on pointer motion or scrolling.
-  if (animate && CSS?.supports('backdrop-filter', 'url("#dk-backdrop-probe")')) {
+  // The material stylesheet chooses an opaque surface when the browser cannot
+  // evaluate the transparency preference. No SVG backdrop consumes maps there.
+  if (animate && CSS?.supports('backdrop-filter', 'url("#dk-backdrop-probe")') &&
+    (opaque.matches || matchMedia('(prefers-reduced-transparency:no-preference)').matches)) {
     const ns = 'http://www.w3.org/2000/svg',
       defs = document.createElementNS(ns, 'svg')
     defs.setAttribute('aria-hidden', 'true')
@@ -90,58 +93,16 @@ export function mountGlass(root, animate = true) {
     })
     const rayPeak = Math.max(...rays)
     for (let i = 0; i < rays.length; i++) rays[i] /= rayPeak
-    function updateOptics(el) {
-      const rec = records.get(el)
-      if (
-        !rec ||
-        !enabled() ||
-        !el.isConnected ||
-        el.offsetWidth < 2 ||
-        el.offsetHeight < 2
-      )
-        return
-      const style = getComputedStyle(el)
-      const liveW = el.offsetWidth,
-        liveH = el.offsetHeight,
-        header = el.matches('.dk-glass-surface'),
-        sliced = header
-      if (rec.surface !== el) {
-        rec.surface.style.setProperty('--dk-picker-height', liveH + 'px')
-      }
-      const r = Math.round(
-        Math.min(
-          parseFloat(style.borderTopLeftRadius) || 0,
-          liveW / 2,
-          liveH / 2,
-        ),
-      )
-      // Preserve the short-axis curve at full resolution, even on very wide toolbars.
-      const cap = header
-        ? Math.min(
-            Math.floor((Math.min(liveW, liveH) - 2) / 2),
-            Math.round(r * 1.625),
-          )
-        : r
-      const w = sliced ? 2 * cap + 2 : liveW,
-        h = sliced ? 2 * cap + 2 : liveH
-      const blur =
-        parseFloat(style.getPropertyValue('--dk-glass-blur')) ||
-        6
-      const key = [w, h, r, blur].join(':')
-      if (rec.key === key) {
-        sizeOptics(rec, liveW, liveH)
-        return
-      }
-      rec.key = key
-      rec.sliced = sliced
-      rec.cap = cap
-      rec.margin = header ? 16 : 48
-      const band = header
-        ? cap
-        : Math.min(36, Math.min(w, h) * 0.48, Math.max(12, r || 24))
-      const shift = rayPeak * band,
-        margin = rec.margin,
-        mw = w + 2 * margin,
+    // Normal pixels depend only on geometry. Keep independent SVG filters for
+    // per-surface bounds, blur and pressure, and discard the last unused map.
+    const normalMaps = new Map()
+    function releaseNormals(rec) {
+      if (!rec.normals) return
+      if (--rec.normals.users === 0) normalMaps.delete(rec.normals.key)
+      rec.normals = null
+    }
+    function renderNormals(w, h, r, cap, margin, band, sliced) {
+      const mw = w + 2 * margin,
         mh = h + 2 * margin
       const ratio = Math.min(
           1,
@@ -180,10 +141,91 @@ export function mountGlass(root, animate = true) {
           const edge =
             edgeResponse[index] +
             (edgeResponse[index + 1] - edgeResponse[index]) * (position - index)
-          pixels.data[i + 2] = header ? Math.round(255 * edge) : 128
+          pixels.data[i + 2] = sliced ? Math.round(255 * edge) : 128
           pixels.data[i + 3] = 255
         }
       ctx.putImageData(pixels, 0, 0)
+      if (sliced) {
+        // Nine fixed texture pieces keep corners exact as the lens stretches.
+        // Resize changes SVG bounds only: no drawing, PNG encoding or image replacement.
+        const starts = [0, margin + cap, margin + cap + 2],
+          sizes = [margin + cap, 2, margin + cap]
+        return Array.from({ length: 9 }, (_, i) => {
+          const x = i % 3,
+            y = Math.floor(i / 3),
+            tile = document.createElement('canvas')
+          tile.width = sizes[x]
+          tile.height = sizes[y]
+          tile
+            .getContext('2d')
+            .drawImage(
+              canvas,
+              starts[x],
+              starts[y],
+              sizes[x],
+              sizes[y],
+              0,
+              0,
+              sizes[x],
+              sizes[y],
+            )
+          return tile.toDataURL()
+        })
+      }
+      return [canvas.toDataURL()]
+    }
+    function updateOptics(el) {
+      const rec = records.get(el)
+      if (
+        !rec ||
+        !enabled() ||
+        !el.isConnected ||
+        el.offsetWidth < 2 ||
+        el.offsetHeight < 2
+      )
+        return
+      const style = getComputedStyle(el)
+      const liveW = el.offsetWidth,
+        liveH = el.offsetHeight,
+        header = el.matches('.dk-glass-surface'),
+        sliced = header
+      if (rec.surface !== el) {
+        rec.surface.style.setProperty('--dk-picker-height', liveH + 'px')
+      }
+      const r = Math.round(
+        Math.min(
+          parseFloat(style.borderTopLeftRadius) || 0,
+          liveW / 2,
+          liveH / 2,
+        ),
+      )
+      // Preserve the short-axis curve at full resolution, even on very wide toolbars.
+      const cap = header
+        ? Math.min(
+            Math.floor((Math.min(liveW, liveH) - 2) / 2),
+            Math.round(r * 1.625),
+          )
+        : r
+      const w = sliced ? 2 * cap + 2 : liveW,
+        h = sliced ? 2 * cap + 2 : liveH
+      const blur =
+        parseFloat(style.getPropertyValue('--dk-glass-blur')) ||
+        6
+      const geometry = [sliced ? 'sliced' : 'full', w, h, r].join(':')
+      const key = geometry + ':' + blur
+      if (rec.key === key) {
+        sizeOptics(rec, liveW, liveH)
+        return
+      }
+      rec.key = key
+      rec.sliced = sliced
+      rec.cap = cap
+      rec.margin = header ? 16 : 48
+      const band = header
+        ? cap
+        : Math.min(36, Math.min(w, h) * 0.48, Math.max(12, r || 24))
+      const shift = rayPeak * band,
+        margin = rec.margin
       if (!rec.filter) {
         const filter = document.createElementNS(ns, 'filter')
         filter.id = 'dk-rim-' + ++nextFilterId
@@ -221,33 +263,17 @@ export function mountGlass(root, animate = true) {
       rec.filter
         .querySelector('[data-dk-blur]')
         .setAttribute('stdDeviation', blur)
-      if (sliced) {
-        // Nine fixed texture pieces keep corners exact as the lens stretches.
-        // Resize changes SVG bounds only: no drawing, PNG encoding or image replacement.
-        const starts = [0, margin + cap, margin + cap + 2],
-          sizes = [margin + cap, 2, margin + cap]
-        rec.images.forEach((image, i) => {
-          const x = i % 3,
-            y = Math.floor(i / 3),
-            tile = document.createElement('canvas')
-          tile.width = sizes[x]
-          tile.height = sizes[y]
-          tile
-            .getContext('2d')
-            .drawImage(
-              canvas,
-              starts[x],
-              starts[y],
-              sizes[x],
-              sizes[y],
-              0,
-              0,
-              sizes[x],
-              sizes[y],
-            )
-          image.setAttribute('href', tile.toDataURL())
-        })
-      } else rec.images[0].setAttribute('href', canvas.toDataURL())
+      if (rec.normals?.key !== geometry) {
+        releaseNormals(rec)
+        let normals = normalMaps.get(geometry)
+        if (!normals) {
+          normals = { key: geometry, users: 0, images: renderNormals(w, h, r, cap, margin, band, sliced) }
+          normalMaps.set(geometry, normals)
+        }
+        rec.normals = normals
+        normals.users++
+        rec.images.forEach((image, i) => image.setAttribute('href', normals.images[i]))
+      }
     }
     function paintPressure(rec) {
       rec.displacement?.setAttribute(
@@ -384,6 +410,8 @@ export function mountGlass(root, animate = true) {
           if (node.matches(opticsSelector)) register(node)
           node.querySelectorAll(opticsSelector).forEach(register)
         }
+      // Adding a filter or a new control cannot detach an existing surface.
+      if (!changes.some(change => change.removedNodes.length)) return
       for (const [el, rec] of records)
         if (!owns(el) || !root.contains(el)) {
           rec.surface.style.removeProperty('--dk-glass-optics')
@@ -391,6 +419,7 @@ export function mountGlass(root, animate = true) {
           clearTimeout(rec.timer)
           observer.unobserve(el)
           rec.filter?.remove()
+          releaseNormals(rec)
           records.delete(el)
           pressureTransitions.delete(el)
         }
@@ -404,6 +433,7 @@ export function mountGlass(root, animate = true) {
         if (rec.surface !== el) rec.surface.style.removeProperty('--dk-picker-height')
       }
       records.clear()
+      normalMaps.clear()
       pressureTransitions.clear()
     })
     for (const preference of [opaque, forced, contrast])
@@ -417,6 +447,7 @@ export function mountGlass(root, animate = true) {
   }
   const panelSelector = '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-dialog,.dk-tooltip'
   const groupSelector = '[data-eu-glass-host="group"]'
+  const contentSurface = '[data-eu-glass-host="surface"]'
   const controlSelector =
     '.dk-segments>button,.dk-tab-list>button,.dk-button,.dk-field select,.dk-field input,.eu-glass-switch'
   const states = new Map(),
@@ -469,6 +500,7 @@ export function mountGlass(root, animate = true) {
     const panel = target.closest(panelSelector)
     if (control && panel?.matches('.dk-dialog')) return [control]
     if (!panel && !control) {
+      if (host?.matches(contentSurface)) return [host]
       if (host?.matches(groupSelector)) return []
       // Other hosts can contain fixed overlays. Move only the decorative lens.
       const layer = host?.querySelector('[data-eu-glass-layer]')
@@ -482,7 +514,7 @@ export function mountGlass(root, animate = true) {
       panel = el.matches(panelSelector),
       row = el.matches('[role=option]'),
       group = el.matches(groupSelector),
-      large = group || el.matches('.dk-glass-surface,.dk-dialog')
+      large = group || el.matches('.dk-glass-surface,.dk-dialog') || el.matches(contentSurface)
     const peak = panel ? 1.008 : row ? 1.012 : 1.018,
       maxScale = panel ? 1.014 : row ? 1.022 : 1.028
     const state = {
@@ -683,7 +715,7 @@ export function mountGlass(root, animate = true) {
     // of the gesture. They can still pull the spring without a pointer capture.
     const group = parts[0].matches(groupSelector)
     const native = !group && (isEditing(target) || !!target.closest('a[href],[contenteditable=true]')
-      || parts.some(el => el.matches('.dk-dialog,.dk-tooltip,[data-eu-glass-layer]')))
+      || parts.some(el => el.matches('.dk-dialog,.dk-tooltip,[data-eu-glass-layer]') || el.matches(contentSurface)))
     // Reduced motion still distinguishes a drag from a click, without creating a spring.
     const records = animate && !reduced.matches ? parts.map(getMotion) : []
     gesture = {

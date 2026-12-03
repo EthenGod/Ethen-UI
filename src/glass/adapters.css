@@ -178,18 +178,29 @@
     background: transparent;
   }
   .dk-dialog[data-variant='sheet'] .dk-dialog-actions { padding-inline-end: 14px; }
+  .dk-dialog[data-variant='dialog'] > .eu-glass-dialog-content {
+    --eu-glass-dialog-strength: inherit;
+    opacity: var(--eu-glass-dialog-strength);
+  }
   /* Blend the filtered pixels back into the page without flattening the lens
      and its backdrop into a translucent compositing group. */
   @supports (backdrop-filter: blur(1px)) {
     @media screen and (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
       :scope[data-dk-theme='graphite-sky'] .dk-dialog[data-variant='dialog'] {
-        backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-blur))) saturate(145%) opacity(var(--eu-glass-dialog-strength));
+        /* Establish the lens before the type becomes legible. Both layers
+           follow the same reversible transition, including a mid-flight close. */
+        --eu-lens-progress: clamp(0, calc(1.5 * var(--eu-glass-dialog-strength)), 1);
+        --eu-lens-opacity: calc(var(--eu-lens-progress) * var(--eu-lens-progress) * (3 - 2 * var(--eu-lens-progress)));
+        /* Tint follows this live optical output without a second color animation. */
+        transition-property: transform, --eu-glass-dialog-strength, border-color, box-shadow;
+        --eu-dialog-frame-tint: color-mix(in srgb, var(--dk-surface) calc(var(--dk-glass-tint) * var(--eu-lens-opacity)), transparent);
+        background-color: var(--eu-dialog-frame-tint);
+        backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-blur))) saturate(145%) opacity(var(--eu-lens-opacity));
+      }
+      .dk-dialog[data-variant='dialog'] > .eu-glass-dialog-content {
+        opacity: calc(var(--eu-glass-dialog-strength) * var(--eu-glass-dialog-strength));
       }
     }
-  }
-  .dk-dialog[data-variant='dialog'] > .eu-glass-dialog-content {
-    --eu-glass-dialog-strength: inherit;
-    opacity: var(--eu-glass-dialog-strength);
   }
   .dk-dialog[data-entering] { animation: eu-glass-dialog-presence var(--dk-enter) var(--dk-spring) both; }
   .dk-dialog[data-exiting] { animation: eu-glass-dialog-presence var(--dk-exit) ease-out reverse both; }
@@ -221,7 +232,7 @@
     from {
       transform: translateY(8px) scale(.97);
       --eu-glass-dialog-strength: 0;
-      background-color: transparent;
+      background-color: var(--eu-dialog-frame-tint, transparent);
       border-color: transparent;
       box-shadow: none;
     }
@@ -252,11 +263,12 @@
       .dk-dialog[data-variant][data-exiting] {
         --eu-panel-time: var(--dk-exit);
         --eu-panel-ease: ease-in;
+        transition-timing-function: ease-in;
         transform: var(--eu-glass-panel-start);
       }
       .dk-dialog[data-variant='dialog']:is([data-entering]:not([data-exiting]), [data-exiting]) {
         --eu-glass-dialog-strength: 0;
-        background-color: transparent;
+        background-color: var(--eu-dialog-frame-tint, transparent);
         border-color: transparent;
         box-shadow: none;
       }
@@ -265,7 +277,7 @@
         .dk-dialog[data-variant] { transform: var(--eu-glass-panel-start); }
         .dk-dialog[data-variant='dialog'] {
           --eu-glass-dialog-strength: 0;
-          background-color: transparent;
+          background-color: var(--eu-dialog-frame-tint, transparent);
           border-color: transparent;
           box-shadow: none;
         }

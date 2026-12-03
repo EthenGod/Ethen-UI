@@ -18,7 +18,9 @@
 - 使用 gray、slate、blue 的明暗 CSS，保留原 sRGB 和 Display-P3 色值，只将选择器限制在 `.eu-glass-theme`。
 - 完整声明：`RADIX-COLORS-LICENSE.txt`。
 
-仅显式导入 glass 入口时加载运行时；仅导入 glass.css 时加载材质样式。CSS 降级为普通半透明/不透明表面；曲面折射取决于浏览器的 SVG backdrop-filter 支持。强制颜色、高对比度和减少透明度沿用原始回退。带装饰的搜索框把镜片、输入和图标交给同一材质弹簧，直接按清空键仍能独立响应。减少动画时停用输入动效。
+运行时在每个 GlassTheme 内复用光学参数与几何尺寸一致的法线图，保留独立的 SVG 滤镜、按压状态和引用释放。阅读展示框以同一宿主移动装饰镜片与内容。中心玻璃浮层分别调整文字与材质的出入进度。
+
+仅显式导入 glass 入口时加载运行时；仅导入 glass.css 时加载材质样式。无法判读减少透明度媒体特性时使用现有不透明回退，运行时跳过没有使用方的光学图。CSS 降级为普通半透明/不透明表面；曲面折射取决于浏览器的 SVG backdrop-filter 支持。强制颜色、高对比度和减少透明度沿用原始回退。带装饰的搜索框把镜片、输入和图标交给同一材质弹簧，直接按清空键仍能独立响应。减少动画时停用输入动效。
 
 ## 完整玻璃控件
 
@@ -27,7 +29,7 @@
 - GlassField：原生 input，标签、说明和错误关联保留。原库输入框为不透明背景；本次在 `adapters.css` 补充 32% 着色填充、4px 背景模糊和内圈高光，使文字输入与整套玻璃控件一致。该扩展仅使用 CSS 材质，不为 input 添加物理折射 runtime，不拦截文本编辑；高对比度、强制颜色或减少透明度时保留原不透明回退。聚焦时在原有投影外叠加柔光，保留细边与内高光。错误和高对比模式分别使用主题错误色和可辨的实线轮廓。
 - GlassSelect 使用原生 select。支持 base-select 时，菜单的镜片与外框独立，已选项使用着色和字重，键盘移动焦点保留独立描边。结构镜片与尺寸层默认通过 inline display:none 隐藏，材质分支用 display:block!important 显示，避免 Tailwind preflight 的分层 [hidden] !important 规则隐藏镜片。尺寸层仍 visibility:hidden，两个结构层保持 aria-hidden。可定制选单在浏览器顶层同步过渡文字、着色、阴影和折射输出。系统接管的菜单使用平台原生外观。
 - GlassSegmented：原玻璃分支的 roving focus、方向键和 Home/End，禁用项跳过；一块 GlassSelection 连续移动。
-- GlassSlider：`slider.tsx` 来自原 `glass-range.tsx`，blob `a77ce147cfe1d0402f9f76c0c627240ee5326069`。保留 42×28 拇指、速度形变、方向与小数步长处理，补充应用减少动画响应。已填轨道在原裁剪层内平移，圆头半径保持固定，强制颜色用系统色区分填充和余轨。
+- GlassSlider：`slider.tsx` 来自原 `glass-range.tsx`，blob `a77ce147cfe1d0402f9f76c0c627240ee5326069`。保留 42×28 拇指、速度形变、方向与小数步长处理，补充应用减少动画响应。指针拖动时仅已填轨道略微滞后，键盘与减少动效立即跟随。已填轨道在原裁剪层内平移，圆头半径保持固定，强制颜色用系统色区分填充和余轨。
 - GlassButton / GlassSwitch：原 `button.css` / `switch.css` 的尺寸和状态，行为由 React Aria 提供。
 - GlassButton 的轻量款沿用原玻璃菜单项与描边按钮的 `--dk-glass-hover-fill`，浅色采用 8% 辅助文字色，深色采用 10%。三种按钮均响应 React Aria 的 `data-hovered` 与 `data-pressed`，使触屏松手能清除悬停，键盘按住空格也有反馈。轻量款仍透出所在表面，主要与描边款保留独立镜片。
 - GlassDialog / GlassTooltip：保留原浮层材质、圆角和抽屉四边间距，适配 React Aria 的进入退出属性。镜片层始终 opacity=1，遮罩单独淡入，避免过渡期间丢失折射。GlassDialog 的 trigger 可省略，直接接收 open/onOpenChange；className 设置在实际材质 Modal 上，hideFooter 与 closeButtonLabel 用于详情或指南等受控浮层。

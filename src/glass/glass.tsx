@@ -2,26 +2,12 @@
 
 /*! Adapted from Desktop-UI-Kit theme.tsx and glass-surface.tsx, GPL-3.0-only.
  * Copyright EthenGod and contributors; revision 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. */
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentPropsWithoutRef } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef } from 'react'
 import { UNSAFE_PortalProvider } from 'react-aria'
 import { mountGlass } from './glass-runtime.js'
+import { useSystemDark, useSystemReducedMotion } from '../lib/media.js'
 import { useTheme } from '../theme.js'
 
-const darkQuery = '(prefers-color-scheme: dark)'
-const motionQuery = '(prefers-reduced-motion: reduce)'
-function subscribeToAppearance(notify: () => void) {
-  const media = window.matchMedia?.(darkQuery)
-  media?.addEventListener('change', notify)
-  return () => media?.removeEventListener('change', notify)
-}
-const systemPrefersDark = () => window.matchMedia?.(darkQuery).matches ?? false
-const serverSnapshot = () => false
-function subscribeToMotion(notify: () => void) {
-  const media = window.matchMedia?.(motionQuery)
-  media?.addEventListener('change', notify)
-  return () => media?.removeEventListener('change', notify)
-}
-const systemPrefersReduced = () => window.matchMedia?.(motionQuery).matches ?? false
 const GlassMotionContext = createContext(false)
 export function useGlassReducedMotion() { return useContext(GlassMotionContext) }
 
@@ -36,8 +22,8 @@ export interface GlassThemeProps extends ComponentPropsWithoutRef<'div'> {
 /** Independent material scope. Load @ethengod/ui/glass.css once with this entry. */
 export function GlassTheme({ mode = 'system', effects = true, motion = 'system', className, children, ...props }: GlassThemeProps) {
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
-  const systemDark = useSyncExternalStore(subscribeToAppearance, systemPrefersDark, serverSnapshot)
-  const systemReduced = useSyncExternalStore(subscribeToMotion, systemPrefersReduced, serverSnapshot)
+  const systemDark = useSystemDark(mode === 'system')
+  const systemReduced = useSystemReducedMotion(motion !== 'reduced')
   const app = useTheme()
   const reduced = motion === 'reduced' || systemReduced || app.reducedMotion
   const resolved = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode
@@ -73,12 +59,15 @@ export function GlassSelection() {
       surface.hidden = !selected
       if (!selected) return
       const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = selected
-      surface.style.width = offsetWidth + 'px'
+      // Keep the horizontal origin and width relative to the same group.
+      // Each can then interpolate independently when labels differ in width.
+      const groupWidth = group.clientWidth
+      surface.style.left = groupWidth ? (100 * offsetLeft / groupWidth) + '%' : offsetLeft + 'px'
+      surface.style.width = groupWidth ? (100 * offsetWidth / groupWidth) + '%' : offsetWidth + 'px'
       surface.style.height = offsetHeight + 'px'
-      surface.style.transform = `translate(${offsetLeft}px,${offsetTop}px)`
-      // Individual scale runs before transform. Pivot around the translated
-      // button's center so its material and label stretch about the same point.
-      surface.style.transformOrigin = `calc(50% + ${offsetLeft}px) calc(50% + ${offsetTop}px)`
+      surface.style.transform = `translateY(${offsetTop}px)`
+      // The selected button's press scales around the same center as its pane.
+      surface.style.transformOrigin = `50% calc(50% + ${offsetTop}px)`
     }
     measure()
     const ready = win.requestAnimationFrame(() => group.setAttribute('data-dk-selection-ready', ''))

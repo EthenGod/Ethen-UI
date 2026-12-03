@@ -4,11 +4,11 @@
 
 两套长期复用的 React 组件库：**默认风格**与**液态玻璃风格**。默认控件基于 HeroUI v3；玻璃控件延续 Desktop-UI-Kit 的材质、选中层与输入反馈。
 
-[组件手册](COMPONENTS.md) · [AI 接入](AI_INTEGRATION.md) · [线上展厅](https://ethen-ui-gallery.ethengod.chatgpt.site)
+[组件手册](COMPONENTS.md) · [AI 接入](AI_INTEGRATION.md) · [构建和打开离线展厅](#开发与验证)
 
 ## 安装
 
-`@ethengod/ui` 由私有 tar 包安装。成品包声明 Node.js `>=22.12.0`，宿主提供 React 19 和 React DOM 19。本机生产展厅的「接入项目」提供该次构建的安装包，含源码、类型、样式和 AI 规范。自行打包时先按[开发与验证](#开发与验证)选择 Node 版本，再从源码根目录运行以下命令。
+`@ethengod/ui` 使用本次构建生成的 tar 包安装。成品包声明 Node.js `>=22.12.0`，宿主提供 React 19 和 React DOM 19。本机生产展厅的「接入项目」提供该次构建的安装包，含源码、类型、样式和 AI 规范。自行打包时先按[开发与验证](#开发与验证)选择 Node 版本，再从源码根目录运行以下命令。
 
 ```sh
 npm ci

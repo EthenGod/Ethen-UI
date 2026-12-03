@@ -29,7 +29,7 @@ function MaterialToggle({ label, checked, onChange }: ShellToggleProps) {
 function MaterialSurface({ children, ...props }: ComponentPropsWithoutRef<'div'>) {
   // The real material is a sibling behind the content. Its z-index:0 lens must
   // never become an ancestor of the example's fixed, theme-local portals.
-  return <div {...props} data-eu-glass-host=""><GlassSurface className="eu-suite-material-layer" data-eu-glass-layer="" aria-hidden="true" />{children}</div>
+  return <div data-eu-glass-host="" {...props}><GlassSurface className="eu-suite-material-layer" data-eu-glass-layer="" aria-hidden="true" />{children}</div>
 }
 function MaterialDialog({ open, onOpenChange, title, description, closeLabel, children, variant, actions,
   className = 'eu-suite-inspector eu-suite-glass-inspector' }: ShellDialogProps) {
@@ -64,8 +64,7 @@ function Wallpaper() {
 export default function GlassSkin({ children, mode, reduced }: { children: ReactNode; mode: 'light' | 'dark'; reduced: boolean }) {
   const [portalTarget, setPortalTarget] = useState<HTMLDivElement | null>(null)
   return <GlassTheme className="eu-suite-glass" mode={mode} motion={reduced ? 'reduced' : 'system'}>
-    {/* The palette can blend within a mode. A mode change needs the new text contrast on its first frame. */}
-    <Wallpaper key={mode} />
+    <Wallpaper />
     <GalleryOverlayHostContext.Provider value={portalTarget}>
       <GallerySkinContext.Provider value={glassSkin}>{children}</GallerySkinContext.Provider>
       {/* The untransformed sibling shares the shell's original optics runtime. */}

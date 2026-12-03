@@ -25,6 +25,7 @@ export interface SampleProps extends Omit<CoverFormProps, 'onPreview'> {
   onLibraryChange: (library: LibraryStyle) => void
   onButtonStateChange: (state: ButtonState) => void
   galleryHref: string
+  targetMode: 'light' | 'dark'
   onToggleMode: (mode: 'light' | 'dark') => void
   reduced: boolean
   onReducedChange: (enabled: boolean) => void
@@ -64,7 +65,7 @@ function Sources({ glass, code }: { glass: boolean; code: string }) {
   </div>
 }
 
-export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, galleryHref, onLibraryChange, onToggleMode, reduced,
+export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, galleryHref, onLibraryChange, onToggleMode, targetMode, reduced,
   onReducedChange, onButtonStateChange, savedFocus, recovery, ...form }: SampleProps & {
     Form: ComponentType<CoverFormProps>; Overlay: ComponentType<OverlayProps>; code: string
   }) {
@@ -151,7 +152,7 @@ export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, ga
           <nav ref={nav} aria-label="样板风格"><ShellSegmented label="样板风格" value={selectedLibrary} options={styles}
             onChange={value => onLibraryChange(value as LibraryStyle)} /></nav>
           <div className="eu-proof-nav-actions">
-            <ShellButton isIconOnly aria-label={resolvedMode === 'dark' ? '切换浅色模式' : '切换深色模式'} onPress={() => onToggleMode(resolvedMode === 'dark' ? 'light' : 'dark')}>
+            <ShellButton isIconOnly data-eu-theme-toggle="" aria-label={targetMode === 'dark' ? '切换浅色模式' : '切换深色模式'} onPress={() => onToggleMode(targetMode === 'dark' ? 'light' : 'dark')}>
               {resolvedMode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </ShellButton>
             <a className="eu-proof-catalog" href={galleryHref}><ArrowLeft size={14} />组件目录</a>

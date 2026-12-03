@@ -35,6 +35,19 @@ html:not([data-eu-document-rail]):has(.eu-glass-overlay) { --eu-viewport-track:c
 body { margin:0; min-width:280px; scrollbar-color:auto; }
 button,a,input,select { -webkit-tap-highlight-color:transparent; }
 
+/* Only the outgoing palette is captured. Input continues to hit the live page
+   below the snapshot, including controls in the top layer. */
+@property --eu-preview-reveal-radius { syntax:"<length>"; inherits:false; initial-value:0px; }
+html[data-eu-theme-reveal="capture"] { view-transition-name:root; }
+html[data-eu-theme-reveal="active"] { view-transition-name:none; }
+html[data-eu-theme-reveal]::view-transition { pointer-events:none; }
+html[data-eu-theme-reveal]::view-transition-group(root),
+html[data-eu-theme-reveal]::view-transition-old(root) { animation:none; mix-blend-mode:normal; }
+html[data-eu-theme-reveal]::view-transition-old(root) {
+  mask-image:radial-gradient(circle at var(--eu-preview-reveal-origin),
+    transparent calc(var(--eu-preview-reveal-radius) - 10px),black var(--eu-preview-reveal-radius));
+}
+
 /* Match the active library's semantic tokens, including all portalled content. */
 :where(.eu-suite-root,.eu-proof-root) {
   --eu-preview-font:var(--eu-font);

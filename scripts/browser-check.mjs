@@ -8,8 +8,11 @@ import { checkSamples } from './sample-browser-check.mjs'
 import { checkReading } from './reading-browser-check.mjs'
 import { checkAnnotatedShell } from './annotation-shell-check.mjs'
 import { checkNarrowControls } from './check-narrow-controls.mjs'
+import { checkGlassSelectionTravel } from './check-glass-selection-travel.mjs'
 import { checkGlassSliderFill } from './check-glass-slider-fill.mjs'
 import { checkGlassPopupPresence } from './check-glass-popup-presence.mjs'
+import { checkGlassInspectorLayers } from './check-glass-inspector-layers.mjs'
+import { sampleAnimation, samplingRate } from './browser-animation-sampling.mjs'
 
 // Tests the shipped component gallery, never the Vite development server.
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -251,11 +254,17 @@ async function traceOverlayExit({ trigger, dialog, kind, close, drawer = false }
     let frame
     let timeout
     let finish
+    const events = new AbortController()
+    let held = []
+    function release() {
+      for (const animation of held) if (animation.playState === 'paused') animation.play()
+      held = []
+    }
     const state = {
       before,
       finished: null,
-      stop() { if (frame !== undefined) cancelAnimationFrame(frame); clearTimeout(timeout) },
-      begin(element, kind) {
+      stop() { cancelAnimationFrame(frame); clearTimeout(timeout); events.abort(); release() },
+      begin(element, kind, timeoutMs) {
         const overlay = element.closest(selectors[0])
         const lens = element.closest(selectors[1])
         if (!overlay || !lens) throw new Error('The actual modal overlay and animated surface must be present')
@@ -264,6 +273,26 @@ async function traceOverlayExit({ trigger, dialog, kind, close, drawer = false }
         const samples = []
         const started = performance.now()
         let detachedFrames = 0
+        const phases = [.5, .85, .99]
+        let phase = -1, heldFrames = 0
+        const seek = index => {
+          phase = index
+          heldFrames = 0
+          for (const a of held) a.currentTime = a.effect.getTiming().duration * phases[phase]
+        }
+        if (kind === 'glass') {
+          overlay.addEventListener('transitionrun', event => {
+            if (!overlay.hasAttribute('data-exiting') || (event.target !== shade && event.target !== lens)) return
+            const animations = [shade, lens].flatMap(node => node.getAnimations())
+              .filter(a => a instanceof CSSTransition && a.playState === 'running')
+            if (!animations.some(a => a.effect.target === shade && a.transitionProperty === 'opacity')) return
+            if (lens.dataset.variant === 'dialog' && !animations.some(a => a.transitionProperty === '--eu-glass-dialog-strength')) return
+            events.abort()
+            held = animations
+            for (const a of held) a.pause()
+            seek(0)
+          }, { signal: events.signal })
+        }
         state.finished = new Promise(resolve => {
           finish = timedOut => {
             state.stop()
@@ -280,7 +309,7 @@ async function traceOverlayExit({ trigger, dialog, kind, close, drawer = false }
             ? getComputedStyle(lens, lens.dataset.variant === 'sheet' ? '::before' : null).backdropFilter : null
           const filterId = lensFilter?.match(/url\(["']?[^)]*?#([^)"']+)/)?.[1]
           samples.push({
-            time: performance.now() - started,
+            time: performance.now() - started, phase: held.length ? phases[phase] : null,
             connected,
             overlayConnected,
             lensConnected,
@@ -295,19 +324,26 @@ async function traceOverlayExit({ trigger, dialog, kind, close, drawer = false }
             overlayWallpapers: connected ? overlay.querySelectorAll('.eu-suite-wallpaper, .eu-lg-wallpaper, .eu-proof-scene').length : 0,
             ...readPage(),
           })
+          // Keep each native animation at the same phase across a paint, then
+          // resume it for actual completion, unmount and focus restoration.
+          if (held.length && ++heldFrames === 2) {
+            if (phase + 1 < phases.length) seek(phase + 1)
+            else release()
+          }
           detachedFrames = overlayConnected || lensConnected ? 0 : detachedFrames + 1
           if (detachedFrames >= 3) finish(false)
           else frame = requestAnimationFrame(sample)
         }
         // Sample before the real close action, then continuously through unmount and focus restoration.
         sample()
-        timeout = setTimeout(() => finish(true), 2500)
+        timeout = setTimeout(() => finish(true), timeoutMs)
       },
     }
     return state
   }, selectors)
-  let evidence
-  try {
+  const clockRate = kind === 'glass' ? samplingRate : 1
+  const timeoutMs = kind === 'glass' ? 5000 : 2500
+  async function openSettled() {
     await trigger.click()
     await expect(dialog).toBeVisible()
     // RAC installs its entering flags on a subsequent frame. Let them mount
@@ -318,17 +354,36 @@ async function traceOverlayExit({ trigger, dialog, kind, close, drawer = false }
       return nodes.every(node => node && !node.hasAttribute('data-entering'))
     }, selectors)).toBe(true)
     await frames()
+  }
+  let evidence
+  try {
+    await openSettled()
+    if (kind === 'glass') {
+      // Exercise the entire operation first at normal speed, including return
+      // focus. The second opening measures the phases on the native clocks.
+      await close()
+      await expect(dialog).not.toBeAttached()
+      await expect(trigger).toBeFocused()
+      await openSettled()
+    }
     const element = await dialog.elementHandle()
     assert(element, 'The open dialog must have a DOM node')
-    try { await probe.evaluate((state, { element, kind }) => state.begin(element, kind), { element, kind }) } finally { await element.dispose() }
-    await close()
-    evidence = await probe.evaluate(state => state.finished)
+    const capture = async () => {
+      await probe.evaluate((state, { element, kind, timeoutMs }) => state.begin(element, kind, timeoutMs), { element, kind, timeoutMs })
+      await close()
+      return probe.evaluate(state => state.finished)
+    }
+    try {
+      evidence = kind === 'glass' ? await sampleAnimation(page, capture) : await capture()
+    } finally {
+      await element.dispose()
+    }
   } finally {
     await probe.evaluate(state => state.stop()).catch(() => {})
     await probe.dispose()
   }
 
-  assert(!evidence.timedOut, `Exit did not unmount within 2.5 seconds: ${JSON.stringify(evidence)}`)
+  assert(!evidence.timedOut, `Exit did not settle within ${timeoutMs}ms: ${JSON.stringify(evidence)}`)
   const firstExit = evidence.samples.findIndex(sample => sample.exiting)
   assert(firstExit >= 0, 'The browser must observe actual exiting frames, not only the final closed state')
   const exitFrames = evidence.samples.slice(firstExit).filter(sample => sample.connected)
@@ -355,6 +410,9 @@ async function traceOverlayExit({ trigger, dialog, kind, close, drawer = false }
   assert(maximumRebound <= .04, `Backdrop opacity rebounded during exit: ${JSON.stringify(exitFrames)}`)
   evidence.opacity = { lowestOpacity, maximumRebound }
   if (kind === 'glass') {
+    for (const phase of [.5, .85, .99]) {
+      assert(exitFrames.filter(sample => sample.phase === phase).length >= 2, 'Missing painted glass exit phase ' + phase)
+    }
     assert.equal(evidence.before.wallpaperCount, 1, 'Glass uses one persistent page wallpaper')
     if (!drawer) {
       const last = exitFrames.at(-1)
@@ -376,7 +434,7 @@ async function traceOverlayExit({ trigger, dialog, kind, close, drawer = false }
   }
   await expect(dialog).not.toBeAttached()
   await expect(trigger).toBeFocused()
-  return { ...evidence, observedExitFrames: exitFrames.length, focusReturned: true }
+  return { ...evidence, clockRate, observedExitFrames: exitFrames.length, focusReturned: true }
 }
 
 try {
@@ -950,7 +1008,8 @@ try {
       const pane = await card('glass-segmented').locator('.dk-selection-pane').boundingBox()
       return selected && pane ? Math.abs(selected.x - pane.x) + Math.abs(selected.width - pane.width) : Infinity
     }).toBeLessThanOrEqual(2)
-    return { sliderAfterDrag: afterDrag, selected: 'month' }
+    const selectionTravel = await checkGlassSelectionTravel(group)
+    return { sliderAfterDrag: afterDrag, selectionTravel }
   })
 
   await check('glass-material-backgrounds-surface-and-unmount-cleanup', async () => {
@@ -1094,6 +1153,11 @@ try {
     return evidence
   })
 
+  await check('glass-inspector-material-and-text-exit', async () => {
+    await fresh(1226, 1200, baseUrl + '#glass')
+    return checkGlassInspectorLayers(page)
+  })
+
   await check('glass-inspector-nested-dialog-covers-viewport-and-restores-focus', async () => {
     await fresh(1440, 1000, baseUrl + '#glass')
     const cardTrigger = card('glass-dialog').getByRole('button', { name: '放大 GlassDialog 预览', exact: true })
@@ -1144,6 +1208,50 @@ try {
     await expect(page.locator('.eu-glass-overlay')).toHaveCount(0)
     await expect(cardTrigger).toBeFocused()
     return { geometry, nestedFocusReturned: true, outerSurvivedFirstEscape: true, cardFocusReturned: true }
+  })
+
+  await check('theme-switch-with-an-open-dialog', async () => {
+    const client = await page.context().newCDPSession(page)
+    let previousRate
+    try {
+      await client.send('Animation.enable')
+      previousRate = (await client.send('Animation.getPlaybackRate')).playbackRate
+      // Sample the actual transition between paints, including on slow runners.
+      // Restore normal playback before measuring dialog exit or focus return.
+      for (const library of ['default', 'glass']) {
+        await fresh(1226, 1200, baseUrl + '?mode=system#' + library)
+        const trigger = page.getByRole('button', { name: '阅读预览', exact: true })
+        await trigger.click()
+        const dialog = page.getByRole('dialog', { name: '阅读预览', exact: true })
+        const handle = await dialog.elementHandle()
+        try {
+          await client.send('Animation.setPlaybackRate', { playbackRate: .03 })
+          await page.emulateMedia({ colorScheme: 'dark' })
+          await expect(root()).toHaveAttribute('data-eu-mode', 'dark')
+          assert(await handle.evaluate(node => node.isConnected && node.contains(document.activeElement)),
+            'Switching system appearance preserves the open dialog and its focus')
+          if (await page.evaluate(() => !!document.startViewTransition)) {
+            const reveal = await page.waitForFunction(() => document.getAnimations().find(
+              animation => animation.playState === 'running' && animation.effect?.pseudoElement === '::view-transition-old(root)'))
+            try {
+              await reveal.evaluate(animation => { animation.currentTime = animation.effect.getTiming().duration / 2 })
+              await page.emulateMedia({ colorScheme: 'light' })
+              await expect.poll(() => reveal.evaluate(animation => animation.playbackRate)).toBe(-1)
+              await page.emulateMedia({ colorScheme: 'dark' })
+              await expect.poll(() => reveal.evaluate(animation => animation.playbackRate)).toBe(1)
+            } finally { await reveal.dispose() }
+          }
+          await page.keyboard.press('Escape')
+          await client.send('Animation.setPlaybackRate', { playbackRate: previousRate })
+          await expect(dialog).not.toBeAttached()
+          await expect(trigger).toBeFocused()
+        } finally { await handle.dispose() }
+      }
+    } finally {
+      try {
+        if (previousRate !== undefined) await client.send('Animation.setPlaybackRate', { playbackRate: previousRate })
+      } finally { await client.detach() }
+    }
   })
 
   await check('system-theme-propagates-to-both-collections', async () => {

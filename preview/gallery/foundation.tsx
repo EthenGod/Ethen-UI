@@ -130,7 +130,7 @@ function ResizablePreview() {
 }
 
 export const foundationDemos: ShowcaseItem[] = [
-  { id: 'buttons', name: 'Button', title: '按钮', description: '主要、次要、描边与禁用状态。', category: 'components', source: 'HeroUI', tags: ['按钮', 'button', '状态', 'loading', '基础'], featured: true, Preview: ButtonsPreview, stageClassName: 'eu-show-stage-buttons', code: `import { Theme, type ColorMode } from '@ethengod/ui'
+  { id: 'buttons', name: 'Button', title: '按钮', description: '主要、次要、描边与禁用状态。', source: 'HeroUI', tags: ['按钮', 'button', '状态', 'loading', '基础'], Preview: ButtonsPreview, stageClassName: 'eu-show-stage-buttons', code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Spinner } from '@ethengod/ui'
@@ -159,7 +159,7 @@ export function ButtonExample({ mode }: { mode?: ColorMode } = {}) {
     </Theme>
   )
 }` },
-  { id: 'fields', name: 'Field', title: '输入与校验', description: '输入、只读与即时校验。', category: 'components', source: 'Ethen UI / HeroUI', tags: ['输入', '表单', 'input', 'field', '校验'], Preview: FieldsPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
+  { id: 'fields', name: 'Field', title: '输入与校验', description: '输入、只读与即时校验。', source: 'Ethen UI / HeroUI', tags: ['输入', '表单', 'input', 'field', '校验'], Preview: FieldsPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { useState } from 'react'
 import { Field, FieldGroup } from '@ethengod/ui'
@@ -180,7 +180,7 @@ export function FieldExample({ mode }: { mode?: ColorMode } = {}) {
     </Theme>
   )
 }` },
-  { id: 'selection', name: 'Switch / Checkbox', title: '开关与复选', description: '开关、复选与禁用状态。', category: 'components', source: 'HeroUI', tags: ['开关', '复选', '选择', 'switch', 'checkbox'], Preview: SelectionPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
+  { id: 'selection', name: 'Switch / Checkbox', title: '开关与复选', description: '开关、复选与禁用状态。', source: 'HeroUI', tags: ['开关', '复选', '选择', 'switch', 'checkbox'], Preview: SelectionPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { useState } from 'react'
 import { Checkbox, ToggleField } from '@ethengod/ui'
@@ -205,7 +205,7 @@ export function SelectionExample({ mode }: { mode?: ColorMode } = {}) {
     </Theme>
   )
 }` },
-  { id: 'select', name: 'SelectField', title: '下拉选择', description: '选项描述、选中状态与键盘选择。', category: 'components', source: 'Ethen UI / HeroUI', tags: ['下拉', '选择', 'select', '颜色'], Preview: SelectPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
+  { id: 'select', name: 'SelectField', title: '下拉选择', description: '选项描述、选中状态与键盘选择。', source: 'Ethen UI / HeroUI', tags: ['下拉', '选择', 'select', '颜色'], Preview: SelectPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { useState } from 'react'
 import { SelectField } from '@ethengod/ui'
@@ -227,7 +227,7 @@ export function SelectExample({ mode }: { mode?: ColorMode } = {}) {
     </Theme>
   )
 }` },
-  { id: 'tabs', name: 'Tabs', title: '标签页', description: '选中层平滑移动，内容同步切换。', category: 'components', source: 'HeroUI', tags: ['标签页', '导航', 'tabs', '切换'], Preview: TabsPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
+  { id: 'tabs', name: 'Tabs', title: '标签页', description: '选中层平滑移动，内容同步切换。', source: 'HeroUI', tags: ['标签页', '导航', 'tabs', '切换'], Preview: TabsPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { Tabs } from '@ethengod/ui'
 
@@ -249,7 +249,7 @@ export function TabsExample({ mode }: { mode?: ColorMode } = {}) {
     </Theme>
   )
 }` },
-  { id: 'accordion', name: 'Accordion', title: '折叠面板', description: '逐项展开，保留键盘操作。', category: 'components', source: 'HeroUI', tags: ['折叠', '面板', 'accordion', '展开'], Preview: AccordionPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
+  { id: 'accordion', name: 'Accordion', title: '折叠面板', description: '逐项展开，保留键盘操作。', source: 'HeroUI', tags: ['折叠', '面板', 'accordion', '展开'], Preview: AccordionPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { Accordion } from '@ethengod/ui'
 
@@ -273,7 +273,7 @@ export function AccordionExample({ mode }: { mode?: ColorMode } = {}) {
     </Theme>
   )
 }` },
-  { id: 'modal', name: 'Modal', title: '模态弹窗', description: '表单确认、焦点约束与关闭返回。', category: 'components', source: 'HeroUI', tags: ['弹窗', 'modal', 'dialog', '浮层'], Preview: ModalPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
+  { id: 'modal', name: 'Modal', title: '模态弹窗', description: '表单确认、焦点约束与关闭返回。', source: 'HeroUI', tags: ['弹窗', 'modal', 'dialog', '浮层'], Preview: ModalPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { useState } from 'react'
 import { Button, Field, Modal } from '@ethengod/ui'
@@ -301,7 +301,7 @@ export function ModalExample({ mode }: { mode?: ColorMode } = {}) {
     </Theme>
   )
 }` },
-  { id: 'popover', name: 'Popover / Tooltip', title: '浮层与提示', description: '悬停提示与可交互的浮层。', category: 'components', source: 'HeroUI', tags: ['提示', '浮层', 'popover', 'tooltip', '悬停'], Preview: PopoverPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
+  { id: 'popover', name: 'Popover / Tooltip', title: '浮层与提示', description: '悬停提示与可交互的浮层。', source: 'HeroUI', tags: ['提示', '浮层', 'popover', 'tooltip', '悬停'], Preview: PopoverPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { Button, Popover, TooltipGroup } from '@ethengod/ui'
 
@@ -329,7 +329,7 @@ export function PopoverExample({ mode }: { mode?: ColorMode } = {}) {
     </Theme>
   )
 }` },
-  { id: 'feedback', name: 'Notice / StatusBadge', title: '状态反馈', description: '成功、提醒与错误反馈。', category: 'components', source: 'Ethen UI / HeroUI', tags: ['状态', '反馈', 'notice', 'badge', '错误', '提示'], Preview: FeedbackPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
+  { id: 'feedback', name: 'Notice / StatusBadge', title: '状态反馈', description: '成功、提醒与错误反馈。', source: 'Ethen UI / HeroUI', tags: ['状态', '反馈', 'notice', 'badge', '错误', '提示'], Preview: FeedbackPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { useState } from 'react'
 import { Button, Notice, StatusBadge } from '@ethengod/ui'
@@ -353,7 +353,7 @@ export function FeedbackExample({ mode }: { mode?: ColorMode } = {}) {
     </Theme>
   )
 }` },
-  { id: 'card', name: 'Card / Avatar', title: '卡片与头像', description: '头像、内容和操作的完整组合。', category: 'components', source: 'HeroUI', tags: ['卡片', '头像', 'card', 'avatar'], Preview: CardPreview, stageClassName: 'eu-show-stage-profile', code: `import { Theme, type ColorMode } from '@ethengod/ui'
+  { id: 'card', name: 'Card / Avatar', title: '卡片与头像', description: '头像、内容和操作的完整组合。', source: 'HeroUI', tags: ['卡片', '头像', 'card', 'avatar'], Preview: CardPreview, stageClassName: 'eu-show-stage-profile', code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { useState } from 'react'
 import { Avatar, Button, Card } from '@ethengod/ui'
@@ -380,7 +380,7 @@ export function CardExample({ mode }: { mode?: ColorMode } = {}) {
     </Theme>
   )
 }` },
-  { id: 'slider', name: 'Slider', title: '滑块', description: '连续调整，支持键盘微调。', category: 'components', source: 'HeroUI', tags: ['滑块', '音量', 'slider', '范围'], Preview: SliderPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
+  { id: 'slider', name: 'Slider', title: '滑块', description: '连续调整，支持键盘微调。', source: 'HeroUI', tags: ['滑块', '音量', 'slider', '范围'], Preview: SliderPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { useState } from 'react'
 import { Label, Slider } from '@ethengod/ui'
@@ -401,7 +401,7 @@ export function SliderExample({ mode }: { mode?: ColorMode } = {}) {
     </Theme>
   )
 }` },
-  { id: 'resizable', name: 'Resizable', title: '可调整分栏', description: '可拖动、可用键盘调整的分栏。', category: 'components', source: 'shadcn/ui', tags: ['分栏', '布局', '拖动', 'resizable', 'shadcn'], Preview: ResizablePreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
+  { id: 'resizable', name: 'Resizable', title: '可调整分栏', description: '可拖动、可用键盘调整的分栏。', source: 'shadcn/ui', tags: ['分栏', '布局', '拖动', 'resizable', 'shadcn'], Preview: ResizablePreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@ethengod/ui/layout'
 

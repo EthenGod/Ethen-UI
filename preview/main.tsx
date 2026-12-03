@@ -11,6 +11,7 @@ import { initialReading, loadGlassReadingFields, ReadingStudio } from './gallery
 import { CollectionBrowser, type InspectMode, type LibraryStyle } from './gallery/cards.js'
 import { ShellButton, ShellDialog, ShellSegmented, ShellSurface, ShellToggle } from './shell/skin.js'
 import { currentLibrary, initialDisplay, SkinLoadNotice, useLibraryRequest } from './shell/library-request.js'
+import { usePreviewAppearance } from './shell/appearance.js'
 import { initialPreferences, previewHref, usePreviewThemeColor } from './shell/preferences.js'
 import { Brand, CopyCode } from './shell/shared.js'
 import type { ShowcaseItem } from './gallery/types.js'
@@ -75,7 +76,7 @@ function UsageGuide({ library, open, onOpenChange }: { library: LibraryStyle; op
   </ShellDialog>
 }
 
-function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scene, setScene }: { library: LibraryStyle | null; setLibrary: (style: LibraryStyle) => void; mode: ColorMode; setMode: (value: ColorMode) => void; reduced: boolean; setReduced: (value: boolean) => void; scene: string; setScene: (value: string) => void }) {
+function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduced, scene, setScene }: { library: LibraryStyle | null; setLibrary: (style: LibraryStyle) => void; target: 'light' | 'dark'; mode: ColorMode; setMode: (value: ColorMode) => void; reduced: boolean; setReduced: (value: boolean) => void; scene: string; setScene: (value: string) => void }) {
   // State lives above the lazy skin, including retained content during overlay exits.
   const [query, setQuery] = useState('')
   const { requested: requestedLibrary, choose: requestLibrary, loadFailed, returnToDefault } = useLibraryRequest('replace')
@@ -194,7 +195,7 @@ function Gallery({ library, setLibrary, mode, setMode, reduced, setReduced, scen
       <nav className="eu-suite-libraries" aria-label="组件库风格"><ShellSegmented label="组件库风格" value={requestedLibrary} options={collectionOptions} onChange={value => choose(value as LibraryStyle)} /></nav>
       <div className="eu-suite-header-actions">
         <ShellButton variant="secondary" data-gallery-focus="guide" className="eu-suite-doc-button" onPress={() => setGuideOpen(true)}>接入项目<ArrowUpRight size={14} /></ShellButton>
-        <ShellButton isIconOnly className="eu-suite-icon-button" aria-label={resolvedMode === 'dark' ? '切换浅色模式' : '切换深色模式'} onPress={() => setMode(resolvedMode === 'dark' ? 'light' : 'dark')}>{resolvedMode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</ShellButton>
+        <ShellButton isIconOnly data-eu-theme-toggle="" className="eu-suite-icon-button" aria-label={target === 'dark' ? '切换浅色模式' : '切换深色模式'} onPress={() => setMode(target === 'dark' ? 'light' : 'dark')}>{resolvedMode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</ShellButton>
         <a href={repository} target="_blank" rel="noreferrer" className="eu-suite-repository" aria-label="打开 GitHub 仓库"><Code2 size={18} /></a>
       </div>
     </div></header>
@@ -231,7 +232,8 @@ function PreviewApp() {
   const [mode, setMode] = useState(initial.mode)
   const [reduced, setReduced] = useState(initial.reduced)
   const [scene, setScene] = useState(initial.scene)
-  return <Theme className="eu-suite-root" data-library={library} data-scene={scene} mode={mode} accent="blue" motion={reduced ? 'reduced' : 'system'}><Gallery library={library} setLibrary={setLibrary} mode={mode} setMode={setMode} reduced={reduced} setReduced={setReduced} scene={scene} setScene={setScene} /></Theme>
+  const appearance = usePreviewAppearance(mode, reduced)
+  return <Theme className="eu-suite-root" data-library={library} data-scene={scene} mode={appearance.displayed} accent="blue" motion={reduced ? 'reduced' : 'system'}><Gallery library={library} setLibrary={setLibrary} target={appearance.target} mode={mode} setMode={setMode} reduced={reduced} setReduced={setReduced} scene={scene} setScene={setScene} /></Theme>
 }
 createRoot(document.getElementById('root')!).render(<StrictMode>{new URLSearchParams(location.search).has('sample')
   ? <Suspense fallback={loading}><SampleApp /></Suspense>

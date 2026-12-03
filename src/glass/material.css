@@ -4,6 +4,11 @@
   inherits: true;
   initial-value: 1;
 }
+@property --eu-glass-slider-follow {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: -100%;
+}
 :where(.eu-glass-theme) .dk-glass-surface {
   position: relative;
   box-sizing: border-box;
@@ -159,6 +164,7 @@
   }
   [data-dk-selection-ready] > .dk-selection-pane {
     transition:
+      left 250ms var(--dk-spring),
       transform 250ms var(--dk-spring),
       width 250ms ease-out,
       height 250ms ease-out,
@@ -336,6 +342,16 @@
     inset: 0;
     border-radius: inherit;
     background: var(--dk-accent);
+    --eu-glass-slider-follow: var(--dk-slider-shift, -100%);
+    transform: translateX(var(--dk-slider-shift, -100%));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :scope:not([data-eu-glass-reduced]) .dk-slider-fill[data-follow] {
+      /* The moving cap stays under the thumb even when the pointer jumps. */
+      transform: translateX(clamp(calc(var(--dk-slider-shift) - 6px),
+        var(--eu-glass-slider-follow), calc(var(--dk-slider-shift) + 6px)));
+      transition: --eu-glass-slider-follow 72ms ease-out;
+    }
   }
   .dk-slider-thumb {
     position: absolute;

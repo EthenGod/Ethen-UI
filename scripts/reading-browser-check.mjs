@@ -1,40 +1,71 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { sampleAnimation, samplingRate } from './browser-animation-sampling.mjs'
 
 // Hit the actual close control on the frame where the scrim is partially
 // visible. Clicking after Playwright waits for a settled modal misses this case.
-async function interruptEntrance(trigger, library, sheet) {
-  const probe = await trigger.evaluateHandle((button, { library, sheet }) => ({ finished: new Promise(resolve => {
+async function interruptEntrance(trigger, close, library, sheet) {
+  const probe = await trigger.evaluateHandle((button, { library, sheet }) => {
     const rootSelector = library === 'glass' ? '.eu-glass-overlay' : sheet ? '.drawer__backdrop' : '.modal__backdrop'
-    const start = performance.now()
-    let before = null
+    const shadeSelector = library === 'glass' ? '.eu-glass-shade' : rootSelector
+    const events = new AbortController()
+    let frame, timer, fade, notifyReady, before = null
+    const ready = new Promise(resolve => { notifyReady = resolve })
     const after = []
-    function sample() {
-      const overlay = document.querySelector(rootSelector)
-      const shade = library === 'glass' ? overlay?.querySelector('.eu-glass-shade') : overlay
-      if (shade) {
-        const opacity = Number(getComputedStyle(shade).opacity)
-        const close = overlay.querySelector('button[aria-label^="关闭"]')
-        if (before === null && opacity > .38 && opacity < .78 && close) {
-          before = opacity
-          close.focus({ preventScroll: true })
-          close.click()
-        } else if (before !== null && overlay.hasAttribute('data-exiting')) {
-          after.push(opacity)
-        }
-      }
-      if (before !== null && !overlay) resolve({ before, after })
-      else if (performance.now() - start > 1600) {
-        overlay?.querySelector('button[aria-label^="关闭"]')?.click()
-        resolve({ before, after, timedOut: true })
-      } else requestAnimationFrame(sample)
+    const stop = () => {
+      events.abort()
+      clearTimeout(timer)
+      cancelAnimationFrame(frame)
+      if (fade?.playState === 'paused') fade.play()
+      notifyReady(false)
     }
-    requestAnimationFrame(sample)
-  }) }), { library, sheet })
+    const finished = new Promise(resolve => {
+      function finish(timedOut = false) {
+        stop()
+        resolve({ before, after, timedOut })
+      }
+      function sampleExit() {
+        const overlay = document.querySelector(rootSelector)
+        if (!overlay) { finish(); return }
+        const shade = library === 'glass' ? overlay.querySelector(shadeSelector) : overlay
+        if (overlay.hasAttribute('data-exiting')) after.push(Number(getComputedStyle(shade).opacity))
+        frame = requestAnimationFrame(sampleExit)
+      }
+      function onTransition(event) {
+        const shade = event.target
+        if (!shade.matches(shadeSelector) || event.propertyName !== 'opacity') return
+        const overlay = shade.closest(rootSelector)
+        if (overlay.hasAttribute('data-exiting')) {
+          if (before !== null) after.push(Number(getComputedStyle(shade).opacity))
+          return
+        }
+        if (before !== null) return
+        fade = shade.getAnimations().find(a => a.transitionProperty === 'opacity')
+        if (!fade) return
+        // Hold the actual partially visible shade across a paint. The test
+        // then presses the real close control with a trusted keyboard event.
+        fade.pause()
+        fade.currentTime = fade.effect.getTiming().duration * (library === 'glass' ? .4 : .2)
+        before = Number(getComputedStyle(shade).opacity)
+        frame = requestAnimationFrame(() => {
+          frame = requestAnimationFrame(() => { notifyReady(true); sampleExit() })
+        })
+      }
+      button.addEventListener('click', () => {
+        document.addEventListener('transitionrun', onTransition, { capture: true, signal: events.signal })
+        timer = setTimeout(() => finish(true), 5000)
+      }, { capture: true, once: true, signal: events.signal })
+    })
+    return { ready, finished, stop }
+  }, { library, sheet })
   try {
     await trigger.click()
+    if (await probe.evaluate(state => state.ready)) await close.press('Enter')
     return await probe.evaluate(state => state.finished)
-  } finally { await probe.dispose() }
+  } finally {
+    await probe.evaluate(state => state.stop()).catch(() => {})
+    await probe.dispose()
+  }
 }
 
 export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, screenshot, traceOverlayExit,
@@ -190,6 +221,46 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
     } finally {
       await background.evaluate(node => node.remove())
       await background.dispose()
+    }
+  })
+  await check('glass-reading-spread-carries-content', async () => {
+    await fresh(1226, 1200, baseUrl + '#glass')
+    await title.waitFor()
+    const spread = studio.locator('.eu-reading-spread')
+    const geometry = () => spread.evaluate(host =>
+      [host, ...host.querySelectorAll('.eu-suite-material-layer, legend, input, select, button, img, h3')].map(el => {
+        const { x, y, width, height } = el.getBoundingClientRect()
+        return { x, y, width, height }
+      }))
+    const before = await geometry()
+    const image = spread.locator('img')
+    await expect(image).toHaveAttribute('draggable', 'false')
+    const photo = await image.boundingBox()
+    const origins = [
+      { x: before[0].x + before[0].width * .35, y: before[0].y + 4 },
+      { x: photo.x + photo.width / 2, y: photo.y + photo.height / 2 },
+    ]
+    const lens = spread.locator(':scope > .eu-suite-material-layer')
+    await expect(spread).toHaveCSS('border-top-width', '0px')
+    await expect(lens).toHaveCSS('border-top-width', '0px')
+    for (const origin of origins) {
+      await page.mouse.move(origin.x, origin.y)
+      await page.mouse.down()
+      try {
+        await page.mouse.move(origin.x + 90, origin.y + 45, { steps: 3 })
+        await expect(spread).toHaveAttribute('data-dk-glass-dragging', '')
+        const held = await geometry()
+        const frame = held[0], base = before[0]
+        assert(Math.hypot(frame.x - base.x, frame.y - base.y) > 1, 'The surface must move under a pull')
+        for (const [i, child] of held.entries()) {
+          const x = frame.x + (before[i].x - base.x) * frame.width / base.width
+          const y = frame.y + (before[i].y - base.y) * frame.height / base.height
+          assert(Math.abs(child.x - x) < .2 && Math.abs(child.y - y) < .2, 'A layer detached from the reading surface')
+        }
+      } finally { await page.mouse.up() }
+      await expect(spread).not.toHaveAttribute('data-dk-glass-motion', '')
+      const restored = await geometry()
+      assert(restored.every((rect, i) => Math.abs(rect.x - before[i].x) < .1 && Math.abs(rect.y - before[i].y) < .1))
     }
   })
   await check('glass-offline-surface-optics', async () => {
@@ -465,19 +536,15 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
         await surface.getByRole('button', { name: '关闭' + name }).click()
         await expect(surface).toHaveCount(0)
         await expect(trigger).toBeFocused()
-        let trace
-        // Warm up the compositing surface if the first paint skipped the entire
-        // entry. A missed interval contributes no evidence and cannot pass.
-        for (let attempt = 0; attempt < 3; attempt++) {
-          trace = await interruptEntrance(trigger, library, sheet)
-          await expect(surface).toHaveCount(0)
-          if (!trace.timedOut && trace.after.length) break
-        }
+        const close = surface.getByRole('button', { name: '关闭' + name })
+        const trace = await sampleAnimation(page, () => interruptEntrance(trigger, close, library, sheet))
+        await expect(surface).toHaveCount(0)
         assert(trace.before !== null && trace.after.length > 0 && !trace.timedOut, 'Did not sample an interrupted entry: ' + JSON.stringify(trace))
+        assert(trace.before > .38 && trace.before < .78, 'Close during a visibly partial entry: ' + JSON.stringify(trace))
         const rise = Math.max(0, Math.max(...trace.after) - trace.before)
         assert(rise < .12, 'Shade jumped brighter at reversal: ' + JSON.stringify(trace))
         await expect(trigger).toBeFocused()
-        panels.push({ name, before: trace.before, maximumRise: rise, observedExitFrames: trace.after.length })
+        panels.push({ name, clockRate: samplingRate, before: trace.before, maximumRise: rise, observedExitFrames: trace.after.length })
       }
       return { panels }
     })

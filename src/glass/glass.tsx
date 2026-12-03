@@ -72,9 +72,13 @@ export function GlassSelection() {
       const selected = group.querySelector<HTMLElement>('button:is([aria-selected="true"],[aria-checked="true"])')
       surface.hidden = !selected
       if (!selected) return
-      surface.style.width = selected.offsetWidth + 'px'
-      surface.style.height = selected.offsetHeight + 'px'
-      surface.style.transform = `translate(${selected.offsetLeft}px,${selected.offsetTop}px)`
+      const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = selected
+      surface.style.width = offsetWidth + 'px'
+      surface.style.height = offsetHeight + 'px'
+      surface.style.transform = `translate(${offsetLeft}px,${offsetTop}px)`
+      // Individual scale runs before transform. Pivot around the translated
+      // button's center so its material and label stretch about the same point.
+      surface.style.transformOrigin = `calc(50% + ${offsetLeft}px) calc(50% + ${offsetTop}px)`
     }
     measure()
     const ready = win.requestAnimationFrame(() => group.setAttribute('data-dk-selection-ready', ''))

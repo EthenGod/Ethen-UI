@@ -23,10 +23,11 @@ html:has(:is(.eu-suite-root,.eu-proof-root)[data-eu-mode="dark"]) {
 }
 html:has(.eu-suite-root[data-library="glass"]) { --eu-viewport-base:var(--lg-b, Canvas); }
 html:has(.eu-proof-root[data-library="glass"]) { --eu-viewport-base:light-dark(#bdd4d0,#102024); }
-html:has(.eu-glass-overlay) { --eu-viewport-track:color-mix(in srgb,var(--eu-viewport-base) 76%,#0f172a); }
+/* Only a classic system gutter sits outside the overlay's own scrim. */
+html:not([data-eu-document-rail]):has(.eu-glass-overlay) { --eu-viewport-track:color-mix(in srgb,var(--eu-viewport-base) 76%,#0f172a); }
 @media (prefers-reduced-transparency:reduce) {
   /* Match the flat graphite-sky page when the scene is turned off. */
-  html:has(.eu-suite-root[data-library="glass"]) { --eu-viewport-base:light-dark(#fcfcfd,#111113); }
+  html:has(:is(.eu-suite-root,.eu-proof-root)[data-library="glass"]) { --eu-viewport-base:light-dark(#fcfcfd,#111113); }
 }
 @media (forced-colors:active) {
   html:has(:is(.eu-suite-root,.eu-proof-root)) { scrollbar-color:auto; background-color:Canvas; }

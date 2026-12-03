@@ -136,6 +136,13 @@ async function assertDialogFits(dialog) {
 }
 async function assertFloatingSheet(sheet) {
   await assertDialogFits(sheet)
+  // The panel can already fit inside the viewport during the last part of its slide.
+  // Measure its resting gaps after the panel's own entrance, excluding child animations.
+  await sheet.evaluate(async panel => {
+    await new Promise(requestAnimationFrame)
+    const entrance = panel.getAnimations().filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime))
+    await Promise.allSettled(entrance.map(animation => animation.finished))
+  })
   const rect = await sheet.boundingBox()
   const viewport = page.viewportSize()
   const gaps = { left: rect.x, top: rect.y, right: viewport.width - rect.x - rect.width, bottom: viewport.height - rect.y - rect.height }

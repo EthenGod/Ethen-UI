@@ -5,7 +5,7 @@ import { expect } from '@playwright/test'
 // original child before release catches controls that still turn a drag into a click.
 export async function checkHeaderChildren(browser, baseUrl, { touch, reduced }) {
   const context = await browser.newContext({
-    viewport: { width: 1027, height: 1180 }, hasTouch: touch, isMobile: touch,
+    viewport: { width: 1027, height: 1200 }, hasTouch: touch, isMobile: touch,
     reducedMotion: reduced && touch ? 'reduce' : 'no-preference',
   })
   try {
@@ -34,11 +34,19 @@ export async function checkHeaderChildren(browser, baseUrl, { touch, reduced }) 
     const move = point => touch ? contact('touchMove', point) : page.mouse.move(point.x, point.y, { steps: 3 })
     const release = () => touch ? contact('touchEnd') : page.mouse.up()
     const activate = target => touch ? target.tap() : target.click()
-    const centers = () => header.evaluate(node => [node, node.querySelector('.eu-suite-material-layer'),
-      ...node.querySelectorAll('a[href],button')].map(el => {
-      const r = el.getBoundingClientRect()
-      return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height }
-    }))
+    const centers = control => control.evaluate(pressed => {
+      const header = pressed.closest('.eu-suite-header')
+      const pane = header.querySelector('.dk-selection-pane')
+      return [header, header.querySelector('.eu-suite-material-layer'), header.querySelector('.dk-segments'),
+        pane, ...header.querySelectorAll('a[href],button')].map(el => {
+        const r = el.getBoundingClientRect()
+        return {
+          x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height,
+          grabbed: el === pressed,
+          mirrorsGrab: el === pane && pressed.matches('[aria-checked=true]'),
+        }
+      })
+    })
     const trips = []
     await header.evaluate(node => {
       node.dataset.clicks = '0'
@@ -52,33 +60,63 @@ export async function checkHeaderChildren(browser, baseUrl, { touch, reduced }) 
         if (document.elementFromPoint(x, y)?.closest('a,button') !== el) throw Error('Header child is not the hit target')
         return { x, y }
       })
-      const idle = await centers()
+      const idle = await centers(control)
+      const childIndex = idle.findIndex(point => point.grabbed)
       const direction = origin.x < 500 ? 1 : -1
       await down(origin)
-      if (!reduced) await expect(header).toHaveAttribute('data-dk-glass-contact', '')
+      if (!reduced) {
+        await expect(header).toHaveAttribute('data-dk-glass-contact', '')
+        await expect(control).toHaveAttribute('data-dk-glass-contact', '')
+      }
       await move({ x: origin.x + direction * 38, y: origin.y })
+      if (!reduced) await expect.poll(async () => {
+        const [frame] = await centers(control)
+        return (frame.x - idle[0].x) * direction
+      }).toBeGreaterThan(.5)
+      const horizontal = await centers(control)
       const outside = { x: origin.x + direction * 84, y: 145 }
       await move(outside)
       // Touch moves may reach the compositor before the document receives the final coordinates.
       if (!reduced) await expect.poll(async () => {
-        const [frame] = await centers()
+        const [frame] = await centers(control)
         return frame.y - idle[0].y
       }, { message: 'The frame must follow the pointer below its original bounds' }).toBeGreaterThan(1)
-      const pulled = await centers()
+      const pulled = await centers(control)
+      let childDx = 0, childDy = 0
       const dx = pulled[0].x - idle[0].x, dy = pulled[0].y - idle[0].y
       if (reduced) {
         await expect(header).not.toHaveAttribute('data-dk-glass-motion', '')
-        assert(Math.abs(dx) < .1 && Math.abs(dy) < .1)
+        await expect(header.locator('[data-dk-glass-motion]')).toHaveCount(0)
+        for (const [i, p] of pulled.entries()) {
+          assert(Math.abs(p.x - idle[i].x) < .1 && Math.abs(p.y - idle[i].y) < .1)
+          assert(Math.abs(p.w - idle[i].w) < .1 && Math.abs(p.h - idle[i].h) < .1)
+        }
       } else {
         await expect(header).toHaveAttribute('data-dk-glass-dragging', '')
         assert(dx * direction > 1 && dy > 1, `A drag on ${await control.textContent() || await control.getAttribute('aria-label')} moved the frame by ${dx},${dy}`)
         const sx = pulled[0].w / idle[0].w, sy = pulled[0].h / idle[0].h
+        const localX = i => (pulled[i].x - pulled[0].x) / sx - (idle[i].x - idle[0].x)
+        const localY = i => (pulled[i].y - pulled[0].y) / sy - (idle[i].y - idle[0].y)
+        childDx = localX(childIndex)
+        childDy = localY(childIndex)
+        assert(childDx * direction > 1 && childDy > 1, 'The grabbed child must move relative to its frame')
         for (const [i, p] of pulled.entries()) {
-          assert(Math.abs(p.x - pulled[0].x - (idle[i].x - idle[0].x) * sx) < .25 &&
-            Math.abs(p.y - pulled[0].y - (idle[i].y - idle[0].y) * sy) < .25, 'Independent child displacement')
-          assert(Math.abs(p.w - idle[i].w * sx) < .25 && Math.abs(p.h - idle[i].h * sy) < .25,
-            'The child changed shape independently of the frame')
+          if (p.grabbed || p.mirrorsGrab) {
+            assert(Math.abs(localX(i) - childDx) < .25 && Math.abs(localY(i) - childDy) < .25,
+              'The selection material slipped away from the grabbed radio')
+            assert(p.w / (idle[i].w * sx) > 1.001 && p.h / (idle[i].h * sy) > 1.001,
+              'The grabbed control and its material must have their own stretch')
+          } else {
+            assert(Math.abs(localX(i)) < .25 && Math.abs(localY(i)) < .25,
+              'An untouched layer moved relative to the frame')
+            assert(Math.abs(p.w - idle[i].w * sx) < .25 && Math.abs(p.h - idle[i].h * sy) < .25,
+              'An untouched layer stretched independently of the frame')
+          }
         }
+        const horizontalSy = horizontal[0].h / idle[0].h
+        assert(sy > horizontalSy + .0005, 'The frame did not stretch along the new drag axis')
+        assert(pulled[childIndex].h / sy > horizontal[childIndex].h / horizontalSy + idle[childIndex].h * .0005,
+          'The grabbed control did not stretch along the new drag axis')
       }
       await move(origin)
       await release()
@@ -88,9 +126,13 @@ export async function checkHeaderChildren(browser, baseUrl, { touch, reduced }) 
       await expect(mode).toHaveAttribute('aria-label', '切换深色模式')
       await expect(page.getByRole('dialog')).toHaveCount(0)
       assert.equal(context.pages().length, 1, 'A drag on the source link opened a new tab')
-      const returned = await centers()
-      assert(Math.abs(returned[0].x - idle[0].x) < .1 && Math.abs(returned[0].y - idle[0].y) < .1)
-      trips.push({ control: await control.getAttribute('aria-label') || await control.textContent(), dx, dy })
+      await expect(header.locator('[data-dk-glass-motion]')).toHaveCount(0)
+      const returned = await centers(control)
+      for (const [i, p] of returned.entries()) {
+        assert(Math.abs(p.x - idle[i].x) < .1 && Math.abs(p.y - idle[i].y) < .1)
+        assert(Math.abs(p.w - idle[i].w) < .1 && Math.abs(p.h - idle[i].h) < .1)
+      }
+      trips.push({ control: await control.getAttribute('aria-label') || await control.textContent(), dx, dy, childDx, childDy })
     }
 
     if (touch) {

@@ -440,11 +440,13 @@ export function mountGlass(root, animate = true) {
       target.closest('[inert],:disabled,[aria-disabled=true],.eu-glass-switch[data-disabled],.dk-slider-control')
     )
       return []
-    // A pointer drag on grouped chrome carries the entire frame, including links
-    // and buttons. Text entry, native pickers and independent hosts keep ownership.
+    // The outer frame carries all its contents. A control grabbed directly
+    // gets its own contact spring on top of that inherited movement.
     const host = target.closest('[data-eu-glass-host]')
-    if (point && owns(host) && host.matches(groupSelector) && !isEditing(target) && !target.closest('select'))
-      return [host]
+    if (point && owns(host) && host.matches(groupSelector) && !isEditing(target) && !target.closest('select')) {
+      const child = target.closest('button,a[href]')
+      return child && child !== host && host.contains(child) ? [host, child] : [host]
+    }
     if (!animate || reduced.matches) return []
     const control = target.closest(controlSelector)
     if (control?.matches('select[data-dk-picker]')) {
@@ -690,7 +692,7 @@ export function mountGlass(root, animate = true) {
       native,
       dragged: false,
       moved: false,
-      capture: parts.at(-1),
+      capture: group ? parts[0] : parts.at(-1),
     }
     for (const s of records) {
       s.held = true
@@ -749,8 +751,9 @@ export function mountGlass(root, animate = true) {
         Math.tanh((Math.sign(v) * Math.max(0, Math.abs(v) - dragThreshold)) / 55)
       const x = bound(s.base[0] + rubber(dx), -s.limit, s.limit),
         y = bound(s.base[1] + rubber(dy), -s.limit, s.limit)
-      // Hold the pressed shape of a grouped frame while translating its contents.
-      const next = s.group ? [x, y, s.base[2], s.base[3]] : [
+      // Empty chrome carries the frame as one piece. A pull on a control
+      // stretches both its spring and the larger frame along the drag axis.
+      const next = s.group && g.parts.length === 1 ? [x, y, s.base[2], s.base[3]] : [
         x,
         y,
         bound(

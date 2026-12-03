@@ -38,28 +38,52 @@ async function enter(url, library, route, mode, p = page) {
   await settledFrame(p)
 }
 
-// Read the painted gutter in both the historical native track and the current kit rail.
-async function documentRail(png) {
-  return page.evaluate(async data => {
-    const image = await createImageBitmap(await (await fetch('data:image/png;base64,' + data)).blob())
-    const canvas = document.createElement('canvas')
-    canvas.width = image.width; canvas.height = image.height
-    const ctx = canvas.getContext('2d')
-    ctx.drawImage(image, 0, 0); image.close()
+// Hiding only the rail keeps the document width, scene and scroll position identical.
+const bareGlassGutter = () => page.screenshot({
+  caret: 'hide', style: '.eu-document-scrollbar { visibility: hidden !important; }',
+})
+
+// The opaque native/default track has a flat edge. On glass the wallpaper varies
+// even across a single row, so compare the painted gutter to its own backdrop.
+async function documentRail(png, backdrop) {
+  return page.evaluate(async ({ data, backdrop }) => {
     const width = innerWidth - document.body.clientWidth
-    const pixels = ctx.getImageData(canvas.width - width, 0, width, canvas.height).data
+    async function readGutter(base64) {
+      const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,' + base64)).blob())
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = bitmap.height
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(bitmap, width - bitmap.width, 0)
+      bitmap.close()
+      return ctx.getImageData(0, 0, width, canvas.height).data
+    }
+    const pixels = await readGutter(data)
+    const bare = backdrop ? await readGutter(backdrop) : undefined
     const rail = document.querySelector('.eu-document-scrollbar')
     const box = rail?.getBoundingClientRect()
     const top = box ? Math.max(0, Math.ceil(box.top)) : 0
-    const bottom = box ? Math.min(canvas.height, Math.floor(box.bottom)) : canvas.height
+    const bottom = box ? Math.min(innerHeight, Math.floor(box.bottom)) : innerHeight
     const visible = !rail || Number(getComputedStyle(rail).opacity) > 0
+    const thumbBox = rail?.querySelector('.eu-scroll-thumb')?.getBoundingClientRect()
+    let uncoveredPixels = 0
+    let changedPixels = 0
     const runs = []
     let start
     for (let y = top; y <= bottom; y++) {
       const offset = y * width * 4
       const middle = offset + Math.floor(width / 2) * 4
       const edge = offset + (width - 1) * 4
-      const ink = visible && y < bottom && [0, 1, 2].some(i => Math.abs(pixels[middle+i]-pixels[edge+i]) > 8)
+      if (bare && y < bottom && (!thumbBox || y < Math.floor(thumbBox.top) || y >= Math.ceil(thumbBox.bottom))) {
+        for (let x = 0; x < width; x++) {
+          const pixel = offset + x * 4
+          uncoveredPixels++
+          if ([0, 1, 2].some(i => pixels[pixel+i] !== bare[pixel+i])) changedPixels++
+        }
+      }
+      const background = bare ?? pixels
+      const reference = bare ? middle : edge
+      const ink = visible && y < bottom && [0, 1, 2].some(i => Math.abs(pixels[middle+i]-background[reference+i]) > 8)
       if (ink && start === undefined) start = y
       if (!ink && start !== undefined) { runs.push([start, y-1]); start = undefined }
     }
@@ -68,10 +92,10 @@ async function documentRail(png) {
     const thumb = Array.from(pixels.slice(inkStart, inkStart + 3))
     const paintedWidth = Array.from({length:width}, (_,x) =>
       thumb.every((v,i) => pixels[(middle*width+x)*4+i] === v)).filter(Boolean).length
-    const trackStart = (middle * width + width - 1) * 4
-    const track = Array.from(pixels.slice(trackStart, trackStart + 3))
-    return { width, top, bottom, visible, overflow: document.scrollingElement.scrollHeight > innerHeight, runs, thumb, track, paintedWidth }
-  }, png.toString('base64'))
+    const trackStart = bare ? inkStart : (middle * width + width - 1) * 4
+    const track = Array.from((bare ?? pixels).slice(trackStart, trackStart + 3))
+    return { width, top, bottom, visible, overflow: document.scrollingElement.scrollHeight > innerHeight, runs, thumb, track, paintedWidth, uncoveredPixels, changedPixels }
+  }, { data: png.toString('base64'), backdrop: backdrop?.toString('base64') })
 }
 
 function contrast(a, b) {
@@ -96,7 +120,8 @@ async function outer(url, phase, library, route, mode, scene, viewport = options
   await page.mouse.move(30, 40)
   const name = viewport.width === 1027 ? [phase, library, 'desktop'].join('-')
     : [phase, library, mode, route, scene].filter(Boolean).join('-')
-  const data = await documentRail(await screen(name))
+  const bare = phase === 'after' && library === 'glass' ? await bareGlassGutter() : undefined
+  const data = await documentRail(await screen(name), bare)
   const header = await page.locator('.eu-suite-header,.eu-proof-header').evaluate(el => el.getBoundingClientRect().bottom)
   const record = { phase, library, route, mode, scene, viewport, header, ...data }
   results.documents.push(record)
@@ -104,6 +129,10 @@ async function outer(url, phase, library, route, mode, scene, viewport = options
   const rail = library === 'glass' ? 10 : 12
   const inset = library === 'glass' ? 6 : 8
   assert.equal(data.width, rail, name + ' themed gutter')
+  if (bare && data.overflow) {
+    assert(data.uncoveredPixels > 0, name + ' sampled the track away from the thumb')
+    assert.equal(data.changedPixels, 0, name + ' wallpaper is unchanged across the entire uncovered track')
+  }
   if (!data.overflow) { assert.equal(data.runs.length, 0, name + ' empty document'); return }
   assert.equal(data.runs.length, 1, name + ' one persistent thumb without end buttons')
   record.contrast = contrast(data.thumb, data.track)
@@ -115,7 +144,7 @@ async function outer(url, phase, library, route, mode, scene, viewport = options
   const x = viewport.width - rail / 2, y = Math.round((start + end) / 2)
   await page.mouse.move(x, y)
   await settledFrame(page)
-  const hover = await documentRail(await page.screenshot({ caret: 'hide' }))
+  const hover = await documentRail(await page.screenshot({ caret: 'hide' }), bare)
   record.hoverInk = hover.thumb
   record.activeContrast = contrast(hover.thumb, hover.track)
   assert(record.activeContrast >= 3, name + ' active thumb contrast: ' + record.activeContrast.toFixed(2))
@@ -499,7 +528,8 @@ async function documentInk(library, mode) {
   await enter(base, library, 'gallery', mode)
   await page.mouse.move(100, 160)
   const thumb = page.locator('.eu-document-scrollbar > .eu-scroll-thumb')
-  const rest = await documentRail(await page.screenshot({ caret:'hide' }))
+  const bare = library === 'glass' ? await bareGlassGutter() : undefined
+  const rest = await documentRail(await page.screenshot({ caret:'hide' }), bare)
   // Resolve the color token through the displayed control's own light/dark color scheme.
   const expected = await thumb.evaluate(el => {
     const chip = document.createElement('i')
@@ -516,7 +546,7 @@ async function documentInk(library, mode) {
       await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(startY)
       await expect.poll(() => thumb.evaluate(el => getComputedStyle(el,'::before').backgroundColor),
         { intervals: [20] }).toBe(expected)
-      return await documentRail(await screen('after-' + library + '-' + mode + '-scrolling'))
+      return await documentRail(await screen('after-' + library + '-' + mode + '-scrolling'), bare)
     } finally {
       sampling = false
     }
@@ -533,7 +563,7 @@ async function documentInk(library, mode) {
   assert.notDeepEqual(rest.thumb, active.thumb)
   await expect.poll(() => thumb.evaluate(el => getComputedStyle(el,'::before').backgroundColor),
     { intervals:[40] }).toBe('rgb(' + rest.thumb.join(', ') + ')')
-  const idle = await documentRail(await page.screenshot({ caret:'hide' }))
+  const idle = await documentRail(await page.screenshot({ caret:'hide' }), bare)
   assert.deepEqual(idle.thumb, rest.thumb, 'native scrolling settles back to the original ink')
   results.documents.push({ library, mode, activity: { rest: rest.thumb, moving: active.thumb, idle: idle.thumb } })
 }

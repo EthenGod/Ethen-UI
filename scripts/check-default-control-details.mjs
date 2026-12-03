@@ -25,7 +25,8 @@ async function menu(width, touch, font, mode) {
     await page.goto(baseUrl + '?mode=' + mode + '#default')
     const picker = page.getByRole('button', { name: /正文字号/ })
     await picker.evaluate(e => window.scrollBy({ top: e.getBoundingClientRect().top - 235, behavior: 'instant' }))
-    await picker.press('Space')
+    if (touch) await picker.tap()
+    else await picker.click()
     const panel = page.locator('.eu-select-field__popover')
     await expect(panel).toHaveCSS('opacity', '1')
     const items = panel.getByRole('option')
@@ -55,6 +56,12 @@ async function menu(width, touch, font, mode) {
       shape.hoverFades = await first.getAttribute('data-test-tint-transition') === 'true'
       if (phase === 'after') assert(shape.hoverFades, 'Pointer hover should transition the item tint')
     }
+    await page.keyboard.press('Escape')
+    await expect(picker).toBeFocused()
+    await picker.press('ArrowDown')
+    await expect(panel).toHaveCSS('opacity', '1')
+    const keyboardHeight = await items.first().evaluate(el => el.offsetHeight)
+    if (phase === 'after' && font === 16) assert.equal(keyboardHeight, touch ? 44 : 40)
     await page.keyboard.press('End')
     await expect(items.last()).toBeFocused()
     await expect(items.nth(1)).toHaveAttribute('aria-selected', 'true')
@@ -97,13 +104,92 @@ async function menu(width, touch, font, mode) {
     }
     assert.equal(shape.marks, 0)
     if (touch) assert(shape.rowHeight >= 44)
+    if (phase === 'after' && touch && font === 16) assert.equal(shape.height, 142)
     if (phase === 'after' && !touch && font === 16) {
-      assert.equal(shape.rowHeight, 26, 'Compact desktop rows should be 26px at the standard text size')
-      assert(shape.height < 94, 'The three single-line options should fit below the previous 94px menu height')
+      assert.equal(shape.rowHeight, 40)
+      assert.equal(shape.height, 130)
       assert(parseFloat(shape.rowRadius) > 6 && parseFloat(shape.radius) > parseFloat(shape.rowRadius))
     }
     report.menus.push({ width, touch, font, mode, ...shape })
   } finally { await page.close() }
+}
+
+async function hybridMenu() {
+  // Blink exposes both pointers in CSS. Dispatch touch input directly so enabling
+  // touchscreen emulation does not replace the primary mouse with a coarse pointer.
+  const hybrid = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+    args: ['--blink-settings=availablePointerTypes=6,primaryPointerType=4,availableHoverTypes=3,primaryHoverType=2,maxTouchPoints=5'] })
+  try {
+    const page = await hybrid.newPage({ viewport: { width: 1027, height: 1180 } })
+    const client = await page.context().newCDPSession(page)
+    await page.goto(baseUrl + '?mode=dark#default')
+    const capabilities = () => page.evaluate(() =>
+      ['(pointer: fine)', '(any-pointer: fine)', '(any-pointer: coarse)'].map(query => matchMedia(query).matches))
+    assert.deepEqual(await capabilities(), [true, true, true])
+    const presses = await page.evaluateHandle(() => {
+      const events = []
+      document.addEventListener('pointerdown', event => events.push([event.pointerType, event.isTrusted]), true)
+      return events
+    })
+    const picker = page.getByRole('button', { name: /正文字号/ })
+    const panel = page.locator('.eu-select-field__popover')
+    const items = panel.getByRole('option')
+    const geometry = () => items.evaluateAll(rows => rows.map(el => [el.offsetTop, el.offsetHeight]))
+    const startTouch = point => client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
+    const endTouch = () => client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    const pointOn = (loc, inset = 2) => loc.evaluate((el, inset) => {
+      const r = el.getBoundingClientRect()
+      return { x: r.left + r.width / 2, y: r.top + inset }
+    }, inset)
+    const cases = []
+    for (const openWith of ['mouse', 'touch', 'mouse']) {
+      if (openWith === 'mouse') await picker.click()
+      else { await startTouch(await pointOn(picker, 10)); await endTouch() }
+      await expect(panel).toHaveCSS('opacity', '1')
+      await settled(panel)
+      const rows = await geometry()
+      const height = await panel.evaluate(el => el.offsetHeight)
+      assert.equal(rows.length, 3)
+      assert(rows.every(([top, h], i) => i === 0 || top >= rows[i - 1][0] + rows[i - 1][1]))
+      if (phase === 'after') {
+        const rowHeight = openWith === 'mouse' ? 40 : 44
+        assert(rows.every(([, h]) => h === rowHeight), 'Hybrid ' + openWith + ' opening must size each row from the opener')
+        assert.equal(height, 3 * rowHeight + 10)
+      }
+
+      // Actually switch inputs on the open menu, at the edge nearest another row.
+      // Changing density here can move this coordinate onto its neighbour.
+      const target = openWith === 'mouse' ? items.last() : items.first()
+      const label = await target.getAttribute('aria-label')
+      const point = await pointOn(target)
+      if (openWith === 'mouse') await startTouch(point)
+      else await page.mouse.move(point.x, point.y)
+      await panel.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
+      assert.deepEqual(await geometry(), rows)
+      assert.equal(await page.evaluate(({ x, y }) =>
+        document.elementFromPoint(x, y)?.closest('[role="option"]')?.getAttribute('aria-label'), point), label)
+      if (openWith === 'mouse') await endTouch()
+      else await page.mouse.click(point.x, point.y)
+      await expect(panel).toHaveCount(0)
+      await expect(picker).toContainText(label)
+      await expect(picker).toBeFocused()
+
+      // The keyboard uses the primary fine pointer fallback, including after a touch opening.
+      await picker.press('ArrowDown')
+      await expect(panel).toHaveCSS('opacity', '1')
+      const keyboardRows = await geometry()
+      if (phase === 'after') assert(keyboardRows.every(([, h]) => h === 40))
+      await expect(panel.getByRole('option', { name: label })).toHaveAttribute('aria-selected', 'true')
+      await page.keyboard.press('Escape')
+      await expect(panel).toHaveCount(0)
+      await expect(picker).toBeFocused()
+      cases.push({ openWith, height, rowHeights: rows.map(([, h]) => h), selected: label, keyboardRows })
+    }
+    const events = await presses.jsonValue()
+    assert.deepEqual(events, [['mouse', true], ['touch', true], ['touch', true], ['mouse', true], ['mouse', true], ['touch', true]])
+    assert.deepEqual(await capabilities(), [true, true, true])
+    report.hybrid = { primaryFine: true, anyFine: true, anyCoarse: true, cases, pointerDowns: events }
+  } finally { await hybrid.close() }
 }
 
 async function checkboxes() {
@@ -213,6 +299,7 @@ try {
   await menu(960, false, 16, 'light')
   await menu(390, true, 16, 'dark')
   await menu(320, true, 32, 'light')
+  await hybridMenu()
   await checkboxes()
   await drawer('default')
   await drawer('glass')

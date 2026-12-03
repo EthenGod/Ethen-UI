@@ -35,6 +35,7 @@
   }
 
   .eu-select-field__popover {
+    --eu-select-row-height: 40px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -50,11 +51,22 @@
     grid-template-columns: minmax(0, 1fr);
     align-content: center;
     row-gap: 2px;
-    min-block-size: 26px;
+    min-block-size: var(--eu-select-row-height);
     padding-block: 3px;
   }
   .eu-select-field__popover .list-box-item + .list-box-item {
     margin-block-start: 1px;
+  }
+
+  /* Use the input that opened this list. Keeping row geometry fixed until close
+     lets the user switch devices without moving another option under their finger. */
+  .eu-select-field__popover:is([data-opening-input="touch"], [data-opening-input="pen"]) {
+    --eu-select-row-height: 44px;
+  }
+  @media (pointer: coarse) {
+    .eu-select-field__popover:not([data-opening-input="mouse"]) {
+      --eu-select-row-height: 44px;
+    }
   }
 
   @media (any-pointer: coarse) {
@@ -67,7 +79,6 @@
       border-radius: 50%;
       background-clip: content-box;
     }
-    .eu-select-field__popover .list-box-item { min-block-size: 44px; }
   }
 
   .eu-select-field__popover .list-box-item :is(.label, .description) {

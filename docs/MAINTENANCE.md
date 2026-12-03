@@ -8,7 +8,7 @@
 
 默认状态徽标和提示图标共用各语义色的前景色。禁用选择控件只淡化指示器，标签使用次要文字色。玻璃表单以 14px 标签、12px 说明区分层级。两套弹窗和抽屉的关闭按钮对齐标题首行，触控热区至少 44×44px。窄窗用中文和无断点长串复核标题换行及边缘点按。
 
-展厅和影集的文档滚动条随内容溢出显示，根元素继续负责滚动、历史恢复和浮层锁滚。增强轨道按当前可见标题栏底边定位，复用 Desktop UI Kit 的轨道、拇指和活动时的换色与进退时序。锁滚时保留页面留宽，强制颜色下使用系统滚动条。次级对话框、代码与选单使用活动时显现的滚动条，原生玻璃选单通过浏览器的 picker 接口适配。实测包括内外层独立滚动、拖动后释放及焦点返回。[来源和版本](../THIRD-PARTY.md)
+展厅和影集的文档滚动条随内容溢出显示，根元素继续负责滚动、历史恢复和浮层锁滚。增强轨道按当前可见标题栏底边定位，复用 Desktop UI Kit 的轨道、拇指和活动时的换色与进退时序。玻璃增强轨道与占位槽透出同一张全宽壁纸，拇指的可见宽度与拖动命中区各自保留。锁滚时保留页面留宽。系统强制颜色和页面双轴溢出时保留原生滚动条。经典浏览器的原生槽在文档绘图区以外，只能显示画布底色。次级对话框、代码与选单使用活动时显现的滚动条，原生玻璃选单通过浏览器的 picker 接口适配。实测包括内外层独立滚动、拖动后释放及焦点返回。[来源和版本](../THIRD-PARTY.md)
 
 卡片的手写片段统一标为「最小用法」。提供表单源码时，从运行中的同一个组件生成包导入版本，并测试查看、复制和关键操作。
 
@@ -47,9 +47,10 @@
 两套接口对照以 [COMPONENTS.md](../COMPONENTS.md) 为准，维护时尤其留意：
 
 - 默认 Field 使用 `onValueChange(string)`；GlassField、GlassSelect 使用原生 `onChange(event)` 和 `disabled`。
+- 默认 SelectField 按实际开启菜单的输入决定选项高度。鼠标 40px，手指和笔 44px，键盘或辅助技术依主指针选用行高。展开期间换用另一设备仍按原坐标选值，下次展开重新决定。长内容可以自然增高。
 - 默认 ToggleField 使用 `isSelected/onChange`，GlassSwitch 使用 `checked/onCheckedChange`。GlassSwitch 的 `label` 是可访问名称。外部可见标签以 `htmlFor` 关联开关的 `id`，点击文字也能操作。
 - GlassButton 首选 `pending`，也兼容继承的 React Aria `isPending`；两者任一为 true 时进入等待状态。按钮禁用使用 `isDisabled`。
-- GlassSegmented 保留 radio 语义、方向键、Home/End、禁用项跳过与单块 GlassSelection。不能为每个选项分别绘制选中镜片。
+- GlassSegmented 保留 radio 语义、方向键、Home/End、禁用项跳过与单块 GlassSelection。抓住玻璃标题栏的分段时，单块镜片以所选按钮的中心随文字一起形变。标题栏捕获拖动，所抓子控件保留自己的弹簧，其他子项随标题栏整体移动。
 - GlassDialog 的 `trigger` 是按钮内文字或图标内容，不能传入另一个 button。省略 trigger 时，以 `open/onOpenChange` 接外部触发器。`className` 作用于实际材质面板，`hideFooter` 隐藏内置页脚，`closeButtonLabel` 命名右上关闭按钮。
 - 默认 Drawer 的尺寸设置在 `Drawer.Dialog`，`Drawer.Content` 是全屏定位层。玻璃抽屉使用 `GlassDialog variant="sheet"`，保留四边间距与四角圆角。
 

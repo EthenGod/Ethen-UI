@@ -92,7 +92,7 @@ async function checkHeaderDrag(browser, baseUrl, touch) {
       await page.mouse.move(point.x, point.y)
       await page.mouse.down()
       await expect(header).toHaveAttribute('data-dk-glass-contact', '')
-      await expect(guide).not.toHaveAttribute('data-dk-glass-contact', '')
+      await expect(guide).toHaveAttribute('data-dk-glass-contact', '')
       await page.mouse.up()
       await expect(dialog).toBeVisible()
       assert(await dialog.evaluate(node => !node.closest('.eu-suite-header')))

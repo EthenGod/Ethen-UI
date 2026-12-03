@@ -16,7 +16,8 @@ import {
   type SwitchProps,
   type TextFieldProps,
 } from "@heroui/react";
-import type { ReactNode, Ref } from "react";
+import { useState, type ReactNode, type Ref } from "react";
+import type { PressEvent } from "react-aria";
 import { ScrollArea } from "./scroll-area.js";
 import { cn } from "../lib/cn.js";
 
@@ -154,6 +155,7 @@ export function SelectField({
   isInvalid,
   ...props
 }: SelectFieldProps) {
+  const [openingInput, setOpeningInput] = useState<PressEvent["pointerType"]>();
   return (
     <Select<SelectFieldItem>
       {...props}
@@ -167,13 +169,30 @@ export function SelectField({
       placeholder={placeholder}
     >
       <Label>{label}</Label>
-      <Select.Trigger ref={triggerRef}>
+      <Select.Trigger
+        ref={triggerRef}
+        onPressStart={({ pointerType, target }) => {
+          if (target.getAttribute("aria-expanded") !== "true") setOpeningInput(pointerType);
+        }}
+        onKeyDown={event => {
+          // Arrow keys open the list directly, without firing a press event.
+          if (["ArrowDown", "ArrowUp", "Enter", " "].includes(event.key) &&
+              event.currentTarget.getAttribute("aria-expanded") !== "true") {
+            setOpeningInput("keyboard");
+          }
+        }}
+      >
         <Select.Value />
         <Select.Indicator />
       </Select.Trigger>
       {description && !error ? <Description>{description}</Description> : null}
       <FieldError>{error}</FieldError>
-      <Select.Popover placement="bottom start" containerPadding={12} className="eu-select-field__popover">
+      <Select.Popover
+        placement="bottom start"
+        containerPadding={12}
+        className="eu-select-field__popover"
+        data-opening-input={openingInput}
+      >
         <ScrollArea>
           <ListBox>
             {items.map((item) => (

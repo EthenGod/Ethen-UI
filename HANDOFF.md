@@ -2,7 +2,9 @@
 
 ## 展厅批注复核
 
-本轮从已发布的 v7 复现字号选单、滚道顶边、玻璃标题岛子控件拖动和背景色样，并从两套影集复查过渡与反馈。云端构建和复验命令见[四处前后对照与动效验收](docs/verification/gallery-v8.md)。
+私有展厅 v9 从 v8 的实际入口对照了正文字号菜单、玻璃顶栏抓取和滚动条背景。混合输入时，用哪种设备打开菜单会决定这一次的行高。[三处对照与复验](docs/verification/gallery-v9.md)
+
+v8 从已发布的 v7 复现字号选单、滚道顶边、玻璃标题岛子控件拖动和背景色样，并从两套影集复查过渡与反馈。云端构建和复验命令见[四处前后对照与动效验收](docs/verification/gallery-v8.md)。
 
 私有展厅 v6 的八项反馈已经对应到实际控件。离线展厅仍在 `out/Ethen-UI-Preview.html`，同尺寸对照使用 `artifacts/v7-review/pairs/index.html`。本轮另查了两套影集、阅读首屏、展厅卡片和独立示例的状态变化。[八项及动效复验](docs/verification/gallery-v7.md)
 

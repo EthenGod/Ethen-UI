@@ -217,6 +217,8 @@ export interface SearchInputProps
   className?: string;
   ref?: Ref<HTMLInputElement>;
   clearLabel?: string;
+  /** Native attributes and ARIA relationships for the editable search control. */
+  inputProps?: FieldProps["inputProps"];
 }
 
 /** Search input with a real accessible label, keyboard support and a clear action. */
@@ -226,6 +228,7 @@ export function SearchInput({
   clearLabel = "清除搜索",
   onValueChange,
   className,
+  inputProps,
   ref,
   ...props
 }: SearchInputProps) {
@@ -241,7 +244,7 @@ export function SearchInput({
           <span className="eu-visually-hidden">{label}</span>
           <SearchField.SearchIcon aria-hidden="true" />
         </Label>
-        <SearchField.Input ref={ref} placeholder={placeholder} />
+        <SearchField.Input {...inputProps} ref={ref} placeholder={placeholder} />
         <SearchField.ClearButton aria-label={clearLabel} />
       </SearchField.Group>
     </SearchField>

@@ -150,7 +150,7 @@ async function navigate(entry, url, library) {
     const downloadSha256 = sha(await download.path())
     assert.equal(downloadSha256,sha(join('out/downloads',archiveName)))
     await p.keyboard.press('Escape'); await expect(guide).toBeFocused()
-    const search = p.getByRole('searchbox',{name:'搜索组件'})
+    const search = p.getByLabel('搜索组件', { exact: true })
     await search.fill('不存在的展品')
     await expect(p.locator('[data-component]')).toHaveCount(0)
     await p.getByRole('button',{name:'清空搜索',exact:true}).tap()

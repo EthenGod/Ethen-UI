@@ -35,7 +35,7 @@
 | Field | `label`、`description?`、`error?`、`value/onValueChange` 或 `defaultValue`。接收 name、type、isRequired、isDisabled 等 TextField 属性；ref 指向输入框。 |
 | ToggleField | `label`、`description?`、`isSelected/onChange` 或 `defaultSelected`、`name`、`isDisabled`。可见文案与开关一起提供。 |
 | SelectField | `label`、`items=[{id,label,description?,isDisabled?}]`、`value/onValueChange`、`description?`、`error?`、`name`。单选值为 string 或 null。 |
-| SearchInput | `value/onValueChange`、`label?`、`placeholder?`，提供可访问名称和清空操作。 |
+| SearchInput | `value/onValueChange`、`label?`、`placeholder?`，提供可访问名称和清空操作。`inputProps` 可为原生输入设置自动完成偏好及 ARIA 关系。 |
 | Panel | `title?`、`description?`、`action?`、`children`、`headingLevel?`。相关内容的分组面板。 |
 | SettingRow | `title`、`description?`、`children`。函数 children 接收 labelId / descriptionId，供控件关联文字。 |
 | StatusBadge | `tone="neutral|info|success|warning|danger"` 与 children。短状态保留文字。 |

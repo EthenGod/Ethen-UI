@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 import { checkHeaderChildren } from './check-header-children.mjs'
+import { checkFilteredGlassOverlay, checkGlassCardDrag, checkGlassCardSelection } from './check-glass-card-drag.mjs'
 
 async function checkHeaderDrag(browser, baseUrl, touch) {
   const context = await browser.newContext({ viewport: { width: 1027, height: 1180 }, hasTouch: touch, isMobile: touch })
@@ -212,6 +213,21 @@ export async function checkAnnotatedShell({ page, baseUrl, check, fresh }) {
       results.push(await checkHeaderChildren(page.context().browser(), baseUrl, { touch, reduced }))
     }
     return results
+  })
+
+  await check('glass-gallery-cards-carry-content', async () => {
+    await fresh(1226, 1200, baseUrl + '#glass')
+    return checkGlassCardDrag(page)
+  })
+
+  await check('glass-gallery-field-press-preserves-narrow-selection', async () => {
+    await fresh(390, 740, baseUrl + '?mode=light#glass')
+    return checkGlassCardSelection(page)
+  })
+
+  await check('glass-filter-motion-keeps-dialog-and-hits', async () => {
+    await fresh(1226, 1200, baseUrl + '#glass')
+    return checkFilteredGlassOverlay(page)
   })
 
   await check('skip-past-header-with-enlarged-text', async () => {

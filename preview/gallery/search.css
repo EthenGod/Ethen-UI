@@ -1,0 +1,68 @@
+@property --eu-gallery-popup-strength {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+.eu-suite-search-wrap { position:relative; z-index:6; }
+.eu-suite-search-wrap > .eu-suite-search { width:100%; }
+.eu-suite-search-layer {
+  /* React Aria updates both axes inline when it flips. The menu always
+     aligns with the field's outer end, including when it grows wider. */
+  inset-inline:auto 0 !important;
+  max-height:min(248px,var(--eu-suggestion-room,248px)) !important;
+  width:max(100%,14rem); max-width:calc(100vw - 24px); display:flex;
+  --eu-gallery-popup-strength:1;
+  --eu-search-origin:-4px;
+  transition:translate 180ms ease-out, --eu-gallery-popup-strength 180ms ease-out;
+}
+.eu-suite-search-layer[data-side="top"] {
+  --eu-search-origin:4px;
+  /* The shell already measures sticky chrome and releases it on short windows. */
+  max-height:min(248px,max(0px,calc(var(--eu-suggestion-room,248px) - var(--eu-gallery-scroll-inset,12px) + 10px))) !important;
+}
+.eu-suite-search-layer[data-closed] { --eu-gallery-popup-strength:0; translate:0 var(--eu-search-origin); pointer-events:none; transition-duration:135ms; transition-timing-function:ease-in; }
+@starting-style {
+  .eu-suite-search-layer:not([data-closed]) { --eu-gallery-popup-strength:0; translate:0 var(--eu-search-origin); }
+}
+.eu-suite-suggestions {
+  position:relative; flex:1; display:flex; min-width:0; min-height:0; padding:4px;
+  border-radius:var(--suite-radius); box-sizing:border-box;
+}
+.eu-suite-suggestions.card { border:1px solid var(--suite-line); background:var(--suite-card); opacity:var(--eu-gallery-popup-strength); box-shadow:var(--eu-shadow); }
+.eu-suite-suggestions > .eu-suite-material-layer {
+  position:absolute; inset:0; pointer-events:none; z-index:0; border-radius:inherit;
+  --dk-glass-control-tint:calc(var(--dk-glass-panel-tint) + 24%); --dk-glass-blur:8px;
+}
+.eu-suite-suggestions > .eu-suite-material-layer::before { opacity:var(--eu-gallery-popup-strength); }
+.eu-suite-suggestion-scroll { flex:1; }
+.eu-suite-suggestion-scroll [role="listbox"] { position:relative; margin-block:0; padding:0; list-style:none; }
+.eu-suite-suggestion-scroll .eu-scroll-viewport { touch-action:pan-y pinch-zoom; }
+.eu-suite-glass .eu-suite-suggestions { border-radius:var(--dk-radius); }
+.eu-suite-glass .eu-suite-suggestion-scroll { opacity:var(--eu-gallery-popup-strength); }
+.eu-suite-suggestions [role="option"] {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  min-height:38px; padding:6px 10px; box-sizing:border-box; overflow-wrap:anywhere;
+  border-radius:calc(var(--suite-radius) * .65); cursor:default; user-select:none;
+  color:var(--suite-ink); font:500 var(--eu-preview-body)/1.35 var(--eu-preview-font);
+}
+.eu-suite-suggestions [role="option"] > span { flex:none; max-width:50%; }
+.eu-suite-suggestions code { min-width:0; font:400 var(--eu-preview-caption)/1.3 ui-monospace,monospace; color:var(--suite-muted); text-align:end; }
+.eu-suite-suggestions [aria-selected="true"] { background:color-mix(in srgb,var(--suite-ink) 9%,transparent); }
+.eu-suite-glass .eu-suite-suggestions [role="option"] { border-radius:calc(var(--dk-radius) * .65); }
+.eu-suite-glass .eu-suite-suggestions [aria-selected="true"] { background:var(--dk-glass-hover-fill,var(--dk-hover)); }
+@media (any-pointer:coarse) { .eu-suite-suggestions [role="option"] { min-height:44px; } }
+@media (forced-colors:active) {
+  .eu-suite-suggestions { border:1px solid CanvasText; background:Canvas; }
+  .eu-suite-suggestions [aria-selected="true"] { outline:2px solid Highlight; outline-offset:-2px; }
+}
+@media (prefers-reduced-motion:reduce) { .eu-suite-search-layer { transition:none; } }
+.eu-suite-root[data-reduce-motion="true"] .eu-suite-search-layer { transition:none; }
+
+@property --eu-gallery-card-strength {
+  syntax:'<number>'; inherits:true; initial-value:1;
+}
+.eu-suite-grid { position:relative; }
+.eu-suite-empty { position:relative; grid-column:1/-1; }
+.eu-suite-card.card:is([data-filter-exit],[data-filter-reveal]),
+.eu-suite-glass .eu-suite-card:is([data-filter-exit],[data-filter-reveal]) > :is(.eu-suite-card-head,.eu-suite-stage,.eu-suite-card-foot),
+.eu-suite-card:is([data-filter-exit],[data-filter-reveal]) > .eu-suite-material-layer::before { opacity:var(--eu-gallery-card-strength); }

@@ -23,44 +23,63 @@ async function screenshot(page, name) {
 
 async function edge(page, name) {
   const png = await screenshot(page,name)
-  const row = await page.evaluate(async png => {
-    const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,'+png)).blob())
-    const c = document.createElement('canvas')
-    c.width = bitmap.width; c.height = bitmap.height
-    const ctx = c.getContext('2d',{willReadFrequently:true})
-    ctx.drawImage(bitmap,0,0); bitmap.close()
+  // Compare unoccupied pixels with the same frame and unchanged gutter geometry.
+  const bare = await page.screenshot({caret:'hide',style:'.eu-document-scrollbar{visibility:hidden!important}'})
+  const row = await page.evaluate(async ({png,bare}) => {
+    async function bitmap(data) {
+      const image=await createImageBitmap(await (await fetch('data:image/png;base64,'+data)).blob())
+      const canvas=document.createElement('canvas')
+      canvas.width=image.width;canvas.height=image.height
+      const ctx=canvas.getContext('2d',{willReadFrequently:true})
+      ctx.drawImage(image,0,0);image.close()
+      return ctx
+    }
+    const [ctx,backdrop]=await Promise.all([bitmap(png),bitmap(bare)])
     const root = document.documentElement, cs = getComputedStyle(root)
-    const rgb = (x,y) => [...ctx.getImageData(x,y,1,1).data].slice(0,3)
+    const rgb = (x,y,layer=ctx) => [...layer.getImageData(x,y,1,1).data].slice(0,3)
+    const enhanced=root.hasAttribute('data-eu-document-rail')
     const centerX = Math.floor((innerWidth + document.body.clientWidth) / 2)
     const handle=document.querySelector('.eu-document-scrollbar > .eu-scroll-thumb')?.getBoundingClientRect()
     const headerBottom=Math.max(0,document.querySelector('.eu-suite-header')?.getBoundingClientRect().bottom ?? 0)
-    const thumbY=handle ? Math.round(handle.top + handle.height / 2) : 23
+    const thumbY=enhanced && handle ? Math.round(handle.top + handle.height / 2) : 23
     const rail=document.querySelector('.eu-document-scrollbar')
-    const railBottom=rail ? Math.floor(rail.getBoundingClientRect().bottom)-1 : innerHeight-1
-    const railVisible=!rail || Number(getComputedStyle(rail).opacity) === 1
+    const railBottom=enhanced && rail ? Math.floor(rail.getBoundingClientRect().bottom)-1 : innerHeight-1
+    const railVisible=!enhanced || !rail || Number(getComputedStyle(rail).opacity) === 1
     const pixels=[Math.min(railBottom,Math.ceil(headerBottom)+9),thumbY,349,550,railBottom].map(y => ({
-      y,track:rgb(innerWidth-1,y),middle:rgb(centerX,y),adjacent:rgb(document.body.clientWidth-1,y)
+      y,track:rgb(innerWidth-1,y),backing:rgb(innerWidth-1,y,backdrop),middle:rgb(centerX,y),underThumb:rgb(centerX,y,backdrop),adjacent:rgb(document.body.clientWidth-1,y)
     }))
     ctx.clearRect(0,0,1,1); ctx.fillStyle=cs.backgroundColor; ctx.fillRect(0,0,1,1)
     return { viewport:innerWidth, content:root.getBoundingClientRect().width, client:root.clientWidth,
-      body:document.body.clientWidth, scheme:cs.colorScheme, gutter:cs.scrollbarGutter, bar:cs.scrollbarColor,
+      enhanced, margin:parseFloat(cs.marginInlineEnd), body:document.body.clientWidth, scheme:cs.colorScheme, gutter:cs.scrollbarGutter, bar:cs.scrollbarColor,
       canvas:cs.backgroundColor, canvasRgb:rgb(0,0), overflow:cs.overflowY, pixels, thumbY, headerBottom, railVisible }
-  },png)
+  },{png,bare:bare.toString('base64')})
   result.edges.push({name,...row})
   if (phase === 'after') {
-    assert.equal(row.gutter,'stable',name)
+    assert.equal(row.gutter,row.enhanced?'auto':'stable',name)
     assert.equal(row.content,row.body,name)
     const railWidth = name.startsWith('glass-') ? 10 : 12
+    assert.equal(row.margin,row.enhanced?railWidth:0,name+' reserves exactly one rail')
     assert(Math.abs(row.viewport-row.content-railWidth) <= 1,name+' keeps the themed rail reserved')
     assert.equal(row.scheme,name.includes('-dark-')?'dark':'light',name)
     if (row.railVisible) {
-      for (const {track} of row.pixels) assert.deepEqual(track,row.canvasRgb,name+' track and canvas paint')
+      for (const {track,backing} of row.pixels) {
+        assert.deepEqual(track,row.enhanced && name.startsWith('glass-') ? backing : row.canvasRgb,name+' uncovered track paint')
+      }
     } else {
       // When a glass overlay owns the viewport its shade covers the entire scene, including this edge.
       for (const {track,adjacent} of row.pixels) assert(track.some(v=>v<245) || adjacent.every(v=>v>=245), name+' no white gutter beside the shaded scene')
     }
     assert(Math.min(...row.canvasRgb)<245,name+' unthemed canvas')
-    if (name.endsWith('-dark-native')) assert.notDeepEqual(row.pixels[1].middle,row.canvasRgb,name+' painted thumb')
+    if (row.railVisible && name.includes('-dark-')) {
+      const thumb=row.pixels[1]
+      if (row.enhanced) assert.notDeepEqual(thumb.middle,thumb.underThumb,name+' painted thumb')
+      const luminance=rgb=>rgb.reduce((sum,v,i)=>{
+        const n=v/255
+        return sum+[.2126,.7152,.0722][i]*(n<=.04045?n/12.92:((n+.055)/1.055)**2.4)
+      },0)
+      const [low,high]=[luminance(thumb.middle),luminance(thumb.track)].sort((a,b)=>a-b)
+      assert((high+.05)/(low+.05)>=3,name+' thumb contrast')
+    }
   }
 }
 
@@ -74,11 +93,20 @@ async function scrollbar(page, native) {
   const kind = native?'native':'gutter'
   for (const lib of ['default','glass']) {
     await enter(page,lib,'dark')
+    // Horizontal overflow legitimately restores the browser's two native axes.
+    // Test that path in the browser profile which actually paints OS scrollbars.
+    const overflow = phase==='after' && native ? await page.evaluateHandle(() => {
+      const spacer=document.createElement('div')
+      spacer.style.cssText='width:calc(100vw + 64px);height:1px'
+      document.body.append(spacer);window.dispatchEvent(new Event('resize'))
+      return spacer
+    }) : null
+    if (phase==='after') await expect.poll(()=>page.locator('html').evaluate(el=>el.hasAttribute('data-eu-document-rail'))).toBe(!native)
     await edge(page,lib+'-dark-'+kind)
-    if (native) {
+    if (native || phase==='after') {
       const grip = await page.evaluate(() => {
         const box=document.querySelector('.eu-document-scrollbar > .eu-scroll-thumb')?.getBoundingClientRect()
-        return { x: Math.floor((innerWidth + document.body.clientWidth)/2), y: box ? box.top+box.height/2 : 28 }
+        return { x: Math.floor((innerWidth + document.body.clientWidth)/2), y: box?.height ? box.top+box.height/2 : 23 }
       })
       await page.mouse.move(grip.x,grip.y); await page.mouse.down()
       await page.mouse.move(grip.x,grip.y+190,{steps:12}); await page.mouse.up()
@@ -86,7 +114,12 @@ async function scrollbar(page, native) {
       const dragged = await page.evaluate(()=>scrollY)
       await page.keyboard.press('Control+Home')
       await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0)
-      result.scroll.push({lib,dragged})
+      result.edges.at(-1).dragged=dragged
+      if (native) result.scroll.push({lib,dragged})
+    }
+    if (overflow) {
+      await overflow.evaluate(el=>{el.remove();window.dispatchEvent(new Event('resize'))})
+      await overflow.dispose()
     }
   }
   await enter(page,'glass','light')

@@ -1,5 +1,7 @@
 /*! Desktop-UI-Kit glass-runtime.js, GPL-3.0-only. Copyright EthenGod and contributors.
  * From commit 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. Press targets and edge reflection adapted; see SOURCES.md. */
+import { mountMaterialLight } from './material-light.js'
+
 // Mount independent surface maps and input feedback for one theme container.
 let nextFilterId = 0
 export function mountGlass(root, animate = true) {
@@ -19,6 +21,7 @@ export function mountGlass(root, animate = true) {
     performance,
     Element,
     HTMLElement,
+    HTMLInputElement,
   } = window
   const matchMedia = media.bind(window)
   const getComputedStyle = window.getComputedStyle.bind(window)
@@ -47,7 +50,6 @@ export function mountGlass(root, animate = true) {
     }
   }, true)
   let optics, pointer
-  const fine = matchMedia('(any-pointer:fine) and (any-hover:hover)')
   const reduced = matchMedia('(prefers-reduced-motion:reduce)')
   const contrast = matchMedia('(prefers-contrast:more)')
   const forced = matchMedia('(forced-colors:active)')
@@ -467,10 +469,16 @@ export function mountGlass(root, animate = true) {
   }
   function motionParts(target, point) {
     if (
-      !owns(target) ||
+      !(target instanceof Element) ||
       target.closest('[inert],:disabled,[aria-disabled=true],.eu-glass-switch[data-disabled],.dk-slider-control')
     )
       return []
+    if (!owns(target)) {
+      // A nested theme animates its own controls. Its enclosing group only
+      // follows the physical press; native selection and form gestures stay put.
+      const frame = point && target.closest(groupSelector)
+      return owns(frame) && !isEditing(target) && !target.closest('select, label') ? [frame] : []
+    }
     // The outer frame carries all its contents. A control grabbed directly
     // gets its own contact spring on top of that inherited movement.
     const host = target.closest('[data-eu-glass-host]')
@@ -564,6 +572,7 @@ export function mountGlass(root, animate = true) {
             node.style.removeProperty(key)
         }
       }
+      if (state.editingOrigin) el.style.removeProperty('transform-origin')
       // Restore caller-supplied inline geometry after the spring settles or the theme unmounts.
       for (const [key, value, priority] of state.inlinePose) el.style.setProperty(key, value, priority)
     }
@@ -707,6 +716,29 @@ export function mountGlass(root, animate = true) {
       motionFrame = 0
     }
   }
+  function anchorEditor(state, editor, x, y) {
+    const { el, pose } = state
+    const box = el.getBoundingClientRect()
+    const field = el === editor ? box : editor.getBoundingClientRect()
+    const style = getComputedStyle(editor)
+    const scale = field.width / editor.offsetWidth
+    const inset = side => (parseFloat(style['padding' + side]) + parseFloat(style['border' + side + 'Width'])) * scale
+    // Embedded decorations and padding remain freely draggable.
+    if (x < field.left + inset('Left') || x > field.right - inset('Right')) return false
+    // Keep the text under the down point still while its material expands.
+    if (!state.editingOrigin && el.style.transformOrigin)
+      state.inlinePose.push(['transform-origin', el.style.transformOrigin, el.style.getPropertyPriority('transform-origin')])
+    el.style.transformOrigin = ((x - box.left) / box.width * 100) + '% ' + ((y - box.top) / box.height * 100) + '%'
+    state.editingOrigin = true
+    if (pose[2] !== 1 || pose[3] !== 1) {
+      // If this catches a returning spring, changing its origin must not move the field.
+      const moved = el.getBoundingClientRect()
+      pose[0] += box.left - moved.left
+      pose[1] += box.top - moved.top
+      el.style.translate = pose[0] + 'px ' + pose[1] + 'px'
+    }
+    return true
+  }
   function beginMotion(target, id, type, x, y) {
     const parts = motionParts(target, type === 'keyboard' ? null : { x, y })
     if (!parts.length) return
@@ -714,11 +746,18 @@ export function mountGlass(root, animate = true) {
     // Native selection, links and scrollable panel contents keep ownership
     // of the gesture. They can still pull the spring without a pointer capture.
     const group = parts[0].matches(groupSelector)
-    const native = !group && (isEditing(target) || !!target.closest('a[href],[contenteditable=true]')
-      || parts.some(el => el.matches('.dk-dialog,.dk-tooltip,[data-eu-glass-layer]') || el.matches(contentSurface)))
+    const native = !owns(target) || (!group && (isEditing(target) || !!target.closest('a[href],[contenteditable=true]')
+      || parts.some(el => el.matches('.dk-dialog,.dk-tooltip,[data-eu-glass-layer]') || el.matches(contentSurface))))
     // Reduced motion still distinguishes a drag from a click, without creating a spring.
     const records = animate && !reduced.matches ? parts.map(getMotion) : []
+    const editor = type === 'mouse' && records.length === 1 && target instanceof HTMLInputElement
+      && target.selectionStart !== null ? target : null
+    const anchored = editor && anchorEditor(records[0], editor, x, y)
+    // Capture a button drag on the enclosing frame. The original control then
+    // gets a real press cancellation, including on devices that keep pointerup.
+    const buttonFrame = !native && target.closest('button,a[href]')?.closest(groupSelector)
     gesture = {
+      editor: anchored && editor.value ? editor : null,
       id,
       type,
       x,
@@ -728,7 +767,7 @@ export function mountGlass(root, animate = true) {
       native,
       dragged: false,
       moved: false,
-      capture: group ? parts[0] : parts.at(-1),
+      capture: group ? parts[0] : buttonFrame || parts.at(-1),
     }
     for (const s of records) {
       s.held = true
@@ -740,7 +779,7 @@ export function mountGlass(root, animate = true) {
   // React Aria's portalled controls stop the bubbling press at their Portal.
   // Observe the native contact before that boundary; activation stays with the control.
   on(root, 'pointerdown', (event) => {
-    if (!owns(event.target)) return
+    if (!owns(event.target) && !owns(event.target.closest?.(groupSelector))) return
     suppressClick = false
     if (!event.isPrimary) {
       clearMotion()
@@ -779,6 +818,12 @@ export function mountGlass(root, animate = true) {
         s.base = [...s.pose]
         s.el.setAttribute('data-dk-glass-dragging', '')
       }
+    }
+    // Moving an editable plane before its native selection starts can displace
+    // the anchor in Chromium. Keep its press shape, then let the drag follow.
+    if (g.editor) {
+      if (g.editor.selectionStart === g.editor.selectionEnd) return
+      g.editor = null
     }
     const now = performance.now(),
       dt = bound((now - g.last) / 1000, 0.008, 0.05)
@@ -888,208 +933,19 @@ export function mountGlass(root, animate = true) {
       for (const state of [...states.values()])
         if (!state.el.isConnected) dropMotion(state)
   })
-  const host = document.createElement('div')
-  host.className = 'dk-light-overlay'
-  host.setAttribute('aria-hidden', 'true')
-  if ('showPopover' in host) host.setAttribute('popover', 'manual')
-  const spot = document.createElement('span')
-  spot.className = 'dk-light-spot'
-  host.append(spot)
-  root.append(host)
-  let point = null,
-    activeTarget = null,
-    surface = null,
-    contact = null,
-    modal = null
-  let frame = 0
-  const lightAllowed = () =>
-    !reduced.matches && !forced.matches && !contrast.matches && !opaque.matches
-
-  function lift(target) {
-    const next = target?.closest('dialog[open],[role=dialog]') || null
-    if (
-      host.showPopover &&
-      (next !== modal || !host.matches(':popover-open'))
-    ) {
-      if (host.matches(':popover-open')) host.hidePopover()
-      host.showPopover()
-    }
-    modal = next
-  }
-  function placeLight(target, x, y) {
-    const rect = target.getBoundingClientRect()
-    // Keep the optical keyline untouched. Only the small masked spot inside
-    // this frame samples the actual background under the pointer.
-    const left = rect.left + 1, top = rect.top + 1
-    const radius = getComputedStyle(target).borderRadius
-    Object.assign(host.style, {
-      left: left + 'px',
-      top: top + 'px',
-      width: Math.max(0, rect.width - 2) + 'px',
-      height: Math.max(0, rect.height - 2) + 'px',
-      borderRadius: radius,
-    })
-    spot.style.left = x - left + 'px'
-    spot.style.top = y - top + 'px'
-    host.setAttribute('data-on', '')
-  }
-  function lightSurface(target) {
-    if (!owns(target) || target.closest('option,optgroup,:disabled,[aria-disabled=true],[data-disabled],[inert]')) return null
-    if (target.matches('.dk-slider-input'))
-      return target.parentElement.querySelector('.dk-slider-thumb')
-    const el = target.closest(glassSelector + ',' + controlSelector + ',[data-eu-glass-host]')
-    if (el?.matches('.eu-glass-switch')) return el.querySelector('.dk-switch')
-    if (el?.matches('.dk-dialog-header > .dk-button')) return el.querySelector('svg') || el
-    return owns(el) ? el : null
-  }
-  function drawLight() {
-    frame = 0
-    const pos = contact || point
-    activeTarget = pos && (document.elementFromPoint(pos.x, pos.y) || contact?.surface)
-    surface = contact?.surface || lightSurface(activeTarget)
-    if (!surface?.isConnected || !lightAllowed()) {
-      host.removeAttribute('data-on')
-      return
-    }
-    lift(surface)
-    placeLight(surface, pos.x, pos.y)
-  }
-  function queue() {
-    if ((contact || point) && lightAllowed() && !frame)
-      frame = requestAnimationFrame(drawLight)
-  }
-  function clear(target) {
-    if (target && !target.contains(surface) && !target.contains(contact?.surface)) return
-    optics?.pressure(contact?.surface || surface, 0, true)
-    cancelAnimationFrame(frame)
-    frame = 0
-    point = null
-    activeTarget = null
-    surface = null
-    contact = null
-    host.removeAttribute('data-contact')
-    host.removeAttribute('data-on')
-  }
-  function press(target, x, y, id = 'keyboard') {
-    const next = lightSurface(target)
-    if (!lightAllowed() || !next) return
-    if (x == null || y == null) {
-      const rect = next.getBoundingClientRect()
-      x = rect.left + rect.width / 2
-      y = rect.top + rect.height / 2
-    }
-    if (contact?.surface && contact.surface !== next) optics?.pressure(contact.surface, 0)
-    optics?.pressure(next, 1)
-    activeTarget = target
-    surface = next
-    contact = { surface: next, x, y, id }
-    lift(next)
-    placeLight(next, x, y)
-    host.setAttribute('data-contact', '')
-    queue()
-  }
-  function release(event) {
-    if (!contact || (event && contact.id !== event.pointerId)) return
-    optics?.pressure(contact.surface, 0)
-    contact = null
-    host.removeAttribute('data-contact')
-    if (!point || !lightAllowed()) host.removeAttribute('data-on')
-    else queue()
-  }
-  // The cursor is native. Only the material light follows page input.
-  on(
-    document,
-    'pointermove',
-    (event) => {
-      if (contact && contact.id === event.pointerId) {
-        contact.x = event.clientX
-        contact.y = event.clientY
-        queue()
-      }
-      if (event.pointerType !== 'mouse' || !fine.matches) return
-      if (!owns(event.target) && !contact) {
-        if (point) clear()
-        return
-      }
-      point = { x: event.clientX, y: event.clientY }
-      queue()
-    },
-    { passive: true },
-  )
-  on(
-    root,
-    'pointerdown',
-    (event) => {
-      if (!event.isPrimary || !owns(event.target)) return
-      if (event.pointerType === 'mouse') {
-        point = { x: event.clientX, y: event.clientY }
-        activeTarget = event.target
-        queue()
-      } else {
-        clear()
-      }
-      if (event.button === 0)
-        press(event.target, event.clientX, event.clientY, event.pointerId)
-    },
-    { capture: true, passive: true },
-  )
-  on(window, 'pointerup', release, { capture: true, passive: true })
-  on(window, 'pointercancel', () => clear(), { capture: true, passive: true })
-  on(
-    window,
-    'keyup',
-    (event) => {
-      if (gesture?.id === 'keyboard' && ['Enter', ' '].includes(event.key)) endMotion()
-      if (contact?.id === 'keyboard') release()
-    },
-    { capture: true, passive: true },
-  )
-  on(root, 'pointerleave', () => clear(), { passive: true })
-  on(window, 'blur', () => clear())
-  on(document, 'visibilitychange', () => {
-    if (document.hidden) clear()
-  })
-  on(
-    root,
-    'keydown',
-    (event) => {
-      if (event.repeat) return
-      clear()
-      if (!['Enter', ' '].includes(event.key) ||
-        (isEditing(event.target) && !event.target.matches('input[role=switch]'))) return
-      const target = event.target.closest(controlSelector)
-      if (!owns(target)) return
-      beginMotion(event.target, 'keyboard', 'keyboard', 0, 0)
-      if (gesture) press(target)
-    },
-    true,
-  )
-  on(document, 'scroll', queue, { capture: true, passive: true })
-  on(
-    root,
-    'toggle',
-    (event) => {
-      if (event.target.matches('dialog')) clear()
-    },
-    true,
-  )
-  on(window, 'resize', () => clear())
-  for (const preference of [fine, reduced, contrast, forced, opaque])
-    on(preference, 'change', () => {
-      clear()
-    })
-  pointer = {
-    prune: () => { if (surface && !root.contains(surface)) clear() },
-    refresh: (target) => {
-      if (target?.contains(activeTarget) || target === contact?.surface) queue()
-    },
-  }
+  pointer = mountMaterialLight(root, optics)
+  on(window, 'keyup', event => {
+    if (gesture?.id === 'keyboard' && ['Enter', ' '].includes(event.key)) endMotion()
+  }, { capture: true, passive: true })
+  on(root, 'keydown', event => {
+    if (event.repeat || !['Enter', ' '].includes(event.key) ||
+      (isEditing(event.target) && !event.target.matches('input[role=switch]'))) return
+    if (owns(event.target.closest(controlSelector))) beginMotion(event.target, 'keyboard', 'keyboard', 0, 0)
+  }, true)
   return () => {
     controller.abort()
     clearMotion()
-    clear()
+    pointer.dispose()
     for (const dispose of cleanup) dispose()
-    host.remove()
   }
 }
-

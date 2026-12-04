@@ -34,6 +34,12 @@
 .eu-scroll-frame > .eu-scroll-viewport { scrollbar-width: none; }
 .eu-scroll-frame.eu-scroll-code { border-radius: var(--suite-radius, 8px); }
 .eu-scroll-code .eu-scroll-viewport { white-space: pre; overflow-wrap: normal; }
+/* The rail uses the code block's existing bottom inset. Its hit area stays
+   still for max-height blocks and for single long lines with intrinsic height. */
+.eu-scroll-code > pre.eu-scroll-viewport {
+  padding: var(--eu-code-padding, 0px);
+  padding-block-end: max(0px, calc(var(--eu-code-padding, 0px) - var(--dk-rail-width) * var(--eu-scroll-reveal-x)));
+}
 .eu-scroll-code > .eu-scroll-viewport:not([data-has-overflow-y]) { overscroll-behavior-y: auto; }
 @media (prefers-reduced-motion: reduce) {
   .eu-scroll-frame { --dk-fast: 0s; --dk-enter: 0s; --dk-exit: 0s; }

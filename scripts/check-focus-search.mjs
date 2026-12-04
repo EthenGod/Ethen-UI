@@ -103,6 +103,7 @@ export async function checkFocusSearch(browser, base) {
       const panel = dialog.locator('.eu-spot-results')
       await expect(input).toBeFocused()
       await expect(options).toHaveCount(skin === 'default' ? 12 : 10)
+      await expect(dialog).toHaveAttribute('data-presence', 'open')
       const geometry = await dialog.evaluate(node => {
         const [bar, panel] = ['.eu-spot-bar', '.eu-spot-panel'].map(s => node.querySelector(s).getBoundingClientRect())
         const view = window.visualViewport

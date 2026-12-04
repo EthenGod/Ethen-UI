@@ -21,7 +21,7 @@
 
 页内搜索接收 `value`、按导航顺序排列的 `matches` 和 `onValueChange(text, selected?)`。每项提供唯一的 `id` 与可读的 `title`，可加 `name`。调用方负责筛选，也可以通过 `resultsRef` 指定聚焦时保持明亮的结果区。按 Esc 收起建议并保留查询和输入焦点。
 
-全局搜索接收 `items` 和 `onSelect(item)`，可用 `description`、`keywords`、`icon` 扩充结果，用 `match(item, query)` 自定义匹配。点按钮或在非编辑状态按 Ctrl/⌘ + K 或 / 打开，方向键选择，回车确认。每页保留一个快捷键入口，额外实例传 `shortcuts={false}`。展厅「全局搜索」链接打开独立样板。
+全局搜索接收 `items` 和 `onSelect(item)`，可用 `description`、`keywords`、`icon` 扩充结果，用 `match(item, query)` 自定义匹配。点按钮或在非编辑状态按 Ctrl/⌘ + K 或 / 打开，方向键选择，回车确认。每页保留一个快捷键入口，额外实例传 `shortcuts={false}`。展厅「全局搜索」链接打开独立样板。退出时焦点留在窗口内，关闭后归还焦点并执行选中回调。退场中再按 Ctrl/⌘ + K 可继续当前查询。
 
 ## 默认风格组件库
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent, type ReactNode } from 'react'
 import { Search, X } from 'lucide-react'
+import { useSpotlightPresence } from './spotlight-presence.js'
 import { ScrollArea } from '../components/scroll-area.js'
 import type { SearchItem, SearchSurface, SpotlightSearchProps } from './types.js'
 
@@ -33,6 +34,7 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null), input = useRef<HTMLInputElement>(null)
   const panel = useRef<HTMLDivElement>(null), viewport = useRef<HTMLDivElement>(null), rows = useRef<HTMLUListElement>(null)
+  const selection = useRef<T | null>(null)
   const opener = useRef<HTMLElement | null>(null)
   const composing = useRef(false), outside = useRef(false)
   const press = useRef<{ x: number; y: number; moved: boolean } | null>(null)
@@ -50,7 +52,7 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
     size.current = null; fade.current = null
   }
   function change(text: string) {
-    if (text === query) return
+    if (text === query || dialog.current?.dataset.presence === 'exiting') return
     const box = panel.current!, list = rows.current!
     before.current = reduced ? null : { height: box.getBoundingClientRect().height, opacity: fade.current ? Number(getComputedStyle(list).opacity) : .75 }
     stopMotion()
@@ -77,29 +79,51 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
     return stopMotion
   }, [reduced])
 
+  const presence = useSpotlightPresence(dialog, reduced, () => {
+    dialog.current?.close()
+    closed()
+  })
   function open() {
     const box = dialog.current!
-    if (!box.open) {
+    const first = !box.open
+    if (first) {
       const current = box.ownerDocument.activeElement
       opener.current = current instanceof HTMLElement ? current : null
       before.current = null; composing.current = false; outside.current = false
       setQuery(''); setDraft(null); setChoice(0)
+      box.style.setProperty('--eu-spot-strength', '0')
       box.showModal()
       setShowing(true)
+    }
+    if (first || box.dataset.presence === 'exiting') {
+      selection.current = null
+      presence.move(true, first)
     }
     input.current?.focus({ preventScroll: true })
   }
   function closed() {
-    if (dialog.current?.open) return
+    const box = dialog.current
+    if (!box || box.open) return
+    presence.cancel()
+    delete box.dataset.presence
     stopMotion(); before.current = null; press.current = null; composing.current = false
     setShowing(false)
     const element = opener.current
     opener.current = null
     if (element?.isConnected && (element.ownerDocument.activeElement === element.ownerDocument.body ||
-        dialog.current?.contains(element.ownerDocument.activeElement))) element.focus({ preventScroll: true })
+        box.contains(element.ownerDocument.activeElement))) element.focus({ preventScroll: true })
+    const item = selection.current
+    selection.current = null
+    if (item) onSelect(item)
   }
-  function close() { dialog.current?.close(); closed() }
-  function choose(item: T) { close(); onSelect(item) }
+  function dismiss(item: T | null) {
+    const box = dialog.current
+    if (!box?.open || box.dataset.presence === 'exiting') return
+    selection.current = item
+    presence.move(false)
+  }
+  function close() { dismiss(null) }
+  function choose(item: T) { dismiss(item) }
 
   useEffect(() => {
     if (!shortcuts) return
@@ -108,6 +132,11 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
       if (event.defaultPrevented || event.repeat || event.isComposing || event.keyCode === 229 || event.altKey) return
       if (event.key !== '/' && !((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !event.shiftKey)) return
       if (event.key === '/' && (event.ctrlKey || event.metaKey)) return
+      // During exit the native modal still owns focus. The command shortcut
+      // can reverse that same visible window before it leaves the top layer.
+      if (dialog.current?.dataset.presence === 'exiting' && event.key !== '/') {
+        event.preventDefault(); open(); return
+      }
       const editing = event.composedPath().some(el => el instanceof HTMLElement &&
         (el.isContentEditable || el.matches('input,textarea,select,[role="textbox"],[role="combobox"]')))
       if (editing || [...doc.querySelectorAll('dialog[open],[role="dialog"],[role="alertdialog"]')].some(el => el.getClientRects().length)) return
@@ -137,6 +166,7 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
   }, [showing])
 
   function key(event: KeyboardEvent<HTMLInputElement>) {
+    if (dialog.current?.dataset.presence === 'exiting') return
     if (composing.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
     if (event.key === 'Enter') {
       event.preventDefault()

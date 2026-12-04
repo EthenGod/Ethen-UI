@@ -23,6 +23,8 @@ export interface ShellSearchProps {
   value: string
   onChange: (value: string) => void
   inputRef?: Ref<HTMLInputElement>
+  inputProps: Pick<ComponentPropsWithoutRef<'input'>, 'role' | 'aria-autocomplete' | 'aria-controls' | 'aria-expanded' | 'aria-activedescendant' | 'autoComplete' | 'autoCorrect' | 'autoCapitalize' | 'spellCheck'>
+  suggestions: ReactNode
 }
 export interface ShellToggleProps { label: string; checked: boolean; onChange: (value: boolean) => void }
 export interface ShellDialogProps {
@@ -58,9 +60,9 @@ function DefaultSegmented({ label, value, options, onChange, className = '' }: S
     {options.map(option => <ToggleButton key={option.value} id={option.value}>{option.icon}{option.label}</ToggleButton>)}
   </ToggleButtonGroup>
 }
-function DefaultSearch({ value, onChange, inputRef }: ShellSearchProps) {
-  return <SearchInput ref={inputRef} className="eu-suite-search" label="搜索组件" placeholder="搜索组件…"
-    clearLabel="清空组件搜索" value={value} onValueChange={onChange} />
+function DefaultSearch({ value, onChange, inputRef, inputProps, suggestions }: ShellSearchProps) {
+  return <><SearchInput ref={inputRef} inputProps={inputProps} className="eu-suite-search" label="搜索组件" placeholder="搜索组件…"
+    clearLabel="清空组件搜索" value={value} onValueChange={onChange} />{suggestions}</>
 }
 function DefaultSurface({ children, ...props }: ComponentPropsWithoutRef<'div'>) { return <Card {...props}>{children}</Card> }
 function DefaultToggle({ label, checked, onChange }: ShellToggleProps) {

@@ -97,7 +97,7 @@ async function gallery(page, library, size, mode, touch) {
     if (size !== 'short') await photograph(page, prefix + '-card-' + id, card)
     if (size === 'wide' && mode === 'light') await inspect(page, card, library, id)
   }
-  const search = page.getByRole('searchbox', { name: '搜索组件' })
+  const search = page.getByLabel('搜索组件', { exact: true })
   await search.fill('无匹配结果 audit')
   await photograph(page, prefix + '-empty', page.locator('#components'))
   await page.getByRole('button', { name: '清空搜索', exact: true }).click()

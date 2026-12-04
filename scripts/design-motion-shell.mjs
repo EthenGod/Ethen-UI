@@ -93,7 +93,7 @@ async function inspectGallery(library, width, height, preference) {
     await page.keyboard.press('Escape')
     await expect(expand).toBeFocused()
 
-    const search = page.getByRole('searchbox', { name: '搜索组件' }).or(page.getByRole('textbox', { name: '搜索组件' }))
+    const search = page.getByLabel('搜索组件', { exact: true })
     await search.focus()
     await search.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
     const start = await page.evaluate(() => scrollY)
@@ -110,6 +110,10 @@ async function inspectGallery(library, width, height, preference) {
             if (frames?.[0].translate) {
               const [x, y = 0] = frames[0].translate.split(' ').map(parseFloat)
               return [{ x, y, duration: a.effect.getTiming().duration }]
+            }
+            if (frames?.[0].transform?.startsWith('translate(')) {
+              const m = new DOMMatrix(frames[0].transform)
+              return [{ x: m.m41, y: m.m42, duration: a.effect.getTiming().duration }]
             }
             if (!frames?.[0].left) return []
             return [{ x: parseFloat(frames[0].left), y: parseFloat(frames[0].top), duration: a.effect.getTiming().duration }]
@@ -151,7 +155,7 @@ async function inspectGallery(library, width, height, preference) {
               const box = returned.getBoundingClientRect()
               reachable = returned.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
             }
-            const movement = card.getAnimations().find(a => a.effect.getKeyframes().some(f => f.translate || f.left))
+            const movement = card.getAnimations().find(a => a.effect.getKeyframes().some(f => f.translate || f.left || f.transform?.startsWith('translate(')))
             if (movement) { movement.pause(); movement.currentTime = 80 }
             window.filterReversal.push({ before, after, reachable, middle: pos() })
             if (window.filterReversal.length === 3) {

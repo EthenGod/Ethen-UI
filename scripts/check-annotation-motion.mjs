@@ -37,7 +37,7 @@ async function observeRestoration(card) {
     const observer = new MutationObserver(() => {
       observer.disconnect()
       const movement = node.getAnimations().find(animation =>
-        animation.effect.getKeyframes().some(key => key.translate != null || key.left != null))
+        animation.effect.getKeyframes().some(key => key.translate != null || key.left != null || key.transform?.startsWith('translate(')))
       const times = [0, 40, 80, 120, 160]
       const frames = times.map(time => {
         if (movement) { movement.pause(); movement.currentTime = time }
@@ -60,7 +60,7 @@ async function restore(library, { width, height, reduced = false, touch = false 
     url.searchParams.set('mode', library === 'glass' ? 'dark' : 'light')
     await page.goto(url.href)
     const cards = page.locator('[data-component]')
-    const search = page.getByRole('searchbox', { name: '搜索组件' })
+    const search = page.getByLabel('搜索组件', { exact: true })
     const id = library === 'default' ? 'selection' : 'glass-select'
     const survivor = page.locator('[data-component="' + id + '"]')
     await expect(survivor).toBeVisible()

@@ -20,45 +20,32 @@
   font: var(--dk-body) / 1.5 var(--dk-font);
 }
 :where(.eu-glass-theme) .dk-light-overlay {
-  position: fixed;
-  inset: auto;
-  width: 0;
-  height: 0;
+  display: none;
+  background: var(--eu-glass-environment, #c3d8e4);
+  color: color-mix(in srgb, var(--eu-glass-environment, #c3d8e4) 24%, #f3fcff);
+}
+/* The patch stays in the optical receiver's actual stacking and clipping
+   context. Local transforms carry it with the material; it never takes a hit. */
+:where(.eu-glass-theme) canvas.dk-material-light {
+  position: absolute !important;
+  z-index: -1;
+  inset: 0 auto auto 0;
+  min-width: 0;
   max-width: none;
   max-height: none;
   margin: 0;
   border: 0;
   padding: 0;
-  background: none;
-  overflow: clip;
   pointer-events: none !important;
-  z-index: 10000;
 }
-:where(.eu-glass-theme) .dk-light-overlay::backdrop {
-  background: none;
-  pointer-events: none;
+/* Negative paint order here puts the local reflection below native glyphs
+   and icons. Ghost buttons and a field's wrapper need their own paint group
+   to keep that reflection in the intended receiver. */
+:where(.eu-glass-theme) :where(.dk-field,.dk-picker-anchor,.dk-button,.dk-segments>button,.dk-tab-list>button):has(> .dk-material-light) {
+  isolation: isolate;
 }
-:where(.eu-glass-theme) .dk-light-spot {
-  position: absolute;
-  width: clamp(76px, calc(28% + 44px), 168px);
-  height: clamp(48px, calc(28% + 46px), 104px);
-  translate: -50% -50%;
-  scale: 1;
-  opacity: 0;
-  pointer-events: none;
-  background-color: color-mix(in srgb, var(--eu-glass-environment, var(--dk-muted)) 8%, transparent);
-  backdrop-filter: brightness(1.10) saturate(1.14);
-  mask-image: radial-gradient(ellipse closest-side, #000, rgb(0 0 0 / 73%) 29%, rgb(0 0 0 / 23%) 63%, transparent);
-  transition: opacity var(--dk-exit) ease-in, scale var(--dk-exit) ease-out;
-}
-:where(.eu-glass-theme) .dk-light-overlay[data-on] > .dk-light-spot {
-  opacity: .78;
-  transition-timing-function: ease-out;
-}
-:where(.eu-glass-theme) .dk-light-overlay[data-contact] > .dk-light-spot {
-  opacity: 1;
-  scale: 1.55 1.35;
-  transition-duration: var(--dk-fast);
+@media print, (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .dk-material-light { display: none !important; }
 }
 :where(.eu-glass-theme[data-dk-theme="graphite-sky"] [data-dk-theme]:not([data-dk-theme="graphite-sky"])) {
   user-select: text;

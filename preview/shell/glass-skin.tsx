@@ -2,7 +2,7 @@ import { useContext, useId, useRef, useState, type ComponentPropsWithoutRef, typ
 import { Search, X } from 'lucide-react'
 import { GlassTheme, GlassButton, GlassField, GlassSegmented, GlassSurface, GlassSwitch, GlassDialog } from '../../src/glass/index.js'
 import { GallerySkinContext, type GallerySkin, type ShellButtonProps, type ShellSegmentedProps, type ShellSearchProps, type ShellToggleProps, type ShellDialogProps } from './skin.js'
-import { GalleryOverlayHostContext, InspectorPortalBoundary } from './inspector-portals.js'
+import { GalleryOverlayHostContext } from './inspector-portals.js'
 import '../../src/glass/glass.css'
 import '../gallery/glass-collection.css'
 
@@ -13,13 +13,14 @@ function MaterialButton({ size = 'sm', variant = 'ghost', isIconOnly, ...props }
 function MaterialSegmented({ className = '', ...props }: ShellSegmentedProps) {
   return <GlassSegmented {...props} className={'eu-suite-segmented eu-suite-glass-segmented ' + className} />
 }
-function MaterialSearch({ value, onChange, inputRef }: ShellSearchProps) {
+function MaterialSearch({ value, onChange, inputRef, inputProps, suggestions }: ShellSearchProps) {
   const localInput = useRef<HTMLInputElement | null>(null)
   return <div className="eu-suite-search eu-suite-glass-search" data-eu-glass-host="field">
     <Search size={16} aria-hidden="true" />
-    <GlassField label="搜索组件" type="search" placeholder="搜索组件…" value={value} onChange={event => onChange(event.target.value)}
+    <GlassField {...inputProps} label="搜索组件" type="search" placeholder="搜索组件…" value={value} onChange={event => onChange(event.target.value)}
       ref={(element: HTMLInputElement | null) => { localInput.current = element; if (typeof inputRef === 'function') inputRef(element); else if (inputRef) inputRef.current = element }} />
     {value && <GlassButton size="icon" variant="ghost" aria-label="清空组件搜索" onPress={() => { onChange(''); localInput.current?.focus() }}><X size={14} /></GlassButton>}
+    {suggestions}
   </div>
 }
 function MaterialToggle({ label, checked, onChange }: ShellToggleProps) {
@@ -27,8 +28,7 @@ function MaterialToggle({ label, checked, onChange }: ShellToggleProps) {
   return <div className="eu-suite-glass-toggle"><label htmlFor={id}>{label}</label><GlassSwitch id={id} label={label} checked={checked} onCheckedChange={onChange} /></div>
 }
 function MaterialSurface({ children, ...props }: ComponentPropsWithoutRef<'div'>) {
-  // The real material is a sibling behind the content. Its z-index:0 lens must
-  // never become an ancestor of the example's fixed, theme-local portals.
+  // Keep the backdrop filter on its own layer so a moving frame carries clean text.
   return <div data-eu-glass-host="" {...props}><GlassSurface className="eu-suite-material-layer" data-eu-glass-layer="" aria-hidden="true" />{children}</div>
 }
 function MaterialDialog({ open, onOpenChange, title, description, closeLabel, children, variant, actions,
@@ -37,14 +37,14 @@ function MaterialDialog({ open, onOpenChange, title, description, closeLabel, ch
   return <GlassDialog open={open} onOpenChange={onOpenChange} title={title} description={description}
       portalContainer={host} variant={variant} actions={actions} hideFooter={!actions}
       className={className} closeLabel="取消" closeButtonLabel={closeLabel}>
-      <InspectorPortalBoundary>{children}</InspectorPortalBoundary>
+      {children}
     </GlassDialog>
 }
 export const glassSkin: GallerySkin = { Button: MaterialButton, Segmented: MaterialSegmented, Search: MaterialSearch, Surface: MaterialSurface, Toggle: MaterialToggle, Dialog: MaterialDialog }
 
 /** One persistent scene sits behind the material, including portalled dialogs. */
 function Wallpaper() {
-  return <div className="eu-suite-wallpaper" aria-hidden="true">
+  return <div className="eu-suite-wallpaper" data-eu-light-backdrop="" aria-hidden="true">
     <svg viewBox="0 0 1600 1100" preserveAspectRatio="xMidYMid slice">
       <defs>
         <linearGradient id="suite-glass-ground" x1="0" y1="0" x2="1" y2="1"><stop stopColor="var(--lg-a)" /><stop offset=".48" stopColor="var(--lg-b)" /><stop offset="1" stopColor="var(--lg-d)" /></linearGradient>

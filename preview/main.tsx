@@ -12,7 +12,7 @@ import { CollectionBrowser, type InspectMode, type LibraryStyle } from './galler
 import { ShellButton, ShellDialog, ShellSegmented, ShellSurface, ShellToggle } from './shell/skin.js'
 import { currentLibrary, initialDisplay, SkinLoadNotice, useLibraryRequest } from './shell/library-request.js'
 import { usePreviewAppearance } from './shell/appearance.js'
-import { initialPreferences, previewHref, usePreviewThemeColor } from './shell/preferences.js'
+import { initialPreferences, previewHref, usePreviewScene } from './shell/preferences.js'
 import { Brand, CopyCode } from './shell/shared.js'
 import type { ShowcaseItem } from './gallery/types.js'
 import '../src/styles.css'
@@ -116,8 +116,7 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       target.setSelectionRange(selection.selectionStart, selection.selectionEnd, selection.selectionDirection ?? 'none')
     }
   }, [])
-  const { resolvedMode } = useTheme()
-  usePreviewThemeColor(library, resolvedMode, scene)
+  const resolvedMode = usePreviewScene(library, scene)
   useEffect(() => { if (library) document.title = libraryNames[library] + ' — Ethen UI' }, [library])
   useEffect(() => {
     const sync = () => {

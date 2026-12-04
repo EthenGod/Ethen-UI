@@ -12,7 +12,7 @@ export async function checkNarrowControls(browser, baseUrl) {
       await client.send('Page.setFontSizes', { fontSizes: { standard: size, fixed: size } })
       for (const library of ['default', 'glass']) {
         await page.goto(baseUrl + '?mode=light#' + library)
-        const search = page.getByRole('searchbox', { name: '搜索组件' })
+        const search = page.getByLabel('搜索组件', { exact: true })
         await search.fill('输入')
         const clear = page.getByRole('button', { name: '清空组件搜索' })
         await search.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }))

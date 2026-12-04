@@ -1,11 +1,11 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { UNSAFE_PortalProvider } from 'react-aria'
 import { Check, Cloud, Copy, Download, Heart, Info, Lock, Plus, RotateCcw, Save, SlidersHorizontal, Volume2, Wifi } from 'lucide-react'
 import { GlassTheme, GlassSurface, GlassButton, GlassField, GlassSelect, GlassSwitch, GlassSlider, GlassSegmented, GlassDialog, GlassTooltip, GlassTooltipGroup } from '../../src/glass/index.js'
 import { useTheme } from '../../src/theme.js'
 import { CollectionBrowser, type CollectionControls } from './cards.js'
 import type { ShowcaseItem } from './types.js'
-import { useInspectorPortalTarget } from '../shell/inspector-portals.js'
+import { GalleryOverlayHostContext } from '../shell/inspector-portals.js'
 import '../../src/glass/glass.css'
 import './glass-collection.css'
 
@@ -13,7 +13,7 @@ function GlassScene({ children, className = '' }: { children: ReactNode; classNa
   const element = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(false)
   const { resolvedMode, reducedMotion } = useTheme()
-  const inspectorPortalTarget = useInspectorPortalTarget()
+  const portalTarget = useContext(GalleryOverlayHostContext)
   useEffect(() => {
     let visible = false
     const update = () => setActive(visible && !document.hidden)
@@ -24,8 +24,8 @@ function GlassScene({ children, className = '' }: { children: ReactNode; classNa
   }, [])
   return <div ref={element} className={'eu-lg-stage ' + className}>
     <GlassTheme mode={resolvedMode} motion={reducedMotion ? 'reduced' : 'system'} effects={active} className="eu-lg-theme">
-      {inspectorPortalTarget
-        ? <UNSAFE_PortalProvider getContainer={() => inspectorPortalTarget}><div className="eu-lg-content">{children}</div></UNSAFE_PortalProvider>
+      {portalTarget
+        ? <UNSAFE_PortalProvider getContainer={() => portalTarget}><div className="eu-lg-content">{children}</div></UNSAFE_PortalProvider>
         : <div className="eu-lg-content">{children}</div>}
     </GlassTheme>
   </div>

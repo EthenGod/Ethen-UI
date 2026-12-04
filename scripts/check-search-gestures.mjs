@@ -25,7 +25,7 @@ export async function checkSearchGestures(browser, base, { touch, reduced }) {
     const page = await context.newPage(), url = new URL(base)
     url.hash = 'glass'
     await page.goto(url.href)
-    const field = page.getByRole('searchbox', { name: '搜索组件' })
+    const field = page.getByLabel('搜索组件', { exact: true })
     const group = page.locator('.eu-suite-glass-search')
     const clear = group.getByRole('button', { name: '清空组件搜索' })
     await field.fill('输入')
@@ -88,7 +88,8 @@ export async function checkSearchGestures(browser, base, { touch, reduced }) {
     await expect(field).toBeFocused()
     await field.fill('输入')
     await field.press('Escape')
-    await expect(field).toHaveValue('')
+    await expect(field).toHaveValue('输入')
+    await expect(field).toHaveAttribute('aria-expanded', 'false')
     await expect(field).toBeFocused()
     return { touch, reduced, shiftX: pulled.input.x - rest.input.x, clearShiftY: pressed.clear.y - rest.clear.y }
   } finally { await context.close() }

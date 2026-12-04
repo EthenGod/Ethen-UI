@@ -165,6 +165,19 @@ const dimensions = viewport => viewport.evaluate(el => ({
 const opacity = rail => rail.evaluate(el => Number(getComputedStyle(el).opacity))
 const axis = (frame, orientation) => frame.locator(':scope > .eu-scrollbar[data-orientation="' + orientation + '"]')
 
+async function revealHorizontal(rail) {
+  const box = await rail.boundingBox()
+  // Movement holds the rail active. Keep the pointer at its original hit area.
+  let pointerStep = 0
+  await expect.poll(async () => {
+    await page.mouse.move(box.x + 3 + pointerStep++ % 2, box.y + box.height / 2)
+    return opacity(rail)
+  }, { intervals: [30, 50, 80] }).toBe(1)
+  const active = await rail.boundingBox()
+  assert(Math.abs(active.y - box.y) < .1, 'horizontal rail stays under the pointer')
+  return box
+}
+
 async function nested(library, mode) {
   await freshPage()
   if (baseline) {
@@ -228,13 +241,7 @@ async function nested(library, mode) {
   await page.keyboard.press('End')
   await expect.poll(async () => { const d = await dimensions(body); return Math.abs(d.height - d.h - d.y) }).toBeLessThanOrEqual(1)
   const parentScrolled = await body.evaluate(el => el.scrollTop)
-  const railBox = await hRail.boundingBox()
-  // Movement is the active state; a stationary pointer intentionally idles after 500ms.
-  let pointerStep = 0
-  await expect.poll(async () => {
-    await page.mouse.move(railBox.x + 3 + pointerStep++ % 2, railBox.y + railBox.height / 2)
-    return opacity(hRail)
-  }, { intervals: [30, 50, 80] }).toBe(1)
+  const railBox = await revealHorizontal(hRail)
   const thumb = hRail.locator('.eu-scroll-thumb')
   const grip = await thumb.boundingBox()
   await page.mouse.move(grip.x+grip.width/2, grip.y+grip.height/2); await page.mouse.down()
@@ -257,6 +264,14 @@ async function nested(library, mode) {
   await page.mouse.move(5, 5)
   await expect.poll(() => opacity(hRail)).toBe(0)
   await screen('after-' + library + '-' + mode + '-drawer-idle')
+  // Exercise the same code component at its intrinsic, single-line height.
+  await pre.locator('code').evaluate(el => { el.textContent = 'const total = ' + 'item.value + '.repeat(32) + '0' })
+  await pre.scrollIntoViewIfNeeded()
+  await expect.poll(async () => {
+    const d = await dimensions(pre)
+    return d.height === d.h && d.width > d.w
+  }).toBe(true)
+  await revealHorizontal(hRail)
   await page.keyboard.press('Escape')
   await expect(trigger).toBeFocused()
   await expect(page.getByRole('dialog')).toHaveCount(0)

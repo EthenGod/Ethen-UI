@@ -3,6 +3,8 @@
 @import "./theme.css";
 @import "./components/components.css";
 @import "./components/scroll-area.css";
+@import './search/inline.css';
+@import './search/spotlight.css';
 @import "./recipes/recipes.css";
 @import "./layout/layout.css";
 @import "./motion/motion.css";

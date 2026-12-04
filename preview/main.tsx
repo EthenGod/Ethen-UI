@@ -13,6 +13,7 @@ import { ShellButton, ShellDialog, ShellSegmented, ShellSurface, ShellToggle } f
 import { currentLibrary, initialDisplay, SkinLoadNotice, useLibraryRequest } from './shell/library-request.js'
 import { usePreviewAppearance } from './shell/appearance.js'
 import { initialPreferences, previewHref, usePreviewScene } from './shell/preferences.js'
+import { SearchSample } from './samples/search.js'
 import { Brand, CopyCode } from './shell/shared.js'
 import type { ShowcaseItem } from './gallery/types.js'
 import '../src/styles.css'
@@ -31,6 +32,20 @@ const defaultItems = order.flatMap(id => foundationDemos.filter(item => item.id 
 const libraryNames = { default: '默认风格组件库', glass: '液态玻璃组件库' } as const
 const collectionOptions = [{ value: 'default', label: '默认风格', icon: <Layers2 size={15} /> }, { value: 'glass', label: '液态玻璃', icon: <Droplets size={15} /> }]
 const viewOptions = [{ value: 'preview', label: '效果预览' }, { value: 'code', label: '最小用法' }]
+
+const GlassSearchSample = lazy(async () => {
+  const { glassDemos } = await loadGlassCollection()
+  return { default: () => <SearchSample library="glass" items={glassDemos} /> }
+})
+
+function SearchSampleApp() {
+  const [preferences] = useState(initialPreferences)
+  const library = currentLibrary()
+  return <Theme className="eu-suite-root" data-library={library} data-scene={preferences.scene} mode={preferences.mode}
+    motion={preferences.reduced ? 'reduced' : 'system'}>
+    <ActiveSkin library={library}>{library === 'glass' ? <GlassSearchSample /> : <SearchSample library="default" items={defaultItems} />}</ActiveSkin>
+  </Theme>
+}
 
 function SampleUnavailable() {
   const preferences = initialPreferences()
@@ -201,7 +216,10 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
     <main className="eu-suite-main" aria-busy={requestedLibrary !== library || undefined}>
       <section className="eu-suite-intro" aria-labelledby="collection-title">
         <div><h1 id="collection-title">{library === 'default' ? '默认风格' : '液态玻璃'}<span>组件库</span></h1>
-          <a className="eu-suite-sample-link" href={previewHref(library, true, { mode, reduced, scene })}>交互样板<ArrowUpRight size={14} /></a>
+          <div className="eu-suite-examples">
+            <a className="eu-suite-sample-link" href={previewHref(library, true, { mode, reduced, scene })}>交互样板<ArrowUpRight size={14} /></a>
+            <a className="eu-suite-sample-link" href={previewHref(library, 'search', { mode, reduced, scene })}>全局搜索<ArrowUpRight size={14} /></a>
+          </div>
         </div>
         {library === 'glass' && <div className="eu-suite-scenes" role="group" aria-label="玻璃背景">
           <span>背景</span>
@@ -234,6 +252,6 @@ function PreviewApp() {
   const appearance = usePreviewAppearance(mode, reduced)
   return <Theme className="eu-suite-root" data-library={library} data-scene={scene} mode={appearance.displayed} accent="blue" motion={reduced ? 'reduced' : 'system'}><Gallery library={library} setLibrary={setLibrary} target={appearance.target} mode={mode} setMode={setMode} reduced={reduced} setReduced={setReduced} scene={scene} setScene={setScene} /></Theme>
 }
-createRoot(document.getElementById('root')!).render(<StrictMode>{new URLSearchParams(location.search).has('sample')
-  ? <Suspense fallback={loading}><SampleApp /></Suspense>
-  : <PreviewApp />}</StrictMode>)
+const example = new URLSearchParams(location.search).get('sample')
+createRoot(document.getElementById('root')!).render(<StrictMode>{example === 'search'
+  ? <SearchSampleApp /> : example !== null ? <Suspense fallback={loading}><SampleApp /></Suspense> : <PreviewApp />}</StrictMode>)

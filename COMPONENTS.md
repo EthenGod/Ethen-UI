@@ -9,11 +9,19 @@
 | 主题 | `Theme`，导入 `styles.css` | `GlassTheme`，导入 `glass.css` |
 | 按钮 | `Button onPress/isDisabled/isPending` | `GlassButton onPress/isDisabled/pending` |
 | 单行输入 | `Field value/onValueChange(string)` | `GlassField value/onChange(event)` |
+| 页内聚焦搜索 | `FocusSearch` | `GlassFocusSearch` |
+| 全局聚焦搜索 | `SpotlightSearch` | `GlassSpotlightSearch` |
 | 下拉 | `SelectField items/value/onValueChange(string \| null)` | `GlassSelect` 内写 `option`，`value/onChange(event)` |
 | 开关 | `ToggleField isSelected/onChange(boolean)` | `GlassSwitch checked/onCheckedChange(boolean)` |
 | 字段禁用 | `isDisabled` | 原生 `disabled` |
 
 业务代码不依赖 `eu-*` 或 `dk-*` 内部选择器。需要调整布局时传 `className` 或包一层自己的容器。
+
+## 两种聚焦搜索
+
+页内搜索接收 `value`、按导航顺序排列的 `matches` 和 `onValueChange(text, selected?)`。每项提供唯一的 `id` 与可读的 `title`，可加 `name`。调用方负责筛选，也可以通过 `resultsRef` 指定聚焦时保持明亮的结果区。按 Esc 收起建议并保留查询和输入焦点。
+
+全局搜索接收 `items` 和 `onSelect(item)`，可用 `description`、`keywords`、`icon` 扩充结果，用 `match(item, query)` 自定义匹配。点按钮或在非编辑状态按 Ctrl/⌘ + K 或 / 打开，方向键选择，回车确认。每页保留一个快捷键入口，额外实例传 `shortcuts={false}`。展厅「全局搜索」链接打开独立样板。退出时焦点留在窗口内，关闭后归还焦点并执行选中回调。退场中再按 Ctrl/⌘ + K 可继续当前查询。
 
 ## 默认风格组件库
 
@@ -104,7 +112,7 @@ GlassDialog 传入 trigger 时自带触发按钮与关闭行为。省略 trigger
 
 ### 适用范围
 
-可在 GlassTheme 或字段的祖先上设置 CSS 自定义属性 `--eu-glass-environment`，让字段的焦点光晕与所在背景配色协调。指针补光会读取命中位置下方的实际颜色。
+可在 GlassTheme 或字段的祖先上设置 CSS 自定义属性 `--eu-glass-environment`，让字段的焦点光晕与所在背景配色协调。鼠标光只在启用动效的玻璃主题内跟随指针。按住玻璃控件时，局部光斑沿原材质扩散。
 
 玻璃在有颜色、纹理或图形的背景上更易观察。曲面折射依赖 SVG backdrop-filter，增强下拉依赖 base-select；光学效果按目标浏览器回退。整个玻璃入口仍标记 experimental。精确来源与适配说明见 `src/glass/SOURCES.md`。
 

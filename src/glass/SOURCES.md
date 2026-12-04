@@ -35,7 +35,7 @@
 - GlassDialog / GlassTooltip：保留原浮层材质、圆角和抽屉四边间距，适配 React Aria 的进入退出属性。镜片层始终 opacity=1，遮罩单独淡入，避免过渡期间丢失折射。GlassDialog 的 trigger 可省略，直接接收 open/onOpenChange；className 设置在实际材质 Modal 上，hideFooter 与 closeButtonLabel 用于详情或指南等受控浮层。
 - GlassTheme：独立处理系统明暗和减少动画，通过自身 PortalProvider 保留弹层主题和运行时归属。effects=false 只保留 CSS 材质。
 
-`controls.css` 保留原按钮、字段、开关、分段、滑块和浮层基础规则，限制在玻璃作用域。`adapters.css` 对接 React Aria 状态和动画，不覆盖原折射算法。同一文档内的主题共享指针位置。展厅将基础光置于壁纸和镜片之间，由原 SVG 位移采样真实透射光。局部 Canvas 根据圆角曲面法线、入射方向和视线估算反射，近边反光与内侧焦散分开着色。连续按住 300 毫秒后增加照亮范围和原镜片折射，释放时收回。每次仅处理指针附近最多三块材质。原有曲面折射与按压弹簧继续使用上游实现。展示页仅对当前可见区域启用 effects。补光的行为参考了 [WinUI v2.5.0 RevealHoverLight](https://github.com/microsoft/microsoft-ui-xaml/blob/v2.5.0/dev/Lights/RevealHoverLight.cpp)。
+`controls.css` 保留原按钮、字段、开关、分段、滑块和浮层基础规则，限制在玻璃作用域。`adapters.css` 对接 React Aria 状态和动画，不覆盖原折射算法。指针光晕、裁剪光斑与按压扩散取自 Ethen UI 的 `2c5418318f3298ba164665c6b1ac87a94dd6964b`。按主题明暗和像素比生成纹理，移动指针时复用画布。表面曲率、折射、按压弹簧与独立浮层继续使用原材质实现。
 
 ## 浮层动画生命周期
 

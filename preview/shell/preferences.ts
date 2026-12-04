@@ -1,17 +1,11 @@
-import { useEffect, useLayoutEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { useTheme, type ColorMode } from '../../src/theme.js'
-import { mountSceneLight } from '../../src/lib/scene-light.js'
 import type { LibraryStyle } from '../gallery/cards.js'
 
 interface Preferences { mode: ColorMode; reduced: boolean; scene: string }
 
 export function usePreviewScene(library: LibraryStyle | null, scene?: string) {
-  const { portalContainer, reducedMotion, resolvedMode } = useTheme()
-  useEffect(() => {
-    // GlassTheme owns the light in its own material scope.
-    if (library === 'default' && portalContainer && !reducedMotion) return mountSceneLight(portalContainer)
-  }, [library, portalContainer, reducedMotion])
-
+  const { resolvedMode } = useTheme()
   useLayoutEffect(() => {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
     if (!meta) return
@@ -36,8 +30,8 @@ export function initialPreferences(): Preferences {
   }
 }
 
-export function previewHref(library: LibraryStyle, sample: boolean, { mode, reduced, scene }: Preferences) {
-  const params = sample ? ['sample'] : []
+export function previewHref(library: LibraryStyle, sample: boolean | 'search', { mode, reduced, scene }: Preferences) {
+  const params = sample === 'search' ? ['sample=search'] : sample ? ['sample'] : []
   if (mode !== 'light') params.push('mode=' + mode)
   if (reduced) params.push('motion=reduced')
   if (scene !== 'ribbon') params.push('scene=' + scene)

@@ -64,3 +64,6 @@ export type {
   EmptyStateProps,
   PageHeaderProps,
 } from "./display.js";
+
+export { FocusSearch, SpotlightSearch } from './search.js'
+export type { FocusSearchProps, SpotlightSearchProps, SearchItem } from '../search/types.js'

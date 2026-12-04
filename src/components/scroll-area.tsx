@@ -4,6 +4,7 @@
  * 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. GPL-3.0-only. */
 import { ScrollArea as BaseScrollArea } from '@base-ui/react/scroll-area'
 import { useLayoutEffect, useRef, type ReactElement, type ReactNode, type RefObject } from 'react'
+import { secondaryScrollDistance } from '../lib/scroll-distance.js'
 import { cn } from '../lib/cn.js'
 
 function Scrollbar({ orientation, viewport }: {
@@ -31,7 +32,8 @@ function Scrollbar({ orientation, viewport }: {
         if (!overflowing && Number(getComputedStyle(rail).opacity) > 0) rail.setAttribute('data-resuming', '')
         if (rail.hasAttribute('data-resuming')) {
           window.clearTimeout(settle)
-          const fadeMs = parseFloat(getComputedStyle(rail).transitionDuration) * 1000
+          const duration = getComputedStyle(rail).getPropertyValue('--dk-exit').trim()
+          const fadeMs = parseFloat(duration) * (duration.endsWith('ms') ? 1 : 1000)
           settle = window.setTimeout(() => rail.removeAttribute('data-resuming'), fadeMs)
         }
       }
@@ -65,25 +67,50 @@ function Scrollbar({ orientation, viewport }: {
 
   useLayoutEffect(() => {
     const rail = track.current!
-    let timeout: number | undefined
-    function rest() {
-      window.clearTimeout(timeout)
+    const view = viewport.current!
+    const offset = () => vertical ? view.scrollTop : view.scrollLeft
+    const range = () => vertical ? view.scrollHeight - view.clientHeight : view.scrollWidth - view.clientWidth
+    let origin = offset()
+    let previous = origin
+    let travelTimer: number | undefined
+    let hoverTimer: number | undefined
+
+    function travelRest() {
+      origin = offset()
+      rail.removeAttribute('data-scroll-travel')
+    }
+    function scrolled() {
+      // Count the native distance in this scrollport. Wheel deltas at a boundary
+      // and movement inside a nested scrollport do not consume this gutter.
+      const current = offset()
+      if (current === previous) return
+      previous = current
+      if (range() >= secondaryScrollDistance && Math.abs(current - origin) >= secondaryScrollDistance && !rail.hasAttribute('data-resuming'))
+        rail.setAttribute('data-scroll-travel', '')
+      window.clearTimeout(travelTimer)
+      travelTimer = window.setTimeout(travelRest, 500)
+    }
+    function hoverRest() {
+      window.clearTimeout(hoverTimer)
       rail.removeAttribute('data-pointer-moving')
     }
     function move(event: PointerEvent) {
       if (event.pointerType === 'touch') return
       rail.setAttribute('data-pointer-moving', '')
-      window.clearTimeout(timeout)
-      timeout = window.setTimeout(rest, 500)
+      window.clearTimeout(hoverTimer)
+      hoverTimer = window.setTimeout(hoverRest, 500)
     }
+    view.addEventListener('scroll', scrolled, { passive: true })
     rail.addEventListener('pointermove', move)
-    rail.addEventListener('pointerleave', rest)
+    rail.addEventListener('pointerleave', hoverRest)
     return () => {
-      rest()
+      window.clearTimeout(travelTimer)
+      hoverRest()
+      view.removeEventListener('scroll', scrolled)
       rail.removeEventListener('pointermove', move)
-      rail.removeEventListener('pointerleave', rest)
+      rail.removeEventListener('pointerleave', hoverRest)
     }
-  }, [])
+  }, [vertical, viewport])
 
   const start = 'var(--dk-rail-inset)'
   const end = vertical ? 'calc(var(--scroll-area-corner-height, 0px) + var(--dk-rail-inset))'

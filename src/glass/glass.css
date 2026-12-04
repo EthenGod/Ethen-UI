@@ -1,10 +1,11 @@
-@import '../lib/scene-light.css';
 @import './palette.css';
 @import './theme.css';
 @import './controls.css';
 @import './material.css';
 @import './adapters.css';
 @import '../components/scroll-area.css';
+@import '../search/inline.css';
+@import '../search/spotlight.css';
 @import './picker-scrollbar.css';
 
 .eu-glass-theme { min-width: 0; }

@@ -48,7 +48,7 @@ async function checkSecondaryRail(page, viewport, box) {
     const view = el.parentElement.querySelector('.eu-scroll-viewport')
     const opacity = Number(getComputedStyle(el).opacity)
     return { offset: view.scrollTop, progress: opacity, width: el.clientWidth,
-      gutter: parseFloat(getComputedStyle(view.firstElementChild).marginInlineEnd),
+      gutter: el.parentElement.getBoundingClientRect().right - view.firstElementChild.getBoundingClientRect().right,
       shift: parseFloat(getComputedStyle(el.firstElementChild, '::before').translate) }
   })
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)

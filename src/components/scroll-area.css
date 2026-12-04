@@ -49,6 +49,11 @@
   flex-direction: column;
   min-inline-size: 0;
   min-block-size: 0;
+  /* Size the scrollport on this frame. WebKit propagates an animated inherited
+     property down to the content over successive frames, even at 0s. */
+  box-sizing: border-box;
+  padding-inline-end: calc(var(--dk-rail-width) * var(--eu-scroll-reveal-y));
+  padding-block-end: calc(var(--dk-rail-width) * var(--eu-scroll-reveal-x));
   --eu-scroll-reveal-y: 0;
   --eu-scroll-reveal-x: 0;
   --eu-scroll-direction: 1;
@@ -83,8 +88,6 @@
 .eu-scroll-content {
   display: flow-root;
   box-sizing: border-box;
-  margin-inline-end: calc(var(--dk-rail-width) * var(--eu-scroll-reveal-y));
-  margin-block-end: calc(var(--dk-rail-width) * var(--eu-scroll-reveal-x));
 }
 .eu-scroll-frame > .eu-scroll-viewport[tabindex="0"]:focus-visible {
   outline: 2px solid var(--eu-scroll-focus);

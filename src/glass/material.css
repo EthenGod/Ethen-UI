@@ -668,6 +668,12 @@
         );
         --dk-glass-selected-text: var(--dk-accent);
       }
+      /* Tint the face beneath light ink while the local emitter and the
+         transmitted scene coincide. The bevel keeps its own reflection. */
+      :scope[data-dk-mode='dark']
+        .dk-button:is([data-variant='ghost'], [data-variant='outline'])[data-pressed][data-eu-held-light] {
+        background-color: color-mix(in srgb, var(--dk-surface) 23%, var(--dk-glass-hover-fill));
+      }
       :scope[data-dk-mode='light'] {
         --dk-glass-selected-fill: color-mix(
           in srgb,

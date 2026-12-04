@@ -176,8 +176,12 @@ export function mountMaterialLight(root, optics) {
       originX: box.left + (parent.clientLeft - parent.scrollLeft) * scaleX,
       originY: box.top + (parent.clientTop - parent.scrollTop) * scaleY }
   }
+  function setHeldLight(surface, held, immediate = false) {
+    surface.toggleAttribute('data-eu-held-light', held)
+    optics?.pressure(surface, held ? 1 : 0, immediate)
+  }
   function clear() {
-    if (pressed) optics?.pressure(pressed, 0, true)
+    if (pressed) setHeldLight(pressed, false, true)
     pressed = lastTarget = null
     active = []
     nearby = []
@@ -260,8 +264,8 @@ export function mountMaterialLight(root, optics) {
     for (let i = selected.length; i < patches.length; i++) patches[i].canvas.remove()
     const contact = point.held ? direct : null
     if (contact !== pressed) {
-      if (pressed) optics?.pressure(pressed, 0)
-      if (contact) optics?.pressure(contact, 1)
+      if (pressed) setHeldLight(pressed, false)
+      if (contact) setHeldLight(contact, true)
       pressed = contact
     }
     host.toggleAttribute('data-held', !!pressed)

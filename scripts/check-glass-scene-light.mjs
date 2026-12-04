@@ -77,6 +77,7 @@ export async function checkGlassSceneLight(page) {
     await expect.poll(async () => (await patch.boundingBox()).width).toBeGreaterThan(hoverWidth + 18)
   } finally { await page.mouse.up() }
   await expect(receiver).not.toHaveAttribute('data-held', '')
+  await expect(page.locator('[data-eu-held-light]')).toHaveCount(0)
   await expect.poll(async () => Math.abs((await patch.boundingBox()).width - hoverWidth)).toBeLessThan(2)
   await expect(field).toBeFocused()
 
@@ -108,7 +109,16 @@ export async function checkGlassSceneLight(page) {
 
 // Hide only the glyph fill; measure the same pixels of its actual lit backing.
 // Antialiased edge pixels are partial coverage, so compare the strongest ink.
-async function inkOn(page, target) {
+async function glyphContrast(page, clip) {
+  const ink = await page.screenshot({ clip, caret: 'hide' })
+  const mask = await page.addStyleTag({ content: '[data-test-pressed-ink] {-webkit-text-fill-color:transparent !important;}' })
+  try {
+    const paper = await page.screenshot({ clip, caret: 'hide' })
+    return await comparePixels(page, ink, paper, true)
+  } finally { await mask.evaluate(el => el.remove()) }
+}
+
+async function inkOn(page, target, name, compareHoverFill = false) {
   await target.scrollIntoViewIfNeeded()
   const inkCenter = await target.evaluate(el => {
     const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode()
@@ -119,7 +129,6 @@ async function inkOn(page, target) {
   })
   await page.mouse.move(inkCenter.x, inkCenter.y)
   await page.mouse.down()
-  let mask
   try {
     await expect(page.locator('.dk-light-overlay[data-held]')).toHaveCount(1)
     // Let both the 220ms light exposure and contact spring reach their endpoint.
@@ -134,14 +143,22 @@ async function inkOn(page, target) {
       const b = range.getBoundingClientRect()
       return { x: Math.floor(b.x), y: Math.floor(b.y + scrollY), width: Math.ceil(b.width), height: Math.ceil(b.height) }
     })
-    const ink = await page.screenshot({ clip, caret: 'hide' })
-    mask = await page.addStyleTag({ content: '[data-test-pressed-ink] {-webkit-text-fill-color:transparent !important;}' })
-    const paper = await page.screenshot({ clip, caret: 'hide' })
-    const contrast = await comparePixels(page, ink, paper, true)
-    assert(contrast >= 4.5, 'Sustained glass reflection washed out the label: ' + contrast)
+    const contrast = await glyphContrast(page, clip)
+    const mode = new URL(page.url()).searchParams.get('mode')
+    console.log(`Pressed glass ink (${mode}, ${name}): ${contrast.toFixed(3)}:1`)
+    assert(contrast >= 4.5, `${name} in ${mode} mode measured ${contrast.toFixed(3)}:1 during a sustained press`)
+    if (compareHoverFill && mode === 'dark') {
+      // Keep the pointer, glyphs, refraction and pressure fixed. Isolate the
+      // normal hover fill that the older material kept using during a hold.
+      await expect(target).toHaveAttribute('data-eu-held-light', '')
+      const reference = await page.addStyleTag({ content: '.dk-button[data-eu-held-light][data-pressed] {background-color:var(--dk-glass-hover-fill)!important;transition-property:none!important;}' })
+      try {
+        const ordinary = await glyphContrast(page, clip)
+        console.log(`Same held ${name} with ordinary hover fill: ${ordinary.toFixed(3)}:1`)
+      } finally { await reference.evaluate(el => el.remove()) }
+    }
     return contrast
   } finally {
-    if (mask) await mask.evaluate(el => el.remove())
     await target.evaluate(el => {
       el.removeAttribute('data-test-pressed-ink')
       el.querySelector('[data-test-pressed-ink]')?.removeAttribute('data-test-pressed-ink')
@@ -154,8 +171,8 @@ export async function checkPressedGlassInk(page) {
   const button = page.locator('.eu-suite-grid [data-component]').first().getByRole('button', { name: /最小用法/ })
   // A field label has no material of its own; it sits on the large panel.
   const label = page.locator('.eu-reading-spread label').first()
-  const labelInk = await inkOn(page, label)
-  const buttonInk = await inkOn(page, button)
+  const labelInk = await inkOn(page, label, 'reading field label')
+  const buttonInk = await inkOn(page, button, 'first card usage button', true)
   // Releasing the button activates its ordinary inspector action.
   const inspector = page.getByRole('dialog')
   await expect(inspector).toBeVisible()

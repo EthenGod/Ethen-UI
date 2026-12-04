@@ -2,6 +2,7 @@ import { useState, type ComponentType } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Theme, type Accent, type Density } from '../../src/index.js'
 import { GlassTheme } from '../../src/glass/index.js'
+import { SearchCase } from './search.js'
 import { Controls, GlassStates, MotionCase } from './controls.js'
 import { cases as caseNames } from '../../scripts/design-coverage.mjs'
 import { Recipes } from './recipes.js'
@@ -20,7 +21,7 @@ const examples = Object.fromEntries(Object.entries(programs).map(([path, module]
   if (!entry) throw new Error('Missing example component in ' + path)
   return [path.split('/').at(-1)!.slice(0, -4), entry[1]]
 }))
-const pages = ['controls', 'list', 'settings', 'motion', 'glass', 'starter']
+const pages = ['controls', 'list', 'settings', 'motion', 'glass', 'starter', 'inline-and-global', 'glass-inline-and-global']
 const params = new URLSearchParams(location.search)
 const id = params.get('case') || 'controls'
 const drawerPlacement = (['left', 'right', 'top', 'bottom'] as const).find(side => side === params.get('drawer'))
@@ -53,6 +54,7 @@ function ControlsPage() {
     <a href={'?' + next.toString()}>切换明暗</a><a href="../">展厅</a>
   </header><Theme mode={mode} accent={accent} density={density} motion={params.has('reduced') ? 'reduced' : 'system'} data-review-case={id}>
     {id === 'controls' && drawerPlacement ? <DrawerGesture placement={drawerPlacement} /> : id === 'controls' ? <Controls /> : id === 'motion' ? <MotionCase /> : id === 'list' || id === 'settings' ? <Recipes initial={id} />
+      : id.endsWith('inline-and-global') ? <SearchCase glass={id.startsWith('glass-')} mode={mode} />
       : id === 'glass' ? <GlassStates mode={mode} effects={!params.has('static')} /> : id === 'starter'
       ? <Starter initialValues={{ name: '潮汐', notifications: true }} save={() => Promise.resolve()} /> : <div className="eu-review-program"><Program name={id} /></div>}
   </Theme></>

@@ -1,5 +1,7 @@
 # AI 接入 Ethen UI
 
+页内筛选选用 `FocusSearch` 或 `GlassFocusSearch`，传入调用方筛选后的候选。全局入口选用 `SpotlightSearch` 或 `GlassSpotlightSearch`，传入项目自己的索引和选择回调。[组件手册](COMPONENTS.md)
+
 ## 先选风格
 
 本包只有两套视觉体系：`default`（默认风格）和 `glass`（液态玻璃风格）。已有项目沿用其选择；新项目未指定时使用 `default`。不要把动效、布局或页面组合当作第三套风格。

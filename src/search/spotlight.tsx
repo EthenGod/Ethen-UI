@@ -1,0 +1,207 @@
+'use client'
+
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent, type ReactNode } from 'react'
+import { Search, X } from 'lucide-react'
+import { ScrollArea } from '../components/scroll-area.js'
+import type { SearchItem, SearchSurface, SpotlightSearchProps } from './types.js'
+
+export interface SearchActionProps {
+  children: ReactNode
+  className: string
+  'aria-label': string
+  'aria-expanded'?: boolean
+  'aria-controls'?: string
+  'aria-haspopup'?: 'dialog'
+  onPress: () => void
+}
+
+function includesText(item: SearchItem, query: string) {
+  return [item.title, item.name, item.description, ...(item.keywords ?? [])]
+    .some(text => text?.toLocaleLowerCase().includes(query))
+}
+
+function highlight(text: string, query: string) {
+  const start = query && text.toLocaleLowerCase().indexOf(query)
+  if (typeof start !== 'number' || start < 0) return text
+  return <>{text.slice(0, start)}<mark>{text.slice(start, start + query.length)}</mark>{text.slice(start + query.length)}</>
+}
+
+export function Spotlight<T extends SearchItem>({ items, onSelect, match = includesText, label = '全局搜索',
+  placeholder = '搜索…', shortcuts = true, className, Surface, Action, reduced }: SpotlightSearchProps<T> & {
+    Surface: SearchSurface; Action: ComponentType<SearchActionProps>; reduced: boolean
+  }) {
+  const id = useId()
+  const dialog = useRef<HTMLDialogElement>(null), input = useRef<HTMLInputElement>(null)
+  const panel = useRef<HTMLDivElement>(null), viewport = useRef<HTMLDivElement>(null), rows = useRef<HTMLUListElement>(null)
+  const opener = useRef<HTMLElement | null>(null)
+  const composing = useRef(false), outside = useRef(false)
+  const press = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  const size = useRef<Animation | null>(null), fade = useRef<Animation | null>(null)
+  const before = useRef<{ height: number; opacity: number } | null>(null)
+  const [showing, setShowing] = useState(false), [query, setQuery] = useState('')
+  const [draft, setDraft] = useState<string | null>(null), [choice, setChoice] = useState(0)
+  const term = query.trim().toLocaleLowerCase()
+  const found = useMemo(() => term ? items.filter(item => match(item, term)) : items, [items, match, term])
+  const active = found.length ? Math.min(choice, found.length - 1) : -1
+  const optionId = (index: number) => id + '-option-' + index
+
+  function stopMotion() {
+    size.current?.cancel(); fade.current?.cancel()
+    size.current = null; fade.current = null
+  }
+  function change(text: string) {
+    if (text === query) return
+    const box = panel.current!, list = rows.current!
+    before.current = reduced ? null : { height: box.getBoundingClientRect().height, opacity: fade.current ? Number(getComputedStyle(list).opacity) : .75 }
+    stopMotion()
+    setQuery(text); setChoice(0)
+  }
+  useLayoutEffect(() => {
+    if (viewport.current) viewport.current.scrollTop = 0
+    const from = before.current
+    before.current = null
+    if (!showing || !from || reduced) return
+    const box = panel.current!, list = rows.current!, to = box.getBoundingClientRect().height
+    if (Math.abs(from.height - to) > 1) {
+      const tween = box.animate([{ height: from.height + 'px' }, { height: to + 'px' }],
+        { duration: 220, easing: 'cubic-bezier(.2,.8,.25,1)' })
+      size.current = tween
+      tween.onfinish = () => { if (size.current === tween) size.current = null }
+    }
+    const tween = list.animate([{ opacity: from.opacity }, { opacity: 1 }], { duration: 140, easing: 'ease-out' })
+    fade.current = tween
+    tween.onfinish = () => { if (fade.current === tween) fade.current = null }
+  }, [found, showing, reduced, query])
+  useEffect(() => {
+    if (reduced) stopMotion()
+    return stopMotion
+  }, [reduced])
+
+  function open() {
+    const box = dialog.current!
+    if (!box.open) {
+      const current = box.ownerDocument.activeElement
+      opener.current = current instanceof HTMLElement ? current : null
+      before.current = null; composing.current = false; outside.current = false
+      setQuery(''); setDraft(null); setChoice(0)
+      box.showModal()
+      setShowing(true)
+    }
+    input.current?.focus({ preventScroll: true })
+  }
+  function closed() {
+    if (dialog.current?.open) return
+    stopMotion(); before.current = null; press.current = null; composing.current = false
+    setShowing(false)
+    const element = opener.current
+    opener.current = null
+    if (element?.isConnected && (element.ownerDocument.activeElement === element.ownerDocument.body ||
+        dialog.current?.contains(element.ownerDocument.activeElement))) element.focus({ preventScroll: true })
+  }
+  function close() { dialog.current?.close(); closed() }
+  function choose(item: T) { close(); onSelect(item) }
+
+  useEffect(() => {
+    if (!shortcuts) return
+    const doc = dialog.current!.ownerDocument
+    function shortcut(event: globalThis.KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat || event.isComposing || event.keyCode === 229 || event.altKey) return
+      if (event.key !== '/' && !((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !event.shiftKey)) return
+      if (event.key === '/' && (event.ctrlKey || event.metaKey)) return
+      const editing = event.composedPath().some(el => el instanceof HTMLElement &&
+        (el.isContentEditable || el.matches('input,textarea,select,[role="textbox"],[role="combobox"]')))
+      if (editing || [...doc.querySelectorAll('dialog[open],[role="dialog"],[role="alertdialog"]')].some(el => el.getClientRects().length)) return
+      event.preventDefault(); open()
+    }
+    doc.addEventListener('keydown', shortcut)
+    return () => doc.removeEventListener('keydown', shortcut)
+  }, [shortcuts])
+
+  useLayoutEffect(() => {
+    if (!showing) return
+    const box = dialog.current!, win = box.ownerDocument.defaultView!, view = win.visualViewport
+    function fit() {
+      const h = view?.height ?? win.innerHeight, width = view?.width ?? win.innerWidth
+      const top = width <= 760 ? (h < 620 ? 16 : 72) : Math.min(144, Math.max(80, h * .12))
+      box.style.setProperty('--eu-spot-top', (view?.offsetTop ?? 0) + top + 'px')
+      box.style.setProperty('--eu-spot-space', Math.max(100, h - top - 24) + 'px')
+      box.style.setProperty('--eu-spot-width', Math.min(680, width - (width <= 760 ? 24 : 32)) + 'px')
+      box.style.setProperty('--eu-spot-center', (view?.offsetLeft ?? 0) + width / 2 + 'px')
+      size.current?.cancel(); size.current = null
+    }
+    fit()
+    win.addEventListener('resize', fit); view?.addEventListener('resize', fit); view?.addEventListener('scroll', fit)
+    return () => {
+      win.removeEventListener('resize', fit); view?.removeEventListener('resize', fit); view?.removeEventListener('scroll', fit)
+    }
+  }, [showing])
+
+  function key(event: KeyboardEvent<HTMLInputElement>) {
+    if (composing.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      if (active >= 0) choose(found[active])
+    } else if (found.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      event.preventDefault()
+      const next = (active + (event.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length
+      setChoice(next)
+      input.current?.ownerDocument.getElementById(optionId(next))?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    }
+  }
+
+  return <><Action className={['eu-spot-trigger', className].filter(Boolean).join(' ')} onPress={open}
+    aria-label={label} aria-haspopup="dialog" aria-controls={id} aria-expanded={showing}>
+    <Search size={16} aria-hidden="true" />{label}
+  </Action>
+  <dialog ref={dialog} id={id} className="eu-spot-dialog" aria-label={label} data-reduced={reduced || undefined}
+    onCancel={event => { event.preventDefault(); if (!composing.current) close() }} onClose={closed}
+    onPointerDown={event => { outside.current = event.target === event.currentTarget }}
+    onClick={event => { if (outside.current && event.currentTarget === event.target) close(); outside.current = false }}
+    onKeyDown={event => {
+      if (event.key === 'Escape' && !event.nativeEvent.isComposing && !composing.current && event.nativeEvent.keyCode !== 229) {
+        event.preventDefault(); event.stopPropagation(); close()
+      }
+    }}>
+    <Surface className="eu-spot-bar">
+      <Search className="eu-spot-icon" size={24} aria-hidden="true" />
+      <input ref={input} role="combobox" type="search" value={draft ?? query} placeholder={placeholder}
+        aria-label={label} aria-controls={id + '-results'} aria-autocomplete="list" aria-expanded={showing}
+        aria-activedescendant={showing && active >= 0 ? optionId(active) : undefined}
+        autoComplete="off" spellCheck={false} autoCapitalize="none" autoCorrect="off"
+        onKeyDown={key} onChange={event => composing.current ? setDraft(event.currentTarget.value) : change(event.currentTarget.value)}
+        onCompositionStart={event => { composing.current = true; setDraft(event.currentTarget.value) }}
+        onCompositionEnd={event => { composing.current = false; setDraft(null); change(event.currentTarget.value) }} />
+      {(draft ?? query) && <Action className="eu-spot-action" aria-label="清空搜索" onPress={() => {
+        composing.current = false; setDraft(null); change(''); input.current?.focus({ preventScroll: true })
+      }}><X size={16} aria-hidden="true" /></Action>}
+      <Action className="eu-spot-action eu-spot-dismiss" aria-label="关闭搜索" onPress={close}>
+        <kbd>Esc</kbd><X size={16} aria-hidden="true" />
+      </Action>
+    </Surface>
+    <div ref={panel} className="eu-spot-results">
+      <Surface className="eu-spot-panel">
+        <ScrollArea className="eu-spot-scroll" viewport={<div ref={viewport} />}
+          content={<ul ref={rows} role="listbox" id={id + '-results'} aria-label="搜索结果" />}>
+          {found.map((item, index) => <li key={item.id} id={optionId(index)} role="option" aria-selected={index === active}
+            onPointerDown={event => { press.current = { x: event.clientX, y: event.clientY, moved: false } }}
+            onPointerCancel={() => { press.current = null }}
+            onMouseDown={event => event.preventDefault()}
+            onPointerMove={event => {
+              if (press.current && event.buttons && Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) >= 6) press.current.moved = true
+              if (event.pointerType === 'mouse' && !event.buttons && (event.movementX || event.movementY)) setChoice(index)
+            }}
+            onClick={event => {
+              const from = press.current
+              press.current = null
+              if (!event.detail || (from && !from.moved && Math.hypot(event.clientX - from.x, event.clientY - from.y) < 6)) choose(item)
+            }}>
+            <span className="eu-spot-item-icon" aria-hidden="true">{item.icon ?? <Search size={18} />}</span>
+            <div><strong>{highlight(item.title, term)}</strong>{item.description && <p>{highlight(item.description, term)}</p>}</div>
+          </li>)}
+        </ScrollArea>
+        {!found.length && <p className="eu-spot-empty">没有找到相关内容</p>}
+      </Surface>
+    </div>
+    <span className="eu-spot-sr" role="status" aria-live="polite">{showing && (found.length ? '找到 ' + found.length + ' 项结果' : '没有找到相关内容')}</span>
+  </dialog></>
+}

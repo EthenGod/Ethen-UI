@@ -4,6 +4,7 @@
  * 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. GPL-3.0-only. */
 import { ScrollArea as BaseScrollArea } from '@base-ui/react/scroll-area'
 import { useLayoutEffect, useRef, type ReactElement, type ReactNode, type RefObject } from 'react'
+import { secondaryScrollDistance } from '../lib/scroll-distance.js'
 import { cn } from '../lib/cn.js'
 
 function Scrollbar({ orientation, viewport }: {
@@ -84,7 +85,7 @@ function Scrollbar({ orientation, viewport }: {
       const current = offset()
       if (current === previous) return
       previous = current
-      if (range() > 12 && Math.abs(current - origin) >= 12 && !rail.hasAttribute('data-resuming'))
+      if (range() >= secondaryScrollDistance && Math.abs(current - origin) >= secondaryScrollDistance && !rail.hasAttribute('data-resuming'))
         rail.setAttribute('data-scroll-travel', '')
       window.clearTimeout(travelTimer)
       travelTimer = window.setTimeout(travelRest, 500)

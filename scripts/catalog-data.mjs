@@ -38,6 +38,12 @@ const items = [
   entry('DialogPanel', 'composition', '', '自带标题和操作区的受控弹窗或右侧抽屉 modal dialog drawer', { sourcePath: 'src/components/dialog-panel.tsx', example: '<DialogPanel variant="sheet" open={open} onOpenChange={setOpen} title="设置">{children}</DialogPanel>' }),
   entry('ToggleField', 'composition', '', '带标签和说明的布尔偏好设置 settings switch', { example: '<ToggleField label="启用通知" isSelected={enabled} onChange={setEnabled} />' }),
   entry('SelectField', 'composition', '', '普通单选字段，统一标签与错误 single select', { example: '<SelectField label="语言" items={[{id:"zh",label:"中文"}]} value={language} onValueChange={setLanguage} />', constraints: ['value 与 onValueChange 使用 string | null；不是 selectedKeys。'] }),
+  entry('FocusSearch', 'composition', '', '页内聚焦搜索、建议列表与内容筛选 inline focus search', {
+    sourcePath: 'src/components/search.tsx', example: '<FocusSearch value={query} matches={filteredItems} onValueChange={setQuery} />',
+  }),
+  entry('SpotlightSearch', 'composition', '', '快捷键唤起独立搜索面板 global command search', {
+    sourcePath: 'src/components/search.tsx', example: '<SpotlightSearch items={items} onSelect={openItem} />',
+  }),
   entry('SearchInput', 'composition', '', '搜索文本与清除 search clear', { example: '<SearchInput label="搜索项目" value={query} onValueChange={setQuery} />' }),
   entry('Panel', 'composition', '', '页面内容分区与设置分组 panel settings', { example: '<Panel title="基本设置">{children}</Panel>' }),
   entry('SettingRow', 'composition', '', '左侧说明右侧控件的设置行 settings row', { constraints: ['没有独立标签的控件使用 render children 的 labelId / descriptionId。'] }),
@@ -76,6 +82,12 @@ const items = [
     ['GlassDialog', '液态玻璃弹窗或四边留空的圆角抽屉 glass modal dialog drawer sheet', { example: '<GlassDialog title="详情" variant="sheet" trigger="打开详情">{children}</GlassDialog>', constraints: ['trigger 可省略；提供时是按钮内容（文字或图标片段），不能传入另一个 button。','variant 为 dialog 或 sheet；受控时配合 open 与 onOpenChange，省略 trigger 可接外部触发器。','className 作用于材质面板；hideFooter 隐藏内置页脚，closeButtonLabel 命名右上关闭按钮。','嵌套时可用 portalContainer 指向未变形且带同一玻璃主题的稳定宿主，两层共同使用。'] }],
     ['GlassTooltipGroup', '相邻液态玻璃提示共用镜片 glass tooltip group', { sourcePath: 'src/components/tooltip-group.tsx', example: '<GlassTooltipGroup><GlassTooltip label="复制正文"><GlassButton>复制</GlassButton></GlassTooltip><GlassTooltip label="下载文件"><GlassButton>下载</GlassButton></GlassTooltip></GlassTooltipGroup>' }],
     ['GlassTooltip', '液态玻璃辅助说明浮层 glass tooltip', { example: '<GlassTooltip label="保存更改"><GlassButton>保存</GlassButton></GlassTooltip>', constraints: ['children 提供一个可聚焦触发器；提示不能代替控件自身标签。'] }],
+    ['GlassFocusSearch', '玻璃页内聚焦搜索、建议列表与筛选 glass inline search', {
+      source: own, sourcePath: 'src/glass/search.tsx', example: '<GlassFocusSearch value={query} matches={filteredItems} onValueChange={setQuery} />',
+    }],
+    ['GlassSpotlightSearch', '两个独立玻璃表面的全局搜索 glass command search', {
+      source: own, sourcePath: 'src/glass/search.tsx', example: '<GlassSpotlightSearch items={items} onSelect={openItem} />',
+    }],
     ['GlassSurface', '有背景层次的玻璃表面与内容容器 glass material surface', { example: '<GlassSurface>{children}</GlassSurface>' }],
     ['GlassSelection', '为自定义按钮组提供单块可移动玻璃选中层 glass selection', { constraints: ['常规互斥选择优先用 GlassSegmented。','底层用法将 GlassSelection 放入 position:relative 的按钮组，按钮用 aria-selected 或 aria-checked 表达选择。'] }],
   ].map(([name, useWhen, options]) => entry(name, 'glass', 'glass', useWhen, {

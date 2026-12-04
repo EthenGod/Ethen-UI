@@ -4,3 +4,5 @@ export { GlassButton, GlassField, GlassSelect, GlassSwitch, GlassSegmented, Glas
 export type { GlassButtonProps, GlassFieldProps, GlassSelectProps, GlassSwitchProps, GlassSegmentedProps, GlassDialogProps, GlassTooltipProps } from './controls.js'
 export { GlassSlider } from './slider.js'
 export type { GlassSliderProps } from './slider.js'
+export { GlassFocusSearch, GlassSpotlightSearch } from './search.js'
+export type { FocusSearchProps as GlassFocusSearchProps, SpotlightSearchProps as GlassSpotlightSearchProps, SearchItem } from '../search/types.js'

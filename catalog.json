@@ -900,6 +900,44 @@
       ]
     },
     {
+      "name": "FocusSearch",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "页内聚焦搜索、建议列表与内容筛选 inline focus search",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/search.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<FocusSearch value={query} matches={filteredItems} onValueChange={setQuery} />"
+    },
+    {
+      "name": "SpotlightSearch",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "快捷键唤起独立搜索面板 global command search",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/search.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<SpotlightSearch items={items} onSelect={openItem} />"
+    },
+    {
       "name": "SearchInput",
       "library": "default",
       "category": "composition",
@@ -1622,6 +1660,52 @@
       "example": "<GlassTooltip label=\"保存更改\"><GlassButton>保存</GlassButton></GlassTooltip>",
       "constraints": [
         "children 提供一个可聚焦触发器；提示不能代替控件自身标签。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassFocusSearch",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "玻璃页内聚焦搜索、建议列表与筛选 glass inline search",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/search.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassFocusSearch value={query} matches={filteredItems} onValueChange={setQuery} />",
+      "constraints": [
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassSpotlightSearch",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "两个独立玻璃表面的全局搜索 glass command search",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/search.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassSpotlightSearch items={items} onSelect={openItem} />",
+      "constraints": [
         "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
         "GlassTheme effects=false 或减少动画时关闭可选运行时。"
       ]

@@ -7,6 +7,7 @@ import { chromium, expect } from '@playwright/test'
 import { checkSamples } from './sample-browser-check.mjs'
 import { checkReading } from './reading-browser-check.mjs'
 import { checkAnnotatedShell } from './annotation-shell-check.mjs'
+import { checkFocusSearch } from './check-focus-search.mjs'
 import { checkGallerySearch } from './check-gallery-search.mjs'
 import { checkNarrowControls } from './check-narrow-controls.mjs'
 import { checkGlassSelectionTravel } from './check-glass-selection-travel.mjs'
@@ -501,6 +502,7 @@ try {
   })
 
   await check('catalog-suggestions-composition-and-dismissal', () => checkGallerySearch(browser, baseUrl))
+  await check('inline-mask-and-standalone-spotlight', () => checkFocusSearch(browser, baseUrl))
 
   await check('collection-search-empty-recovery-and-hash', async () => {
     await fresh()

@@ -52,8 +52,9 @@ async function checkSecondaryRail(page, viewport, box) {
       shift: parseFloat(getComputedStyle(el.firstElementChild, '::before').translate) }
   })
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-  await page.mouse.wheel(0, 3)
-  await expect.poll(() => viewport.evaluate(el => el.scrollTop)).toBe(3)
+  await page.mouse.wheel(0, 17)
+  await expect.poll(() => viewport.evaluate(el => el.scrollTop)).toBe(17)
+  await expect(rail).not.toHaveAttribute('data-scroll-travel', '')
   let sample = await geometry()
   assert.equal(sample.gutter, 0)
   assert.equal(sample.progress, 0)
@@ -176,7 +177,7 @@ export async function checkGallerySearch(browser, base) {
         })))
         const attributes = await field.evaluate(el => ['autocomplete', 'autocapitalize', 'autocorrect', 'spellcheck', 'aria-autocomplete'].map(k => el.getAttribute(k)))
         assert.deepEqual(attributes, ['off', 'none', 'off', 'false', 'list'])
-        const veil = () => grid.evaluate(el => Number(getComputedStyle(el.parentElement, '::before').opacity))
+        const veil = () => page.evaluate(() => { const node = document.querySelector('.eu-focus-veil'); return node ? Number(getComputedStyle(node).opacity) : 0 })
         await field.focus()
         await expect.poll(veil).toBe(1)
         // A short viewport also exercises flipping above the field without editing page CSS.

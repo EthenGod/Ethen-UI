@@ -1,17 +1,16 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
+'use client'
+
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent } from 'react'
 import { useOverlayPosition } from 'react-aria'
-import { ScrollArea } from '../../src/components/scroll-area.js'
-import { ShellSearch, ShellSurface } from '../shell/skin.js'
-import type { ShowcaseItem } from './types.js'
+import { ScrollArea } from '../components/scroll-area.js'
+import { FocusShade } from './focus-shade.js'
+import type { FocusSearchProps, SearchFieldSkinProps, SearchItem, SearchSurface } from './types.js'
 
-interface GallerySearchProps {
-  value: string
-  matches: ShowcaseItem[]
-  input: RefObject<HTMLInputElement | null>
-  onChange: (value: string, item?: ShowcaseItem) => void
-}
-
-export function GallerySearch({ value, matches, input, onChange }: GallerySearchProps) {
+export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, resultsRef, className = '', onValueChange,
+  label = '搜索', placeholder = '搜索…', clearLabel = '清除搜索', suggestionsLabel = '搜索建议', Field, Surface, reduced }:
+  FocusSearchProps<T> & { Field: ComponentType<SearchFieldSkinProps>; Surface: SearchSurface; reduced: boolean }) {
+  const ownInput = useRef<HTMLInputElement>(null)
+  const input = inputRef ?? ownInput
   const id = useId()
   const field = useRef<HTMLDivElement>(null)
   const layer = useRef<HTMLDivElement>(null)
@@ -23,7 +22,7 @@ export function GallerySearch({ value, matches, input, onChange }: GallerySearch
   const [focused, setFocused] = useState(false)
   const [active, setActive] = useState<string | null>(null)
   const open = Boolean(request && (request === 'all' || value.trim()) && matches.length && draft === null)
-  const [retained, setRetained] = useState<ShowcaseItem[]>([])
+  const [retained, setRetained] = useState<readonly T[]>([])
   const options = open ? matches : retained
   const { overlayProps, placement, updatePosition } = useOverlayPosition({
     targetRef: field, overlayRef: layer, scrollRef: list, placement: 'bottom end',
@@ -33,13 +32,15 @@ export function GallerySearch({ value, matches, input, onChange }: GallerySearch
   useEffect(() => {
     if (!open) return
     let frame = 0
-    // The gallery itself scrolls while its field stays focused. Listen only
-    // to the root scrollport so a wheel or touch inside the list stays local.
+    // An outer scrollport can move the trigger. Scrolling suggestions never
+    // repositions their own panel.
     function scroll() {
       if (!frame) frame = requestAnimationFrame(() => { frame = 0; updatePosition() })
     }
-    window.addEventListener('scroll', scroll, { passive: true })
-    return () => { window.removeEventListener('scroll', scroll); cancelAnimationFrame(frame) }
+    const doc = field.current!.ownerDocument
+    function moved(event: Event) { if (!list.current?.contains(event.target as Node)) scroll() }
+    doc.addEventListener('scroll', moved, { capture: true, passive: true })
+    return () => { doc.removeEventListener('scroll', moved, true); cancelAnimationFrame(frame) }
   }, [open, updatePosition])
 
   useLayoutEffect(() => {
@@ -59,8 +60,13 @@ export function GallerySearch({ value, matches, input, onChange }: GallerySearch
     function outside(event: PointerEvent) {
       if (!field.current?.contains(event.target as Node)) dismiss()
     }
-    document.addEventListener('pointerdown', outside, true)
-    return () => document.removeEventListener('pointerdown', outside, true)
+    const win = field.current!.ownerDocument.defaultView!
+    win.document.addEventListener('pointerdown', outside, true)
+    win.addEventListener('blur', dismiss)
+    return () => {
+      win.document.removeEventListener('pointerdown', outside, true)
+      win.removeEventListener('blur', dismiss)
+    }
   }, [focused])
 
   useLayoutEffect(() => {
@@ -75,16 +81,16 @@ export function GallerySearch({ value, matches, input, onChange }: GallerySearch
   function close() { setRequest(null); setActive(null) }
   function dismiss() { close(); setFocused(false) }
   function change(text: string) {
-    if (document.activeElement === input.current) setFocused(true)
+    if (input.current?.ownerDocument.activeElement === input.current) setFocused(true)
     if (composing.current) { setDraft(text); return }
-    setRequest(text.trim() && document.activeElement === input.current ? 'query' : null)
+    setRequest(text.trim() && input.current?.ownerDocument.activeElement === input.current ? 'query' : null)
     setActive(null)
-    onChange(text)
+    onValueChange(text)
   }
-  function choose(item: ShowcaseItem) {
+  function choose(item: T) {
     input.current?.focus({ preventScroll: true })
     dismiss()
-    onChange(item.title, item)
+    onValueChange(item.title, item)
   }
   function key(event: KeyboardEvent<HTMLDivElement>) {
     if (event.target !== input.current) return
@@ -121,9 +127,9 @@ export function GallerySearch({ value, matches, input, onChange }: GallerySearch
   const popup = options.length ? <div ref={layer} className="eu-suite-search-layer"
     style={{ ...overlayProps.style, '--eu-suggestion-room': typeof room === 'number' ? room + 'px' : room, zIndex: 6 } as CSSProperties} data-side={placement ?? 'bottom'}
     data-closed={open ? undefined : ''} aria-hidden={open ? undefined : true} inert={!open}>
-    <ShellSurface className="eu-suite-suggestions" data-eu-glass-host="surface">
+    <Surface className="eu-suite-suggestions">
       <ScrollArea className="eu-suite-suggestion-scroll" viewport={<div ref={list} />}
-        content={<ul id={id} role="listbox" aria-label="组件搜索建议"
+        content={<ul id={id} role="listbox" aria-label={suggestionsLabel}
         onPointerDown={event => { press.current = { x: event.clientX, y: event.clientY, moved: false } }}
         onPointerMove={event => {
           if (press.current && event.buttons && Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) > 6) press.current.moved = true
@@ -136,12 +142,12 @@ export function GallerySearch({ value, matches, input, onChange }: GallerySearch
             if (!event.detail || !press.current?.moved) choose(item)
             press.current = null
           }}>
-          <span>{item.title}</span><code>{item.name}</code>
+          <span>{item.title}</span>{item.name && <code>{item.name}</code>}
         </li>)}
       </ScrollArea>
-    </ShellSurface>
+    </Surface>
   </div> : null
-  return <div ref={field} className="eu-suite-search-wrap" data-search-focused={focused || undefined} onKeyDownCapture={key}
+  return <div ref={field} className={('eu-suite-search-wrap ' + className).trim()} data-search-focused={focused || undefined} onKeyDownCapture={key}
     onFocusCapture={event => {
       if (event.target !== input.current) return
       setFocused(true)
@@ -166,7 +172,8 @@ export function GallerySearch({ value, matches, input, onChange }: GallerySearch
       setDraft(null)
       change(input.current.value)
     }}>
-    <ShellSearch inputRef={input} value={draft ?? value} onChange={change} suggestions={popup}
+    <FocusShade active={focused} reduced={reduced} field={field} popup={layer} popupOpen={open} results={value.trim() ? resultsRef : undefined} onDismiss={dismiss} />
+    <Field label={label} placeholder={placeholder} clearLabel={clearLabel} inputRef={input} value={draft ?? value} onChange={change} suggestions={popup}
       inputProps={{ role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': open,
         'aria-controls': open ? id : undefined, 'aria-activedescendant': open && active ? id + '-' + active : undefined,
         autoComplete: 'off', autoCorrect: 'off', autoCapitalize: 'none', spellCheck: false }} />

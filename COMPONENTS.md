@@ -9,11 +9,19 @@
 | 主题 | `Theme`，导入 `styles.css` | `GlassTheme`，导入 `glass.css` |
 | 按钮 | `Button onPress/isDisabled/isPending` | `GlassButton onPress/isDisabled/pending` |
 | 单行输入 | `Field value/onValueChange(string)` | `GlassField value/onChange(event)` |
+| 页内聚焦搜索 | `FocusSearch` | `GlassFocusSearch` |
+| 全局聚焦搜索 | `SpotlightSearch` | `GlassSpotlightSearch` |
 | 下拉 | `SelectField items/value/onValueChange(string \| null)` | `GlassSelect` 内写 `option`，`value/onChange(event)` |
 | 开关 | `ToggleField isSelected/onChange(boolean)` | `GlassSwitch checked/onCheckedChange(boolean)` |
 | 字段禁用 | `isDisabled` | 原生 `disabled` |
 
 业务代码不依赖 `eu-*` 或 `dk-*` 内部选择器。需要调整布局时传 `className` 或包一层自己的容器。
+
+## 两种聚焦搜索
+
+页内搜索接收 `value`、按导航顺序排列的 `matches` 和 `onValueChange(text, selected?)`。每项提供唯一的 `id` 与可读的 `title`，可加 `name`。调用方负责筛选，也可以通过 `resultsRef` 指定聚焦时保持明亮的结果区。按 Esc 收起建议并保留查询和输入焦点。
+
+全局搜索接收 `items` 和 `onSelect(item)`，可用 `description`、`keywords`、`icon` 扩充结果，用 `match(item, query)` 自定义匹配。点按钮或在非编辑状态按 Ctrl/⌘ + K 或 / 打开，方向键选择，回车确认。每页保留一个快捷键入口，额外实例传 `shortcuts={false}`。展厅「全局搜索」链接打开独立样板。
 
 ## 默认风格组件库
 

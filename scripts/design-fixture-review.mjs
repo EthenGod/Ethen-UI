@@ -77,7 +77,17 @@ async function exercise(page, id, shot, touch, size, mode) {
     report.geometry.push({ shot, glassModes: modes })
     if (phase === 'after') assert(modes.length && modes.every(m => m === mode), 'Copied glass program theme')
   }
-  if (id.endsWith('-cover-sample')) {
+  if (id.endsWith('inline-and-global')) {
+    const field = content.getByRole('combobox', { name: '筛选项目' })
+    await field.fill('标签')
+    await expect(content.getByRole('option')).toHaveCount(1)
+    await field.press('Escape')
+    await press(button('全局搜索'))
+    await dialog.getByRole('combobox').fill('输入')
+    await expect(dialog.getByRole('option')).toHaveCount(1)
+    await dialog.getByRole('combobox').press('Enter')
+    await expect(content.getByRole('status').last()).toHaveText('输入框')
+  } else if (id.endsWith('-cover-sample')) {
     await role('textbox').fill('复核影集'); await press(button('预览封面')); await expect(content.locator('output')).toHaveText('复核影集')
   } else if (id.startsWith('readme-') || id === 'starter') {
     await role('textbox', '显示名称').fill('巡检'); await role('switch').press('Space')

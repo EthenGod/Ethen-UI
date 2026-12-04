@@ -1,6 +1,8 @@
 // Map public exports to the actual rendered program used for inspection.
 // Keep cases explicit so adding an export cannot silently skip visual review.
 export const coverage = [
+  ['inline-and-global','页内筛选、全局搜索与回焦','FocusSearch SpotlightSearch'],
+  ['glass-inline-and-global','羽化开口、双表面搜索与结果选择','GlassFocusSearch GlassSpotlightSearch'],
   ['default-accordion','开合与键盘焦点','Accordion'],
   ['default-card','卡片、头像与关注状态','Avatar Card'],
   ['default-buttons','普通、禁用、等待与完成','Button Spinner'],
@@ -31,6 +33,7 @@ export const coverage = [
 ]
 
 export const cases = {
+  'inline-and-global':'默认聚焦搜索','glass-inline-and-global':'玻璃聚焦搜索',
   controls:'表单与反馈', list:'资料列表与导航', settings:'项目设置', motion:'状态动效', glass:'玻璃控件状态',
   starter:'注册表设置页', 'guide-default':'默认接入指南','guide-glass':'玻璃接入指南','manual-default':'手册 · 默认字段',
   'manual-glass':'手册 · 玻璃表单与浮层','manual-layout':'手册 · 分栏','readme-readme-1':'README · 默认设置','readme-readme-2':'README · 玻璃设置',

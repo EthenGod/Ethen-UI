@@ -10,6 +10,7 @@ import {
   type ButtonProps as AriaButtonProps, type TooltipProps as AriaTooltipProps,
 } from 'react-aria-components'
 import { GroupTooltipContent, SharedTooltipGroup } from '../components/tooltip-group.js'
+import { observePickerScroll } from './picker-scroll.js'
 import { ScrollArea } from '../components/scroll-area.js'
 import { GlassSelection, useGlassReducedMotion } from './glass.js'
 import { GlassOverlayScrollLock, useGlassOverlayAnimations } from './overlay-lifecycle.js'
@@ -100,22 +101,7 @@ export function GlassSelect({ label, id, children, className, error, description
   useEffect(() => {
     const anchor = picker.current
     if (!isPicker || !anchor || !globalThis.CSS?.supports?.('selector(::picker(select))')) return
-    let timeout: number | undefined
-    function activity(event: Event) {
-      // Events from a customizable select's top-layer picker retarget to its options.
-      if (!(event.target instanceof HTMLOptionElement)
-        && !(event.target instanceof HTMLSelectElement && event.target.matches(':open'))) return
-      anchor!.setAttribute('data-scroll-active', '')
-      window.clearTimeout(timeout)
-      timeout = window.setTimeout(() => anchor!.removeAttribute('data-scroll-active'), 500)
-    }
-    const events = ['focusin', 'pointerdown', 'pointermove', 'wheel', 'keydown']
-    for (const event of events) anchor.addEventListener(event, activity, { passive: true })
-    return () => {
-      window.clearTimeout(timeout)
-      anchor.removeAttribute('data-scroll-active')
-      for (const event of events) anchor.removeEventListener(event, activity)
-    }
+    return observePickerScroll(anchor)
   }, [isPicker])
   const select = <select {...props} id={selectId} data-dk-picker={isPicker || undefined}
     aria-invalid={error ? true : props['aria-invalid']} aria-describedby={detail || undefined}>

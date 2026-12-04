@@ -63,7 +63,7 @@ createRoot(document.getElementById('root')!).render(<Theme mode="dark"><Panel ti
   writeFileSync(join(work, 'glass.html'), '<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module" src="/glass-main.tsx"></script></body></html>')
   writeFileSync(join(work, 'glass-main.tsx'), `import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { GlassTheme, GlassButton, GlassField, GlassSelect, GlassSwitch, GlassSlider, GlassSegmented, GlassSurface, GlassDialog, GlassTooltip } from '@ethengod/ui/glass';
+import { GlassTheme, GlassButton, GlassField, GlassSelect, GlassSwitch, GlassSlider, GlassSegmented, GlassSurface, GlassDialog, GlassTooltip, GlassFocusSearch, GlassSpotlightSearch } from '@ethengod/ui/glass';
 import '@ethengod/ui/glass.css';
 function App() {
   const [value, setValue] = useState(64);
@@ -71,6 +71,8 @@ function App() {
   const [enabled, setEnabled] = useState(true);
   return <GlassTheme mode="light"><GlassSurface>
     <GlassField label="名称" defaultValue="独立玻璃消费" />
+    <GlassFocusSearch value="" matches={[]} onValueChange={() => {}} />
+    <GlassSpotlightSearch items={[{id:'one',title:'第一项'}]} onSelect={() => {}} />
     <GlassSelect label="画质" defaultValue="high"><option value="high">高清</option><option value="original">原始</option></GlassSelect>
     <GlassSwitch label="启用" checked={enabled} onCheckedChange={setEnabled} />
     <GlassSlider label="音量" value={value} onValueChange={setValue} />
@@ -81,6 +83,19 @@ function App() {
   </GlassSurface></GlassTheme>
 }
 createRoot(document.getElementById('root')!).render(<App />);
+`)
+  writeFileSync(join(work, 'search.html'), '<html><body><div id="root"></div><script type="module" src="/search-consumer.tsx"></script></body></html>')
+  writeFileSync(join(work, 'search-consumer.tsx'), `import { useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Theme, FocusSearch, SpotlightSearch } from '@ethengod/ui';
+import '@ethengod/ui/styles.css';
+const items = [{id:'one',title:'第一项',route:'/one'}];
+function SearchPage() {
+  const [query, setQuery] = useState('');
+  return <Theme><FocusSearch value={query} matches={items.filter(item => item.title.includes(query))} onValueChange={setQuery} />
+    <SpotlightSearch items={items} onSelect={item => setQuery(item.route)} /></Theme>;
+}
+createRoot(document.getElementById('root')!).render(<SearchPage />);
 `)
   const groups = Object.groupBy(catalog.entries, item => item.import)
   const imports = Object.entries(groups).map(([path, entries]) => `import {${entries.map(item => item.name).join(',')}} from '${path}';`).join('\n')
@@ -110,6 +125,13 @@ createRoot(document.getElementById('root')!).render(<App />);
   // The basic form imports no Drawer. Its gesture adapter must also tree-shake.
   const unwanted = modules.filter(id => /\/motion(?:-dom|-utils)?\/|\/framer-motion\/|glass-runtime|react-resizable-panels|\/@heroui\/react\/dist\/components\/drawer\//.test(id.replaceAll('\\', '/')))
   if (unwanted.length) throw new Error(`Unused runtime in basic consumer: ${unwanted.join(', ')}`)
+  stage = 'build standalone default search consumer'
+  writeFileSync(join(work, 'search.config.js'), `import basic from './vite.config.js'; export default {...basic,build:{outDir:'dist-search',rolldownOptions:{input:'search.html'}}};`)
+  runBin('vite', 'vite', ['build', '--config', 'search.config.js'])
+  const searchModules = JSON.parse(readFileSync(join(work, 'included-modules.json'), 'utf8'))
+  if (!searchModules.length || searchModules.some(id => /glass-runtime|[/\\]dist[/\\]glass(?:[./\\])/.test(id))) {
+    throw new Error('Standalone default search must bundle without the glass runtime')
+  }
   writeFileSync(join(work, 'glass.config.js'), `export default {build:{outDir:'dist-glass',rolldownOptions:{input:'glass.html'}}};`)
   runBin('vite', 'vite', ['build', '--config', 'glass.config.js'])
   writeFileSync(join(work, 'api.config.js'), `export default {build:{outDir:'dist-api',lib:{entry:'api-check.tsx',formats:['es'],fileName:'api'},minify:false}};`)
@@ -132,7 +154,7 @@ createRoot(document.getElementById('root')!).render(<App />);
       'real npm tar installation', 'all public files present', 'all public TypeScript exports',
       'all public runtime exports bundled', 'registry settings starter typechecked against installed package',
       'installed catalog CLI search', 'production Vite build without a Tailwind plugin',
-      'independent glass consumer uses glass.css only', 'all new glass control props typechecked against installed package',
+      'standalone default searches build without glass runtime', 'independent glass consumer uses glass.css only', 'all new glass control props typechecked against installed package',
       'packaged AI documentation and source notices', 'no motion, glass, Drawer or resizable runtime in basic consumer',
     ],
     exports: catalog.entries.length,

@@ -5,6 +5,114 @@ async function place(field, y) {
   await field.evaluate((el, y) => window.scrollBy({ top: el.getBoundingClientRect().top - y, behavior: 'instant' }), y)
 }
 
+async function dismissGlassMenu(field) {
+  const enhanced = await field.evaluate(input => {
+    const layer = input.closest('.eu-suite-search-wrap').querySelector('.eu-suite-search-layer')
+    const material = layer.querySelector('.eu-suite-material-layer')
+    if (!getComputedStyle(material, '::before').backdropFilter.includes('url(')) return false
+    layer.addEventListener('transitionstart', function start(event) {
+      if (event.target !== layer || event.propertyName !== '--eu-gallery-popup-strength') return
+      layer.removeEventListener('transitionstart', start)
+      const fade = layer.getAnimations().find(a => a.transitionProperty === event.propertyName)
+      fade.pause()
+      fade.currentTime = fade.effect.getComputedTiming().duration * .6
+      input.exitAnimation = fade
+    })
+    return true
+  })
+  await field.press('Escape')
+  if (!enhanced) return
+  await expect.poll(() => field.evaluate(input => Boolean(input.exitAnimation))).toBe(true)
+  const sample = await field.evaluate(input => {
+    const fade = input.exitAnimation, layer = fade.effect.target
+    const material = layer.querySelector('.eu-suite-material-layer')
+    const lens = getComputedStyle(material, '::before')
+    const strength = Number(getComputedStyle(layer).getPropertyValue('--eu-gallery-popup-strength'))
+    const output = Number(lens.backdropFilter.match(/opacity\(([^)]+)\)/)?.[1])
+    const result = { strength, output, host: Number(getComputedStyle(material).opacity), lens: Number(lens.opacity) }
+    fade.play()
+    delete input.exitAnimation
+    return result
+  })
+  assert(sample.strength > 0 && sample.strength < 1, JSON.stringify(sample))
+  assert.equal(sample.host, 1)
+  assert.equal(sample.lens, 1)
+  assert(Math.abs(sample.strength - sample.output) < .01, 'Fade the filter output without isolating the receiver')
+  return sample
+}
+
+async function checkSecondaryRail(page, viewport, box) {
+  const frame = viewport.locator('..')
+  const rail = frame.locator(':scope > [data-orientation="vertical"]')
+  const geometry = () => rail.evaluate(el => {
+    const view = el.parentElement.querySelector('.eu-scroll-viewport')
+    const opacity = Number(getComputedStyle(el).opacity)
+    return { offset: view.scrollTop, progress: opacity, width: el.clientWidth,
+      gutter: parseFloat(getComputedStyle(view.firstElementChild).marginInlineEnd),
+      shift: parseFloat(getComputedStyle(el.firstElementChild, '::before').translate) }
+  })
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.wheel(0, 3)
+  await expect.poll(() => viewport.evaluate(el => el.scrollTop)).toBe(3)
+  let sample = await geometry()
+  assert.equal(sample.gutter, 0)
+  assert.equal(sample.progress, 0)
+  // Sample the native CSS transition at reproducible intermediate frames.
+  await frame.evaluate(root => {
+    root.addEventListener('transitionstart', function start(event) {
+      if (event.target !== root || event.propertyName !== '--eu-scroll-reveal-y') return
+      root.removeEventListener('transitionstart', start)
+      const show = root.getAnimations().find(a => a.transitionProperty === event.propertyName)
+      if (show) { show.pause(); root.railMotion = show }
+    })
+  })
+  await page.mouse.wheel(0, 45)
+  await expect.poll(() => frame.evaluate(el => Boolean(el.railMotion))).toBe(true)
+  const frames = []
+  try {
+    for (const time of [35, 120, 220]) {
+      await frame.evaluate((el, t) => { el.railMotion.currentTime = t }, time)
+      sample = await geometry()
+      assert(sample.progress > 0 && sample.progress < 1)
+      assert(Math.abs(sample.gutter - sample.progress * sample.width) < .1)
+      assert(Math.abs(sample.shift + sample.gutter - sample.width) < .1)
+      frames.push(sample)
+    }
+  } finally { await frame.evaluate(el => { el.railMotion.finish(); delete el.railMotion }) }
+  await expect.poll(async () => (await geometry()).progress).toBe(0)
+  const handle = await rail.locator('.eu-scroll-thumb').boundingBox()
+  const x = handle.x + handle.width / 2, y = handle.y + handle.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  try {
+    await page.mouse.move(x, y + 24, { steps: 4 })
+    await expect.poll(() => viewport.evaluate(el => el.scrollTop)).toBeGreaterThan(50)
+  } finally { await page.mouse.up() }
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  // A short overflowing list remains a native scrollport. Exercise the same
+  // shipped menu with a six-pixel scroll range, then restore its natural rows.
+  await viewport.evaluate(el => {
+    el.firstElementChild.style.height = (el.clientHeight + 6) + 'px'
+    el.firstElementChild.style.overflow = 'clip'
+    el.scrollTop = 0
+  })
+  try {
+    await expect.poll(() => viewport.evaluate(el => el.scrollHeight - el.clientHeight)).toBe(6)
+    await expect.poll(async () => (await geometry()).progress).toBe(0)
+    await page.mouse.wheel(0, 80)
+    await expect.poll(() => viewport.evaluate(el => el.scrollTop)).toBe(6)
+    await page.mouse.wheel(0, 80)
+    assert.equal((await geometry()).progress, 0, 'Tiny overflow and overscroll at the boundary stay quiet')
+  } finally {
+    await viewport.evaluate(el => {
+      el.firstElementChild.style.removeProperty('height')
+      el.firstElementChild.style.removeProperty('overflow')
+      el.scrollTop = 0
+    })
+  }
+  return frames
+}
+
 async function reverseDeparture(grid, field) {
   // Start with visible cards at rest. The previous clear may itself be
   // finishing a return from zero strength.
@@ -51,7 +159,7 @@ export async function checkGallerySearch(browser, base) {
   const evidence = []
   for (const library of ['default', 'glass']) {
     for (const narrow of [false, true]) {
-      const page = await browser.newPage({ viewport: narrow ? { width: 320, height: 700 } : { width: 1226, height: 1200 },
+      const page = await browser.newPage({ viewport: narrow ? { width: 320, height: 700 } : { width: 1226, height: 1180 },
         hasTouch: narrow, reducedMotion: narrow ? 'reduce' : 'no-preference' })
       try {
         const url = new URL(base)
@@ -68,7 +176,9 @@ export async function checkGallerySearch(browser, base) {
         })))
         const attributes = await field.evaluate(el => ['autocomplete', 'autocapitalize', 'autocorrect', 'spellcheck', 'aria-autocomplete'].map(k => el.getAttribute(k)))
         assert.deepEqual(attributes, ['off', 'none', 'off', 'false', 'list'])
+        const veil = () => grid.evaluate(el => Number(getComputedStyle(el.parentElement, '::before').opacity))
         await field.focus()
+        await expect.poll(veil).toBe(1)
         // A short viewport also exercises flipping above the field without editing page CSS.
         await place(field, narrow ? 570 : 210)
         await field.press('ArrowDown')
@@ -101,6 +211,7 @@ export async function checkGallerySearch(browser, base) {
         const viewport = page.locator('.eu-suite-suggestion-scroll .eu-scroll-viewport')
         const box = await viewport.boundingBox()
         const x = box.x + box.width / 2, y = box.y + box.height * .75
+        const railFrames = narrow ? [] : await checkSecondaryRail(page, viewport, box)
         const cdp = await page.context().newCDPSession(page)
         if (narrow) {
           await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
@@ -124,6 +235,7 @@ export async function checkGallerySearch(browser, base) {
         assert(await list.evaluate(el => el.closest('.eu-scroll-viewport').scrollTop > 0))
         assert(Math.abs(await page.evaluate(() => scrollY) - initialScroll) < 1)
         await field.press('Enter')
+        await expect.poll(veil).toBe(0)
         await expect(field).toHaveValue(catalog.at(-1).title)
         await expect(grid.locator('[data-component="' + catalog.at(-1).id + '"]')).toHaveCount(1)
         await expect(cards).toHaveCount(1)
@@ -133,7 +245,11 @@ export async function checkGallerySearch(browser, base) {
         await field.fill('输入')
         await expect(options.first()).toBeVisible()
         const filtered = await cards.count()
-        await field.press('Escape')
+        let exitMaterial
+        if (library === 'glass' && !narrow) {
+          await expect.poll(() => list.evaluate(el => Number(getComputedStyle(el).getPropertyValue('--eu-gallery-popup-strength')))).toBe(1)
+          exitMaterial = await dismissGlassMenu(field)
+        } else await field.press('Escape')
         await expect(list).toHaveCount(0)
         await expect(field).toHaveValue('输入')
         await field.press('ArrowDown')
@@ -172,6 +288,7 @@ export async function checkGallerySearch(browser, base) {
         })
         await cdp.send('Input.imeSetComposition', { text: '输', selectionStart: 1, selectionEnd: 1 })
         await expect(field).toHaveValue('输')
+        await expect.poll(veil).toBe(1)
         await field.press('Enter')
         await expect(field).toHaveValue('输')
         await expect(cards).toHaveCount(catalog.length)
@@ -191,6 +308,10 @@ export async function checkGallerySearch(browser, base) {
         await field.fill('没有这样的组件 𠮷')
         await expect(cards).toHaveCount(0)
         await expect(list).toHaveCount(0)
+        await expect.poll(veil).toBe(1)
+        await field.press('Escape')
+        await expect.poll(veil).toBe(0)
+        await expect(field).toBeFocused()
         await page.getByRole('button', { name: '清空搜索', exact: true }).click()
         await expect(field).toHaveValue('')
         await expect(field).toBeFocused()
@@ -225,7 +346,7 @@ export async function checkGallerySearch(browser, base) {
         await expect(field).toBeFocused()
         await expect(cards).toHaveCount(catalog.length)
         const reversal = narrow ? null : await reverseDeparture(grid, field)
-        evidence.push({ library, narrow, catalog: catalog.length, attributes, imeTrace, reversal, closedReads, ...geometry })
+        evidence.push({ library, narrow, catalog: catalog.length, attributes, imeTrace, reversal, closedReads, railFrames, exitMaterial, ...geometry })
       } finally { await page.close() }
     }
   }

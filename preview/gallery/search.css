@@ -31,11 +31,28 @@
 .eu-suite-suggestions.card { border:1px solid var(--suite-line); background:var(--suite-card); opacity:var(--eu-gallery-popup-strength); box-shadow:var(--eu-shadow); }
 .eu-suite-suggestions > .eu-suite-material-layer {
   position:absolute; inset:0; pointer-events:none; z-index:0; border-radius:inherit;
-  --dk-glass-control-tint:calc(var(--dk-glass-panel-tint) + 24%); --dk-glass-blur:8px;
+  --dk-glass-control-tint:var(--dk-glass-panel-tint); --dk-glass-blur:var(--dk-glass-panel-blur);
+  opacity:var(--eu-gallery-popup-strength);
 }
-.eu-suite-suggestions > .eu-suite-material-layer::before { opacity:var(--eu-gallery-popup-strength); }
+/* The native glass picker fades its filter output, tint and edge separately.
+   Keep the receiver composited against the actual gallery throughout the fade. */
+@supports (backdrop-filter:blur(1px)) {
+  @media screen and (forced-colors:none) and (prefers-reduced-transparency:no-preference) and (not (prefers-contrast:more)) {
+    .eu-suite-glass .eu-suite-suggestions > .eu-suite-material-layer {
+      --eu-menu-edge:calc(100% * var(--eu-gallery-popup-strength));
+      opacity:1;
+      border-color:color-mix(in srgb,var(--dk-border) calc(32% * var(--eu-gallery-popup-strength)),transparent);
+      box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dk-glass-edge) var(--eu-menu-edge),transparent),
+        0 8px 28px color-mix(in srgb,var(--dk-glass-cast) var(--eu-menu-edge),transparent);
+    }
+    .eu-suite-glass .eu-suite-suggestions > .eu-suite-material-layer::before {
+      background:color-mix(in srgb,var(--dk-surface) calc(var(--dk-glass-panel-tint) * var(--eu-gallery-popup-strength)),transparent);
+      backdrop-filter:var(--dk-glass-optics,blur(var(--dk-glass-panel-blur))) saturate(145%) opacity(var(--eu-gallery-popup-strength));
+    }
+  }
+}
 .eu-suite-suggestion-scroll { flex:1; }
-.eu-suite-suggestion-scroll [role="listbox"] { position:relative; margin-block:0; padding:0; list-style:none; }
+.eu-suite-suggestion-scroll [role="listbox"] { position:relative; margin-block-start:0; padding:0; list-style:none; }
 .eu-suite-suggestion-scroll .eu-scroll-viewport { touch-action:pan-y pinch-zoom; }
 .eu-suite-glass .eu-suite-suggestions { border-radius:var(--dk-radius); }
 .eu-suite-glass .eu-suite-suggestion-scroll { opacity:var(--eu-gallery-popup-strength); }
@@ -66,3 +83,37 @@
 .eu-suite-card.card:is([data-filter-exit],[data-filter-reveal]),
 .eu-suite-glass .eu-suite-card:is([data-filter-exit],[data-filter-reveal]) > :is(.eu-suite-card-head,.eu-suite-stage,.eu-suite-card-foot),
 .eu-suite-card:is([data-filter-exit],[data-filter-reveal]) > .eu-suite-material-layer::before { opacity:var(--eu-gallery-card-strength); }
+
+/* Paint outside the results section. Its real wallpaper still transmits through
+   the search field, suggestions and glass cards. Shadows add no scrollable size. */
+.eu-suite-shell { --eu-search-shade:rgb(16 21 28 / 30%); }
+.eu-suite-root[data-eu-mode="dark"] .eu-suite-shell { --eu-search-shade:rgb(0 0 0 / 42%); }
+.eu-suite-components { position:relative; }
+.eu-suite-components::before,
+.eu-suite-header::before {
+  content:'';
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  opacity:0;
+  visibility:hidden;
+  transition:opacity var(--eu-exit,200ms) ease-in, visibility 0s var(--eu-exit,200ms);
+}
+.eu-suite-components::before {
+  inset-block-start:-10px;
+  inset-inline:-10px;
+  border-radius:var(--suite-radius);
+  box-shadow:0 0 0 200vmax var(--eu-search-shade);
+}
+.eu-suite-header::before { z-index:4; border-radius:inherit; background:var(--eu-search-shade); }
+.eu-suite-shell:has(.eu-suite-search-wrap[data-search-focused]) :is(.eu-suite-components,.eu-suite-header)::before {
+  opacity:1; visibility:visible;
+  transition:opacity var(--eu-enter,250ms) ease-out, visibility 0s;
+}
+@media (prefers-reduced-motion:reduce) {
+  :is(.eu-suite-components,.eu-suite-header)::before { transition:none !important; }
+}
+.eu-suite-root[data-reduce-motion="true"] :is(.eu-suite-components,.eu-suite-header)::before { transition:none !important; }
+@media (forced-colors:active) {
+  :is(.eu-suite-components,.eu-suite-header)::before { display:none; }
+}

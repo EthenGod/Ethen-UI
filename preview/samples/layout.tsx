@@ -142,7 +142,7 @@ export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, ga
     }
   }, [glass, savedFocus])
   return <>
-    {glass && <div className="eu-proof-scene" data-eu-light-backdrop="" aria-hidden="true" style={{ backgroundImage: 'url("' + coast + '")' }} />}
+    {glass && <div className="eu-proof-scene" aria-hidden="true" style={{ backgroundImage: 'url("' + coast + '")' }} />}
     <div className="eu-proof-page">
       <header ref={observeDocumentScrollbar} className="eu-proof-header">
         <ShellSurface className="eu-proof-header-surface">

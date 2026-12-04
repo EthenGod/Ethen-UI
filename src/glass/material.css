@@ -20,32 +20,78 @@
   font: var(--dk-body) / 1.5 var(--dk-font);
 }
 :where(.eu-glass-theme) .dk-light-overlay {
-  display: none;
-  background: var(--eu-glass-environment, #c3d8e4);
-  color: color-mix(in srgb, var(--eu-glass-environment, #c3d8e4) 24%, #f3fcff);
-}
-/* The patch stays in the optical receiver's actual stacking and clipping
-   context. Local transforms carry it with the material; it never takes a hit. */
-:where(.eu-glass-theme) canvas.dk-material-light {
-  position: absolute !important;
-  z-index: -1;
-  inset: 0 auto auto 0;
-  min-width: 0;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   max-width: none;
   max-height: none;
-  margin: 0;
   border: 0;
   padding: 0;
+  margin: 0;
+  background: none;
+  overflow: clip;
+  pointer-events: none !important;
+  z-index: 10000;
+  color: inherit;
+}
+:where(.eu-glass-theme) .dk-light-overlay::backdrop {
+  background: none;
+  pointer-events: none;
+}
+:where(.eu-glass-theme) .dk-light-overlay * {
   pointer-events: none !important;
 }
-/* Negative paint order here puts the local reflection below native glyphs
-   and icons. Ghost buttons and a field's wrapper need their own paint group
-   to keep that reflection in the intended receiver. */
-:where(.eu-glass-theme) :where(.dk-field,.dk-picker-anchor,.dk-button,.dk-segments>button,.dk-tab-list>button):has(> .dk-material-light) {
-  isolation: isolate;
+:where(.eu-glass-theme) .dk-light-wash {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 640px;
+  height: 640px;
+  margin: -320px;
+  opacity: 0;
+  transition: opacity 180ms ease-out;
 }
-@media print, (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-  .dk-material-light { display: none !important; }
+:where(.eu-glass-theme) .dk-light-wash canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+:where(.eu-glass-theme) .dk-light-overlay[data-on] .dk-light-wash {
+  opacity: 1;
+}
+:where(.eu-glass-theme) .dk-light-clip {
+  position: absolute;
+  inset: 0 auto auto 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease-out;
+  mask-image:
+    linear-gradient(
+      90deg,
+      transparent,
+      #000 16px,
+      #000 calc(100% - 16px),
+      transparent
+    ),
+    linear-gradient(transparent, #000 12px, #000 calc(100% - 12px), transparent);
+  mask-composite: intersect;
+}
+:where(.eu-glass-theme) .dk-light-clip[data-on] {
+  opacity: 1;
+}
+:where(.eu-glass-theme) .dk-light-clip canvas {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 400px;
+  height: 400px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+:where(.eu-glass-theme) .dk-light-spread {
+  opacity: 0;
 }
 :where(.eu-glass-theme[data-dk-theme="graphite-sky"] [data-dk-theme]:not([data-dk-theme="graphite-sky"])) {
   user-select: text;
@@ -667,12 +713,6 @@
           transparent
         );
         --dk-glass-selected-text: var(--dk-accent);
-      }
-      /* Tint the face beneath light ink while the local emitter and the
-         transmitted scene coincide. The bevel keeps its own reflection. */
-      :scope[data-dk-mode='dark']
-        .dk-button:is([data-variant='ghost'], [data-variant='outline'])[data-pressed][data-eu-held-light] {
-        background-color: color-mix(in srgb, var(--dk-surface) 23%, var(--dk-glass-hover-fill));
       }
       :scope[data-dk-mode='light'] {
         --dk-glass-selected-fill: color-mix(

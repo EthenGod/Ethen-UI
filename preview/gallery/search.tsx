@@ -20,6 +20,7 @@ export function GallerySearch({ value, matches, input, onChange }: GallerySearch
   const press = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const [draft, setDraft] = useState<string | null>(null)
   const [request, setRequest] = useState<'all' | 'query' | null>(null)
+  const [focused, setFocused] = useState(false)
   const [active, setActive] = useState<string | null>(null)
   const open = Boolean(request && (request === 'all' || value.trim()) && matches.length && draft === null)
   const [retained, setRetained] = useState<ShowcaseItem[]>([])
@@ -54,13 +55,13 @@ export function GallerySearch({ value, matches, input, onChange }: GallerySearch
   }, [open, matches])
 
   useEffect(() => {
-    if (!open) return
+    if (!focused) return
     function outside(event: PointerEvent) {
-      if (!field.current?.contains(event.target as Node)) close()
+      if (!field.current?.contains(event.target as Node)) dismiss()
     }
     document.addEventListener('pointerdown', outside, true)
     return () => document.removeEventListener('pointerdown', outside, true)
-  }, [open])
+  }, [focused])
 
   useLayoutEffect(() => {
     const menu = list.current
@@ -72,7 +73,9 @@ export function GallerySearch({ value, matches, input, onChange }: GallerySearch
   }, [open, active])
 
   function close() { setRequest(null); setActive(null) }
+  function dismiss() { close(); setFocused(false) }
   function change(text: string) {
+    if (document.activeElement === input.current) setFocused(true)
     if (composing.current) { setDraft(text); return }
     setRequest(text.trim() && document.activeElement === input.current ? 'query' : null)
     setActive(null)
@@ -80,7 +83,7 @@ export function GallerySearch({ value, matches, input, onChange }: GallerySearch
   }
   function choose(item: ShowcaseItem) {
     input.current?.focus({ preventScroll: true })
-    close()
+    dismiss()
     onChange(item.title, item)
   }
   function key(event: KeyboardEvent<HTMLDivElement>) {
@@ -96,7 +99,7 @@ export function GallerySearch({ value, matches, input, onChange }: GallerySearch
       // caret intact, including when the underlying search field is closed.
       event.preventDefault()
       event.stopPropagation()
-      close()
+      dismiss()
       return
     }
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
@@ -106,14 +109,13 @@ export function GallerySearch({ value, matches, input, onChange }: GallerySearch
       const i = open ? matches.findIndex(item => item.id === active) : -1
       const step = event.key === 'ArrowDown' ? 1 : -1
       const next = i < 0 ? (step > 0 ? 0 : matches.length - 1) : Math.max(0, Math.min(i + step, matches.length - 1))
-      setRequest('all'); setActive(matches[next].id)
+      setFocused(true); setRequest('all'); setActive(matches[next].id)
     } else if (event.key === 'Enter' && open) {
       event.preventDefault()
       const item = matches.find(option => option.id === active)
       if (item) choose(item)
-      else close()
-
-    } else if (event.key === 'Tab') close()
+      else dismiss()
+    } else if (event.key === 'Tab') dismiss()
   }
   const room = overlayProps.style?.maxHeight
   const popup = options.length ? <div ref={layer} className="eu-suite-search-layer"
@@ -139,13 +141,22 @@ export function GallerySearch({ value, matches, input, onChange }: GallerySearch
       </ScrollArea>
     </ShellSurface>
   </div> : null
-  return <div ref={field} className="eu-suite-search-wrap" onKeyDownCapture={key}
-    onFocusCapture={event => { if (event.target === input.current && value.trim()) setRequest('query') }}
-    onClick={event => { if (event.target === input.current && !composing.current) setRequest('all') }}
-    onBlurCapture={event => { if (event.target === input.current) close() }}
+  return <div ref={field} className="eu-suite-search-wrap" data-search-focused={focused || undefined} onKeyDownCapture={key}
+    onFocusCapture={event => {
+      if (event.target !== input.current) return
+      setFocused(true)
+      if (value.trim()) setRequest('query')
+    }}
+    onClick={event => {
+      if (event.target === input.current && !composing.current) { setFocused(true); setRequest('all') }
+    }}
+    onBlurCapture={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) dismiss()
+    }}
     onCompositionStart={event => {
       if (event.target !== input.current) return
       composing.current = true
+      setFocused(true)
       setDraft(input.current.value)
       close()
     }}

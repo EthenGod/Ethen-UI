@@ -104,7 +104,7 @@ GlassDialog 传入 trigger 时自带触发按钮与关闭行为。省略 trigger
 
 ### 适用范围
 
-可在 GlassTheme 或字段的祖先上设置 CSS 自定义属性 `--eu-glass-environment`，让字段的焦点光晕与所在背景配色协调。指针补光会读取命中位置下方的实际颜色。
+可在 GlassTheme 或字段的祖先上设置 CSS 自定义属性 `--eu-glass-environment`，让字段的焦点光晕与所在背景配色协调。鼠标光只在启用动效的玻璃主题内跟随指针。按住玻璃控件时，局部光斑沿原材质扩散。
 
 玻璃在有颜色、纹理或图形的背景上更易观察。曲面折射依赖 SVG backdrop-filter，增强下拉依赖 base-select；光学效果按目标浏览器回退。整个玻璃入口仍标记 experimental。精确来源与适配说明见 `src/glass/SOURCES.md`。
 

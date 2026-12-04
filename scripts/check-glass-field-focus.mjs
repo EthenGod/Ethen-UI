@@ -32,33 +32,19 @@ function appearance(el) {
 
 async function checkPointerLight(page, title) {
   const layer = page.locator('.eu-suite-glass > .dk-light-overlay')
-  const field = page.locator('.eu-suite-wallpaper .eu-scene-light[data-on]')
-  const patch = title.locator('..').locator(':scope > canvas.dk-material-light')
+  const wash = layer.locator('.dk-light-wash')
   const box = await title.boundingBox()
   const border = await title.evaluate(el => getComputedStyle(el).borderColor)
-  await title.hover({ position: { x: box.width * .32, y: box.height / 2 } })
-  await expect(field).toHaveCount(1)
-  await expect(layer).toHaveAttribute('data-on', '')
-  await expect(title).toHaveCSS('border-color', border)
-  await expect(patch).toHaveCount(1)
-  const geometry = () => patch.evaluate(el => {
-    const b = el.getBoundingClientRect()
-    return { x: b.x, y: b.y, width: b.width, height: b.height, sampled: el.width * el.height }
-  })
-  const first = await geometry()
-  assert(first.x >= box.x - 1 && first.y >= box.y - 1 && first.height <= box.height + 2)
-  assert(first.sampled < 3500, 'The curved light must have a bounded local raster')
-  await title.hover({ position: { x: box.width * .76, y: box.height / 2 } })
-  await expect.poll(async () => (await geometry()).x).toBeGreaterThan(first.x + box.width * .34)
-  const hovered = await geometry()
-  await page.mouse.down()
-  try {
-    assert.equal(await layer.getAttribute('data-held'), null, 'A short press lit the sustained-contact source')
-    await expect(layer).toHaveAttribute('data-held', '')
-    await expect.poll(async () => (await geometry()).width).toBeGreaterThan(hovered.width + 18)
-  } finally { await page.mouse.up() }
-  await expect(layer).not.toHaveAttribute('data-held', '')
-  await expect.poll(async () => Math.abs((await geometry()).width - hovered.width)).toBeLessThan(2)
+  for (const fraction of [.32, .76]) {
+    await title.evaluate(el => el.addEventListener('pointermove', event => { el.lastPointerX = event.clientX }, { once: true }))
+    await title.hover({ position: { x: box.width * fraction, y: box.height / 2 } })
+    await expect(layer).toHaveAttribute('data-on', '')
+    await expect(title).toHaveCSS('border-color', border)
+    await expect.poll(() => wash.evaluate(el => {
+      const b = el.getBoundingClientRect()
+      return b.x + b.width / 2
+    })).toBe(await title.evaluate(el => el.lastPointerX))
+  }
   const colors = new Set()
   for (const name of ['蓝灰背景', '海蓝背景', '银灰背景']) {
     await page.getByRole('button', { name, exact: true }).click()

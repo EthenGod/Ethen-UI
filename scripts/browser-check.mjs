@@ -12,7 +12,7 @@ import { checkNarrowControls } from './check-narrow-controls.mjs'
 import { checkGlassSelectionTravel } from './check-glass-selection-travel.mjs'
 import { checkGlassSliderFill } from './check-glass-slider-fill.mjs'
 import { checkGlassPopupPresence } from './check-glass-popup-presence.mjs'
-import { checkGlassSceneLight, checkPressedGlassInk } from './check-glass-scene-light.mjs'
+import { checkGlassPointerLight, checkPressedGlassInk } from './check-glass-pointer-light.mjs'
 import { checkGlassInspectorLayers } from './check-glass-inspector-layers.mjs'
 import { sampleAnimation, samplingRate } from './browser-animation-sampling.mjs'
 
@@ -240,7 +240,7 @@ async function traceOverlayExit({ trigger, dialog, kind, close, drawer = false }
       return [style.backgroundImage, style.backgroundColor, style.opacity, style.visibility, style.display]
     // The incident source moves behind the glass as the user changes target.
     // Keep checking every static wallpaper layer and its original node.
-    }).concat(Array.from(element.children).filter(child => !child.matches('.eu-scene-light')).map(child => child.outerHTML))) : null
+    }).concat(Array.from(element.children).map(child => child.outerHTML))) : null
     const originalAppearance = wallpaperAppearance(originalWallpaper)
     const readPage = () => {
       const rootRect = document.querySelector('.eu-suite-root, .eu-proof-root').getBoundingClientRect()
@@ -1418,10 +1418,15 @@ try {
     return evidence
   })
 
-  await check('shared-scene-light-and-glass-reflection', async () => {
+  await check('glass-only-restored-pointer-light', async () => {
+    await fresh(1226, 1180, baseUrl + '#default')
+    await page.getByRole('textbox', { name: '文档标题' }).hover()
+    await expect(page.locator('.eu-scene-light,.dk-light-overlay,.dk-material-light')).toHaveCount(0)
+    const loadedGlass = await page.evaluate(() => performance.getEntriesByType('resource').some(
+      entry => /assets\/(?:glass|glass-collection|glass-skin)-/.test(new URL(entry.name).pathname)))
+    assert.equal(loadedGlass, false, 'A direct default visit must not fetch glass assets')
     await fresh(1226, 1200, baseUrl + '?mode=dark#glass')
-    const result = await checkGlassSceneLight(page)
-    if (result.opaqueFallback) return result
+    const result = await checkGlassPointerLight(page)
     const darkInk = await checkPressedGlassInk(page)
     await fresh(1226, 1200, baseUrl + '?mode=light#glass')
     const lightInk = await checkPressedGlassInk(page)

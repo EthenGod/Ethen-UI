@@ -44,7 +44,7 @@ export const glassSkin: GallerySkin = { Button: MaterialButton, Segmented: Mater
 
 /** One persistent scene sits behind the material, including portalled dialogs. */
 function Wallpaper() {
-  return <div className="eu-suite-wallpaper" data-eu-light-backdrop="" aria-hidden="true">
+  return <div className="eu-suite-wallpaper" aria-hidden="true">
     <svg viewBox="0 0 1600 1100" preserveAspectRatio="xMidYMid slice">
       <defs>
         <linearGradient id="suite-glass-ground" x1="0" y1="0" x2="1" y2="1"><stop stopColor="var(--lg-a)" /><stop offset=".48" stopColor="var(--lg-b)" /><stop offset="1" stopColor="var(--lg-d)" /></linearGradient>

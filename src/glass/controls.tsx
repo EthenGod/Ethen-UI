@@ -10,7 +10,7 @@ import {
   type ButtonProps as AriaButtonProps, type TooltipProps as AriaTooltipProps,
 } from 'react-aria-components'
 import { GroupTooltipContent, SharedTooltipGroup } from '../components/tooltip-group.js'
-import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
+import { pointerBeyondViewport, pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
 import { observePickerScroll } from './picker-scroll.js'
 import { ScrollArea } from '../components/scroll-area.js'
 import { GlassSelection, useGlassReducedMotion } from './glass.js'
@@ -147,6 +147,7 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
     let moving = 0
     let press: AbortController | undefined
     let cancelled = false
+    let cancelGesture: (() => void) | undefined
     function stopMoving() {
       win.clearTimeout(moving)
       track.removeAttribute('data-eu-switch-moving')
@@ -155,30 +156,61 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
     // keyboard presses and external updates without simulating any input.
     const selection = new win.MutationObserver(records => {
       stopMoving()
-      if (track.hasAttribute('data-disabled') || !records.some(record => record.attributeName === 'data-checked')) return
+      if (track.hasAttribute('data-disabled')) { cancelGesture?.(); return }
+      if (!records.some(record => record.attributeName === 'data-checked')) return
       track.setAttribute('data-eu-switch-moving', '')
       moving = win.setTimeout(stopMoving, 200)
     })
     selection.observe(track, { attributes: true, attributeFilter: ['data-checked', 'data-disabled'] })
+    const input = target.querySelector<HTMLInputElement>('input')!
     function watchPress(event: PointerEvent) {
-      if (event.button !== 0 || !event.isPrimary || press || target.hasAttribute('data-disabled')) return
+      if (event.button !== 0 || !event.isPrimary || press || input.matches(':disabled') || target.closest('[inert]')) return
       cancelled = false
       press = new win.AbortController()
-      const { pointerId, pointerType } = event
+      const { pointerId, pointerType, clientX, clientY } = event
       const options = { capture: true, passive: true, signal: press.signal }
+      const mayDrag = track.contains(event.target as Node)
+      const rtl = mayDrag && win.getComputedStyle(track).direction === 'rtl'
+      const travel = mayDrag ? track.clientWidth - 4 - track.firstElementChild!.clientWidth : 0
+      const initial = input.checked ? travel : 0
+      let dragging = false
+
       function clear() {
         press?.abort()
         press = undefined
+        cancelGesture = undefined
+        if (!dragging) return
+        track.removeAttribute('data-eu-switch-dragging')
+        track.style.removeProperty('--eu-switch-drag-x')
+        if (target.hasPointerCapture(pointerId)) target.releasePointerCapture(pointerId)
+      }
+      function cancelPress() {
+        // Reset React Aria's pending click without ending our accepted gesture.
+        target.dispatchEvent(new win.PointerEvent('pointercancel', { bubbles: true, pointerId, pointerType }))
       }
       function cancel() {
         clear()
         cancelled = true
-        // Reset the press primitive's state before a later pointerup arrives.
-        target.dispatchEvent(new win.PointerEvent('pointercancel', { bubbles: true, pointerId, pointerType }))
+        cancelPress()
       }
-      const end = (event: PointerEvent) => { if (event.pointerId === pointerId) clear() }
-      win.addEventListener('pointerup', end, options)
-      win.addEventListener('pointercancel', end, options)
+      cancelGesture = cancel
+      const disabled = () => input.matches(':disabled') || Boolean(target.closest('[inert]'))
+      const position = (x: number) => Math.max(0, Math.min(travel, initial + (x - clientX) * (rtl ? -1 : 1)))
+      win.addEventListener('pointerup', event => {
+        if (event.pointerId !== pointerId) return
+        if (disabled() || pointerBeyondViewport(event, win)) { cancel(); return }
+        const changed = dragging && (position(event.clientX) > travel / 2) !== input.checked
+        clear()
+        // Press feedback has ended; activate the native checkbox once so
+        // controlled state, callbacks, and form participation stay in React Aria.
+        if (changed) input.click()
+      }, options)
+      win.addEventListener('pointercancel', event => {
+        if (event.pointerId === pointerId && event.isTrusted) cancel()
+      }, options)
+      target.addEventListener('lostpointercapture', event => {
+        if (event.target === target && event.pointerId === pointerId && dragging) cancel()
+      }, options)
       win.addEventListener('blur', event => {
         if (event.target === win) cancel()
       }, options)
@@ -186,7 +218,21 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
         if (event.pointerId === pointerId && pointerLeftViewport(event, win)) cancel()
       }, options)
       win.addEventListener('pointermove', event => {
-        if (event.pointerId === pointerId && pointerPressInterrupted(event, win)) cancel()
+        if (event.pointerId !== pointerId) return
+        if (disabled() || pointerPressInterrupted(event, win)) { cancel(); return }
+        if (!mayDrag || travel <= 0) return
+        if (!dragging) {
+          const dx = Math.abs(event.clientX - clientX), dy = Math.abs(event.clientY - clientY)
+          const threshold = pointerType === 'touch' ? 9 : 6
+          if (dy >= threshold && dy >= dx) { cancel(); return }
+          if (dx < threshold || dx < dy * 1.25) return
+          dragging = true
+          cancelled = true
+          cancelPress()
+          target.setPointerCapture(pointerId)
+          track.setAttribute('data-eu-switch-dragging', '')
+        }
+        track.style.setProperty('--eu-switch-drag-x', position(event.clientX) * (rtl ? -1 : 1) + 'px')
       }, options)
       doc.addEventListener('visibilitychange', () => { if (doc.hidden) cancel() }, options)
     }

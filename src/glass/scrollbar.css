@@ -15,17 +15,20 @@
 @supports (backdrop-filter: blur(1px)) and (color: color-mix(in oklab, black, white)) {
   @media (forced-colors: none) and (not (prefers-contrast: more)) {
     :is(.eu-glass-theme .eu-scrollbar, .eu-document-scrollbar[data-eu-glass-rail]) > .eu-scroll-thumb::before {
-      --eu-rail-rest-edge: light-dark(rgb(29 39 51 / .55), rgb(193 207 220 / .55));
-      --eu-rail-paint: color-mix(in srgb, var(--dk-scroll-ink) 48%, transparent);
+      --eu-rail-rest-edge: transparent;
+      --eu-rail-shoulder: light-dark(rgb(25 38 53 / .49), rgb(180 205 234 / .54));
+      --eu-rail-paint: color-mix(in srgb, var(--dk-scroll-ink) 28%, transparent);
       background-color: var(--eu-rail-paint);
       background-image: linear-gradient(var(--eu-rail-sheen-direction, to right),
-        color-mix(in srgb, var(--eu-rail-sheen, var(--dk-surface)) 16%, transparent), transparent 62%,
-        color-mix(in srgb, var(--dk-scroll-ink) 34%, transparent));
+        color-mix(in srgb, var(--eu-rail-sheen, var(--dk-surface)) 23%, transparent) 36%,
+        var(--eu-rail-shoulder) 74%, var(--eu-rail-shoulder));
       backdrop-filter: blur(1px);
     }
     :is(.eu-glass-theme .eu-scrollbar, .eu-document-scrollbar[data-eu-glass-rail]) > .eu-scroll-thumb::after {
-      background-color: color-mix(in srgb, light-dark(var(--eu-rail-sheen), var(--dk-scroll-active)) 57%, transparent);
-      --eu-rail-active-edge: light-dark(rgb(34 44 56 / .68), rgb(193 207 220 / .37));
+      --eu-rail-active-edge: transparent;
+      background: linear-gradient(var(--eu-rail-sheen-direction, to right),
+        color-mix(in srgb, light-dark(var(--eu-rail-sheen), var(--dk-scroll-active)) 54%, transparent),
+        light-dark(rgb(34 44 56 / .64), rgb(190 215 243 / .51)) 65%);
     }
   }
 }

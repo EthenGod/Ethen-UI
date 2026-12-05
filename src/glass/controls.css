@@ -191,7 +191,7 @@
   display: inline-flex;
   align-items: center;
   flex: none;
-  width: 40px;
+  width: 44px;
   height: 22px;
   padding: 2px;
   border: 1px solid transparent;
@@ -200,6 +200,8 @@
   cursor: pointer;
   transition: background-color var(--dk-fast) ease-out, opacity var(--dk-fast) ease-out;
 }
+.eu-glass-switch { touch-action: pan-y pinch-zoom; }
+.dk-switch[data-eu-switch-dragging] .dk-thumb { transition-property: background-color, backdrop-filter, box-shadow; }
 .dk-switch::before { position: absolute; inset: -4px 0; border-radius: inherit; content: ''; }
 .dk-switch[data-checked] { --eu-switch-track-ink: var(--dk-switch-on); --eu-switch-thumb-ink: var(--dk-switch-checked-ink); }
 @media (hover: hover) {
@@ -208,30 +210,31 @@
 }
 .dk-thumb {
   display: block;
-  width: 19px;
+  width: 22px;
   height: 16px;
   border-radius: 999px;
   background: var(--eu-switch-thumb-ink);
   box-shadow: 0 1px 2px #0003;
-  transform: translateX(var(--dk-thumb-x, 0px)) scale(var(--dk-thumb-scale, 1));
+  transform: translateX(var(--eu-switch-drag-x, var(--dk-thumb-x, 0px))) scale(var(--dk-thumb-scale, 1));
   transition: transform 190ms var(--dk-spring), background-color 190ms ease-out, box-shadow 190ms ease-out;
 }
-.dk-switch[data-checked] .dk-thumb { --dk-thumb-x: 15px; }
-.dk-switch:dir(rtl)[data-checked] .dk-thumb { --dk-thumb-x: -15px; }
+.dk-switch[data-checked] .dk-thumb { --dk-thumb-x: 16px; }
+.dk-switch:dir(rtl)[data-checked] .dk-thumb { --dk-thumb-x: -16px; }
 .dk-switch[data-disabled] { opacity: .45; cursor: default; }
 .dk-switch[aria-busy="true"] { opacity: 1; cursor: progress; }
 
 @media (forced-colors: none) and (not (prefers-contrast: more)) {
   @supports (backdrop-filter: blur(1px)) {
     .dk-switch {
-      background: color-mix(in srgb, var(--eu-switch-track-ink) var(--eu-switch-track-tint, 44%), transparent);
+      background: color-mix(in srgb, var(--eu-switch-track-ink) var(--eu-switch-track-tint, 30%), transparent);
       border-color: color-mix(in srgb, var(--dk-text) 17%, transparent);
       box-shadow: inset 0 1px 3px rgb(0 0 0 / .12);
+      backdrop-filter: blur(3px) saturate(125%);
     }
-    .dk-switch[data-checked] { --eu-switch-track-tint: 55%; }
+    .dk-switch[data-checked] { --eu-switch-track-tint: 43%; }
     @media (hover: hover) {
-      .dk-switch:hover:not([data-disabled], [data-checked]) { --eu-switch-track-tint: 55%; }
-      .dk-switch[data-checked]:hover:not([data-disabled]) { --eu-switch-track-tint: 66%; }
+      .dk-switch:hover:not([data-disabled], [data-checked]) { --eu-switch-track-tint: 43%; }
+      .dk-switch[data-checked]:hover:not([data-disabled]) { --eu-switch-track-tint: 50%; }
     }
     .dk-switch .dk-thumb {
       background: linear-gradient(152deg, rgb(232 246 255 / .12), transparent 58%),
@@ -246,15 +249,15 @@
     }
     @media (prefers-reduced-motion: no-preference) {
       :scope:not([data-eu-glass-reduced='true'])
-        :is(.eu-glass-switch[data-pressed]:not([data-disabled]), .dk-switch[data-eu-switch-moving]:not([data-disabled])) .dk-thumb {
-        --eu-switch-thumb-tint: 32%;
+        :is(.eu-glass-switch[data-pressed]:not([data-disabled]), .dk-switch:is([data-eu-switch-moving], [data-eu-switch-dragging]):not([data-disabled])) .dk-thumb {
+        --eu-switch-thumb-tint: 24%;
         --eu-switch-thumb-blur: var(--eu-thumb-lens-blur);
         --eu-switch-thumb-saturation: var(--eu-thumb-lens-saturation);
         --eu-switch-thumb-edge: light-dark(rgb(37 65 87 / .30), rgb(192 224 246 / .36));
         --eu-switch-optical-delay: 85ms;
-        --dk-thumb-scale: 1.1;
+        --dk-thumb-scale: 1.17;
       }
-      :scope:not([data-eu-glass-reduced='true']) .dk-switch[data-eu-switch-moving]:not([data-disabled]) .dk-thumb {
+      :scope:not([data-eu-glass-reduced='true']) .dk-switch:is([data-eu-switch-moving], [data-eu-switch-dragging]):not([data-disabled]) .dk-thumb {
         --eu-switch-optical-delay: 20ms;
       }
     }
@@ -263,12 +266,12 @@
 
 /* Positive override: engines without the preference still support lens optics. */
 @media (prefers-reduced-transparency: reduce) {
-  .dk-switch { background: var(--eu-switch-track-ink); border-color: transparent; box-shadow: none; }
+  .dk-switch { background: var(--eu-switch-track-ink); border-color: transparent; box-shadow: none; backdrop-filter: none; }
   .dk-switch .dk-thumb {
     background: var(--eu-switch-thumb-ink);
     backdrop-filter: none;
     box-shadow: 0 1px 2px #0003;
-    transform: translateX(var(--dk-thumb-x, 0px));
+    transform: translateX(var(--eu-switch-drag-x, var(--dk-thumb-x, 0px)));
   }
 }
 

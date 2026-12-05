@@ -22,7 +22,7 @@ const cx = (...values: (string | undefined)[]) => values.filter(Boolean).join(' 
 
 type Drag = {
   id: number; left: number; width: number; min: number; max: number; rtl: boolean; grab: number
-  latestX: number; latestY: number; startY: number; previousX: number; previousAt: number
+  latestX: number
 }
 
 export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, unit, disabled, className, onValueChange }: GlassSliderProps) {
@@ -43,7 +43,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     const win = input.ownerDocument.defaultView!
     const reduced = win.matchMedia?.('(prefers-reduced-motion:reduce)')
     const events = new win.AbortController(), options = { signal: events.signal }
-    let displayed = state.current.value, width = 0, frame = 0, dragFrame = 0, shapeTimer = 0
+    let displayed = state.current.value, width = 0, frame = 0, dragFrame = 0
     let drag: Drag | null = null
     let pointerValue: number | undefined, nativeValue: number | undefined
     function paint(n: number) {
@@ -66,16 +66,6 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       }
       frame = win.requestAnimationFrame(tick)
     }
-    function shape(velocity = 0, pull = 0) {
-      const stretch = Math.tanh(Math.abs(velocity) * .65), direction = Math.sign(velocity)
-      thumb.style.scale = `${1.10 + stretch * .12} ${1.14 - stretch * .07}`
-      thumb.style.transform = `translateY(${Math.tanh(pull / 44) * 2}px) rotate(${direction * stretch * .65}deg)`
-    }
-    function clearShape() {
-      win.clearTimeout(shapeTimer)
-      thumb.style.removeProperty('scale')
-      thumb.style.removeProperty('transform')
-    }
     function measure() { width = rail.clientWidth; paint(displayed) }
     function paintDrag() {
       dragFrame = 0
@@ -88,12 +78,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       pointerValue = next
       if (next !== state.current.value) state.current.onValueChange(next)
       paint(visual)
-      if (reduced?.matches || motion.current) return
-      const now = win.performance.now(), velocity = (g.latestX - g.previousX) / Math.max(8, now - g.previousAt)
-      g.previousX = g.latestX; g.previousAt = now
-      shape(velocity, g.latestY - g.startY)
-      win.clearTimeout(shapeTimer)
-      shapeTimer = win.setTimeout(() => { if (drag === g) shape(0, g.latestY - g.startY) }, 90)
+
     }
     function finish(event?: PointerEvent, cancelled = false) {
       if (!drag || event && event.pointerId !== drag.id) return
@@ -101,7 +86,6 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       win.cancelAnimationFrame(dragFrame); dragFrame = 0
       if (!cancelled) { if (event) g.latestX = event.clientX; paintDrag() }
       drag = null
-      clearShape()
       control.classList.remove('is-scrubbing')
       if (cancelled) fill.removeAttribute('data-follow')
       if (input.hasPointerCapture(g.id)) input.releasePointerCapture(g.id)
@@ -115,8 +99,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       const rtl = getComputedStyle(input).direction === 'rtl', p = (displayed - min) / (max - min)
       const center = r.left + (rtl ? 1 - p : p) * r.width
       drag = { id: event.pointerId, left: r.left, width: r.width, min, max, rtl, latestX: event.clientX,
-        grab: Math.abs(event.clientX - center) < 21 ? event.clientX - center : 0, latestY: event.clientY,
-        startY: event.clientY, previousX: event.clientX, previousAt: win.performance.now() }
+        grab: Math.abs(event.clientX - center) < 21 ? event.clientX - center : 0 }
       event.preventDefault(); input.focus({ preventScroll: true }); input.setPointerCapture(event.pointerId)
       fill.setAttribute('data-follow', '')
       control.classList.add('is-scrubbing'); paintDrag()
@@ -124,7 +107,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     win.addEventListener('pointermove', event => {
       if (!drag || event.pointerId !== drag.id) return
       if (pointerPressInterrupted(event, win)) { finish(event, true); return }
-      drag.latestX = event.clientX; drag.latestY = event.clientY
+      drag.latestX = event.clientX
       if (!dragFrame) dragFrame = win.requestAnimationFrame(paintDrag)
     }, { ...options, passive: true, capture: true })
     win.addEventListener('pointerout', event => {
@@ -145,7 +128,6 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     observer?.observe(rail); measure()
     reflect.current = () => {
       if (input.disabled) finish(undefined, true)
-      if (reduced?.matches || motion.current) clearShape()
       if (!drag) {
         const next = state.current.value, direct = next === nativeValue
         if (direct || next !== pointerValue) fill.removeAttribute('data-follow')
@@ -155,7 +137,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     }
     return () => {
       events.abort(); observer?.disconnect()
-      win.clearTimeout(shapeTimer); win.cancelAnimationFrame(frame); win.cancelAnimationFrame(dragFrame)
+      win.cancelAnimationFrame(frame); win.cancelAnimationFrame(dragFrame)
       reflect.current = undefined
     }
   }, [])

@@ -12,7 +12,7 @@
 @property --eu-glass-slider-softness {
   syntax: '<length>';
   inherits: false;
-  initial-value: 1.65px;
+  initial-value: 2px;
 }
 :where(.eu-glass-theme) .dk-glass-surface {
   position: relative;
@@ -385,10 +385,10 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     :scope:not([data-eu-glass-reduced]) .dk-slider-fill[data-follow] {
-      /* The moving cap stays under the thumb even when the pointer jumps. */
-      transform: translateX(clamp(calc(var(--dk-slider-shift) - 6px),
-        var(--eu-glass-slider-follow), calc(var(--dk-slider-shift) + 6px)));
-      transition: --eu-glass-slider-follow 72ms ease-out;
+      /* Keep the refracted fill boundary almost fixed relative to the lens. */
+      transform: translateX(clamp(calc(var(--dk-slider-shift) - 1px),
+        var(--eu-glass-slider-follow), calc(var(--dk-slider-shift) + 1px)));
+      transition: --eu-glass-slider-follow 55ms ease-out;
     }
   }
   .dk-slider-thumb {
@@ -441,13 +441,13 @@
     border-radius: 14px;
     transition:
       scale 120ms ease-out,
-      transform 120ms ease-out,
+      background-color var(--eu-glass-slider-optical-timing, 200ms ease-in),
       box-shadow 160ms ease-out,
       border-color 160ms ease-out,
       --eu-glass-slider-softness var(--eu-glass-slider-optical-timing, 200ms ease-in);
   }
   .dk-slider-control.is-scrubbing .dk-slider-thumb {
-    scale: 1.1 1.14;
+    scale: 1.08;
   }
   .dk-slider-thumb {
     box-sizing: border-box;
@@ -694,7 +694,7 @@
       }
       .dk-slider-thumb {
         --dk-glass-blur: var(--eu-thumb-lens-blur);
-        --dk-glass-tint: color-mix(in srgb, var(--dk-surface) 8%, transparent);
+        --dk-glass-tint: 34%;
         /* Soften the sampled scene before it reaches the cached refracting
            rim. Interpolate the length, keeping the SVG filter unchanged. */
         backdrop-filter: blur(var(--eu-glass-slider-softness))
@@ -707,7 +707,8 @@
           0 2px 6px #0002;
       }
       .dk-slider-control.is-scrubbing .dk-slider-thumb {
-        --eu-glass-slider-softness: 0.9px;
+        --eu-glass-slider-softness: 1px;
+        --dk-glass-tint: 7%;
         --eu-glass-slider-optical-timing: 180ms ease-out;
       }
       :scope {

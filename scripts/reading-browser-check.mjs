@@ -255,8 +255,12 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
         let held
         await expect.poll(async () => {
           held = await geometry()
-          return Math.hypot(held[0].x - base.x, held[0].y - base.y)
-        }, { message: 'The surface must move under a pull' }).toBeGreaterThan(1)
+          const frame = held[0]
+          // Press scale can shift the top-left corner against the pull.
+          // Track the center to measure the sheet's actual translation.
+          return Math.hypot(frame.x + frame.width / 2 - base.x - base.width / 2,
+            frame.y + frame.height / 2 - base.y - base.height / 2)
+        }, { message: 'The surface center must move under a pull' }).toBeGreaterThan(1)
         const frame = held[0]
         for (const [i, child] of held.entries()) {
           const x = frame.x + (before[i].x - base.x) * frame.width / base.width

@@ -263,7 +263,7 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
 .eu-suite-enlarged { display:flex; align-items:center; justify-content:center; position:relative; min-height:clamp(240px,35dvh,330px); padding:24px; border:1px solid var(--suite-line); border-radius:var(--suite-radius); overflow:visible; background:var(--suite-stage); }
 .eu-suite-enlarged > .eu-show-foundation { width:100%; max-width:420px; }
 .eu-suite-inspector-note { margin:17px 0 0; color:var(--suite-muted); font-size:var(--eu-preview-caption); line-height:1.7; }
-.eu-suite-guide { display:grid; gap:20px; min-width:0; }
+.eu-suite-guide { display:grid; gap:20px; min-width:0; padding-block-end:2px; }
 .eu-suite-guide :is(.eu-suite-install,.eu-suite-guide-example) { display:grid; min-width:0; gap:10px; }
 .eu-suite-guide-heading h3,.eu-suite-guide-code-title h3 { font:600 14px/1.5 var(--eu-preview-font); margin:0; }
 .eu-suite-guide-heading p { color:var(--suite-muted); font-size:var(--eu-preview-caption); margin:4px 0 0; }

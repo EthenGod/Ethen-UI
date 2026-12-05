@@ -31,6 +31,12 @@ export async function checkResponsiveGallery(browser, base) {
       }
       assert(widths.some(step => step.animations > 0), 'A visible breakpoint crossing should animate')
       await expect.poll(() => moves(page)).toBe(0)
+      for (const [width, height] of [[1150, 570], [1300, 570], [320, 570], [1226, 1200]]) {
+        await page.setViewportSize({ width, height })
+        await frame(page)
+        assert.equal(await moves(page), 0, 'Height-only, fluid and unsampled jumps should use CSS directly')
+        await expect(usage).toBeFocused()
+      }
       await usage.press('Enter')
       const dialog = page.getByRole('dialog')
       await expect(dialog.locator('pre.eu-suite-code')).toBeVisible()

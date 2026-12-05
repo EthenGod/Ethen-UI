@@ -224,8 +224,8 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
       <Search className="eu-spot-icon" size={24} aria-hidden="true" />
       <div className="eu-spot-field">
         <span ref={mirror} className="eu-spot-measure" aria-hidden="true">{draft ?? query}{'\u200b'}</span>
-        <textarea ref={input} role="combobox" rows={1} enterKeyHint="search" value={draft ?? query} placeholder={placeholder}
-          aria-label={label} aria-controls={id + '-results'} aria-autocomplete="list" aria-expanded={showing}
+        <textarea ref={input} rows={1} enterKeyHint="search" value={draft ?? query} placeholder={placeholder}
+          aria-label={label} aria-controls={id + '-results'} aria-autocomplete="list"
           aria-activedescendant={showing && active >= 0 ? optionId(active) : undefined}
           autoComplete="off" spellCheck={false} autoCapitalize="none" autoCorrect="off"
           onKeyDown={key} onChange={event => composing.current ? setDraft(event.currentTarget.value) : change(event.currentTarget.value)}

@@ -75,7 +75,7 @@ export async function checkSpotlightPresence(browser, base) {
       url.searchParams.set('mode', 'dark')
       await page.goto(url.href)
       const trigger = page.getByRole('button', { name: '全局搜索', exact: true })
-      const dialog = page.locator('dialog.eu-spot-dialog'), input = dialog.getByRole('combobox')
+      const dialog = page.locator('dialog.eu-spot-dialog'), input = dialog.getByRole('textbox', { name: '全局搜索', exact: true })
       const inspector = page.locator('.eu-suite-inspector')
       await trigger.click()
       await expect(dialog).toHaveAttribute('data-presence', 'open')

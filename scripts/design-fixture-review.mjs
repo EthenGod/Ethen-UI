@@ -83,9 +83,9 @@ async function exercise(page, id, shot, touch, size, mode) {
     await expect(content.getByRole('option')).toHaveCount(1)
     await field.press('Escape')
     await press(button('全局搜索'))
-    await dialog.getByRole('combobox').fill('输入')
+    await dialog.getByRole('textbox', { name: '全局搜索', exact: true }).fill('输入')
     await expect(dialog.getByRole('option')).toHaveCount(1)
-    await dialog.getByRole('combobox').press('Enter')
+    await dialog.getByRole('textbox', { name: '全局搜索', exact: true }).press('Enter')
     await expect(content.getByRole('status').last()).toHaveText('输入框')
   } else if (id.endsWith('-cover-sample')) {
     await role('textbox').fill('复核影集'); await press(button('预览封面')); await expect(content.locator('output')).toHaveText('复核影集')

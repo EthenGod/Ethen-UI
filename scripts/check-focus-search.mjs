@@ -120,10 +120,10 @@ async function checkLegacySearch(browser, base) {
     const album = page.locator('.eu-proof-root[data-library="glass"]')
     await expect(gallery.locator('.eu-reading-spread')).toBeVisible()
     await expect(gallery.locator('.eu-suite-grid > [data-component]')).toHaveCount(10)
-    await expect(spotlight.getByRole('combobox')).toBeFocused()
+    await expect(spotlight.getByRole('textbox', { name: '全局搜索', exact: true })).toBeFocused()
     await expect(spotlight.getByRole('option')).toHaveCount(10)
     await expect(album).toHaveCount(0)
-    await spotlight.getByRole('combobox').press('Escape')
+    await spotlight.getByRole('textbox', { name: '全局搜索', exact: true }).press('Escape')
     await expect(trigger).toBeFocused()
 
     const galleryUrl = page.url()
@@ -198,11 +198,16 @@ export async function checkFocusSearch(browser, base) {
       await trigger.focus()
       await page.keyboard.press(narrow ? '/' : 'Control+k')
       const dialog = page.getByRole('dialog', { name: '全局搜索' })
-      const input = dialog.getByRole('combobox'), options = dialog.getByRole('option')
+      const input = dialog.getByRole('textbox', { name: '全局搜索', exact: true }), options = dialog.getByRole('option')
       const panel = dialog.locator('.eu-spot-results')
       await expect(input).toBeFocused()
       await expect(options).toHaveCount(total)
       assert.equal(await input.evaluate(node => node.tagName), 'TEXTAREA')
+      const resultsList = dialog.getByRole('listbox', { name: '搜索结果' })
+      await expect(resultsList).toBeVisible()
+      await expect(input).toHaveAttribute('aria-controls', await resultsList.getAttribute('id'))
+      await expect(input).toHaveAttribute('aria-autocomplete', 'list')
+      await expect(input).not.toHaveAttribute('aria-expanded')
       await expect(dialog).toHaveAttribute('data-presence', 'open')
       const geometry = await dialog.evaluate(node => {
         const [bar, panel] = ['.eu-spot-bar', '.eu-spot-panel'].map(s => node.querySelector(s).getBoundingClientRect())
@@ -219,8 +224,10 @@ export async function checkFocusSearch(browser, base) {
 
       await input.press('ArrowUp')
       await expect(options.last()).toHaveAttribute('aria-selected', 'true')
+      await expect(input).toHaveAttribute('aria-activedescendant', await options.last().getAttribute('id'))
       await input.press('ArrowDown')
       await expect(options.first()).toHaveAttribute('aria-selected', 'true')
+      await expect(input).toHaveAttribute('aria-activedescendant', await options.first().getAttribute('id'))
       let reversal
       let ime
       if (!narrow) {

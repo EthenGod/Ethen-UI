@@ -20,15 +20,20 @@ async function geometry(dialog) {
 
 // Run both directions on the browser's live timeline. Firefox retargets a CSS
 // transition against its clock even if a test manually seeks a paused effect.
-async function reverseWrap(dialog, input) {
+async function reverseWrap(dialog) {
   const bar = dialog.locator('.eu-spot-bar')
-  // Give software-rendered frames enough time to sample the intermediate shape.
-  await bar.evaluate(el => { el.style.transitionDuration = '1000ms' })
-  await input.fill('自然换行的搜索文字'.repeat(8))
   try {
     return await bar.evaluate(el => new Promise((resolve, reject) => {
       const field = el.querySelector('textarea')
       const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set
+      function edit(text) {
+        setValue.call(field, text)
+        field.dispatchEvent(new InputEvent('input', { bubbles: true, data: text, inputType: 'insertText' }))
+      }
+      // Observe the live transition from the same browser task that starts it.
+      // A driver round trip after the edit can miss its middle on a busy renderer.
+      el.style.transitionDuration = '1000ms'
+      el.getBoundingClientRect()
       const start = performance.now()
       let expanding
       function step() {
@@ -39,8 +44,7 @@ async function reverseWrap(dialog, input) {
           const frame = { from: parseFloat(keys[0].height), to: parseFloat(keys.at(-1).height), now: el.getBoundingClientRect().height }
           if (!expanding && frame.now > (frame.from + frame.to) / 2 && frame.now < frame.to - 1) {
             expanding = frame
-            setValue.call(field, '文字')
-            field.dispatchEvent(new InputEvent('input', { bubbles: true, data: '文字', inputType: 'insertText' }))
+            edit('文字')
           } else if (expanding && frame.to < frame.now && frame.now < frame.from) {
             return resolve({ expanding, contracting: frame })
           }
@@ -48,6 +52,7 @@ async function reverseWrap(dialog, input) {
         requestAnimationFrame(step)
       }
       requestAnimationFrame(step)
+      edit('自然换行的搜索文字'.repeat(8))
     }))
   } finally { await bar.evaluate(el => { el.style.removeProperty('transition-duration') }) }
 }
@@ -63,7 +68,7 @@ export async function checkSpotlightInput(browser, base) {
       await page.goto(url.href)
       const trigger = page.getByRole('button', { name: '全局搜索', exact: true })
       await trigger.click()
-      const dialog = page.locator('.eu-spot-dialog'), input = dialog.getByRole('combobox')
+      const dialog = page.locator('.eu-spot-dialog'), input = dialog.getByRole('textbox', { name: '全局搜索', exact: true })
       await expect(dialog).toHaveAttribute('data-presence', 'open')
       await expect(input).toBeFocused()
       await expect(dialog.locator('.eu-spot-bar kbd')).toHaveCount(0)
@@ -81,7 +86,7 @@ export async function checkSpotlightInput(browser, base) {
       assert.equal(shapes.length, await dialog.getByRole('option').count())
       assert(shapes.every(icon => !icon.genericSearch) && distinctIcons > 1)
 
-      const { expanding, contracting } = await reverseWrap(dialog, input)
+      const { expanding, contracting } = await reverseWrap(dialog)
       assert(contracting.from >= expanding.now - 1 && contracting.from < expanding.to - 1 &&
         contracting.to === expanding.from, JSON.stringify({ expanding, contracting }))
       await expect(dialog).not.toHaveAttribute('data-multiline', '')
@@ -116,7 +121,7 @@ export async function checkSpotlightInput(browser, base) {
       const trigger = touch.getByRole('button', { name: '全局搜索', exact: true })
       await trigger.tap()
       const dialog = touch.locator('.eu-spot-dialog'), close = dialog.getByRole('button', { name: '关闭搜索' })
-      const field = dialog.getByRole('combobox')
+      const field = dialog.getByRole('textbox', { name: '全局搜索', exact: true })
       for (const text of ['', '窄窗中不能命中的中文长搜索'.repeat(5)]) {
         await field.fill(text)
         await expect(close).toBeInViewport({ ratio: 1 })

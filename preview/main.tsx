@@ -1,6 +1,6 @@
 import { StrictMode, Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowUpRight, Check, Code2, Download, Droplets, Layers2, Moon, Sun } from 'lucide-react'
+import { ArrowRight, BookOpen, Check, Code2, Download, Droplets, Layers2, Moon, Sun } from 'lucide-react'
 import { name as packageName, version as packageVersion } from '../package.json'
 import { ScrollArea } from '../src/components/scroll-area.js'
 import { observeDocumentScrollbar } from './shell/document-scrollbar.js'
@@ -27,10 +27,10 @@ const GlassSkin = lazy(loadGlassSkin)
 const loading = <p className="eu-preview-loading" role="status">正在加载预览…</p>
 const repository = 'https://github.com/EthenGod/Ethen-UI'
 const archiveName = `${packageName.replace(/^@/, '').replace('/', '-')}-${packageVersion}.tgz`
-const order = ['buttons', 'fields', 'selection', 'select', 'tabs', 'slider', 'card', 'popover', 'modal', 'feedback', 'accordion', 'resizable']
+const order = ['buttons', 'fields', 'selection', 'select', 'tabs', 'slider', 'card', 'popover', 'modal', 'feedback', 'accordion', 'resizable', 'skeleton']
 const defaultItems = order.flatMap(id => foundationDemos.filter(item => item.id === id))
 const libraryNames = { default: '默认风格组件库', glass: '液态玻璃组件库' } as const
-const collectionOptions = [{ value: 'default', label: '默认风格', icon: <Layers2 size={15} /> }, { value: 'glass', label: '液态玻璃', icon: <Droplets size={15} /> }]
+const collectionOptions = [{ value: 'default', label: '默认风格', icon: <Layers2 size={16} aria-hidden="true" /> }, { value: 'glass', label: '液态玻璃', icon: <Droplets size={16} aria-hidden="true" /> }]
 const viewOptions = [{ value: 'preview', label: '效果预览' }, { value: 'code', label: '最小用法' }]
 
 // The glass catalog stays in the same lazy chunk as its real component demos.
@@ -74,12 +74,12 @@ function UsageGuide({ library, open, onOpenChange }: { library: LibraryStyle; op
     <div className="eu-suite-install">
       <h3>安装</h3><p>下载组件库，将安装包放入项目的 vendor 目录。</p>
       <a className="eu-suite-download" href={`./downloads/${archiveName}`} download>
-        <Download size={17} /><span>下载组件库<small>v{packageVersion} · 含源码与规范</small></span><ArrowUpRight size={16} />
+        <Download size={16} aria-hidden="true" /><span>下载组件库<small>v{packageVersion} · 含源码与规范</small></span>
       </a>
       <pre><code>npm install ./vendor/{archiveName}</code></pre>
     </div>
     <div className="eu-suite-guide-code-title"><h3>最小用法</h3><CopyCode code={code} /></div><ScrollArea label="接入项目最小用法" className="eu-scroll-code" viewport={<pre className="eu-suite-code" />} content={<code />}>{code}</ScrollArea>
-    <div className="eu-suite-guide-links"><a href="./downloads/README.md" download>使用文档<Download size={14} /></a><a href="./downloads/AI_INTEGRATION.md" download>AI 接入规范<Download size={14} /></a></div>
+    <div className="eu-suite-guide-links"><a href="./downloads/README.md" download>使用文档<Download size={14} aria-hidden="true" /></a><a href="./downloads/AI_INTEGRATION.md" download>AI 接入规范<Download size={14} aria-hidden="true" /></a></div>
   </ShellDialog>
 }
 
@@ -124,7 +124,7 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       target.setSelectionRange(selection.selectionStart, selection.selectionEnd, selection.selectionDirection ?? 'none')
     }
   }, [])
-  const resolvedMode = usePreviewScene(library, scene)
+  usePreviewScene(library, scene)
   useEffect(() => { if (library) document.title = libraryNames[library] + ' — Ethen UI' }, [library])
   useEffect(() => {
     const sync = () => {
@@ -204,16 +204,16 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       <a href="#default" className="eu-suite-brand" aria-label="Ethen UI 首页" onClick={event => { event.preventDefault(); choose('default'); window.scrollTo({ top: 0 }) }}><Brand /></a>
       <nav className="eu-suite-libraries" aria-label="组件库风格"><ShellSegmented label="组件库风格" value={requestedLibrary} options={collectionOptions} onChange={value => choose(value as LibraryStyle)} /></nav>
       <div className="eu-suite-header-actions">
-        <ShellButton variant="secondary" data-gallery-focus="guide" className="eu-suite-doc-button" onPress={() => setGuideOpen(true)}>接入项目<ArrowUpRight size={14} /></ShellButton>
-        <ShellButton isIconOnly data-eu-theme-toggle="" className="eu-suite-icon-button" aria-label={target === 'dark' ? '切换浅色模式' : '切换深色模式'} onPress={() => setMode(target === 'dark' ? 'light' : 'dark')}>{resolvedMode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</ShellButton>
-        <a href={repository} target="_blank" rel="noreferrer" className="eu-suite-repository" aria-label="打开 GitHub 仓库"><Code2 size={18} /></a>
+        <ShellButton variant="secondary" data-gallery-focus="guide" className="eu-suite-doc-button" aria-haspopup="dialog" onPress={() => setGuideOpen(true)}>接入项目<BookOpen size={16} aria-hidden="true" /></ShellButton>
+        <ShellButton isIconOnly data-eu-theme-toggle="" className="eu-suite-icon-button" aria-label={target === 'dark' ? '切换浅色模式' : '切换深色模式'} onPress={() => setMode(target === 'dark' ? 'light' : 'dark')}>{target === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}</ShellButton>
+        <a href={repository} target="_blank" rel="noreferrer" className="eu-suite-repository" aria-label="打开 GitHub 仓库"><Code2 size={18} aria-hidden="true" /></a>
       </div>
     </div></header>
     <main className="eu-suite-main" aria-busy={requestedLibrary !== library || undefined}>
       <section className="eu-suite-intro" aria-labelledby="collection-title">
         <div><h1 id="collection-title">{library === 'default' ? '默认风格' : '液态玻璃'}<span>组件库</span></h1>
           <div className="eu-suite-examples">
-            <a className="eu-suite-sample-link" href={previewHref(library, true, { mode, reduced, scene })}>交互样板<ArrowUpRight size={14} /></a>
+            <a className="eu-suite-sample-link" href={previewHref(library, true, { mode, reduced, scene })}>交互样板<ArrowRight size={14} aria-hidden="true" data-eu-icon-direction="forward" /></a>
             {library === 'glass'
               ? <GlassGallerySearch onSelect={openSearchResult} defaultOpen={searchOnArrival} />
               : <GallerySearch items={defaultItems} onSelect={openSearchResult} defaultOpen={searchOnArrival} />}

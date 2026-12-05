@@ -97,8 +97,8 @@ export function ReadingStudio({ library, settings, update }: ReadingFieldsProps 
       <div className="eu-reading-controls">
         <Fields settings={settings} update={update} />
         <div className="eu-reading-actions">
-          <ShellButton data-gallery-focus="reading-preview" variant="primary" size="md" isDisabled={!settings.title.trim()} onPress={event => openLayer('dialog', event.target)}>阅读预览<ArrowUpRight size={15} /></ShellButton>
-          <ShellButton data-gallery-focus="reading-layout" variant="secondary" size="md" onPress={event => openLayer('sheet', event.target)}>{hasAdjusted ? <Check size={15} /> : <SlidersHorizontal size={15} />}版面设置</ShellButton>
+          <ShellButton data-gallery-focus="reading-preview" variant="primary" size="md" isDisabled={!settings.title.trim()} onPress={event => openLayer('dialog', event.target)}>阅读预览<ArrowUpRight size={16} aria-hidden="true" /></ShellButton>
+          <ShellButton data-gallery-focus="reading-layout" variant="secondary" size="md" onPress={event => openLayer('sheet', event.target)}>{hasAdjusted ? <Check size={16} className="eu-show-icon-success" aria-hidden="true" /> : <SlidersHorizontal size={16} aria-hidden="true" />}版面设置</ShellButton>
         </div>
         <span className="eu-suite-sr" role="status">{feedback}</span>
       </div>

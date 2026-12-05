@@ -56,3 +56,10 @@ Portal 实际挂载期间另外持有公开 usePreventScroll 的计数锁，因�
 ## 大表面的边缘折射
 
 阅读面板、卡片和悬浮标题栏使用上游的九片法线纹理。原工具栏的反射光曲线在大片浅色或蓝色背景上形成明显的亮边。这里沿用上游玻璃按钮的反射响应，RGB 指数为 2，反射光的 alpha 系数为 0.07。光色仍取自折射后的局部背景，再以法线遮罩限制在边缘。曲面位移、九片拉伸和 CSS 降级仍使用原实现。
+
+## 骨架占位
+
+`GlassSkeleton` 的扫光以 Desktop UI Kit 的软化亮带和配色为参考，本库使用独立的玻璃主题令牌、静态回退和单个装饰元素。展厅沿用 Launcher 的 180ms 视觉提示规则，封面解码开始时立即预留空间，解码成功或失败后立即更新。默认组件直接使用已安装的 HeroUI Skeleton。
+
+- [Desktop UI Kit 软扫光变更](https://github.com/EthenGod/Desktop-UI-Kit/commit/ad662b445c58705bdf6d81d7d7a0c8b97ac27f9c)
+- [Launcher 的占位与延迟](https://github.com/EthenGod/ChatGPT-Proxy-Launcher/blob/f64bd4b849dca79a0c48b062b49169dbda9f1375/frontend/src/features/setup/SetupSkeleton.tsx)

@@ -258,7 +258,6 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
           </li>)}
         </ScrollArea>
         {!found.length && <p className="eu-spot-empty">没有找到相关内容</p>}
-        <Action className="eu-spot-touch-dismiss" aria-label="关闭搜索" onPress={close}>关闭搜索</Action>
       </Surface>
     </div>
     <span className="eu-spot-sr" role="status" aria-live="polite">{showing && (found.length ? '找到 ' + found.length + ' 项结果' : '没有找到相关内容')}</span>

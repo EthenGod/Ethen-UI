@@ -318,7 +318,7 @@ try {
   entry.hash = 'default'
   const response = await page.goto(entry.href)
   report.entry = createHash('sha256').update(await response.body()).digest('hex')
-  await expect(page.locator('[data-component]')).toHaveCount(12)
+  await expect(page.locator('[data-component]')).toHaveCount(13)
   for (const item of cases) await checkOverlay(item)
   for (const width of [1080, 320]) {
     await page.reload()

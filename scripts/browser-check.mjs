@@ -12,6 +12,9 @@ import { checkSpotlightInput } from './check-spotlight-input.mjs'
 import { checkFocusSearch } from './check-focus-search.mjs'
 import { checkSpotlightPresence } from './check-spotlight-presence.mjs'
 import { checkGallerySearch } from './check-gallery-search.mjs'
+import { checkGallerySkeleton } from './check-gallery-skeleton.mjs'
+import { checkGalleryIconStates } from './check-gallery-icon-states.mjs'
+import { checkGalleryIcons } from './check-gallery-icons.mjs'
 import { checkNarrowControls } from './check-narrow-controls.mjs'
 import { checkGlassSelectionTravel } from './check-glass-selection-travel.mjs'
 import { checkGlassSliderFill } from './check-glass-slider-fill.mjs'
@@ -92,8 +95,8 @@ async function fresh(width = 1440, height = 1000, url = baseUrl) {
   await frames()
 }
 const collections = {
-  default: { label: '默认风格', title: '默认风格组件库', ids: ['buttons', 'fields', 'selection', 'select', 'tabs', 'slider', 'card', 'popover', 'modal', 'feedback', 'accordion', 'resizable'] },
-  glass: { label: '液态玻璃', title: '液态玻璃组件库', ids: ['glass-buttons', 'glass-fields', 'glass-select', 'glass-switch', 'glass-slider', 'glass-segmented', 'glass-surface', 'glass-dialog', 'glass-sheet', 'glass-tooltip'] },
+  default: { label: '默认风格', title: '默认风格组件库', ids: ['buttons', 'fields', 'selection', 'select', 'tabs', 'slider', 'card', 'popover', 'modal', 'feedback', 'accordion', 'resizable', 'skeleton'] },
+  glass: { label: '液态玻璃', title: '液态玻璃组件库', ids: ['glass-buttons', 'glass-fields', 'glass-select', 'glass-switch', 'glass-slider', 'glass-segmented', 'glass-surface', 'glass-dialog', 'glass-sheet', 'glass-tooltip', 'glass-skeleton'] },
 }
 const networkRequests = []
 const card = id => page.locator(`[role="article"][data-component="${id}"]`)
@@ -487,7 +490,7 @@ try {
       }).map(element => element.parentElement.getAttribute('data-component')),
       globalAppShells: [...document.querySelectorAll('.eu-app-shell, .eu-app-sidebar')].filter(element => !element.closest('[role="article"][data-component]')).length,
     }))
-    assert.equal(layout.totalCards, 12)
+    assert.equal(layout.totalCards, 13)
     assert(layout.visibleStages.length >= 3, `Three live previews must be visible on the first desktop screen: ${JSON.stringify(layout)}`)
     assert.equal(layout.globalAppShells, 0, 'The site must remain a component gallery')
     for (const id of collections.default.ids) await expect(card(id)).toBeAttached()
@@ -501,11 +504,14 @@ try {
     await expect(card('glass-switch').locator('.eu-lg-settings > div').first()).toHaveCSS('border-bottom-width', '1px')
     await noOverflow('desktop glass collection')
     await screenshot('gallery-glass-light.png')
-    return { ...layout, glassCards: 10 }
+    return { ...layout, glassCards: 11 }
   })
 
   await check('catalog-suggestions-composition-and-dismissal', () => checkGallerySearch(browser, baseUrl))
   await check('inline-mask-and-gallery-spotlight', () => checkFocusSearch(browser, baseUrl))
+  await check('both-gallery-skeletons-loading-geometry-and-retry', () => checkGallerySkeleton(browser, baseUrl))
+  await check('gallery-icons-favorite-and-expand-states', () => checkGalleryIconStates(browser, baseUrl))
+  await checkGalleryIcons({ browser, baseUrl, check })
   await check('spotlight-wrapping-results-and-touch', () => checkSpotlightInput(browser, baseUrl))
   await check('spotlight-native-modal-presence', () => checkSpotlightPresence(browser, baseUrl))
 
@@ -523,8 +529,8 @@ try {
     await page.getByRole('button', { name: '清空搜索', exact: true }).click()
     await expect(search()).toBeFocused()
     await expect(search()).toHaveValue('')
-    await expect(cards()).toHaveCount(12)
-    await expect(count).toHaveText('12 个组件')
+    await expect(cards()).toHaveCount(13)
+    await expect(count).toHaveText('13 个组件')
     await search().fill('Field')
     await chooseLibrary('glass')
     await search().fill('滑块')
@@ -538,18 +544,18 @@ try {
     await page.getByRole('button', { name: '清空搜索', exact: true }).click()
     await expect(search()).toHaveValue('')
     await expect(search()).toBeFocused()
-    await expect(count).toHaveText('10 个组件')
+    await expect(count).toHaveText('11 个组件')
     await search().fill('按钮')
     await page.getByRole('button', { name: '清空组件搜索', exact: true }).click()
     await expect(search()).toBeFocused()
-    await expect(cards()).toHaveCount(10)
+    await expect(cards()).toHaveCount(11)
     await fresh(1440, 1000, baseUrl + '#glass')
     await expectSelected(libraryChoice('glass'))
     await page.evaluate(() => { location.hash = 'default' })
     await expect(root()).toHaveAttribute('data-library', 'default')
-    await expect(cards()).toHaveCount(12)
+    await expect(cards()).toHaveCount(13)
     await expect(page).toHaveTitle('默认风格组件库 — Ethen UI')
-    return { collections: 2, counts: { default: 12, glass: 10 }, hashEntry: '#glass' }
+    return { collections: 2, counts: { default: 13, glass: 11 }, hashEntry: '#glass' }
   })
 
   await check('default-buttons-fields-and-selection', async () => {
@@ -968,6 +974,7 @@ try {
     await fresh(320, 700, baseUrl + '#glass')
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const picker = page.getByRole('combobox', { name: '正文字号' })
+    await picker.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
     await picker.press('Space')
     const first = picker.locator('option').first()
     const row = await first.boundingBox()
@@ -1345,7 +1352,7 @@ try {
       await expect(page.getByRole('heading', { name: '没有找到组件', exact: true })).toBeVisible()
       await page.getByRole('button', { name: '清空组件搜索', exact: true }).click()
       await expect(search()).toBeFocused()
-      await expect(cards()).toHaveCount(10)
+      await expect(cards()).toHaveCount(11)
       await noOverflow(`${width} recovered search`)
       return { measurements, dialog: dimensions, sheetGaps }
     })

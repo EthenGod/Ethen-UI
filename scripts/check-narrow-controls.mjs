@@ -26,7 +26,7 @@ export async function checkNarrowControls(browser, baseUrl) {
         await expect(search).toHaveValue('')
         await expect(clear).toHaveCount(0)
         await expect(search).toBeFocused()
-        await expect(page.locator('[data-component]')).toHaveCount(library === 'default' ? 12 : 10)
+        await expect(page.locator('[data-component]')).toHaveCount(library === 'default' ? 13 : 11)
         if (library === 'default') {
           const contained = await page.locator('[data-component="buttons"] .eu-show-buttons-demo > div:first-child > button, [data-component="tabs"] [role="tab"]').evaluateAll(nodes =>
             nodes.map(node => {

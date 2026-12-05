@@ -52,18 +52,19 @@ async function checkSecondaryRail(page, viewport, box) {
       shift: parseFloat(getComputedStyle(el.firstElementChild, '::before').translate) }
   })
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-  await page.mouse.wheel(0, 23)
-  await expect.poll(() => viewport.evaluate(el => el.scrollTop)).toBe(23)
-  await expect(rail).not.toHaveAttribute('data-scroll-travel', '')
-  let sample = await geometry()
-  assert.equal(sample.gutter, 0)
-  assert.equal(sample.progress, 0)
-  // Let the short scroll and the return to the start finish as their own
-  // activity. The next wheel gesture should reveal at exactly 24 CSS pixels.
-  await viewport.evaluate(el => new Promise(resolve => {
-    el.addEventListener('scroll', () => window.setTimeout(resolve, 525), { once: true })
-    el.scrollTo({ top: 0, behavior: 'instant' })
-  }))
+  for (const distance of [100, 120, 127]) {
+    await page.mouse.wheel(0, distance)
+    await expect.poll(() => viewport.evaluate(el => el.scrollTop)).toBe(distance)
+    await expect(rail).not.toHaveAttribute('data-scroll-travel', '')
+    const sample = await geometry()
+    assert.equal(sample.gutter, 0)
+    assert.equal(sample.progress, 0)
+    // Let the return finish before each independent wheel gesture.
+    await viewport.evaluate(el => new Promise(resolve => {
+      el.addEventListener('scroll', () => window.setTimeout(resolve, 525), { once: true })
+      el.scrollTo({ top: 0, behavior: 'instant' })
+    }))
+  }
   // Sample the native CSS transition at reproducible intermediate frames.
   await frame.evaluate(root => {
     root.addEventListener('transitionstart', function start(event) {
@@ -73,15 +74,15 @@ async function checkSecondaryRail(page, viewport, box) {
       if (show) { show.pause(); root.railMotion = show }
     })
   })
-  await page.mouse.wheel(0, 24)
-  await expect.poll(() => viewport.evaluate(el => el.scrollTop)).toBe(24)
+  await page.mouse.wheel(0, 128)
+  await expect.poll(() => viewport.evaluate(el => el.scrollTop)).toBe(128)
   await expect(rail).toHaveAttribute('data-scroll-travel', '')
   await expect.poll(() => frame.evaluate(el => Boolean(el.railMotion))).toBe(true)
   const frames = []
   try {
     for (const time of [35, 120, 220]) {
       await frame.evaluate((el, t) => { el.railMotion.currentTime = t }, time)
-      sample = await geometry()
+      const sample = await geometry()
       assert(sample.progress > 0 && sample.progress < 1)
       assert(Math.abs(sample.gutter - sample.progress * sample.width) < .1)
       assert(Math.abs(sample.shift + sample.gutter - sample.width) < .1)
@@ -95,7 +96,7 @@ async function checkSecondaryRail(page, viewport, box) {
   await page.mouse.down()
   try {
     await page.mouse.move(x, y + 24, { steps: 4 })
-    await expect.poll(() => viewport.evaluate(el => el.scrollTop)).toBeGreaterThan(24)
+    await expect.poll(() => viewport.evaluate(el => el.scrollTop)).toBeGreaterThan(128)
   } finally { await page.mouse.up() }
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   // A short overflowing list remains a native scrollport. Exercise the same

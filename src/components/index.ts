@@ -43,6 +43,7 @@ export type {
   ModalProps,
   DrawerProps,
   TabsProps,
+  SkeletonProps,
 } from "@heroui/react";
 
 export { TooltipGroup } from "./tooltip-group.js";

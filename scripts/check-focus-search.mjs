@@ -29,7 +29,7 @@ async function heightFrame(panel) {
 // Watch an actual option move relative to the trigger under a stationary mouse.
 async function pickerThreshold(browser, url) {
   // A fresh top layer per distance keeps one wheel sequence from latching onto the other.
-  for (const distance of [23, 24]) {
+  for (const distance of [127, 128]) {
     const page = await browser.newPage({ viewport: { width: 1226, height: 1180 }, reducedMotion: 'no-preference' })
     try {
       await page.goto(url)
@@ -59,14 +59,14 @@ async function pickerThreshold(browser, url) {
       const start = await offset()
       await page.mouse.wheel(0, distance)
       await expect.poll(offset).toBe(start - distance)
-      if (distance === 23) assert.equal(await active(), false)
+      if (distance === 127) assert.equal(await active(), false)
       else await expect.poll(active).toBe(true)
       await page.keyboard.press('Escape')
       await expect(picker).toBeFocused()
       await expect.poll(() => picker.evaluate(el => getComputedStyle(el, '::picker(select)').display)).toBe('none')
     } finally { await page.close() }
   }
-  return { quiet: 23, shown: 24 }
+  return { quiet: 127, shown: 128 }
 }
 
 async function sampleOpening(page, veil, mode, expectsPopup) {
@@ -119,9 +119,9 @@ async function checkLegacySearch(browser, base) {
     const trigger = page.getByRole('button', { name: '全局搜索', exact: true })
     const album = page.locator('.eu-proof-root[data-library="glass"]')
     await expect(gallery.locator('.eu-reading-spread')).toBeVisible()
-    await expect(gallery.locator('.eu-suite-grid > [data-component]')).toHaveCount(10)
+    await expect(gallery.locator('.eu-suite-grid > [data-component]')).toHaveCount(11)
     await expect(spotlight.getByRole('textbox', { name: '全局搜索', exact: true })).toBeFocused()
-    await expect(spotlight.getByRole('option')).toHaveCount(10)
+    await expect(spotlight.getByRole('option')).toHaveCount(11)
     await expect(album).toHaveCount(0)
     await spotlight.getByRole('textbox', { name: '全局搜索', exact: true }).press('Escape')
     await expect(trigger).toBeFocused()
@@ -136,7 +136,7 @@ async function checkLegacySearch(browser, base) {
     const albumUrl = page.url()
     assert.equal(new URL(albumUrl).searchParams.get('sample'), '')
     await page.goBack()
-    await expect(gallery.locator('.eu-suite-grid > [data-component]')).toHaveCount(10)
+    await expect(gallery.locator('.eu-suite-grid > [data-component]')).toHaveCount(11)
     await expect(album).toHaveCount(0)
     assert.equal(page.url(), galleryUrl)
     await page.goForward()
@@ -164,7 +164,7 @@ export async function checkFocusSearch(browser, base) {
       const cards = grid.locator(':scope > [data-component]')
       const list = page.getByRole('listbox', { name: '组件搜索建议' })
       const veil = page.locator('.eu-focus-veil')
-      const total = skin === 'default' ? 12 : 10
+      const total = skin === 'default' ? 13 : 11
       await field.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
       await field.focus()
       await expect(cards).toHaveCount(total)

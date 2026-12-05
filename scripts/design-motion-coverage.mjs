@@ -219,7 +219,7 @@ async function checkEntries(page, settings) {
     gallery.hash = lib
     await page.goto(gallery.href)
     const cards = page.locator('[data-component]')
-    await expect(cards).toHaveCount(lib === 'default' ? 12 : 10)
+    await expect(cards).toHaveCount(lib === 'default' ? 13 : 11)
     const ids = await cards.evaluateAll(nodes => nodes.map(n => n.dataset.component))
     const entry = { setting: settings.id, lib, ids }
     if (lib === 'default') {

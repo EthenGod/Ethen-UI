@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react'
+import { Maximize2 } from 'lucide-react'
 import { Button, Field, SelectField, Spinner } from '../../src/index.js'
 import { formats, type CoverFormProps } from './model.js'
 
@@ -13,11 +13,11 @@ export function CoverForm({ title, format, buttonState, onTitleChange, onFormatC
       inputProps={{ maxLength: 40 }} error={error} />
     <SelectField label="封面画幅" items={formats} value={format}
       onValueChange={value => { if (value) onFormatChange(value) }} />
-    <Button type="submit" variant="primary" isPending={pending}
+    <Button type="submit" variant="primary" aria-haspopup="dialog" isPending={pending}
       isDisabled={Boolean(error) || buttonState === 'disabled'}>
       {pending ? '准备预览' : '预览封面'}
       <span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', inlineSize: 16 }}>
-        {pending ? <Spinner size="sm" color="current" /> : <ArrowUpRight size={16} />}
+        {pending ? <Spinner size="sm" color="current" /> : <Maximize2 size={16} aria-hidden="true" />}
       </span>
     </Button>
   </form>

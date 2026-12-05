@@ -155,7 +155,7 @@ async function navigate(entry, url, library) {
     await expect(p.locator('[data-component]')).toHaveCount(0)
     await p.getByRole('button',{name:'清空搜索',exact:true}).tap()
     await expect(search).toBeFocused()
-    await expect(p.locator('[data-component]')).toHaveCount(glass ? 10 : 12)
+    await expect(p.locator('[data-component]')).toHaveCount(glass ? 11 : 13)
     await dragSlider(p,session,glass)
     if (glass) {
       const control = p.locator('[data-component="glass-switch"]').getByRole('switch',{name:'自动同步',exact:true})

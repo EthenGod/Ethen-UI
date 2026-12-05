@@ -1,3 +1,4 @@
+import { useResponsiveMotion } from '../shell/responsive-motion.js'
 import { useCallback, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react'
 import { headerPairs } from '../shell/glass-gesture-policy.json'
 import { ArrowLeft, ArrowUpRight, Code2, Moon, Sun } from 'lucide-react'
@@ -60,7 +61,7 @@ function Sources({ glass, code }: { glass: boolean; code: string }) {
       target="_blank" rel="noreferrer">{glass ? 'Desktop UI Kit · 6e2c8a6 · GPL-3.0-only' : 'HeroUI · v3.2.8 · Apache-2.0'}<ArrowUpRight size={14} aria-hidden="true" /></a>
     <div className="eu-proof-code-head"><h3>封面表单源码</h3><CopyCode code={code} /></div>
     <p>这是样板实际使用的表单，已换成包的公开导入。在 {glass ? 'GlassTheme' : 'Theme'} 内使用，由父组件管理标题、画幅、按钮状态和预览回调。</p>
-    <ScrollArea label="封面表单源码" className="eu-scroll-code" viewport={<pre />} content={<code />}>{code}</ScrollArea>
+    <ScrollArea label="封面表单源码" className="eu-scroll-code" viewport={<pre onDragStart={event => event.preventDefault()} />} content={<code />}>{code}</ScrollArea>
     <a href={photoSource} target="_blank" rel="noreferrer">照片来源 · NASA / Johnson Space Center<ArrowUpRight size={14} aria-hidden="true" /></a>
   </div>
 }
@@ -143,9 +144,11 @@ export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, ga
       }
     }
   }, [glass, savedFocus])
+  const [pageHost, setPageHost] = useState<HTMLDivElement | null>(null)
+  useResponsiveMotion(pageHost, 'album', reduced, library)
   return <>
     {glass && <div className="eu-proof-scene" aria-hidden="true" style={{ backgroundImage: 'url("' + coast + '")' }} />}
-    <div className="eu-proof-page">
+    <div ref={setPageHost} className="eu-proof-page">
       <header ref={observeDocumentScrollbar} className="eu-proof-header">
         <ShellSurface className="eu-proof-header-surface" data-eu-glass-pair={glass ? headerPairs.album.id : undefined} data-eu-glass-host={glassGroup}>
           <a className="eu-suite-brand" data-eu-glass-link={glass ? headerPairs.album.id + ':' + headerPairs.album.sources.brand.mode : undefined} href={galleryHref} aria-label="Ethen UI 组件目录"><Brand /></a>
@@ -153,7 +156,7 @@ export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, ga
             onChange={value => onLibraryChange(value as LibraryStyle)} /></nav>
           <div className="eu-proof-nav-actions">
             <ShellButton isIconOnly data-eu-theme-toggle="" aria-label={targetMode === 'dark' ? '切换浅色模式' : '切换深色模式'} onPress={() => onToggleMode(targetMode === 'dark' ? 'light' : 'dark')}>
-              {targetMode === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+              {targetMode === 'dark' ? <Sun size={18} data-eu-icon-action="day" aria-hidden="true" /> : <Moon size={18} data-eu-icon-action="night" aria-hidden="true" />}
             </ShellButton>
             <a className="eu-proof-catalog" href={galleryHref}><ArrowLeft size={14} aria-hidden="true" data-eu-icon-direction="back" />组件目录</a>
           </div>
@@ -162,7 +165,7 @@ export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, ga
       <main className="eu-proof-main" aria-busy={library !== selectedLibrary || undefined}>
         <div className="eu-proof-heading">
           <h1>影集封面</h1>
-          <ShellButton variant="secondary" aria-haspopup="dialog" onPress={() => setLayer('source')}><Code2 size={16} aria-hidden="true" />查看实现</ShellButton>
+          <ShellButton variant="secondary" aria-haspopup="dialog" onPress={() => setLayer('source')}><Code2 size={16} data-eu-icon-action="code" aria-hidden="true" />查看实现</ShellButton>
         </div>
         {recovery}
         <div className="eu-proof-spread">

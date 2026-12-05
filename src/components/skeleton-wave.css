@@ -1,0 +1,32 @@
+/* Optional local coordinate space shared by a set of existing Skeleton parts. */
+@property --eu-skeleton-light-x {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: -24%;
+}
+
+[data-eu-skeleton-sweep] { container-type: inline-size; }
+[data-eu-skeleton-sweep] :is(.skeleton,.eu-glass-skeleton)[data-eu-skeleton-part]::after {
+  content: none;
+  animation: none;
+}
+@keyframes eu-skeleton-shared-sweep { to { --eu-skeleton-light-x: 124%; } }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) and (not (prefers-contrast: more)) {
+  [data-eu-skeleton-sweep][data-eu-skeleton-active]:not(:where([data-reduce-motion=true], [data-eu-glass-reduced=true]) *) {
+    animation: eu-skeleton-shared-sweep 2s ease-in-out infinite;
+  }
+  [data-eu-skeleton-sweep][data-eu-skeleton-active]:not(:where([data-reduce-motion=true], [data-eu-glass-reduced=true]) *)
+    :is(.skeleton,.eu-glass-skeleton)[data-eu-skeleton-part]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    translate: none;
+    background: linear-gradient(to right,
+      transparent calc(var(--eu-skeleton-light-x) - 19%),
+      var(--eu-skeleton-sheen, color-mix(in srgb, var(--foreground) 15%, transparent)) var(--eu-skeleton-light-x),
+      transparent calc(var(--eu-skeleton-light-x) + 19%));
+    background-size: 100cqi 100%;
+    background-position: left calc(-1 * var(--eu-skeleton-offset, 0px)) top 0;
+    background-repeat: no-repeat;
+  }
+}

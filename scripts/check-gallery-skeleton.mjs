@@ -33,7 +33,7 @@ export async function checkGallerySkeleton(browser, base) {
       await expect(holder).toHaveAttribute('aria-hidden', 'true')
       await expect(holder.locator('button, a, input, [tabindex]')).toHaveCount(0)
       assert.equal(await shape.getAttribute('aria-hidden'), 'true')
-      const motion = await shape.evaluate(element => getComputedStyle(element, '::after').animationName)
+      const motion = await holder.evaluate(element => getComputedStyle(element).animationName)
       assert.equal(motion === 'none', compact)
       const dimensions = locator => locator.evaluate(element => [element.offsetWidth, element.offsetHeight])
       const outline = async cover => ({ frame: await dimensions(region), cover: await dimensions(cover) })
@@ -45,7 +45,7 @@ export async function checkGallerySkeleton(browser, base) {
           el.removeEventListener('transitionrun', pause)
           el.coverTransitions = el.getAnimations({ subtree: true })
             .filter(animation => animation.effect.target.matches('.eu-show-skeleton-item') &&
-              animation.transitionProperty !== 'visibility')
+              animation.transitionProperty === 'opacity')
           for (const animation of el.coverTransitions) {
             animation.pause()
             animation.currentTime = Math.min(75, animation.effect.getTiming().duration / 2)
@@ -110,7 +110,7 @@ export async function checkGallerySkeleton(browser, base) {
       if (!compact) {
         await page.emulateMedia({ reducedMotion: 'reduce' })
         await card.getByRole('button', { name: '查看骨架' }).click()
-        await expect.poll(() => shape.evaluate(element => getComputedStyle(element, '::after').animationName)).toBe('none')
+        await expect.poll(() => holder.evaluate(element => getComputedStyle(element).animationName)).toBe('none')
       }
       report.push({ library, preference, motion, waiting, ready, intermediate, reverse, continued })
     } finally { await page.close() }

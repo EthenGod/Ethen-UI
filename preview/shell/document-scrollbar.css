@@ -5,16 +5,16 @@ html:has(:is(.eu-suite-root,.eu-proof-root)) {
   --eu-doc-track: var(--eu-viewport-track);
   --eu-doc-inset: 8px;
   /* Use the next kit gray step for a persistent thumb on the gallery canvas. */
-  --eu-doc-ink: light-dark(#8d8d8d, #6e6e6e);
-  --eu-doc-active: light-dark(#646464, #8d8d8d);
+  --eu-doc-ink: light-dark(#adb0b6, #6e6e6e);
+  --eu-doc-active: light-dark(#81868e, #8d8d8d);
 }
 html:has(:is(.eu-suite-root,.eu-proof-root)[data-library="glass"]) {
   --eu-doc-rail: 10px;
   --eu-doc-track: transparent;
   --eu-doc-inset: 6px;
   /* The wallpaper continues under the thumb, including the darker end of each light scene. */
-  --eu-doc-ink: light-dark(#43484e, #b0b4ba);
-  --eu-doc-active: light-dark(#272a2d, #cdced6);
+  --eu-doc-ink: light-dark(#646d79, #b0b4ba);
+  --eu-doc-active: light-dark(#454d59, #cdced6);
 }
 html:has(.eu-proof-root[data-library="glass"][data-eu-mode="light"]) {
   /* The photograph has deeper shadows than any of the gallery backgrounds. */
@@ -92,7 +92,6 @@ html:has(.eu-proof-root[data-library="glass"][data-eu-mode="light"]) {
     user-select: none;
   }
   .eu-document-scrollbar[data-eu-glass-rail] {
-    --eu-rail-opacity: 88%;
     --eu-rail-sheen: light-dark(#dbe5ec, #d4e2ea);
     --dk-scroll-ink: color-mix(in oklab, var(--eu-doc-ink) 96%, var(--eu-viewport-base));
     --dk-scroll-active: color-mix(in oklab, var(--eu-doc-active) 97%, var(--eu-viewport-base));

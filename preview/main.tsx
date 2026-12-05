@@ -12,6 +12,7 @@ import { initialReading, loadGlassReadingFields, ReadingStudio } from './gallery
 import { CollectionBrowser, type InspectMode, type LibraryStyle } from './gallery/cards.js'
 import { ShellButton, ShellDialog, ShellDownload, ShellSegmented, ShellSurface, ShellToggle } from './shell/skin.js'
 import { currentLibrary, initialDisplay, SkinLoadNotice, useLibraryRequest } from './shell/library-request.js'
+import { useResponsiveMotion } from './shell/responsive-motion.js'
 import { usePreviewAppearance } from './shell/appearance.js'
 import { initialPreferences, previewHref, usePreviewScene } from './shell/preferences.js'
 import { GallerySearch, type GallerySearchProps } from './gallery/spotlight.js'
@@ -63,7 +64,7 @@ function Inspector({ item, open, tab, onTab, onOpenChange }: { item: ShowcaseIte
     <div className="eu-suite-inspector-toolbar"><ShellSegmented label="详情视图" className="eu-suite-view-tabs" value={tab} options={viewOptions} onChange={value => onTab(value as InspectMode)} />{tab === 'code' && item && <CopyCode code={item.code} />}</div>
     {tab === 'preview' && Preview
       ? <div className={'eu-show-stage eu-suite-enlarged ' + (item?.stageClassName ?? '')}><Preview /></div>
-      : <ScrollArea label={(item?.name ?? '') + ' 最小用法'} className="eu-scroll-code" viewport={<pre className="eu-suite-code" />} content={<code />}>{item?.code}</ScrollArea>}
+      : <ScrollArea label={(item?.name ?? '') + ' 最小用法'} className="eu-scroll-code" viewport={<pre className="eu-suite-code" onDragStart={event => event.preventDefault()} />} content={<code />}>{item?.code}</ScrollArea>}
     {tab === 'preview' && <p className="eu-suite-inspector-note">{item?.description}</p>}
   </ShellDialog>
 }
@@ -78,11 +79,11 @@ function UsageGuide({ library, open, onOpenChange }: { library: LibraryStyle; op
         <ShellDownload href={`./downloads/${archiveName}`}>
           <Download size={16} data-eu-icon-action="download" aria-hidden="true" /><span>下载组件库<small>v{packageVersion} · 含源码与规范</small></span>
         </ShellDownload>
-        <pre className="eu-suite-install-command"><code>npm install ./vendor/{archiveName}</code></pre>
+        <pre className="eu-suite-install-command" onDragStart={event => event.preventDefault()}><code>npm install ./vendor/{archiveName}</code></pre>
       </section>
       <section className="eu-suite-guide-example">
         <div className="eu-suite-guide-code-title"><h3>最小用法</h3><CopyCode code={code} /></div>
-        <ScrollArea label="接入项目最小用法" className="eu-scroll-code" viewport={<pre className="eu-suite-code" />} content={<code />}>{code}</ScrollArea>
+        <ScrollArea label="接入项目最小用法" className="eu-scroll-code" viewport={<pre className="eu-suite-code" onDragStart={event => event.preventDefault()} />} content={<code />}>{code}</ScrollArea>
       </section>
       <div className="eu-suite-guide-links"><a href="./downloads/README.md" download>使用文档<Download size={14} data-eu-icon-action="download" aria-hidden="true" /></a><a href="./downloads/AI_INTEGRATION.md" download>AI 接入规范<Download size={14} data-eu-icon-action="download" aria-hidden="true" /></a></div>
     </div>
@@ -100,6 +101,8 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
   const [inspectorTab, setInspectorTab] = useState<InspectMode>('preview')
   const [guideOpen, setGuideOpen] = useState(false)
   const shell = useRef<HTMLDivElement | null>(null)
+  const [layoutHost, setLayoutHost] = useState<HTMLDivElement | null>(null)
+  useResponsiveMotion(layoutHost, 'gallery', reduced, library)
   const syncHeaderHeight = useRef<(() => void) | null>(null)
   const focusOrigin = useRef<HTMLElement | null>(null)
   const restore = useRef<{ selector: string; selection?: Pick<HTMLInputElement, 'selectionStart' | 'selectionEnd' | 'selectionDirection'> } | null>(null)
@@ -121,6 +124,7 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
   }, [])
   const attachShell = useCallback((node: HTMLDivElement | null) => {
     shell.current = node
+    setLayoutHost(node)
     if (!node || !restore.current) return
     const { selector, selection } = restore.current
     restore.current = null
@@ -210,8 +214,8 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       <a href="#default" className="eu-suite-brand" data-eu-glass-link={library === 'glass' ? headerPairs.gallery.id + ':' + headerPairs.gallery.sources.brand.mode : undefined} aria-label="Ethen UI 首页" onClick={event => { event.preventDefault(); choose('default'); window.scrollTo({ top: 0 }) }}><Brand /></a>
       <nav className="eu-suite-libraries" data-eu-glass-link={library === 'glass' ? headerPairs.gallery.id + ':' + headerPairs.gallery.sources.styles.mode : undefined} aria-label="组件库风格"><ShellSegmented label="组件库风格" value={requestedLibrary} options={collectionOptions} onChange={value => choose(value as LibraryStyle)} /></nav>
       <div className="eu-suite-header-actions">
-        <ShellButton variant="secondary" data-gallery-focus="guide" className="eu-suite-doc-button" aria-haspopup="dialog" onPress={() => setGuideOpen(true)}>接入项目<BookOpen size={16} aria-hidden="true" /></ShellButton>
-        <ShellButton isIconOnly data-eu-theme-toggle="" className="eu-suite-icon-button" aria-label={target === 'dark' ? '切换浅色模式' : '切换深色模式'} onPress={() => setMode(target === 'dark' ? 'light' : 'dark')}>{target === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}</ShellButton>
+        <ShellButton variant="secondary" data-gallery-focus="guide" className="eu-suite-doc-button" aria-haspopup="dialog" onPress={() => setGuideOpen(true)}>接入项目<BookOpen size={16} data-eu-icon-action="book" aria-hidden="true" /></ShellButton>
+        <ShellButton isIconOnly data-eu-theme-toggle="" className="eu-suite-icon-button" aria-label={target === 'dark' ? '切换浅色模式' : '切换深色模式'} onPress={() => setMode(target === 'dark' ? 'light' : 'dark')}>{target === 'dark' ? <Sun size={18} data-eu-icon-action="day" aria-hidden="true" /> : <Moon size={18} data-eu-icon-action="night" aria-hidden="true" />}</ShellButton>
         <a href={repository} target="_blank" rel="noreferrer" className="eu-suite-repository" aria-label="打开 GitHub 仓库"><Code2 size={18} aria-hidden="true" /></a>
       </div>
     </div></header>

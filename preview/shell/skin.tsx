@@ -66,7 +66,7 @@ function DefaultDialog({ className = 'eu-suite-inspector', actions, ...props }: 
 }
 
 function DefaultDownload({ href, children }: ShellDownloadProps) {
-  return <a className="eu-suite-download" href={href} download>{children}</a>
+  return <a className="button button--primary button--md eu-suite-download" href={href} download>{children}</a>
 }
 
 const defaultSkin: GallerySkin = { Button: DefaultButton, Download: DefaultDownload, Segmented: DefaultSegmented, FocusSearch, SpotlightSearch, Surface: DefaultSurface, Toggle: DefaultToggle, Dialog: DefaultDialog }

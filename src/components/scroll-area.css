@@ -16,8 +16,8 @@
   --dk-rail-width: 12px;
   --dk-rail-inset: 8px;
   --eu-scroll-focus: var(--focus, Highlight);
-  --dk-scroll-ink: light-dark(#bbb, #606060);
-  --dk-scroll-active: light-dark(#838383, #7b7b7b);
+  --dk-scroll-ink: light-dark(#c8cbd0, #606060);
+  --dk-scroll-active: light-dark(#979ba2, #7b7b7b);
   --dk-fast: var(--eu-fast, 150ms);
   --dk-enter: var(--eu-enter, 250ms);
   --dk-exit: var(--eu-exit, 200ms);

@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict'
+import { expect } from '@playwright/test'
+
+async function sampleIcon(control, action) {
+  const svg = control.locator('[data-eu-icon-action]')
+  await expect(svg).toHaveAttribute('aria-hidden', 'true')
+  const take = () => svg.evaluate(icon => {
+    const box = icon.getBoundingClientRect()
+    const button = icon.closest('a,button').getBoundingClientRect()
+    return { size: [box.width, box.height], stroke: getComputedStyle(icon).strokeWidth,
+      button: [button.x, button.y, button.width, button.height],
+      parts: Array.from(icon.children, part => {
+        const style = getComputedStyle(part)
+        return [style.translate, style.scale]
+      }) }
+  })
+  await control.scrollIntoViewIfNeeded()
+  const dialog = control.locator('xpath=ancestor::*[@role="dialog" or self::dialog][1]')
+  if (await dialog.count()) {
+    // Presence animations can still be scaling the guide after it becomes visible.
+    await expect.poll(() => svg.evaluate(el =>
+      Math.abs(el.getBoundingClientRect().width - parseFloat(getComputedStyle(el).width)))).toBeLessThan(.03)
+  }
+  const before = await take()
+  // Record an actual CSS transition started by hover/focus. A fixed test-only
+  // duration lets slower renderers capture the same halfway geometry.
+  await svg.evaluate(el => {
+    for (const part of el.children) part.style.transitionDuration = '1200ms'
+    el.addEventListener('transitionstart', () => {
+      el.engagedAnimations = el.getAnimations({ subtree: true })
+      for (const animation of el.engagedAnimations) { animation.pause(); animation.currentTime = 600 }
+    }, { once: true })
+  })
+  await action()
+  await expect.poll(() => svg.evaluate(el => el.engagedAnimations?.length || 0)).toBeGreaterThan(0)
+  const middle = await take()
+  await svg.evaluate(el => { for (const anim of el.engagedAnimations) anim.finish() })
+  const after = await take()
+  assert.notDeepEqual(before.parts, middle.parts)
+  assert.notDeepEqual(middle.parts, after.parts)
+  after.size.forEach((n, i) => assert(Math.abs(n - before.size[i]) < .05))
+  assert.deepEqual(after.stroke, before.stroke)
+  after.button.forEach((n, i) => assert(Math.abs(n - before.button[i]) < 1, 'The action target shifted during the glyph motion'))
+  return { before, middle, after }
+}
+
+export async function checkSemanticIconMotion(browser, base) {
+  const rows = []
+  for (const [skin, mode] of [['default', 'light'], ['glass', 'dark']]) {
+    const p = await browser.newPage({ viewport: {width:1226,height:1200}, reducedMotion:'no-preference' })
+    try {
+      await p.goto(base + '?mode=' + mode + '#' + skin)
+      const search = p.getByRole('button', {name:'全局搜索',exact:true})
+      const searchMotion = await sampleIcon(search, () => search.hover())
+      await p.mouse.move(0, 0)
+      const expand = p.getByRole('button', {name:/^放大.+预览$/}).first()
+      await expand.focus()
+      await p.keyboard.press('Shift+Tab')
+      const expanded = await sampleIcon(expand, async () => {
+        await p.keyboard.press('Tab')
+        await expect(expand).toBeFocused()
+      })
+      await p.getByRole('button',{name:'接入项目',exact:true}).click()
+      const guide = p.getByRole('dialog')
+      const download = guide.getByRole('link',{name:/下载组件库/})
+      const downloading = await sampleIcon(download, () => download.hover())
+      assert.deepEqual(downloading.before.parts[1], downloading.after.parts[1], 'Download tray must remain anchored')
+      rows.push({skin,mode,search:searchMotion,expand:expanded,download:downloading})
+    } finally { await p.close() }
+  }
+  for (const preference of ['system', 'app', 'touch']) {
+    const page = await browser.newPage({viewport:{width:390,height:740}, hasTouch:preference==='touch',
+      isMobile:preference==='touch', reducedMotion:preference==='system'?'reduce':'no-preference'})
+    try {
+      await page.goto(base + '?mode=light' + (preference==='app'?'&motion=reduced':'') + '#glass')
+      const search = page.getByRole('button',{name:'全局搜索',exact:true})
+      if (preference==='touch') {
+        await search.tap()
+        await expect(page.getByRole('dialog',{name:'全局搜索'})).toBeVisible()
+        await page.touchscreen.tap(5, 5)
+        await expect(page.getByRole('dialog',{name:'全局搜索'})).not.toBeVisible()
+      } else await search.hover()
+      const engaged = await search.locator('svg').evaluate(el => getComputedStyle(el).getPropertyValue('--eu-icon-engaged'))
+      assert.equal(engaged.trim(), '', preference)
+    } finally { await page.close() }
+  }
+  return rows
+}

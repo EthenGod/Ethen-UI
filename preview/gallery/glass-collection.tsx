@@ -119,7 +119,7 @@ function TooltipDemo() {
         <GlassButton size="icon" aria-label="复制" onPress={copy}>{message === '示例代码已复制' ? <Check size={18} className="eu-show-icon-success" aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}</GlassButton>
       </GlassTooltip>
       <GlassTooltip label="下载组件示例">
-        <GlassButton size="icon" aria-label="下载" onPress={download}><Download size={18} aria-hidden="true" /></GlassButton>
+        <GlassButton size="icon" aria-label="下载" onPress={download}><Download size={18} data-eu-icon-action="download" aria-hidden="true" /></GlassButton>
       </GlassTooltip>
       <GlassTooltip label="查看组件信息">
         <GlassButton size="icon" aria-label="组件信息" onPress={() => setMessage('提示支持鼠标悬停与键盘焦点')}><Info size={18} aria-hidden="true" /></GlassButton>

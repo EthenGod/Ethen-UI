@@ -17,7 +17,7 @@ export function CoverForm({ title, format, buttonState, onTitleChange, onFormatC
     </GlassSelect>
     <GlassButton type="submit" variant="outline" aria-haspopup="dialog" pending={pending}
       isDisabled={Boolean(error) || buttonState === 'disabled'}>
-      {pending ? <>准备预览<LoaderCircle size={16} aria-hidden="true" /></> : <>预览封面<Maximize2 size={16} aria-hidden="true" /></>}
+      {pending ? <>准备预览<LoaderCircle size={16} aria-hidden="true" /></> : <>预览封面<Maximize2 size={16} data-eu-icon-action="expand" aria-hidden="true" /></>}
     </GlassButton>
   </form>
 }

@@ -4,6 +4,7 @@
  * Revision 6e2c8a657069e7e8a73dc69a2fae6f25241def5b; adapted export and theme motion preference. */
 import { useId, useLayoutEffect, useRef } from 'react'
 import { useGlassReducedMotion } from './glass.js'
+import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
 
 export interface GlassSliderProps {
   label: string
@@ -120,17 +121,24 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       fill.setAttribute('data-follow', '')
       control.classList.add('is-scrubbing'); paintDrag()
     }, options)
-    input.addEventListener('pointermove', event => {
+    win.addEventListener('pointermove', event => {
       if (!drag || event.pointerId !== drag.id) return
+      if (pointerPressInterrupted(event, win)) { finish(event, true); return }
       drag.latestX = event.clientX; drag.latestY = event.clientY
       if (!dragFrame) dragFrame = win.requestAnimationFrame(paintDrag)
-    }, { ...options, passive: true })
+    }, { ...options, passive: true, capture: true })
+    win.addEventListener('pointerout', event => {
+      if (pointerLeftViewport(event, win)) finish(event, true)
+    }, { ...options, passive: true, capture: true })
     input.addEventListener('pointerup', event => finish(event), options)
     input.addEventListener('pointercancel', event => finish(event, true), options)
     input.addEventListener('lostpointercapture', event => finish(event, true), options)
     input.addEventListener('input', () => { nativeValue = input.valueAsNumber }, options)
     input.addEventListener('keydown', event => { if (event.key === 'Escape') finish(undefined, true) }, options)
     win.addEventListener('blur', () => finish(undefined, true), options)
+    input.ownerDocument.addEventListener('visibilitychange', () => {
+      if (input.ownerDocument.hidden) finish(undefined, true)
+    }, options)
     win.addEventListener('resize', () => { finish(undefined, true); measure() }, options)
     reduced?.addEventListener('change', () => reflect.current?.(), options)
     const observer = win.ResizeObserver && new win.ResizeObserver(measure)

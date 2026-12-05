@@ -91,6 +91,12 @@ html:has(.eu-proof-root[data-library="glass"][data-eu-mode="light"]) {
     touch-action: none;
     user-select: none;
   }
+  .eu-document-scrollbar[data-eu-glass-rail] {
+    --eu-rail-opacity: 92%;
+    --eu-rail-sheen: light-dark(#dbe5ec, #d4e2ea);
+    --dk-scroll-ink: color-mix(in oklab, var(--eu-doc-ink) 96%, var(--eu-viewport-base));
+    --dk-scroll-active: color-mix(in oklab, var(--eu-doc-active) 97%, var(--eu-viewport-base));
+  }
   .eu-document-scrollbar > .eu-scroll-thumb {
     height: var(--dk-last-size);
     transform: var(--dk-last-offset);
@@ -106,6 +112,9 @@ html:has(.eu-proof-root[data-library="glass"][data-eu-mode="light"]) {
   @starting-style {
     .eu-document-scrollbar[data-has-overflow-y] { opacity: 0; }
   }
+}
+@media (prefers-contrast: more) {
+  .eu-document-scrollbar[data-eu-glass-rail] { --dk-scroll-ink: CanvasText; --dk-scroll-active: CanvasText; }
 }
 @media (prefers-reduced-motion: reduce) {
   .eu-document-scrollbar { --dk-fast: 0s; --dk-enter: 0s; --dk-exit: 0s; }

@@ -17,7 +17,7 @@ export function CoverForm({ title, format, buttonState, onTitleChange, onFormatC
       isDisabled={Boolean(error) || buttonState === 'disabled'}>
       {pending ? '准备预览' : '预览封面'}
       <span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', inlineSize: 16 }}>
-        {pending ? <Spinner size="sm" color="current" /> : <Maximize2 size={16} aria-hidden="true" />}
+        {pending ? <Spinner size="sm" color="current" /> : <Maximize2 size={16} data-eu-icon-action="expand" aria-hidden="true" />}
       </span>
     </Button>
   </form>

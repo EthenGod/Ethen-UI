@@ -71,15 +71,20 @@ function UsageGuide({ library, open, onOpenChange }: { library: LibraryStyle; op
     ? "import { GlassTheme, GlassButton, type GlassThemeProps } from '@ethengod/ui/glass'\nimport '@ethengod/ui/glass.css'\n\nexport function App({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {\n  return (\n    <GlassTheme mode={mode}>\n      <GlassButton onPress={() => alert('已完成')}>\n        继续\n      </GlassButton>\n    </GlassTheme>\n  )\n}"
     : "import { Theme, Button, type ColorMode } from '@ethengod/ui'\nimport '@ethengod/ui/styles.css'\n\nexport function App({ mode }: { mode?: ColorMode } = {}) {\n  return (\n    <Theme mode={mode} accent=\"blue\">\n      <Button onPress={() => alert('已完成')}>\n        继续\n      </Button>\n    </Theme>\n  )\n}"
   return <ShellDialog open={open} onOpenChange={onOpenChange} title={libraryNames[library]} description="接入项目" closeLabel="关闭使用指南">
-    <div className="eu-suite-install">
-      <h3>安装</h3><p>下载组件库，将安装包放入项目的 vendor 目录。</p>
-      <a className="eu-suite-download" href={`./downloads/${archiveName}`} download>
-        <Download size={16} aria-hidden="true" /><span>下载组件库<small>v{packageVersion} · 含源码与规范</small></span>
-      </a>
-      <pre><code>npm install ./vendor/{archiveName}</code></pre>
+    <div className="eu-suite-guide">
+      <section className="eu-suite-install">
+        <div className="eu-suite-guide-heading"><h3>安装</h3><p>将安装包放入项目的 vendor 目录。</p></div>
+        <a className="eu-suite-download" href={`./downloads/${archiveName}`} download>
+          <Download size={16} data-eu-icon-action="download" aria-hidden="true" /><span>下载组件库<small>v{packageVersion} · 含源码与规范</small></span>
+        </a>
+        <pre className="eu-suite-install-command"><code>npm install ./vendor/{archiveName}</code></pre>
+      </section>
+      <section className="eu-suite-guide-example">
+        <div className="eu-suite-guide-code-title"><h3>最小用法</h3><CopyCode code={code} /></div>
+        <ScrollArea label="接入项目最小用法" className="eu-scroll-code" viewport={<pre className="eu-suite-code" />} content={<code />}>{code}</ScrollArea>
+      </section>
+      <div className="eu-suite-guide-links"><a href="./downloads/README.md" download>使用文档<Download size={14} data-eu-icon-action="download" aria-hidden="true" /></a><a href="./downloads/AI_INTEGRATION.md" download>AI 接入规范<Download size={14} data-eu-icon-action="download" aria-hidden="true" /></a></div>
     </div>
-    <div className="eu-suite-guide-code-title"><h3>最小用法</h3><CopyCode code={code} /></div><ScrollArea label="接入项目最小用法" className="eu-scroll-code" viewport={<pre className="eu-suite-code" />} content={<code />}>{code}</ScrollArea>
-    <div className="eu-suite-guide-links"><a href="./downloads/README.md" download>使用文档<Download size={14} aria-hidden="true" /></a><a href="./downloads/AI_INTEGRATION.md" download>AI 接入规范<Download size={14} aria-hidden="true" /></a></div>
   </ShellDialog>
 }
 
@@ -213,7 +218,7 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       <section className="eu-suite-intro" aria-labelledby="collection-title">
         <div><h1 id="collection-title">{library === 'default' ? '默认风格' : '液态玻璃'}<span>组件库</span></h1>
           <div className="eu-suite-examples">
-            <a className="eu-suite-sample-link" href={previewHref(library, true, { mode, reduced, scene })}>交互样板<ArrowRight size={14} aria-hidden="true" data-eu-icon-direction="forward" /></a>
+            <a className="eu-suite-sample-link" href={previewHref(library, true, { mode, reduced, scene })}><ArrowRight size={16} aria-hidden="true" data-eu-icon-direction="forward" />交互样板</a>
             {library === 'glass'
               ? <GlassGallerySearch onSelect={openSearchResult} defaultOpen={searchOnArrival} />
               : <GallerySearch items={defaultItems} onSelect={openSearchResult} defaultOpen={searchOnArrival} />}

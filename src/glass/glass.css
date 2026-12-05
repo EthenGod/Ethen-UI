@@ -4,9 +4,11 @@
 @import './material.css';
 @import './adapters.css';
 @import '../components/scroll-area.css';
+@import '../components/icon-actions.css';
 @import '../search/inline.css';
 @import '../search/spotlight.css';
 @import './picker-scrollbar.css';
+@import './scrollbar.css';
 @import './skeleton.css';
 
 .eu-glass-theme { min-width: 0; }

@@ -11,13 +11,15 @@ function captureRailReversal(thumb) {
       reject(Error('Scrollbar transition timed out after ' + samples.length + ' phases'))
     }, 7000)
 
-    function sample(event) {
+    async function sample(event) {
       if (event.pseudoElement !== '::after' || event.propertyName !== 'opacity') return
       const animation = node.getAnimations({ subtree:true }).find(a => a.transitionProperty === 'opacity')
       if (!animation) return
       animation.pause()
+      await animation.ready
       const timing = animation.effect.getTiming()
       animation.currentTime = timing.duration / 2
+      await new Promise(requestAnimationFrame)
       const box = node.getBoundingClientRect(), track = rail.getBoundingClientRect()
       const range = document.documentElement.scrollHeight - document.documentElement.clientHeight
       samples.push({
@@ -66,7 +68,8 @@ export async function checkRailBrightness(browser, base) {
       assert(exit.opacity>0&&exit.opacity<1)
       assert.equal(exit.from,1)
       assert.equal(exit.duration,200)
-      assert(Math.abs(again.from-exit.opacity)<.03,'Scroll reentry starts from painted opacity')
+      assert(Math.abs(again.from-exit.opacity)<.03,
+        'Scroll reentry starts from painted opacity: '+JSON.stringify({skin,exit,again}))
       assert(again.positionError<1)
       assert.equal(again.properties,'all','No inline transform transition should delay actual scroll geometry')
       await cdp.send('Animation.setPlaybackRate', {playbackRate:1})

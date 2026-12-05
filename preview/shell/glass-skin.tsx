@@ -1,6 +1,7 @@
+import { Link } from 'react-aria-components'
 import { useContext, useId, useState, type ComponentPropsWithRef, type ReactNode } from 'react'
 import { GlassTheme, GlassButton, GlassFocusSearch, GlassSpotlightSearch, GlassSegmented, GlassSurface, GlassSwitch, GlassDialog } from '../../src/glass/index.js'
-import { GallerySkinContext, type GallerySkin, type ShellButtonProps, type ShellSegmentedProps, type ShellToggleProps, type ShellDialogProps } from './skin.js'
+import { GallerySkinContext, type GallerySkin, type ShellButtonProps, type ShellDownloadProps, type ShellSegmentedProps, type ShellToggleProps, type ShellDialogProps } from './skin.js'
 import { GalleryOverlayHostContext } from './inspector-portals.js'
 import '../../src/glass/glass.css'
 import '../gallery/glass-collection.css'
@@ -8,6 +9,10 @@ import '../gallery/glass-collection.css'
 function MaterialButton({ size = 'sm', variant = 'ghost', isIconOnly, ...props }: ShellButtonProps) {
   return <GlassButton {...props} size={isIconOnly ? 'icon' : size === 'sm' ? 'small' : 'default'}
     variant={variant === 'secondary' ? 'outline' : variant} />
+}
+function MaterialDownload({ href, children }: ShellDownloadProps) {
+  return <Link href={href} download="" className="dk-button eu-suite-download"
+    data-variant="primary" data-size="default" data-eu-glass-static="">{children}</Link>
 }
 function MaterialSegmented({ className = '', ...props }: ShellSegmentedProps) {
   return <GlassSegmented {...props} className={'eu-suite-segmented eu-suite-glass-segmented ' + className} />
@@ -29,7 +34,7 @@ function MaterialDialog({ open, onOpenChange, title, description, closeLabel, ch
       {children}
     </GlassDialog>
 }
-export const glassSkin: GallerySkin = { Button: MaterialButton, Segmented: MaterialSegmented, FocusSearch: GlassFocusSearch, SpotlightSearch: GlassSpotlightSearch, Surface: MaterialSurface, Toggle: MaterialToggle, Dialog: MaterialDialog }
+export const glassSkin: GallerySkin = { Button: MaterialButton, Download: MaterialDownload, Segmented: MaterialSegmented, FocusSearch: GlassFocusSearch, SpotlightSearch: GlassSpotlightSearch, Surface: MaterialSurface, Toggle: MaterialToggle, Dialog: MaterialDialog }
 
 /** One persistent scene sits behind the material, including portalled dialogs. */
 function Wallpaper() {

@@ -640,7 +640,7 @@
           color-mix(in srgb, var(--dk-solid) 84%, #000) 88%,
           transparent
         );
-        border-color: var(--dk-primary-edge, color-mix(in srgb, var(--dk-solid) 68%, #fff 32%));
+        border-color: transparent;
         color: #fff;
       }
       .dk-button[data-variant='primary']:is([data-hovered], [data-pressed]):not(

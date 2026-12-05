@@ -26,7 +26,7 @@ export function CopyCode({ code }: { code: string }) {
     timer.current = setTimeout(() => setStatus('idle'), 2400)
   }
   return <div className="eu-suite-copy"><ShellButton variant="secondary" onPress={copy}>
-    {status === 'copied' ? <Check size={16} className="eu-show-icon-success" aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+    {status === 'copied' ? <Check size={16} className="eu-show-icon-success" aria-hidden="true" /> : <Copy size={16} data-eu-icon-action="copy" aria-hidden="true" />}
     <span className="eu-suite-copy-label">{status === 'copied' ? '已复制' : '复制代码'}</span>
   </ShellButton><span role="status" className={status === 'failed' ? 'eu-suite-copy-error' : 'eu-suite-sr'}>{status === 'failed' ? '请选中下方代码复制。' : status === 'copied' ? '代码已复制' : ''}</span></div>
 }

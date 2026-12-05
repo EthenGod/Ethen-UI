@@ -96,10 +96,17 @@ export async function checkGlassCardSelection(page) {
   const field = fieldCard.getByRole('textbox', { name: '项目名称' })
   await field.fill('abcdefghijklmnop原生选字')
   await fieldCard.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  // Let Playwright require a stable painted input and wait for its hit target.
+  // Immediately reading the rect after scrolling can aim at an older frame.
+  const start = { x: 36, y: (await field.boundingBox()).height / 2 }
+  await field.hover({ position: start })
   const fieldBox = await field.boundingBox()
   const origin = await field.evaluate(el => el.style.transformOrigin)
-  const fieldY = fieldBox.y + fieldBox.height / 2
-  await page.mouse.move(fieldBox.x + 36, fieldY)
+  const point = { x: fieldBox.x + start.x, y: fieldBox.y + start.y }
+  await expect.poll(() => field.evaluate((el, { x, y }) =>
+    el.ownerDocument.elementFromPoint(x, y) === el, point)).toBe(true)
+  const fieldY = point.y
+  await page.mouse.move(point.x, point.y)
   await page.mouse.down()
   let selection
   try {

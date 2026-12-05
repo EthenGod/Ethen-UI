@@ -60,6 +60,15 @@ export async function checkRailBrightness(browser, base) {
       await finishFade(thumb)
       await p.emulateMedia({reducedMotion:'reduce'})
       assert.equal(await thumb.evaluate(e=>getComputedStyle(e,'::after').transitionDuration),'0s')
+      if (skin === 'glass') {
+        const readOptics = () => thumb.evaluate(e => getComputedStyle(e, '::before').backdropFilter)
+        assert.notEqual(await readOptics(), 'none')
+        const cdp = await p.context().newCDPSession(p)
+        await cdp.send('Emulation.setEmulatedMedia', {
+          features: [{ name:'prefers-reduced-transparency', value:'reduce' }],
+        })
+        assert.equal(await readOptics(), 'none')
+      }
       rows.push({skin,enter,exit,again})
     }finally{await p.close()}
   }

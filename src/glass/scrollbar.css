@@ -13,7 +13,7 @@
 .eu-glass-theme .eu-scrollbar[data-orientation="horizontal"] { --eu-rail-sheen-direction: to bottom; }
 
 @supports (backdrop-filter: blur(1px)) and (color: color-mix(in oklab, black, white)) {
-  @media (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
+  @media (forced-colors: none) and (not (prefers-contrast: more)) {
     :is(.eu-glass-theme .eu-scrollbar, .eu-document-scrollbar[data-eu-glass-rail]) > .eu-scroll-thumb::before {
       --eu-rail-rest-edge: light-dark(rgb(29 39 51 / .55), rgb(193 207 220 / .55));
       --eu-rail-paint: color-mix(in srgb, var(--dk-scroll-ink) 48%, transparent);
@@ -31,4 +31,17 @@
 }
 @media (prefers-contrast: more) {
   .eu-glass-theme .eu-scrollbar { --dk-scroll-ink: CanvasText; --dk-scroll-active: CanvasText; }
+}
+
+/* An unknown media feature cannot be tested with a negated query. */
+@media (prefers-reduced-transparency: reduce) {
+  :is(.eu-glass-theme .eu-scrollbar, .eu-document-scrollbar[data-eu-glass-rail]) > .eu-scroll-thumb::before {
+    --eu-rail-rest-edge: transparent;
+    background: var(--dk-scroll-ink);
+    backdrop-filter: none;
+  }
+  :is(.eu-glass-theme .eu-scrollbar, .eu-document-scrollbar[data-eu-glass-rail]) > .eu-scroll-thumb::after {
+    --eu-rail-active-edge: transparent;
+    background: var(--dk-scroll-active);
+  }
 }

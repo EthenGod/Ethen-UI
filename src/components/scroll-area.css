@@ -10,19 +10,32 @@
   inherits: true;
   initial-value: 0;
 }
+/* Default light document and nested rails use the same neutral fill. */
+:where(:root) {
+  --eu-scroll-light-ink: #807f7e;
+  --eu-scroll-light-active: #898786;
+}
+@media (prefers-contrast: more) {
+  :where(:root) {
+    --eu-scroll-light-ink: CanvasText;
+    --eu-scroll-light-active: color-mix(in srgb, CanvasText 80%, Canvas);
+  }
+}
 /* Both themes share the upstream metrics. Glass inherits its own palette. */
 .eu-scroll-frame {
   --dk-scroll-size: 6px;
   --dk-rail-width: 12px;
   --dk-rail-inset: 8px;
   --eu-scroll-focus: var(--focus, Highlight);
-  --dk-scroll-ink: light-dark(#d1cfce, #606060);
-  --dk-scroll-active: light-dark(#e1dfde, #7b7b7b);
+  --dk-scroll-ink: light-dark(var(--eu-scroll-light-ink), #606060);
+  --eu-rail-default-edge: transparent;
+  --dk-scroll-active: light-dark(var(--eu-scroll-light-active), #7b7b7b);
   --dk-fast: var(--eu-fast, 150ms);
   --dk-enter: var(--eu-enter, 250ms);
   --dk-exit: var(--eu-exit, 200ms);
 }
 .eu-glass-theme .eu-scroll-frame {
+  --eu-rail-default-edge: initial;
   --dk-rail-width: 10px;
   --dk-rail-inset: 6px;
   --eu-scroll-focus: var(--dk-focus, Highlight);
@@ -165,10 +178,10 @@
 }
 .eu-scroll-thumb::before {
   background: var(--dk-scroll-ink);
-  box-shadow: inset -2px 0 var(--eu-rail-rest-edge, light-dark(#827d7a, transparent));
+  box-shadow: inset -2px 0 var(--eu-rail-rest-edge, var(--eu-rail-default-edge, light-dark(#827d7a, transparent)));
 }
 .eu-scroll-thumb[data-orientation="horizontal"]::before {
-  box-shadow: inset 0 -2px var(--eu-rail-rest-edge, light-dark(#827d7a, transparent));
+  box-shadow: inset 0 -2px var(--eu-rail-rest-edge, var(--eu-rail-default-edge, light-dark(#827d7a, transparent)));
 }
 /* Brightness alone reverses from the current painted alpha. Neither layer
    interpolates the thumb's along-axis position or size. */
@@ -176,12 +189,12 @@
   --eu-rail-enter: min(var(--dk-enter), 140ms);
   --eu-rail-exit: min(var(--dk-exit), 200ms);
   background: var(--dk-scroll-active);
-  box-shadow: inset -2px 0 var(--eu-rail-active-edge, light-dark(#827d7a, transparent));
+  box-shadow: inset -2px 0 var(--eu-rail-active-edge, var(--eu-rail-default-edge, light-dark(#827d7a, transparent)));
   opacity: 0;
   transition: opacity var(--eu-rail-exit) ease-in;
 }
 .eu-scroll-thumb[data-orientation="horizontal"]::after {
-  box-shadow: inset 0 -2px var(--eu-rail-active-edge, light-dark(#827d7a, transparent));
+  box-shadow: inset 0 -2px var(--eu-rail-active-edge, var(--eu-rail-default-edge, light-dark(#827d7a, transparent)));
 }
 .eu-scrollbar:is(:hover, :active, :focus-visible, [data-scrolling], [data-eu-scroll-grabbed]) > .eu-scroll-thumb::after,
 .eu-scroll-frame:has(> .eu-scroll-viewport:focus-visible) > .eu-scrollbar > .eu-scroll-thumb::after {

@@ -124,15 +124,31 @@ export async function checkGlassSwitchLens(browser, base) {
       const bounds=await track.boundingBox()
       const box=await lens.boundingBox()
       assert(bounds&&box)
-      const paint=()=>lens.evaluate(node=>({fill:getComputedStyle(node).backgroundColor,
-        width:node.getBoundingClientRect().width,transform:getComputedStyle(node).transform}))
+      const paint=()=>lens.evaluate(node=>{
+        const css=getComputedStyle(node), box=node.getBoundingClientRect()
+        return { fill:css.backgroundColor, width:box.width, height:box.height,
+          opticalDelay:css.transitionDelay, filter:css.backdropFilter }
+      })
       const before=await paint()
+      assert(before.width>before.height,'The resting thumb should already be a short capsule')
+      assert(bounds.width>36)
+      assert.match(before.filter,/blur\(2\.2px\)/)
       await p.mouse.down()
       await expect(label).toHaveAttribute('data-pressed','true')
-      await expect.poll(async()=> (await paint()).fill).not.toBe(before.fill)
-      if(!reduce)await expect.poll(async()=> (await paint()).width).toBeGreaterThan(before.width+1)
+      if (!reduce) {
+        await expect.poll(async()=> (await paint()).width).toBeGreaterThan(before.width+1)
+        await expect.poll(async()=> (await paint()).filter).toMatch(/blur\(0\.65px\)/)
+      }
       const held=await paint()
-      if(reduce)assert.equal(held.width,before.width)
+      if(reduce) {
+        assert.equal(held.width,before.width)
+        assert.equal(held.fill,before.fill)
+      } else {
+        assert.notEqual(held.fill,before.fill)
+        assert(held.opticalDelay.includes('0.085s'),'A brief press should not jump straight to the clear lens')
+        assert(Math.abs(held.width/held.height-before.width/before.height)<.01,
+          'Press feedback must not stretch the resting capsule')
+      }
       await expect(p.locator('[data-dk-glass-contact]')).toHaveCount(0)
       assert.deepEqual(await track.boundingBox(),bounds)
       await p.mouse.up()
@@ -150,9 +166,13 @@ export async function checkGlassSwitchLens(browser, base) {
       await track.evaluate(element => {
         element.dataset.changes = '0'
         const selection = new MutationObserver(records => {
-          element.dataset.changes = String(Number(element.dataset.changes)+records.length)
+          element.dataset.changes = String(Number(element.dataset.changes)+records.filter(r=>r.attributeName==='data-checked').length)
+          if (element.hasAttribute('data-eu-switch-moving')) {
+            const lens = element.querySelector('.dk-thumb')
+            element.dataset.movingTint = getComputedStyle(lens).getPropertyValue('--eu-switch-thumb-tint').trim()
+          }
         })
-        selection.observe(element, {attributes:true,attributeFilter:['data-checked']})
+        selection.observe(element, {attributes:true,attributeFilter:['data-checked','data-eu-switch-moving']})
       })
       for (const interruption of ['viewport','blur']) {
         await label.hover()
@@ -182,7 +202,11 @@ export async function checkGlassSwitchLens(browser, base) {
         await expect(track).toHaveAttribute('data-changes',String(3+click))
       }
       await expect(control).not.toBeChecked()
-      await expect(card.getByRole('switch',{name:'锁定设置'})).toBeDisabled()
+      await expect(track).toHaveAttribute('data-moving-tint',reduce?'':'32%')
+      const disabled=card.getByRole('switch',{name:'锁定设置'})
+      await expect(disabled).toBeDisabled()
+      const locked=await disabled.locator('xpath=ancestor::label').locator('.dk-thumb').boundingBox()
+      assert(locked && locked.width>locked.height,'The disabled thumb should also be a resting capsule')
       await p.emulateMedia({forcedColors:'active'})
       await expect(lens).toHaveCSS('backdrop-filter','none')
       await handle?.dispose()

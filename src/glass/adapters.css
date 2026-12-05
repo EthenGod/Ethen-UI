@@ -307,11 +307,11 @@
   :scope[data-eu-glass-reduced='true'] .eu-glass-shade { animation: none !important; }
   :scope[data-eu-glass-reduced='true'] :is(.dk-button[data-pressed], .dk-tooltip) { transform: none !important; }
   :scope[data-eu-glass-reduced='true'] .dk-slider-control.is-scrubbing .dk-slider-thumb { scale: 1; }
-  :scope[data-eu-glass-reduced='true'] .dk-thumb { --dk-thumb-scale: 1 !important; --eu-switch-thumb-y: 1 !important; }
+  :scope[data-eu-glass-reduced='true'] .dk-thumb { --dk-thumb-scale: 1 !important; }
   @media (prefers-reduced-motion: reduce) {
     .dk-dialog, .dk-tooltip, .eu-glass-shade { animation: none !important; }
     .dk-button, .dk-switch, .dk-thumb { transition: none !important; }
-    .dk-thumb { --dk-thumb-scale: 1 !important; --eu-switch-thumb-y: 1 !important; }
+    .dk-thumb { --dk-thumb-scale: 1 !important; }
   }
   @media (forced-colors: active) {
     /* Keep the system selection colors paired. Automatic text backplates

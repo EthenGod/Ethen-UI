@@ -4,9 +4,8 @@ html:has(:is(.eu-suite-root,.eu-proof-root)) {
   --eu-doc-rail: 12px;
   --eu-doc-track: var(--eu-viewport-track);
   --eu-doc-inset: 8px;
-  /* Use the next kit gray step for a persistent thumb on the gallery canvas. */
-  --eu-doc-ink: light-dark(#c4c3c2, #6e6e6e);
-  --eu-doc-active: light-dark(#ddd9d6, #8d8d8d);
+  --eu-doc-ink: light-dark(var(--eu-scroll-light-ink), #6e6e6e);
+  --eu-doc-active: light-dark(var(--eu-scroll-light-active), #8d8d8d);
 }
 html:has(:is(.eu-suite-root,.eu-proof-root)[data-library="glass"]) {
   --eu-doc-rail: 10px;
@@ -73,6 +72,7 @@ html:has(.eu-proof-root[data-library="glass"][data-eu-mode="light"]) {
     pointer-events: none;
   }
   .eu-document-scrollbar {
+    --eu-rail-default-edge: transparent;
     --dk-rail-width: var(--eu-doc-rail);
     --dk-rail-inset: var(--eu-doc-inset);
     --dk-scroll-size: 6px;
@@ -92,6 +92,7 @@ html:has(.eu-proof-root[data-library="glass"][data-eu-mode="light"]) {
     user-select: none;
   }
   .eu-document-scrollbar[data-eu-glass-rail] {
+    --eu-rail-default-edge: initial;
     --eu-rail-sheen: light-dark(#e3e8ed, #d4e2ea);
     --dk-scroll-ink: color-mix(in oklab, var(--eu-doc-ink) 96%, var(--eu-viewport-base));
     --dk-scroll-active: color-mix(in oklab, var(--eu-doc-active) 97%, var(--eu-viewport-base));

@@ -143,8 +143,23 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
     const target = control.current!
     const doc = target.ownerDocument
     const win = doc.defaultView!
+    const track = target.querySelector<HTMLElement>('.dk-switch')!
+    let moving = 0
     let press: AbortController | undefined
     let cancelled = false
+    function stopMoving() {
+      win.clearTimeout(moving)
+      track.removeAttribute('data-eu-switch-moving')
+    }
+    // Only a committed change moves the lens to the other end. This covers
+    // keyboard presses and external updates without simulating any input.
+    const selection = new win.MutationObserver(records => {
+      stopMoving()
+      if (track.hasAttribute('data-disabled') || !records.some(record => record.attributeName === 'data-checked')) return
+      track.setAttribute('data-eu-switch-moving', '')
+      moving = win.setTimeout(stopMoving, 200)
+    })
+    selection.observe(track, { attributes: true, attributeFilter: ['data-checked', 'data-disabled'] })
     function watchPress(event: PointerEvent) {
       if (event.button !== 0 || !event.isPrimary || press || target.hasAttribute('data-disabled')) return
       cancelled = false
@@ -187,6 +202,8 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
     return () => {
       target.removeEventListener('pointerdown', watchPress)
       target.removeEventListener('click', preventCancelledClick, true)
+      selection.disconnect()
+      stopMoving()
       press?.abort()
     }
   }, [])

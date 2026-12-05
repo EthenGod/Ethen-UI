@@ -32,9 +32,15 @@ export async function checkGlassSliderFill(browser, baseUrl) {
       if (value === '64') assert(details.capRadius >= details.railRadius - .1, 'The moving cap lost its curvature')
       readings.push({ value, ...details })
     }
+    const lens = input.locator('..').locator('.dk-slider-thumb')
+    const softness = () => lens.evaluate(el => parseFloat(getComputedStyle(el).getPropertyValue('--eu-glass-slider-softness')))
+    const restingSoftness = await softness()
+    const filter = () => lens.evaluate(el => getComputedStyle(el).backdropFilter)
+    await expect.poll(filter).toMatch(/blur\([\d.]+px\).*url\(.*saturate/)
+    const originalFilter = await filter()
     // Inspect an actual intermediate CSS frame, including the capped distance on a large jump.
     const clock = await page.context().newCDPSession(page)
-    let follow
+    let follow, opticalFrame
     try {
       await clock.send('Animation.enable')
       await clock.send('Animation.setPlaybackRate', { playbackRate: .05 })
@@ -42,8 +48,35 @@ export async function checkGlassSliderFill(browser, baseUrl) {
       const y = rail.y + rail.height / 2
       await page.mouse.move(rail.x + rail.width, y)
       await page.mouse.down()
+      opticalFrame = await lens.evaluate(async el => {
+        let transition
+        const deadline = performance.now() + 2000
+        do {
+          await new Promise(requestAnimationFrame)
+          transition = el.getAnimations().find(a => a.transitionProperty === '--eu-glass-slider-softness')
+        } while (!transition && performance.now() < deadline)
+        if (!transition) throw Error('No optical transition on pointer hold')
+        transition.pause()
+        const duration = Number(transition.effect.getTiming().duration)
+        const originalTime = transition.currentTime
+        transition.currentTime = duration / 2
+        const halfway = parseFloat(getComputedStyle(el).getPropertyValue('--eu-glass-slider-softness'))
+        const target = parseFloat(transition.effect.getKeyframes().at(-1)['--eu-glass-slider-softness'])
+        transition.currentTime = originalTime
+        transition.play()
+        return { halfway,target,duration }
+      })
+      assert(opticalFrame.target < opticalFrame.halfway && opticalFrame.halfway < restingSoftness,
+        'The pressed lens should narrow, and smoothly approach, its sampled blur')
       await page.mouse.move(rail.x + rail.width * .4, y)
       await expect(input).toHaveValue('40')
+      await expect(input.locator('../..').locator('output')).toHaveText('40 %')
+      const movingTarget = await lens.evaluate(el => {
+        const fade = el.getAnimations().find(a => a.transitionProperty === '--eu-glass-slider-softness')
+        return parseFloat(fade?.effect.getKeyframes().at(-1)['--eu-glass-slider-softness'] ??
+          getComputedStyle(el).getPropertyValue('--eu-glass-slider-softness'))
+      })
+      assert.equal(movingTarget, opticalFrame.target, 'Motion should keep the same pressed softness target')
       follow = await input.evaluate(node => {
         const rail = node.parentElement.querySelector('.dk-slider-rail')
         const fill = rail.querySelector('.dk-slider-fill')
@@ -65,6 +98,8 @@ export async function checkGlassSliderFill(browser, baseUrl) {
       await clock.detach()
     }
     await expect.poll(async () => (await geometry()).endError).toBeLessThan(.6)
+    await expect.poll(softness).toBeCloseTo(restingSoftness,2)
+    assert.equal(await filter(),originalFilter,'Release should restore the same underlying lens filter')
     await page.emulateMedia({ forcedColors: 'active' })
     const colors = await input.evaluate(node => {
       const rail = node.parentElement.querySelector('.dk-slider-rail')
@@ -76,7 +111,8 @@ export async function checkGlassSliderFill(browser, baseUrl) {
       }
     })
     assert.notEqual(colors.track, colors.fill, 'Forced colors hid the fill against its track')
-    return { readings, follow, colors }
+    assert.equal(await filter(),'none','Forced colors should disable the optical filter')
+    return { readings, follow, opticalFrame, colors }
   } finally {
     await page.close()
   }

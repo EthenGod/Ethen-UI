@@ -10,7 +10,7 @@ import {
   type ButtonProps as AriaButtonProps, type TooltipProps as AriaTooltipProps,
 } from 'react-aria-components'
 import { GroupTooltipContent, SharedTooltipGroup } from '../components/tooltip-group.js'
-import { pointerLeftViewport } from '../lib/pointer-boundary.js'
+import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
 import { observePickerScroll } from './picker-scroll.js'
 import { ScrollArea } from '../components/scroll-area.js'
 import { GlassSelection, useGlassReducedMotion } from './glass.js'
@@ -144,8 +144,10 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
     const doc = target.ownerDocument
     const win = doc.defaultView!
     let press: AbortController | undefined
+    let cancelled = false
     function watchPress(event: PointerEvent) {
       if (event.button !== 0 || !event.isPrimary || press || target.hasAttribute('data-disabled')) return
+      cancelled = false
       press = new win.AbortController()
       const { pointerId, pointerType } = event
       const options = { capture: true, passive: true, signal: press.signal }
@@ -155,8 +157,8 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       }
       function cancel() {
         clear()
-        // Use the press primitive's own cancel path before a later pointerup
-        // arrives in this window. This never activates the native checkbox.
+        cancelled = true
+        // Reset the press primitive's state before a later pointerup arrives.
         target.dispatchEvent(new win.PointerEvent('pointercancel', { bubbles: true, pointerId, pointerType }))
       }
       const end = (event: PointerEvent) => { if (event.pointerId === pointerId) clear() }
@@ -166,11 +168,23 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       win.addEventListener('pointerout', event => {
         if (event.pointerId === pointerId && pointerLeftViewport(event, win)) cancel()
       }, options)
+      win.addEventListener('pointermove', event => {
+        if (event.pointerId === pointerId && pointerPressInterrupted(event, win)) cancel()
+      }, options)
       doc.addEventListener('visibilitychange', () => { if (doc.hidden) cancel() }, options)
     }
+    function preventCancelledClick(event: MouseEvent) {
+      // Browsers can still click the original label when the interrupted
+      // pointer returns held. Keyboard and assistive activation have no click count.
+      if (!cancelled || event.detail === 0) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    }
     target.addEventListener('pointerdown', watchPress, { passive: true })
+    target.addEventListener('click', preventCancelledClick, true)
     return () => {
       target.removeEventListener('pointerdown', watchPress)
+      target.removeEventListener('click', preventCancelledClick, true)
       press?.abort()
     }
   }, [])

@@ -27,7 +27,10 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   doc.body.append(rail)
   root.setAttribute('data-eu-document-rail', '')
 
-  const activity = scrollActivity(win, () => rail.removeAttribute('data-scrolling'))
+  const activity = scrollActivity(win, () => {
+    rail.removeAttribute('data-scrolling')
+    if (!locked && updateScrollRange()) paint(win.scrollY)
+  })
   let pointer: number | null = null
   let grab = 0
   let heldHeader = 0
@@ -94,6 +97,14 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     rail.inert = !visible
   }
 
+  function updateScrollRange(viewport = height) {
+    const next = root.scrollHeight
+    if (next === documentHeight && viewport === height) return false
+    height = viewport
+    documentHeight = next
+    overflow = Math.max(0, documentHeight - height)
+    return true
+  }
   function setStyle(property: string, value: string) {
     if (rail.style.getPropertyValue(property) !== value) rail.style.setProperty(property, value)
   }
@@ -123,9 +134,7 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
       if (island.style.getPropertyValue('--eu-island-native-inset') !== nativeInset + 'px') island.style.setProperty('--eu-island-native-inset', nativeInset + 'px')
     }
     inset = parseFloat(win.getComputedStyle(rail).getPropertyValue('--dk-rail-inset')) || 0
-    height = root.clientHeight
-    documentHeight = root.scrollHeight
-    overflow = Math.max(0, documentHeight - height)
+    updateScrollRange(root.clientHeight)
     const headerStyle = win.getComputedStyle(header!)
     const scroll = win.scrollY
     stickyBottom = headerStyle.position === 'sticky' ? header!.offsetHeight + (parseFloat(headerStyle.top) || 0) : null
@@ -143,6 +152,9 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     const scroll = win.scrollY
     if (scroll === previousScroll) return
     previousScroll = scroll
+    // Out-of-flow content can change scrollHeight without resizing the body.
+    // Recheck at gesture boundaries or when the old range is exceeded.
+    if (!locked && (!rail.hasAttribute('data-scrolling') || scroll > overflow)) updateScrollRange()
     paint(scroll)
     if (!shown) return
     if (!rail.hasAttribute('data-scrolling')) rail.setAttribute('data-scrolling', '')
@@ -157,6 +169,7 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     if (event.button !== 0 || !event.isPrimary || pointer !== null || !shown) return
     event.preventDefault() // Preserve the currently focused field, as a native scrollbar does.
     const scroll = win.scrollY
+    updateScrollRange()
     paint(scroll)
     const local = event.clientY - top - offset
     const onThumb = local >= 0 && local <= size

@@ -70,6 +70,22 @@ export async function checkRailBrightness(browser, base) {
       assert(again.positionError<1)
       assert.equal(again.properties,'all','No inline transform transition should delay actual scroll geometry')
       await cdp.send('Animation.setPlaybackRate', {playbackRate:1})
+      await track.evaluate(() => {
+        const root = document.documentElement
+        const bodyHeight = document.body.offsetHeight
+        const spacer = document.createElement('div')
+        spacer.dataset.railOverflowFixture = ''
+        spacer.style.cssText = 'position:absolute;width:1px;height:2px;top:' + (root.scrollHeight+500) + 'px'
+        document.body.append(spacer)
+        if (document.body.offsetHeight !== bodyHeight) throw Error('Fixture changed body size')
+        scrollTo({top:700,behavior:'instant'})
+      })
+      await expect.poll(() => track.evaluate(rail => {
+        const root = document.documentElement, r = rail.getBoundingClientRect()
+        const t = rail.firstElementChild.getBoundingClientRect()
+        return Math.abs((r.height-t.height)*scrollY/(root.scrollHeight-root.clientHeight)-(t.top-r.top))
+      })).toBeLessThan(1)
+      await p.locator('[data-rail-overflow-fixture]').evaluate(e=>e.remove())
       await p.emulateMedia({reducedMotion:'reduce'})
       assert.equal(await thumb.evaluate(e=>getComputedStyle(e,'::after').transitionDuration),'0s')
       if (skin === 'glass') {
@@ -125,13 +141,34 @@ export async function checkGlassSwitchLens(browser, base) {
       await p.mouse.up()
       await expect(control).not.toBeChecked()
       await expect(label).not.toHaveAttribute('data-pressed','true')
-      await label.hover()
-      await p.mouse.down()
-      await expect(label).toHaveAttribute('data-pressed','true')
-      await p.evaluate(() => window.dispatchEvent(new Event('blur')))
-      await expect(label).not.toHaveAttribute('data-pressed','true')
-      await p.mouse.up()
+      await track.evaluate(element => {
+        element.dataset.changes = '0'
+        const selection = new MutationObserver(records => {
+          element.dataset.changes = String(Number(element.dataset.changes)+records.length)
+        })
+        selection.observe(element, {attributes:true,attributeFilter:['data-checked']})
+      })
+      for (const interruption of ['viewport','blur']) {
+        await label.hover()
+        const hit = await track.boundingBox()
+        const x = hit.x+hit.width/2, y = hit.y+hit.height/2
+        await p.mouse.move(x,y)
+        await p.mouse.down()
+        await expect(label).toHaveAttribute('data-pressed','true')
+        if (interruption === 'viewport') await p.mouse.move(-10,y)
+        else await p.evaluate(() => window.dispatchEvent(new Event('blur')))
+        await expect(label).not.toHaveAttribute('data-pressed','true')
+        await p.mouse.move(x,y)
+        await p.mouse.up()
+        await expect(control).not.toBeChecked()
+        await expect(track).toHaveAttribute('data-changes','0')
+      }
+      const hit = await track.boundingBox()
+      await p.mouse.click(hit.x+hit.width/2,hit.y+hit.height/2)
+      await expect(control).toBeChecked()
+      await control.press('Space')
       await expect(control).not.toBeChecked()
+      await expect(track).toHaveAttribute('data-changes','2')
       await expect(card.getByRole('switch',{name:'锁定设置'})).toBeDisabled()
       await p.emulateMedia({forcedColors:'active'})
       await expect(lens).toHaveCSS('backdrop-filter','none')

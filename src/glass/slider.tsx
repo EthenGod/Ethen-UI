@@ -78,7 +78,6 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       pointerValue = next
       if (next !== state.current.value) state.current.onValueChange(next)
       paint(visual)
-
     }
     function finish(event?: PointerEvent, cancelled = false) {
       if (!drag || event && event.pointerId !== drag.id) return

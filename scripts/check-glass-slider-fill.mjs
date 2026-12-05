@@ -41,7 +41,8 @@ export async function checkGlassSliderFill(browser, baseUrl) {
     const tint = () => lens.evaluate(el => getComputedStyle(el).getPropertyValue('--dk-glass-tint').trim())
     const idleTint = await tint()
     assert.equal(idleTint, '34%')
-    assert.notEqual(await lens.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)')
+    const coating = () => lens.evaluate(el => getComputedStyle(el).boxShadow)
+    await expect.poll(coating).toMatch(/0\.34\).*14px inset/)
     // Inspect an actual intermediate CSS frame, including the capped distance on a large jump.
     const clock = await page.context().newCDPSession(page)
     let follow, opticalFrame
@@ -83,6 +84,11 @@ export async function checkGlassSliderFill(browser, baseUrl) {
           getComputedStyle(el).getPropertyValue('--eu-glass-slider-softness'))
       })
       assert.equal(movingTarget, opticalFrame.target, 'Motion should keep the same pressed softness target')
+      const heldCoating = await lens.evaluate(el => {
+        const fade = el.getAnimations().find(a => a.transitionProperty === 'box-shadow')
+        return fade?.effect.getKeyframes().at(-1).boxShadow ?? getComputedStyle(el).boxShadow
+      })
+      assert.match(heldCoating, /0\.07\).*14px inset/)
       follow = await input.evaluate(node => {
         const rail = node.parentElement.querySelector('.dk-slider-rail')
         const fill = rail.querySelector('.dk-slider-fill')
@@ -106,6 +112,7 @@ export async function checkGlassSliderFill(browser, baseUrl) {
     await expect.poll(async () => (await geometry()).endError).toBeLessThan(.6)
     await expect.poll(softness).toBeCloseTo(restingSoftness,2)
     assert.equal(await tint(),idleTint)
+    await expect.poll(coating).toMatch(/0\.34\).*14px inset/)
     assert.equal(await filter(),originalFilter,'Release should restore the same underlying lens filter')
     await page.emulateMedia({ forcedColors: 'active' })
     const colors = await input.evaluate(node => {

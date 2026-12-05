@@ -1,0 +1,29 @@
+/* Opt in only the action glyph. Labels, focus rings and click targets stay still. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(button, a):not(:disabled, [aria-disabled="true"], [data-pending],
+    :where([data-reduce-motion="true"], [data-eu-glass-reduced="true"]) *) {
+    [data-eu-icon-action] > * { transition: translate 165ms ease-out, scale 165ms ease-out; }
+    &:focus-visible [data-eu-icon-action] { --eu-icon-engaged: 1; }
+    @media (hover: hover) and (pointer: fine) {
+      &:hover [data-eu-icon-action] { --eu-icon-engaged: 1; }
+    }
+  }
+}
+
+[data-eu-icon-action="focus"] > circle {
+  transform-origin: 11px 11px;
+  scale: calc(1 + .135 * var(--eu-icon-engaged, 0));
+}
+[data-eu-icon-action="focus"] > path {
+  translate: calc(.78px * var(--eu-icon-engaged, 0)) calc(.78px * var(--eu-icon-engaged, 0));
+}
+[data-eu-icon-action="expand"] > path:nth-child(-n+2) {
+  translate: calc(1.6px * var(--eu-icon-engaged, 0)) calc(-1.6px * var(--eu-icon-engaged, 0));
+}
+[data-eu-icon-action="expand"] > path:nth-child(n+3) {
+  translate: calc(-1.6px * var(--eu-icon-engaged, 0)) calc(1.6px * var(--eu-icon-engaged, 0));
+}
+/* Lucide's Download draws shaft, tray, then arrowhead. Keep the tray fixed. */
+[data-eu-icon-action="download"] > path:not(:nth-child(2)) {
+  translate: 0 calc(2px * var(--eu-icon-engaged, 0));
+}

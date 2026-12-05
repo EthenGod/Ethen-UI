@@ -90,8 +90,11 @@ async function documentRail(png, backdrop) {
     const middle = runs.length ? Math.floor((runs[0][0] + runs[0][1]) / 2) : 0
     const inkStart = (middle * width + Math.floor(width / 2)) * 4
     const thumb = Array.from(pixels.slice(inkStart, inkStart + 3))
-    const paintedWidth = Array.from({length:width}, (_,x) =>
-      thumb.every((v,i) => pixels[(middle*width+x)*4+i] === v)).filter(Boolean).length
+    const paintedWidth = Array.from({ length: width }, (_, x) => {
+      const offset = (middle * width + x) * 4
+      return bare ? [0, 1, 2].some(i => Math.abs(pixels[offset + i] - bare[offset + i]) > 8) :
+        thumb.every((value, i) => pixels[offset + i] === value)
+    }).filter(Boolean).length
     const trackStart = bare ? inkStart : (middle * width + width - 1) * 4
     const track = Array.from((bare ?? pixels).slice(trackStart, trackStart + 3))
     return { width, top, bottom, visible, overflow: document.scrollingElement.scrollHeight > innerHeight, runs, thumb, track, paintedWidth, uncoveredPixels, changedPixels }
@@ -553,40 +556,38 @@ async function documentInk(library, mode) {
   const bare = library === 'glass' ? await bareGlassGutter() : undefined
   const rest = await documentRail(await page.screenshot({ caret:'hide' }), bare)
   // Resolve the color token through the displayed control's own light/dark color scheme.
+  const restColor = await thumb.evaluate(el => getComputedStyle(el, '::before').backgroundColor)
   const expected = await thumb.evaluate(el => {
     const chip = document.createElement('i')
-    chip.style.color = 'var(--eu-doc-active)'
+    const translucent = getComputedStyle(el, '::before').backdropFilter !== 'none'
+    chip.style.color = translucent ? 'color-mix(in srgb, var(--dk-scroll-active) 93%, transparent)' : 'var(--dk-scroll-active)'
     el.append(chip)
     const value = getComputedStyle(chip).color
     chip.remove()
     return value
   })
   const startY = await page.evaluate(() => scrollY)
-  let sampling = true
-  async function captureMovingThumb() {
-    try {
-      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(startY)
-      await expect.poll(() => thumb.evaluate(el => getComputedStyle(el,'::before').backgroundColor),
-        { intervals: [20] }).toBe(expected)
-      return await documentRail(await screen('after-' + library + '-' + mode + '-scrolling'), bare)
-    } finally {
-      sampling = false
-    }
+  await page.mouse.wheel(0, 42)
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(startY)
+  await expect.poll(() => thumb.evaluate(el => getComputedStyle(el,'::before').backgroundColor),
+    { intervals: [20] }).toBe(expected)
+  // Compare the active rail against the uncovered wallpaper at its current
+  // offset. Scrolling between the two captures changes the sticky header and
+  // thumb geometry, even when the wall itself is fixed.
+  const activePng = await screen('after-' + library + '-' + mode + '-scrolling')
+  const activeBare = library === 'glass' ? await bareGlassGutter() : undefined
+  const active = await documentRail(activePng, activeBare)
+  if (library === 'default') {
+    assert.deepEqual(active.thumb, expected.match(/\d+/g).map(Number), 'moving thumb physically paints the activity color')
+  } else {
+    assert(active.thumb.some((value, channel) => Math.abs(value - rest.thumb[channel]) > 6), 'glass activity changes visible thumb ink')
+    assert.equal(active.changedPixels, 0, 'the glass track outside the thumb remains transparent')
   }
-  async function wheelDuringCapture() {
-    // A single wheel event idles after 500ms. Keep the document moving through raster capture.
-    while (sampling) {
-      await page.mouse.wheel(0, 12)
-      await new Promise(resolve => setTimeout(resolve, 70))
-    }
-  }
-  const [active] = await Promise.all([captureMovingThumb(), wheelDuringCapture()])
-  assert.deepEqual(active.thumb, expected.match(/\d+/g).map(Number), 'moving thumb physically paints the activity color')
   assert.notDeepEqual(rest.thumb, active.thumb)
   await expect.poll(() => thumb.evaluate(el => getComputedStyle(el,'::before').backgroundColor),
-    { intervals:[40] }).toBe('rgb(' + rest.thumb.join(', ') + ')')
+    { intervals:[40] }).toBe(restColor)
   const idle = await documentRail(await page.screenshot({ caret:'hide' }), bare)
-  assert.deepEqual(idle.thumb, rest.thumb, 'native scrolling settles back to the original ink')
+  if (library === 'default') assert.deepEqual(idle.thumb, rest.thumb, 'native scrolling settles back to the original ink')
   results.documents.push({ library, mode, activity: { rest: rest.thumb, moving: active.thumb, idle: idle.thumb } })
 }
 

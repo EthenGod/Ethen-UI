@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Comp
 import { Search, X } from 'lucide-react'
 import { useSpotlightPresence } from './spotlight-presence.js'
 import { ScrollArea } from '../components/scroll-area.js'
+import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
 import type { SearchItem, SearchSurface, SpotlightSearchProps } from './types.js'
 
 export interface SearchActionProps {
@@ -38,7 +39,7 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
   const selection = useRef<T | null>(null)
   const opener = useRef<HTMLElement | null>(null)
   const composing = useRef(false), outside = useRef(false)
-  const press = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  const press = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null)
   const size = useRef<Animation | null>(null), fade = useRef<Animation | null>(null)
   const before = useRef<{ height: number; opacity: number } | null>(null)
   const [showing, setShowing] = useState(false), [query, setQuery] = useState('')
@@ -92,7 +93,7 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
       const trigger = box.previousElementSibling
       opener.current = current instanceof HTMLElement && current !== box.ownerDocument.body ? current :
         trigger instanceof HTMLElement ? trigger : null
-      before.current = null; composing.current = false; outside.current = false
+      before.current = null; composing.current = false; outside.current = false; press.current = null
       box.style.removeProperty('--eu-spot-lines')
       delete box.dataset.multiline
       setQuery(''); setDraft(null); setChoice(0)
@@ -160,6 +161,21 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
   useLayoutEffect(() => {
     if (!showing) return
     const box = dialog.current!, win = box.ownerDocument.defaultView!, view = win.visualViewport
+    const cancelPress = () => { press.current = null; outside.current = false }
+    function leave(event: PointerEvent) {
+      if (pointerLeftViewport(event, win)) cancelPress()
+    }
+    function movement(event: PointerEvent) {
+      const start = press.current
+      if (pointerPressInterrupted(event, win)) {
+        cancelPress()
+      } else if (start?.id === event.pointerId && Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 6) {
+        start.moved = true
+      }
+    }
+    win.addEventListener('blur', cancelPress)
+    win.addEventListener('pointerout', leave, true)
+    win.addEventListener('pointermove', movement, true)
     function fit() {
       const h = view?.height ?? win.innerHeight, width = view?.width ?? win.innerWidth
       const top = width <= 760 ? (h < 620 ? 16 : 72) : Math.min(144, Math.max(80, h * .12))
@@ -172,6 +188,9 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
     fit()
     win.addEventListener('resize', fit); view?.addEventListener('resize', fit); view?.addEventListener('scroll', fit)
     return () => {
+      win.removeEventListener('blur', cancelPress)
+      win.removeEventListener('pointerout', leave, true)
+      win.removeEventListener('pointermove', movement, true)
       win.removeEventListener('resize', fit); view?.removeEventListener('resize', fit); view?.removeEventListener('scroll', fit)
     }
   }, [showing])
@@ -209,7 +228,7 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
 
   return <><Action className={['eu-spot-trigger', className].filter(Boolean).join(' ')} onPress={open}
     aria-label={label} aria-haspopup="dialog" aria-controls={id} aria-expanded={showing}>
-    <Search size={16} aria-hidden="true" />{label}
+    <Search size={16} data-eu-icon-action="focus" aria-hidden="true" />{label}
   </Action>
   <dialog ref={dialog} id={id} className="eu-spot-dialog" aria-label={label} data-reduced={reduced || undefined}
     onCancel={event => { event.preventDefault(); if (!composing.current) close() }} onClose={closed}
@@ -241,11 +260,10 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
         <ScrollArea className="eu-spot-scroll" viewport={<div ref={viewport} />}
           content={<ul ref={rows} role="listbox" id={id + '-results'} aria-label="搜索结果" />}>
           {found.map((item, index) => <li key={item.id} id={optionId(index)} role="option" aria-selected={index === active}
-            onPointerDown={event => { press.current = { x: event.clientX, y: event.clientY, moved: false } }}
+            onPointerDown={event => { if (event.isPrimary && event.button === 0) press.current = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false } }}
             onPointerCancel={() => { press.current = null }}
             onMouseDown={event => event.preventDefault()}
             onPointerMove={event => {
-              if (press.current && event.buttons && Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) >= 6) press.current.moved = true
               if (event.pointerType === 'mouse' && !event.buttons && (event.movementX || event.movementY)) setChoice(index)
             }}
             onClick={event => {

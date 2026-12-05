@@ -1,0 +1,27 @@
+/* One soft highlight on the handle. The track remains transparent, and no
+   material work is attached to the scrollport or content. */
+.eu-glass-theme .eu-scrollbar {
+  --eu-rail-scene: var(--eu-glass-environment, var(--dk-surface));
+  --dk-scroll-ink: color-mix(in oklab, var(--dk-text) 60%, var(--eu-rail-scene));
+  --dk-scroll-active: color-mix(in oklab, var(--dk-text) 73%, var(--eu-rail-scene));
+}
+.eu-glass-theme .eu-scrollbar[data-orientation="horizontal"] { --eu-rail-sheen-direction: to bottom; }
+
+@supports (backdrop-filter: blur(1px)) and (color: color-mix(in oklab, black, white)) {
+  @media (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
+    :is(.eu-glass-theme .eu-scrollbar, .eu-document-scrollbar[data-eu-glass-rail]) > .eu-scroll-thumb::before {
+      --eu-rail-paint: color-mix(in srgb, var(--dk-scroll-ink) var(--eu-rail-opacity, 85%), transparent);
+      background-color: var(--eu-rail-paint);
+      background-image: linear-gradient(var(--eu-rail-sheen-direction, to right),
+        color-mix(in srgb, var(--eu-rail-sheen, var(--dk-surface)) 24%, transparent), transparent 58%,
+        color-mix(in srgb, var(--dk-scroll-ink) 17%, transparent));
+      backdrop-filter: blur(1px);
+    }
+    :is(.eu-glass-theme .eu-scrollbar, .eu-document-scrollbar[data-eu-glass-rail]):is(:hover, :active, [data-scrolling]) > .eu-scroll-thumb::before {
+      background-color: color-mix(in srgb, var(--dk-scroll-active) 93%, transparent);
+    }
+  }
+}
+@media (prefers-contrast: more) {
+  .eu-glass-theme .eu-scrollbar { --dk-scroll-ink: CanvasText; --dk-scroll-active: CanvasText; }
+}

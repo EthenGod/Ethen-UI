@@ -1,3 +1,5 @@
+import { pointerLeftViewport, pointerPressInterrupted } from '../../src/lib/pointer-boundary.js'
+
 /*! Document adaptation of Desktop UI Kit's scroll-area, 6e2c8a6 (GPL-3.0-only).
  * The shared rail and thumb paint against the native window's scroll offset. */
 export function observeDocumentScrollbar(header: HTMLElement | null) {
@@ -9,6 +11,7 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   const rail = doc.createElement('div')
   const thumb = doc.createElement('div')
   rail.className = 'eu-document-scrollbar eu-scrollbar'
+  rail.toggleAttribute('data-eu-glass-rail', !!header.closest('[data-library="glass"]'))
   thumb.className = 'eu-scroll-thumb'
   rail.dataset.orientation = thumb.dataset.orientation = 'vertical'
   rail.setAttribute('role', 'scrollbar')
@@ -113,9 +116,11 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     rail.setPointerCapture(pointer)
     if (!onThumb) toPointer(event)
   }
-  function finish(event: PointerEvent) {
-    if (pointer !== event.pointerId) return
+  function finish(event?: PointerEvent) {
+    if (pointer === null || (event && pointer !== event.pointerId)) return
+    const id = pointer
     pointer = null
+    if (rail.hasPointerCapture(id)) rail.releasePointerCapture(id)
     if (heldHeader > Math.max(0, header!.getBoundingClientRect().bottom) + 1) {
       rail.setAttribute('data-resuming', '')
       win.clearTimeout(settleTimer)
@@ -136,6 +141,18 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   const size = new ResizeObserver(resize)
   size.observe(header)
   size.observe(doc.body)
+  function checkMove(event: PointerEvent) {
+    if (pointer === event.pointerId && pointerPressInterrupted(event, win)) finish(event)
+  }
+  function checkExit(event: PointerEvent) {
+    if (pointer === event.pointerId && pointerLeftViewport(event, win)) finish(event)
+  }
+  const blur = () => finish()
+  function hidden() { if (doc.hidden) finish() }
+  win.addEventListener('pointermove', checkMove, { capture: true, passive: true })
+  win.addEventListener('pointerout', checkExit, { capture: true, passive: true })
+  win.addEventListener('blur', blur)
+  doc.addEventListener('visibilitychange', hidden)
   win.addEventListener('resize', resize)
   win.addEventListener('scroll', onScroll, { passive: true })
   rail.addEventListener('pointerdown', start)
@@ -149,6 +166,10 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     locks.disconnect()
     win.clearTimeout(activeTimer)
     win.clearTimeout(settleTimer)
+    win.removeEventListener('pointermove', checkMove, true)
+    win.removeEventListener('pointerout', checkExit, true)
+    win.removeEventListener('blur', blur)
+    doc.removeEventListener('visibilitychange', hidden)
     win.removeEventListener('resize', resize)
     win.removeEventListener('scroll', onScroll)
     rail.remove()

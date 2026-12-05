@@ -23,35 +23,64 @@ export async function checkGallerySkeleton(browser, base) {
       await page.goto(url.href)
       const card = page.locator('[data-component="' + (library === 'glass' ? 'glass-skeleton' : 'skeleton') + '"]')
       const region = card.locator('.eu-show-skeleton-frame')
-      const holder = region.locator('.eu-show-skeleton-item')
+      const holder = region.locator('.eu-show-skeleton-placeholder')
       const shape = holder.locator('.eu-show-skeleton-cover')
       await expect(region).toHaveAttribute('aria-busy', 'true')
       await expect(holder).toBeVisible()
+      await expect(holder).toHaveCSS('opacity', '1')
       await expect(holder).toHaveAttribute('aria-hidden', 'true')
       await expect(holder.locator('button, a, input, [tabindex]')).toHaveCount(0)
       assert.equal(await shape.getAttribute('aria-hidden'), 'true')
       const motion = await shape.evaluate(element => getComputedStyle(element, '::after').animationName)
       assert.equal(motion === 'none', compact)
       const dimensions = locator => locator.evaluate(element => [element.offsetWidth, element.offsetHeight])
-      const outline = async () => ({ frame: await dimensions(region), cover: await dimensions(shape) })
-      const waiting = await outline()
+      const outline = async cover => ({ frame: await dimensions(region), cover: await dimensions(cover) })
+      const waiting = await outline(shape)
+      await region.evaluate(el => {
+        el.addEventListener('transitionrun', event => {
+          if (!event.target.matches('figure') || event.propertyName !== 'opacity') return
+          el.coverTransitions = el.getAnimations({ subtree: true })
+            .filter(animation => animation.effect.target.closest('.eu-show-skeleton-item') &&
+              ['opacity', 'translate'].includes(animation.transitionProperty))
+          for (const animation of el.coverTransitions) {
+            animation.pause()
+            animation.currentTime = 75
+          }
+        })
+      })
       await page.evaluate(() => window.releaseCoverDecode())
       await expect(region.getByRole('img', { name: '小巴哈马浅滩的卫星照片' })).toBeVisible()
       await expect(region).toHaveAttribute('aria-busy', 'false')
-      const ready = await outline()
+      let intermediate
+      if (!compact) {
+        await expect.poll(() => region.evaluate(el => el.coverTransitions?.length ?? 0)).toBeGreaterThan(1)
+        intermediate = await region.evaluate(el => ({
+          cover: Number(getComputedStyle(el.querySelector('figure')).opacity),
+          placeholder: Number(getComputedStyle(el.querySelector('.eu-show-skeleton-placeholder')).opacity),
+          translate: getComputedStyle(el.querySelector('figure')).translate
+        }))
+        assert(intermediate.cover > 0 && intermediate.cover < 1)
+        assert(intermediate.placeholder > 0 && intermediate.placeholder < 1)
+        assert.notEqual(intermediate.translate, 'none')
+        await region.evaluate(el => { for (const animation of el.coverTransitions) animation.finish() })
+      } else {
+        assert.equal(await region.locator('figure').evaluate(el => el.getAnimations().length), 0)
+      }
+      const ready = await outline(region.getByRole('img'))
       assert.deepEqual(ready, waiting, 'Decoding the image must preserve the reserved geometry')
       await card.getByRole('button', { name: '查看骨架' }).click()
       await expect(region).toHaveAttribute('aria-busy', 'true')
       await expect(holder).toHaveAttribute('aria-hidden', 'true')
+      await expect(region.getByRole('img')).toHaveCount(0)
       await card.getByRole('button', { name: '查看封面' }).click()
       await expect(region).toHaveAttribute('aria-busy', 'false')
-      assert.deepEqual(await outline(), waiting)
+      assert.deepEqual(await outline(region.getByRole('img')), waiting)
       if (!compact) {
         await page.emulateMedia({ reducedMotion: 'reduce' })
         await card.getByRole('button', { name: '查看骨架' }).click()
         await expect.poll(() => shape.evaluate(element => getComputedStyle(element, '::after').animationName)).toBe('none')
       }
-      report.push({ library, compact, motion, waiting, ready })
+      report.push({ library, compact, motion, waiting, ready, intermediate })
     } finally { await page.close() }
   }
 

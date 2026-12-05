@@ -8,7 +8,7 @@
 @media (forced-colors: none) {
   @supports (appearance: base-select) and selector(::picker(select)) {
     .dk-picker-anchor {
-      --dk-scroll-active: var(--slate-9);
+      --dk-scroll-active: color-mix(in oklab, var(--dk-text) 70%, var(--eu-glass-environment, var(--dk-surface)));
       --eu-picker-thumb: transparent;
       transition: --eu-picker-thumb var(--dk-exit, 200ms) ease-in;
     }

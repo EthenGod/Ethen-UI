@@ -6,6 +6,7 @@ import { ScrollArea as BaseScrollArea } from '@base-ui/react/scroll-area'
 import { useLayoutEffect, useRef, type ReactElement, type ReactNode, type RefObject } from 'react'
 import { secondaryScrollDistance } from '../lib/scroll-distance.js'
 import { cn } from '../lib/cn.js'
+import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
 
 function Scrollbar({ orientation, viewport }: {
   orientation: 'vertical' | 'horizontal'; viewport: RefObject<HTMLDivElement | null>
@@ -90,6 +91,50 @@ function Scrollbar({ orientation, viewport }: {
       window.clearTimeout(travelTimer)
       travelTimer = window.setTimeout(travelRest, 500)
     }
+    const handle = thumb.current!
+    const win = rail.ownerDocument.defaultView ?? window
+    const doc = win.document
+    let activePointer: number | null = null
+    let listening: AbortController | undefined
+    function stopListening() {
+      activePointer = null
+      listening?.abort()
+      listening = undefined
+    }
+    function grab(event: PointerEvent) {
+      if (event.button !== 0 || !event.isPrimary || activePointer !== null) return
+      activePointer = event.pointerId
+      listening = new win.AbortController()
+      const options = { capture: true, passive: true, signal: listening.signal }
+      win.addEventListener('pointerup', up, options)
+      win.addEventListener('pointercancel', up, options)
+      win.addEventListener('pointermove', checkMove, options)
+      win.addEventListener('pointerout', checkExit, options)
+      win.addEventListener('blur', blur, options)
+      doc.addEventListener('visibilitychange', hidden, options)
+      handle.addEventListener('lostpointercapture', cancel, options)
+    }
+    function up(event: PointerEvent) {
+      if (event.pointerId === activePointer) stopListening()
+    }
+    // Let Base UI finish its own latch and restore scroll-snap. A capture loss
+    // can happen without delivering pointerup to its thumb.
+    function cancel(event?: PointerEvent) {
+      const id = activePointer
+      if (id === null || (event && event.pointerId !== id)) return
+      stopListening()
+      handle.dispatchEvent(new win.PointerEvent('pointercancel', { pointerId: id, bubbles: true }))
+    }
+    const blur = () => cancel()
+    function hidden() { if (doc.hidden) cancel() }
+    function checkMove(event: PointerEvent) {
+      if (activePointer === event.pointerId && pointerPressInterrupted(event, win)) cancel(event)
+    }
+    function checkExit(event: PointerEvent) {
+      if (activePointer === event.pointerId && pointerLeftViewport(event, win)) cancel(event)
+    }
+    rail.addEventListener('pointerdown', grab, true)
+
     function hoverRest() {
       window.clearTimeout(hoverTimer)
       rail.removeAttribute('data-pointer-moving')
@@ -106,6 +151,8 @@ function Scrollbar({ orientation, viewport }: {
     return () => {
       window.clearTimeout(travelTimer)
       hoverRest()
+      rail.removeEventListener('pointerdown', grab, true)
+      stopListening()
       view.removeEventListener('scroll', scrolled)
       rail.removeEventListener('pointermove', move)
       rail.removeEventListener('pointerleave', hoverRest)

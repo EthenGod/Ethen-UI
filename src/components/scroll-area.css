@@ -26,8 +26,6 @@
   --dk-rail-width: 10px;
   --dk-rail-inset: 6px;
   --eu-scroll-focus: var(--dk-focus, Highlight);
-  --dk-scroll-ink: var(--slate-7);
-  --dk-scroll-active: var(--slate-9);
 }
 .eu-scroll-frame.eu-scroll-body { flex: 1 1 auto; }
 .eu-scroll-body > .eu-scroll-viewport { border-radius: var(--dk-radius, var(--eu-radius-md, 10px)); }

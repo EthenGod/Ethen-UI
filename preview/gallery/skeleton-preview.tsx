@@ -34,18 +34,20 @@ export function SkeletonPreview({ Placeholder }: { Placeholder: ComponentType<Pl
 
   return <div className="eu-show-skeleton">
     <div className="eu-show-skeleton-frame" aria-busy={showSkeleton}>
-      {showSkeleton ? <div className="eu-show-skeleton-item" aria-hidden="true"
-        data-waiting={pending && !waitingCue && !inspectSkeleton || undefined}>
+      <div className="eu-show-skeleton-item eu-show-skeleton-placeholder" aria-hidden="true"
+        data-visible={showSkeleton && (!pending || waitingCue || inspectSkeleton) || undefined}>
         <Placeholder className="eu-show-skeleton-cover" aria-hidden />
         <div className="eu-show-skeleton-copy">
           <Placeholder className="eu-show-skeleton-title" aria-hidden />
           <Placeholder className="eu-show-skeleton-caption" aria-hidden />
         </div>
-      </div> : status === 'error' ? <p className="eu-show-skeleton-error" role="alert">封面载入失败</p> :
-        <figure className="eu-show-skeleton-item">
-          <img className="eu-show-skeleton-cover" src={coast} alt="小巴哈马浅滩的卫星照片" />
-          <figcaption className="eu-show-skeleton-copy"><strong>小巴哈马浅滩</strong><span>NASA 地球观测影像</span></figcaption>
-        </figure>}
+      </div>
+      {status === 'ready' && <figure className="eu-show-skeleton-item eu-show-skeleton-content"
+        data-visible={!showSkeleton || undefined} aria-hidden={showSkeleton || undefined}>
+        <img className="eu-show-skeleton-cover" src={coast} alt="小巴哈马浅滩的卫星照片" />
+        <figcaption className="eu-show-skeleton-copy"><strong>小巴哈马浅滩</strong><span>NASA 地球观测影像</span></figcaption>
+      </figure>}
+      {status === 'error' && !inspectSkeleton && <p className="eu-show-skeleton-error" role="alert">封面载入失败</p>}
     </div>
     <div className="eu-show-skeleton-actions">
       <ShellButton variant="secondary" onPress={() => setInspectSkeleton(value => !value)}>

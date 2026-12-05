@@ -78,6 +78,6 @@
 
 尽量沿用 Lucide 的圆端、圆角和笔画。14px 用于辅助行内符号，16px 用于普通动作，18px 用于独立工具按钮或结果类别，尺寸随已有触控命中区域独立设置。搜索、下载、外链、展开与关闭各用对应语义。文字或按钮已有可访问名称时，内联 SVG 设为 `aria-hidden`。
 
-用短位移反馈前进和返回，只移动箭头本身。展开图标随展开状态转向，收藏只过渡填充，复制成功时短暂描画勾号。鼠标悬停动效要求精确指针和悬停能力，键盘使用可见焦点。系统和展厅减少动效时保留最终图标状态。搜索结果类别、普通装饰和品牌标志维持静态。
+方向箭头用短位移反馈前进和返回。全局搜索的镜片收拢对焦，展开预览的两角向外打开，下载箭头落向静止的托盘。让整块操作区域触发部件动效，图标框和点击位置保持原位。展开控件继续按真实状态转向，收藏过渡填充，复制成功时短暂描画勾号。鼠标悬停动效要求精确指针和悬停能力，键盘使用可见焦点。系统和展厅减少动效时保留最终图标状态。搜索结果类别、普通装饰和品牌标志维持静态。
 
-[Lucide 图标语言](https://lucide.dev/contribute/icons/design-principles) · [Lucide 线宽](https://lucide.dev/guide/react/basics/stroke-width) · [Material 图标动效](https://m2.material.io/design/iconography/animated-icons.html) · [Apple Motion](https://developer.apple.com/design/human-interface-guidelines/motion) · [轻量图标动效示例](https://github.com/pqoqubbw/icons) · [Kubai Line](https://icons.kubai.design/docs/guides/line/) · [Kubai 按钮悬停](https://icons.kubai.design/docs/guides/button-hover/)
+[Lucide 图标语言](https://lucide.dev/contribute/icons/design-principles) · [Lucide 线宽](https://lucide.dev/guide/react/basics/stroke-width) · [Material 图标动效](https://m2.material.io/design/iconography/animated-icons.html) · [Apple Motion](https://developer.apple.com/design/human-interface-guidelines/motion) · [Apple SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols) · [轻量图标动效示例](https://github.com/pqoqubbw/icons) · [Kubai Line](https://icons.kubai.design/docs/guides/line/) · [Kubai 按钮悬停](https://icons.kubai.design/docs/guides/button-hover/)

@@ -1,6 +1,8 @@
 /*! Desktop-UI-Kit glass-runtime.js, GPL-3.0-only. Copyright EthenGod and contributors.
  * From commit 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. Press targets and edge reflection adapted; see SOURCES.md. */
 
+import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
+
 // Mount independent surface maps and input feedback for one theme container.
 let nextFilterId = 0
 export function mountGlass(root, animate = true) {
@@ -467,9 +469,13 @@ export function mountGlass(root, animate = true) {
     return !!target.closest('input, textarea') ||
       (target instanceof HTMLElement ? target : target.parentElement)?.isContentEditable
   }
+  function isStaticGestureTarget(target) {
+    return target instanceof Element &&
+      !!target.closest('pre,[data-eu-glass-static],input[readonly],textarea[readonly],.eu-scrollbar')
+  }
   function motionParts(target, point) {
     if (
-      !(target instanceof Element) ||
+      !(target instanceof Element) || isStaticGestureTarget(target) ||
       target.closest('[inert],:disabled,[aria-disabled=true],.eu-glass-switch[data-disabled],.dk-slider-control')
     )
       return []
@@ -750,7 +756,7 @@ export function mountGlass(root, animate = true) {
       || parts.some(el => el.matches('.dk-dialog,.dk-tooltip,[data-eu-glass-layer]') || el.matches(contentSurface))))
     // Reduced motion still distinguishes a drag from a click, without creating a spring.
     const records = animate && !reduced.matches ? parts.map(getMotion) : []
-    const editor = type === 'mouse' && records.length === 1 && target instanceof HTMLInputElement
+    const editor = type === 'mouse' && records.length === 1 && (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)
       && target.selectionStart !== null ? target : null
     const anchored = editor && anchorEditor(records[0], editor, x, y)
     // Capture a button drag on the enclosing frame. The original control then
@@ -786,6 +792,7 @@ export function mountGlass(root, animate = true) {
       return
     }
     if (event.button !== 0) return
+    if (gesture?.id === event.pointerId) endMotion(event, true)
     beginMotion(
       event.target,
       event.pointerId,
@@ -857,7 +864,13 @@ export function mountGlass(root, animate = true) {
       paintMotion(s)
     }
   }
-  on(window, 'pointermove', (event) => moveMotion(event, event.pointerId), { passive: true })
+  on(window, 'pointermove', (event) => {
+    if (pointerPressInterrupted(event, window)) endMotion(event, true)
+    else moveMotion(event, event.pointerId)
+  }, { passive: true, capture: true })
+  on(window, 'pointerout', (event) => {
+    if (pointerLeftViewport(event, window)) endMotion(event, true)
+  }, { passive: true, capture: true })
   // A portalled child can consume the release as well as the initial press.
   on(window, 'pointerup', endMotion, { capture: true, passive: true })
   on(window, 'pointercancel', (event) => {
@@ -913,7 +926,7 @@ export function mountGlass(root, animate = true) {
     )
       event.preventDefault()
   })
-  on(window, 'blur', () => clearMotion())
+  on(window, 'blur', () => endMotion(null, true))
   if (!animate) return () => {
     controller.abort()
     clearMotion()
@@ -1061,7 +1074,7 @@ export function mountGlass(root, animate = true) {
     spread.style.translate = (x - r.left) + 'px ' + (y - r.top) + 'px'
   }
   function lightSurface(target) {
-    if (!owns(target) || target.closest(':disabled,[aria-disabled=true]'))
+    if (!owns(target) || isStaticGestureTarget(target) || target.closest(':disabled,[aria-disabled=true]'))
       return null
     if (target.closest('option, optgroup')) return null
     if (target.matches('.dk-slider-input'))
@@ -1196,6 +1209,7 @@ export function mountGlass(root, animate = true) {
     document,
     'pointermove',
     (event) => {
+      if (contact && contact.id === event.pointerId && pointerPressInterrupted(event, window)) clear()
       if (contact && contact.id === event.pointerId) {
         contact.x = event.clientX
         contact.y = event.clientY
@@ -1231,6 +1245,12 @@ export function mountGlass(root, animate = true) {
     },
     { capture: true, passive: true },
   )
+  on(window, 'pointerout', (event) => {
+    if (pointerLeftViewport(event, window)) clear()
+  }, { capture: true, passive: true })
+  on(window, 'lostpointercapture', event => {
+    if (contact?.id === event.pointerId && event.pointerType !== 'touch') release(event)
+  }, { capture: true, passive: true })
   on(window, 'pointerup', release, { capture: true, passive: true })
   on(window, 'pointercancel', () => clear(), { capture: true, passive: true })
   on(

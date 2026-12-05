@@ -39,6 +39,7 @@
   border-radius: 9px;
   object-fit: cover;
 }
+.eu-show-skeleton-placeholder .eu-show-skeleton-copy { --eu-skeleton-offset:80px; }
 .eu-show-skeleton-copy {
   display: grid;
   grid-template-rows: 20px 18px;

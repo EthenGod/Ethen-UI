@@ -58,7 +58,7 @@
 @media (max-width: 700px) {
   .eu-reading-spread { grid-template-columns: minmax(0, 1fr); }
   .eu-reading-spread > .eu-reading-proof { margin: 0 12px 12px; }
-  .eu-reading-proof img { height: 108px; }
+  .eu-reading-proof img { height: clamp(108px, calc(18vw + 10px), 135px); }
   .eu-reading-text { padding: 14px 16px 17px; }
   .eu-reading-controls { padding: 18px; }
 }

@@ -3,7 +3,7 @@ import { ShellButton } from '../shell/skin.js'
 import coast from '../samples/little-bahama-bank.jpg'
 import './skeleton-preview.css'
 
-type PlaceholderProps = { className?: string; 'aria-hidden'?: true }
+type PlaceholderProps = { className?: string; 'aria-hidden'?: true; 'data-eu-skeleton-part'?: '' }
 
 export function SkeletonPreview({ Placeholder }: { Placeholder: ComponentType<PlaceholderProps> }) {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
@@ -26,6 +26,7 @@ export function SkeletonPreview({ Placeholder }: { Placeholder: ComponentType<Pl
 
   const pending = status === 'loading'
   const showSkeleton = inspectSkeleton || pending
+  const showPlaceholder = showSkeleton && (!pending || waitingCue || inspectSkeleton)
   function retry() {
     setStatus('loading')
     setWaitingCue(false)
@@ -35,11 +36,11 @@ export function SkeletonPreview({ Placeholder }: { Placeholder: ComponentType<Pl
   return <div className="eu-show-skeleton">
     <div className="eu-show-skeleton-frame" aria-busy={showSkeleton}>
       <div className="eu-show-skeleton-item eu-show-skeleton-placeholder" aria-hidden="true"
-        data-visible={showSkeleton && (!pending || waitingCue || inspectSkeleton) || undefined}>
-        <Placeholder className="eu-show-skeleton-cover" aria-hidden />
+        data-visible={showPlaceholder || undefined} data-eu-skeleton-sweep="" data-eu-skeleton-active={showPlaceholder ? "" : undefined}>
+        <Placeholder className="eu-show-skeleton-cover" data-eu-skeleton-part="" aria-hidden />
         <div className="eu-show-skeleton-copy">
-          <Placeholder className="eu-show-skeleton-title" aria-hidden />
-          <Placeholder className="eu-show-skeleton-caption" aria-hidden />
+          <Placeholder className="eu-show-skeleton-title" data-eu-skeleton-part="" aria-hidden />
+          <Placeholder className="eu-show-skeleton-caption" data-eu-skeleton-part="" aria-hidden />
         </div>
       </div>
       {status === 'ready' && <figure className="eu-show-skeleton-item eu-show-skeleton-content"

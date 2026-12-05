@@ -96,6 +96,7 @@ export function usePreviewAppearance(preference: ColorMode, reduced: boolean) {
       stop(reveal)
       flushSync(() => commit(requested.current))
     }
+    window.addEventListener('resize', interrupt, { passive: true, signal: reveal.input.signal })
     for (const type of ['pointerdown', 'keydown', 'wheel']) {
       document.addEventListener(type, interrupt, { capture: true, passive: true, signal: reveal.input.signal })
     }

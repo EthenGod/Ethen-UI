@@ -40,7 +40,7 @@ export async function checkGlassPhysicalAudit(browser, base) {
       ['glass-fields', 'textbox', '项目名称', 1],
       ['glass-fields', 'textbox', '工作空间', 0],
       ['glass-select', 'combobox', '导出画质', 1],
-      ['glass-switch', null, '.eu-glass-switch:not([data-disabled])', 1],
+      ['glass-switch', null, '.eu-glass-switch:not([data-disabled])', 0],
       ['glass-slider', 'slider', '音量', 0],
       ['glass-segmented', 'radio', '周', 1],
       ['glass-surface', 'button', '收藏 Ethen Studio', 1],

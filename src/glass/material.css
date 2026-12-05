@@ -484,7 +484,7 @@
           transparent
         );
         backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-blur)))
-          saturate(145%);
+          saturate(var(--eu-thumb-lens-saturation, 145%));
         border-color: color-mix(in srgb, var(--dk-border) 32%, transparent);
         box-shadow:
           inset 0 0 0 1px var(--dk-glass-edge),
@@ -687,7 +687,7 @@
         box-shadow: none;
       }
       .dk-slider-thumb {
-        --dk-glass-blur: 0.65px;
+        --dk-glass-blur: var(--eu-thumb-lens-blur);
         --dk-glass-tint: color-mix(in srgb, var(--dk-surface) 8%, transparent);
         border: 1px solid
           color-mix(in srgb, var(--dk-accent) 36%, var(--dk-hover-border));

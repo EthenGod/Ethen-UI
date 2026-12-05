@@ -10,6 +10,7 @@ import {
   type ButtonProps as AriaButtonProps, type TooltipProps as AriaTooltipProps,
 } from 'react-aria-components'
 import { GroupTooltipContent, SharedTooltipGroup } from '../components/tooltip-group.js'
+import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
 import { observePickerScroll } from './picker-scroll.js'
 import { ScrollArea } from '../components/scroll-area.js'
 import { GlassSelection, useGlassReducedMotion } from './glass.js'
@@ -137,7 +138,59 @@ export interface GlassSwitchProps {
 
 export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChange, disabled = false,
   pending = false, className, name, value }: GlassSwitchProps) {
-  return <AriaSwitch id={id} aria-label={label} isSelected={checked} defaultSelected={defaultChecked}
+  const control = useRef<HTMLLabelElement>(null)
+  useEffect(() => {
+    const target = control.current!
+    const doc = target.ownerDocument
+    const win = doc.defaultView!
+    let press: AbortController | undefined
+    let cancelled = false
+    function watchPress(event: PointerEvent) {
+      if (event.button !== 0 || !event.isPrimary || press || target.hasAttribute('data-disabled')) return
+      cancelled = false
+      press = new win.AbortController()
+      const { pointerId, pointerType } = event
+      const options = { capture: true, passive: true, signal: press.signal }
+      function clear() {
+        press?.abort()
+        press = undefined
+      }
+      function cancel() {
+        clear()
+        cancelled = true
+        // Reset the press primitive's state before a later pointerup arrives.
+        target.dispatchEvent(new win.PointerEvent('pointercancel', { bubbles: true, pointerId, pointerType }))
+      }
+      const end = (event: PointerEvent) => { if (event.pointerId === pointerId) clear() }
+      win.addEventListener('pointerup', end, options)
+      win.addEventListener('pointercancel', end, options)
+      win.addEventListener('blur', event => {
+        if (event.target === win) cancel()
+      }, options)
+      win.addEventListener('pointerout', event => {
+        if (event.pointerId === pointerId && pointerLeftViewport(event, win)) cancel()
+      }, options)
+      win.addEventListener('pointermove', event => {
+        if (event.pointerId === pointerId && pointerPressInterrupted(event, win)) cancel()
+      }, options)
+      doc.addEventListener('visibilitychange', () => { if (doc.hidden) cancel() }, options)
+    }
+    function preventCancelledClick(event: MouseEvent) {
+      // Browsers can still click the original label when the interrupted
+      // pointer returns held. Keyboard and assistive activation have no click count.
+      if (!cancelled || event.detail === 0) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    }
+    target.addEventListener('pointerdown', watchPress, { passive: true })
+    target.addEventListener('click', preventCancelledClick, true)
+    return () => {
+      target.removeEventListener('pointerdown', watchPress)
+      target.removeEventListener('click', preventCancelledClick, true)
+      press?.abort()
+    }
+  }, [])
+  return <AriaSwitch ref={control} id={id} aria-label={label} isSelected={checked} defaultSelected={defaultChecked}
     onChange={onCheckedChange} isDisabled={disabled || pending} name={name} value={value}
     aria-busy={pending || undefined} className={classes('eu-glass-switch', className)}>
     {state => <span className="dk-switch" data-checked={state.isSelected || undefined}

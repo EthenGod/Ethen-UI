@@ -502,7 +502,8 @@ export function mountGlass(root, animate = true) {
   }
   function motionParts(target, point) {
     const front = interactionTarget(target)
-    if (!front || front.closest('.dk-slider-control')) return []
+    // Range and switch thumbs animate locally. Their controls own the gesture.
+    if (!front || front.closest('.dk-slider-control, .eu-glass-switch')) return []
     const control = front.matches(controlSelector)
     // Reduced motion keeps click/drag discrimination but does not allocate spring states.
     if (!animate || reduced.matches) return control || (point && pairedFrame(front)) ? [front] : []
@@ -519,9 +520,6 @@ export function mountGlass(root, animate = true) {
     if (front.matches('.dk-field input')) {
       const field = front.closest(hostSelector)
       if (owns(field) && field.dataset.euGlassHost === 'field') return [field]
-    }
-    if (front.matches('.eu-glass-switch, .eu-glass-switch *')) {
-      return [front.closest('.eu-glass-switch').querySelector('.dk-switch')].filter(owns)
     }
     const frame = point && pairedFrame(front)
     if (frame) return [frame, front]
@@ -1083,10 +1081,8 @@ export function mountGlass(root, animate = true) {
   }
   function lightSurface(target) {
     const front = interactionTarget(target)
-    if (!front || target.closest('option, optgroup')) return null
+    if (!front || target.closest('option, optgroup, .eu-glass-switch')) return null
     if (front.matches('.dk-slider-input')) return front.parentElement.querySelector('.dk-slider-thumb')
-    if (front.matches('.eu-glass-switch, .eu-glass-switch *'))
-      return front.closest('.eu-glass-switch').querySelector('.dk-switch')
     if (front.matches(glassSelector + ',.dk-button,.dk-segments>button,.dk-tab-list>button,.dk-field input')) return front
     if (!front.matches(hostSelector)) return null
     return front.querySelector(':scope > [data-eu-glass-layer], :scope > [data-eu-glass-decoration] > [data-eu-glass-layer]')

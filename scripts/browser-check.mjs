@@ -22,6 +22,7 @@ import { checkGlassGestureScope, checkReadingPreviewEdge } from './check-glass-g
 import { checkInterruptedDrags } from './check-interrupted-drags.mjs'
 import { checkSemanticIconMotion } from './check-semantic-icon-motion.mjs'
 import { checkGlassRailMaterial } from './check-glass-rail-material.mjs'
+import { checkGlassSwitchLens, checkRailBrightness } from './check-rail-switch-motion.mjs'
 import { checkGuideTextBoundary } from './check-guide-text-boundary.mjs'
 import { checkNarrowControls } from './check-narrow-controls.mjs'
 import { checkGlassSelectionTravel } from './check-glass-selection-travel.mjs'
@@ -529,6 +530,8 @@ try {
   await check('glass-reading-preview-edge', () => checkReadingPreviewEdge(browser, baseUrl))
   await check('glass-search-and-window-drag-interruption', () => checkInterruptedDrags(browser, baseUrl))
   await check('glass-rails-material-and-short-gesture-threshold', () => checkGlassRailMaterial(browser, baseUrl))
+  await check('rail-brightness-independent-of-scroll-geometry', () => checkRailBrightness(browser, baseUrl))
+  await check('glass-switch-local-lens-and-cancellation', () => checkGlassSwitchLens(browser, baseUrl))
   await check('spotlight-wrapping-results-and-touch', () => checkSpotlightInput(browser, baseUrl))
   await check('spotlight-native-modal-presence', () => checkSpotlightPresence(browser, baseUrl))
 

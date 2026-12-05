@@ -185,6 +185,8 @@
 }
 
 .dk-switch {
+  --eu-switch-track-ink: var(--dk-switch-off);
+  --eu-switch-thumb-ink: white;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -194,52 +196,72 @@
   padding: 2px;
   border: 1px solid transparent;
   border-radius: 999px;
-  background: var(--dk-switch-off);
+  background: var(--eu-switch-track-ink);
   cursor: pointer;
   transition: background-color var(--dk-fast) ease-out, opacity var(--dk-fast) ease-out;
 }
 .dk-switch::before { position: absolute; inset: -4px 0; border-radius: inherit; content: ''; }
-.dk-switch[data-checked] { background: var(--dk-switch-on); }
-.dk-switch:hover:not([data-disabled], [data-checked]) { background: var(--dk-switch-off-hover); }
-.dk-switch[data-checked]:hover:not([data-disabled]) { background: var(--dk-switch-on-hover); }
+.dk-switch[data-checked] { --eu-switch-track-ink: var(--dk-switch-on); --eu-switch-thumb-ink: var(--dk-switch-checked-ink); }
+@media (hover: hover) {
+  .dk-switch:hover:not([data-disabled], [data-checked]) { --eu-switch-track-ink: var(--dk-switch-off-hover); }
+  .dk-switch[data-checked]:hover:not([data-disabled]) { --eu-switch-track-ink: var(--dk-switch-on-hover); }
+}
 .dk-thumb {
   display: block;
   width: 16px;
   height: 16px;
-  border-radius: 50%;
-  background: white;
+  border-radius: 999px;
+  background: var(--eu-switch-thumb-ink);
   box-shadow: 0 1px 2px #0003;
-  transform: translateX(var(--dk-thumb-x, 0px)) scaleX(var(--dk-thumb-scale, 1));
-  transition: transform var(--dk-fast) var(--dk-spring), background-color var(--dk-fast) ease-out;
+  transform: translateX(var(--dk-thumb-x, 0px)) scale(var(--dk-thumb-scale, 1), var(--eu-switch-thumb-y, 1));
+  transition: transform 190ms var(--dk-spring), background-color 190ms ease-out, box-shadow 190ms ease-out;
 }
-.dk-switch[data-checked] .dk-thumb { --dk-thumb-x: 14px; background: var(--dk-switch-checked-ink); }
+.dk-switch[data-checked] .dk-thumb { --dk-thumb-x: 14px; }
 .dk-switch:dir(rtl)[data-checked] .dk-thumb { --dk-thumb-x: -14px; }
-.dk-switch:active:not([data-disabled]) .dk-thumb,
-.eu-glass-switch[data-pressed]:not([data-disabled]) .dk-thumb { --dk-thumb-scale: var(--dk-thumb-press); }
 .dk-switch[data-disabled] { opacity: .45; cursor: default; }
 .dk-switch[aria-busy="true"] { opacity: 1; cursor: progress; }
 
-@media (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
+@media (forced-colors: none) and (not (prefers-contrast: more)) {
   @supports (backdrop-filter: blur(1px)) {
     .dk-switch {
-      background: color-mix(in srgb, var(--dk-switch-off) 44%, transparent);
+      background: color-mix(in srgb, var(--eu-switch-track-ink) var(--eu-switch-track-tint, 44%), transparent);
       border-color: color-mix(in srgb, var(--dk-text) 17%, transparent);
       box-shadow: inset 0 1px 3px rgb(0 0 0 / .12);
     }
-    .dk-switch[data-checked] { background: color-mix(in srgb, var(--dk-switch-on) 55%, transparent); }
+    .dk-switch[data-checked] { --eu-switch-track-tint: 55%; }
     @media (hover: hover) {
-      .dk-switch:hover:not([data-disabled], [data-checked]) { background: color-mix(in srgb, var(--dk-switch-off-hover) 55%, transparent); }
-      .dk-switch[data-checked]:hover:not([data-disabled]) { background: color-mix(in srgb, var(--dk-switch-on-hover) 66%, transparent); }
+      .dk-switch:hover:not([data-disabled], [data-checked]) { --eu-switch-track-tint: 55%; }
+      .dk-switch[data-checked]:hover:not([data-disabled]) { --eu-switch-track-tint: 66%; }
     }
-    .dk-switch .dk-thumb, .dk-switch[data-checked] .dk-thumb {
-      background: linear-gradient(150deg, rgb(240 249 255 / .38), rgb(240 249 255 / .04) 64%),
-        color-mix(in srgb, #e7f0f7 61%, transparent);
-      backdrop-filter: blur(2px) saturate(1.25);
-      box-shadow: inset 0 -1px 2px rgb(31 65 87 / .16), 0 1px 3px rgb(0 0 0 / .23);
+    .dk-switch .dk-thumb {
+      background: linear-gradient(152deg, rgb(232 246 255 / .20), transparent 58%),
+        color-mix(in srgb, light-dark(#f0f5f8, #dcebf4) var(--eu-switch-thumb-tint, 74%), transparent);
+      backdrop-filter: blur(var(--eu-thumb-lens-blur)) saturate(var(--eu-thumb-lens-saturation));
+      box-shadow: inset 0 0 0 1px var(--eu-switch-thumb-edge, rgb(36 64 83 / .17)), 0 1px 3px rgb(0 0 0 / .20);
+    }
+    .eu-glass-switch[data-pressed]:not([data-disabled]) .dk-thumb {
+      --eu-switch-thumb-tint: 32%;
+      --eu-switch-thumb-edge: light-dark(rgb(37 65 87 / .36), rgb(192 224 246 / .45));
+      --dk-thumb-scale: var(--dk-thumb-press);
+      --eu-switch-thumb-y: 1.07;
+      transition-duration: 140ms;
     }
   }
 }
 
+/* Positive override: engines without the preference still support lens optics. */
+@media (prefers-reduced-transparency: reduce) {
+  .dk-switch { background: var(--eu-switch-track-ink); border-color: transparent; box-shadow: none; }
+  .dk-switch .dk-thumb {
+    background: var(--eu-switch-thumb-ink);
+    backdrop-filter: none;
+    box-shadow: 0 1px 2px #0003;
+  }
+  .eu-glass-switch[data-pressed]:not([data-disabled]) .dk-thumb {
+    --dk-thumb-scale: 1;
+    --eu-switch-thumb-y: 1;
+  }
+}
 
 .dk-segmented { min-width: 0; margin: 0; padding: 0; border: 0; }
 .dk-segmented legend { max-width: 100%; padding: 0; margin-block-end: 6px; overflow-wrap: anywhere; }

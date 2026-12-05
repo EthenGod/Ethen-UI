@@ -33,6 +33,8 @@
   --dk-switch-on: var(--blue-9);
   --dk-switch-on-hover: var(--blue-10);
   --dk-thumb-press: 1.12;
+  --eu-thumb-lens-blur: .65px;
+  --eu-thumb-lens-saturation: 145%;
   --dk-switch-checked-ink: white;
   --dk-selected: var(--gray-5);
   --dk-menu-selected: var(--gray-3);

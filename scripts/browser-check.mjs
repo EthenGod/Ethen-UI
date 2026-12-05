@@ -974,6 +974,7 @@ try {
     await fresh(320, 700, baseUrl + '#glass')
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const picker = page.getByRole('combobox', { name: '正文字号' })
+    await picker.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
     await picker.press('Space')
     const first = picker.locator('option').first()
     const row = await first.boundingBox()

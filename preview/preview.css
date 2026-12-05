@@ -235,6 +235,10 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
 @media (prefers-reduced-motion:no-preference) {
   .eu-suite-root:not([data-reduce-motion="true"]) .eu-show-favorite-icon { transition:fill var(--eu-fast) ease-out; }
 }
+/* Keep explicitly sized Lucide glyphs aligned across the gallery skins. */
+:where(.eu-suite-root,.eu-proof-root) .button .lucide[width="14"] { width:14px; height:14px; }
+:where(.eu-suite-root,.eu-proof-root) .button .lucide[width="16"] { width:16px; height:16px; }
+:where(.eu-suite-root,.eu-proof-root) .button .lucide[width="18"] { width:18px; height:18px; }
 .eu-suite-copy { flex:none; }
 .eu-suite-copy-label { min-inline-size:4em; text-align:center; }
 .eu-suite-copy-error { display:block; font-size:var(--eu-preview-caption); color:var(--danger); margin-top:5px; }

@@ -70,11 +70,18 @@ export async function checkGalleryIcons({ browser, baseUrl, check }) {
         await touch.goto(baseUrl + '#' + library)
         const forward = touch.getByRole('link', { name: '交互样板', exact: true })
         await expect(forward).toBeVisible()
+        const themeIcon = touch.locator('[data-eu-theme-toggle] svg')
+        await expect(themeIcon).toHaveCSS('width', '18px')
+        await expect(themeIcon).toHaveCSS('height', '18px')
         // Observe the real tap's resulting hover state before default navigation replaces the document.
         await forward.evaluate(link => link.addEventListener('click', event => event.preventDefault(), { once: true }))
         await forward.tap()
         assert.equal(await offset(forward), 0)
         await expect(forward.locator('svg')).not.toHaveCSS('translate', '2px')
+        await touch.goto(baseUrl + '?sample#' + library)
+        const icon = touch.getByRole('button', { name: '预览封面', exact: true }).locator('.lucide-maximize-2')
+        await expect(icon).toHaveCSS('width', '16px')
+        await expect(icon).toHaveCSS('height', '16px')
       } finally { await touch.close() }
 
       for (const system of [true, false]) {

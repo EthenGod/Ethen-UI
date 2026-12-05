@@ -32,11 +32,8 @@ export async function checkGallerySkeleton(browser, base) {
       assert.equal(await shape.getAttribute('aria-hidden'), 'true')
       const motion = await shape.evaluate(element => getComputedStyle(element, '::after').animationName)
       assert.equal(motion === 'none', compact)
-      const outline = async () => {
-        const rectangle = await region.boundingBox()
-        const cover = await shape.boundingBox()
-        return { frame: [rectangle.width, rectangle.height], cover: [cover.width, cover.height] }
-      }
+      const dimensions = locator => locator.evaluate(element => [element.offsetWidth, element.offsetHeight])
+      const outline = async () => ({ frame: await dimensions(region), cover: await dimensions(shape) })
       const waiting = await outline()
       await page.evaluate(() => window.releaseCoverDecode())
       await expect(region.getByRole('img', { name: '小巴哈马浅滩的卫星照片' })).toBeVisible()

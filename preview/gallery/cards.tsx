@@ -1,4 +1,4 @@
-import { createRef, useContext, useMemo, useRef, useState, type CSSProperties, type Ref } from 'react'
+import { useContext, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Code2, Maximize2, Search } from 'lucide-react'
 import { GallerySkinContext, ShellButton, ShellSurface } from '../shell/skin.js'
 import { useTheme } from '../../src/theme.js'
@@ -9,11 +9,11 @@ export type LibraryStyle = 'default' | 'glass'
 export type InspectMode = 'preview' | 'code'
 export type InspectHandler = (item: ShowcaseItem, mode: InspectMode, trigger: HTMLButtonElement) => void
 
-function ComponentCard({ item, onInspect, library, exit, cardRef }: {
-  item: ShowcaseItem; onInspect: InspectHandler; library: LibraryStyle; exit?: CSSProperties; cardRef?: Ref<HTMLDivElement>
+function ComponentCard({ item, onInspect, library, exit }: {
+  item: ShowcaseItem; onInspect: InspectHandler; library: LibraryStyle; exit?: CSSProperties
 }) {
   const Preview = item.Preview
-  return <ShellSurface ref={cardRef} className="eu-suite-card" role={exit ? undefined : 'article'} data-component={exit ? undefined : item.id}
+  return <ShellSurface className="eu-suite-card" role={exit ? undefined : 'article'} data-component={exit ? undefined : item.id}
     data-filter-exit={exit ? item.id : undefined} style={exit} aria-hidden={exit ? true : undefined} inert={Boolean(exit)} aria-labelledby={'title-' + item.id}
     data-eu-glass-host={library === 'glass' ? 'group' : undefined}>
     <header className="eu-suite-card-head">
@@ -47,8 +47,6 @@ export function CollectionBrowser({ library, items, query, onQueryChange, onInsp
   const matches = useMemo(() => matchesQuery(items, query), [items, query])
   const visible = selection && query === selection.title && matches.includes(selection) ? [selection] : matches
   const { grid, exits, capture } = useFilterMotion(visible, library, reducedMotion)
-  const onlyResult = visible.length === 1 ? visible[0].id : null
-  const singleCard = useMemo(() => createRef<HTMLDivElement>(), [onlyResult])
   const rendered = [...visible, ...items.filter(item => exits.has(item.id) && !visible.includes(item))]
   function changeQuery(value: string, selected?: ShowcaseItem) {
     capture(selected ? [selected] : matchesQuery(items, value))
@@ -65,11 +63,11 @@ export function CollectionBrowser({ library, items, query, onQueryChange, onInsp
         <span role="status" aria-atomic="true">{visible.length}<span className="eu-suite-sr"> 个组件</span></span>
       </div>
       <FocusSearch label="搜索组件" placeholder="搜索组件…" clearLabel="清空组件搜索" suggestionsLabel="组件搜索建议"
-        value={query} onValueChange={changeQuery} inputRef={searchInput} resultsRef={onlyResult ? singleCard : grid} matches={matches} />
+        value={query} onValueChange={changeQuery} inputRef={searchInput} resultsRef={grid} matches={matches} />
     </div>
     <div ref={grid} className="eu-suite-grid" data-library={library}>
       {rendered.map(item => <ComponentCard key={item.id} item={item} library={library} onInspect={onInspect}
-        cardRef={item.id === onlyResult ? singleCard : undefined} exit={visible.includes(item) ? undefined : exits.get(item.id)} />)}
+        exit={visible.includes(item) ? undefined : exits.get(item.id)} />)}
       {!visible.length && <div className="eu-suite-empty">
         <Search size={28} aria-hidden="true" /><h3>没有找到组件</h3>
         <ShellButton variant="secondary" onPress={clearSearch}>清空搜索</ShellButton>

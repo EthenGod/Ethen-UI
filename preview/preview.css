@@ -400,9 +400,3 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
 .eu-suite-card:is([data-filter-exit],[data-filter-reveal]) > .eu-suite-material-layer::before { opacity:var(--eu-gallery-card-strength); }
 
 .eu-suite-examples { display:flex; align-items:center; flex-wrap:wrap; gap:6px 16px; }
-.eu-search-example { box-sizing:border-box; position:relative; width:min(100%,760px); margin-inline:auto; padding:clamp(24px,6vw,72px) clamp(14px,4vw,36px); }
-.eu-search-example > header { margin-block:clamp(28px,7vh,72px) 28px; }
-.eu-search-example h1 { margin:0 0 12px; font-size:var(--eu-preview-title); line-height:1.2; }
-.eu-search-example p { margin:0 0 16px; color:var(--suite-muted); }
-.eu-search-example .eu-suite-card .eu-suite-stage { min-height:180px; }
-.eu-search-example-card .eu-suite-card-head { justify-content:space-between; }

@@ -30,8 +30,8 @@ export function initialPreferences(): Preferences {
   }
 }
 
-export function previewHref(library: LibraryStyle, sample: boolean | 'search', { mode, reduced, scene }: Preferences) {
-  const params = sample === 'search' ? ['sample=search'] : sample ? ['sample'] : []
+export function previewHref(library: LibraryStyle, sample: boolean, { mode, reduced, scene }: Preferences) {
+  const params = sample ? ['sample'] : []
   if (mode !== 'light') params.push('mode=' + mode)
   if (reduced) params.push('motion=reduced')
   if (scene !== 'ribbon') params.push('scene=' + scene)

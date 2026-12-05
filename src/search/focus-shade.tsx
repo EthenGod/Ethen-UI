@@ -19,7 +19,6 @@ export function FocusShade({ active, reduced, field, popup, results, popupOpen, 
   const shade = useRef<HTMLDivElement>(null)
   const blur = useRef<SVGFilterElement>(null)
   const opening = useRef<SVGRectElement>(null)
-  const resultOpening = useRef<SVGRectElement>(null)
   const [host, setHost] = useState<HTMLElement | null>(null)
   const dismiss = useRef(onDismiss)
   dismiss.current = onDismiss
@@ -49,30 +48,26 @@ export function FocusShade({ active, reduced, field, popup, results, popupOpen, 
       }
       const left = view?.offsetLeft ?? 0, top = view?.offsetTop ?? 0
       const right = left + (view?.width ?? win!.innerWidth), bottom = top + (view?.height ?? win!.innerHeight)
-      const a = anchor!.getBoundingClientRect(), b = menu?.getBoundingClientRect()
-      // Flip and nested scrolling can move the menu independently of its trigger.
-      const x1 = Math.min(a.left, b?.left ?? a.left), y1 = Math.min(a.top, b?.top ?? a.top)
-      const x2 = Math.max(a.right, b?.right ?? a.right), y2 = Math.max(a.bottom, b?.bottom ?? a.bottom)
-      if (y2 < top + 24 || y1 > bottom - 24 || x2 <= left || x1 >= right) {
-        dismiss.current()
-        return
-      }
+      // A single contour connects the field, its positioned menu and the results,
+      // even while one of them scrolls outside the visual viewport.
+      const regions = [anchor!, menu, results?.current].flatMap(node => {
+        const rect = node?.getBoundingClientRect()
+        return rect && rect.width > 0 && rect.height > 0 ? [rect] : []
+      })
+      if (!regions.length) { dismiss.current(); return }
+      const x1 = Math.min(...regions.map(r => r.left)), x2 = Math.max(...regions.map(r => r.right))
+      const y1 = Math.min(...regions.map(r => r.top)), y2 = Math.max(...regions.map(r => r.bottom))
+      if (y2 <= top || y1 >= bottom || x2 <= left || x1 >= right) { dismiss.current(); return }
       const padding = Math.min(48, (right - left) * .09)
-      function place(node: SVGRectElement, x: number, y: number, endX: number, endY: number) {
-        // Limit the blurred paint to the visible viewport plus its feather, even for long result lists.
-        const minX = Math.max(x - padding, left - 100), minY = Math.max(y - padding, top - 100)
-        const maxX = Math.min(endX + padding, right + 100), maxY = Math.min(endY + padding, bottom + 100)
-        for (const [key, value] of Object.entries({ x: minX - bounds.x, y: minY - bounds.y,
-          width: Math.max(0, maxX - minX), height: Math.max(0, maxY - minY) })) {
-          const text = String(value)
-          if (node.getAttribute(key) !== text) node.setAttribute(key, text)
-        }
+      // Keep a three-sigma bleed beyond each visible edge without allocating
+      // the full height of a long grid to the feather filter.
+      const x = Math.max(x1 - padding, left - 100), y = Math.max(y1 - padding, top - 100)
+      const endX = Math.min(x2 + padding, right + 100), endY = Math.min(y2 + padding, bottom + 100)
+      const rect = opening.current!
+      for (const [key, value] of Object.entries({ x: x - bounds.x, y: y - bounds.y, width: endX - x, height: endY - y })) {
+        const text = String(value)
+        if (rect.getAttribute(key) !== text) rect.setAttribute(key, text)
       }
-      place(opening.current!, x1, y1, x2, y2)
-      const found = results?.current?.getBoundingClientRect()
-      if (found && found.width && found.height && found.bottom >= top && found.top <= bottom) {
-        place(resultOpening.current!, found.left, found.top, found.right, found.bottom)
-      } else resultOpening.current!.setAttribute('width', '0')
       veil!.dataset.mode = theme?.dataset.dkMode ?? theme?.dataset.euMode ?? theme?.dataset.theme ??
         (win!.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
       // ResizeObserver skips compositor travel. Follow a moving result or menu
@@ -121,7 +116,7 @@ export function FocusShade({ active, reduced, field, popup, results, popupOpen, 
         <mask id={id + '-window'} x="0" y="0" width="100%" height="100%" maskUnits="userSpaceOnUse" style={{ maskType: 'luminance' }}>
           <rect width="100%" height="100%" fill="white" />
           <g fill="black" filter={'url(#' + id + '-soft)'}>
-            <rect ref={opening} rx="36" /><rect ref={resultOpening} rx="36" />
+            <rect ref={opening} rx="36" />
           </g>
         </mask>
       </defs>

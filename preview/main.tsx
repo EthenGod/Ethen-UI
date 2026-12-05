@@ -13,7 +13,7 @@ import { ShellButton, ShellDialog, ShellSegmented, ShellSurface, ShellToggle } f
 import { currentLibrary, initialDisplay, SkinLoadNotice, useLibraryRequest } from './shell/library-request.js'
 import { usePreviewAppearance } from './shell/appearance.js'
 import { initialPreferences, previewHref, usePreviewScene } from './shell/preferences.js'
-import { SearchSample } from './samples/search.js'
+import { GallerySearch, type GallerySearchProps } from './gallery/spotlight.js'
 import { Brand, CopyCode } from './shell/shared.js'
 import type { ShowcaseItem } from './gallery/types.js'
 import '../src/styles.css'
@@ -33,19 +33,11 @@ const libraryNames = { default: '默认风格组件库', glass: '液态玻璃组
 const collectionOptions = [{ value: 'default', label: '默认风格', icon: <Layers2 size={15} /> }, { value: 'glass', label: '液态玻璃', icon: <Droplets size={15} /> }]
 const viewOptions = [{ value: 'preview', label: '效果预览' }, { value: 'code', label: '最小用法' }]
 
-const GlassSearchSample = lazy(async () => {
+// The glass catalog stays in the same lazy chunk as its real component demos.
+const GlassGallerySearch = lazy(async () => {
   const { glassDemos } = await loadGlassCollection()
-  return { default: () => <SearchSample library="glass" items={glassDemos} /> }
+  return { default: (props: Omit<GallerySearchProps, 'items'>) => <GallerySearch {...props} items={glassDemos} /> }
 })
-
-function SearchSampleApp() {
-  const [preferences] = useState(initialPreferences)
-  const library = currentLibrary()
-  return <Theme className="eu-suite-root" data-library={library} data-scene={preferences.scene} mode={preferences.mode}
-    motion={preferences.reduced ? 'reduced' : 'system'}>
-    <ActiveSkin library={library}>{library === 'glass' ? <GlassSearchSample /> : <SearchSample library="default" items={defaultItems} />}</ActiveSkin>
-  </Theme>
-}
 
 function SampleUnavailable() {
   const preferences = initialPreferences()
@@ -94,6 +86,7 @@ function UsageGuide({ library, open, onOpenChange }: { library: LibraryStyle; op
 function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduced, scene, setScene }: { library: LibraryStyle | null; setLibrary: (style: LibraryStyle) => void; target: 'light' | 'dark'; mode: ColorMode; setMode: (value: ColorMode) => void; reduced: boolean; setReduced: (value: boolean) => void; scene: string; setScene: (value: string) => void }) {
   // State lives above the lazy skin, including retained content during overlay exits.
   const [query, setQuery] = useState('')
+  const [searchOnArrival, setSearchOnArrival] = useState(example === 'search')
   const { requested: requestedLibrary, choose: requestLibrary, loadFailed, returnToDefault } = useLibraryRequest('replace')
   const [reading, setReading] = useState(initialReading)
   const [inspected, setInspected] = useState<ShowcaseItem | null>(null)
@@ -138,6 +131,7 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       if (!['#default', '#glass'].includes(window.location.hash)) return
       focusOrigin.current = shell.current?.contains(document.activeElement) && document.activeElement instanceof HTMLElement
         ? document.activeElement : null
+      setSearchOnArrival(false)
       setInspectorOpen(false)
       setGuideOpen(false)
     }
@@ -183,6 +177,7 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
   function choose(next: LibraryStyle) {
     if (next === requestedLibrary) return
     focusOrigin.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setSearchOnArrival(false)
     requestLibrary(next)
     if (next === library) {
       restore.current = null
@@ -190,6 +185,7 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
     }
   }
   function inspect(item: ShowcaseItem, tab: InspectMode) { setInspected(item); setInspectorTab(tab); setInspectorOpen(true) }
+  const openSearchResult = (item: ShowcaseItem) => inspect(item, 'preview')
   if (!library) return loading
   return <ActiveSkin library={library}><div ref={attachShell} className="eu-suite-shell" onFocusCapture={event => {
     if (requestedLibrary !== library && !event.target.closest('[role="dialog"]')) focusOrigin.current = event.target
@@ -218,7 +214,9 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
         <div><h1 id="collection-title">{library === 'default' ? '默认风格' : '液态玻璃'}<span>组件库</span></h1>
           <div className="eu-suite-examples">
             <a className="eu-suite-sample-link" href={previewHref(library, true, { mode, reduced, scene })}>交互样板<ArrowUpRight size={14} /></a>
-            <a className="eu-suite-sample-link" href={previewHref(library, 'search', { mode, reduced, scene })}>全局搜索<ArrowUpRight size={14} /></a>
+            {library === 'glass'
+              ? <GlassGallerySearch onSelect={openSearchResult} defaultOpen={searchOnArrival} />
+              : <GallerySearch items={defaultItems} onSelect={openSearchResult} defaultOpen={searchOnArrival} />}
           </div>
         </div>
         {library === 'glass' && <div className="eu-suite-scenes" role="group" aria-label="玻璃背景">
@@ -253,5 +251,10 @@ function PreviewApp() {
   return <Theme className="eu-suite-root" data-library={library} data-scene={scene} mode={appearance.displayed} accent="blue" motion={reduced ? 'reduced' : 'system'}><Gallery library={library} setLibrary={setLibrary} target={appearance.target} mode={mode} setMode={setMode} reduced={reduced} setReduced={setReduced} scene={scene} setScene={setScene} /></Theme>
 }
 const example = new URLSearchParams(location.search).get('sample')
-createRoot(document.getElementById('root')!).render(<StrictMode>{example === 'search'
-  ? <SearchSampleApp /> : example !== null ? <Suspense fallback={loading}><SampleApp /></Suspense> : <PreviewApp />}</StrictMode>)
+if (example === 'search' && (location.protocol === 'https:' || location.protocol === 'http:')) {
+  const url = new URL(location.href)
+  url.searchParams.delete('sample')
+  history.replaceState(history.state, '', url)
+}
+createRoot(document.getElementById('root')!).render(<StrictMode>{example !== null && example !== 'search'
+  ? <Suspense fallback={loading}><SampleApp /></Suspense> : <PreviewApp />}</StrictMode>)

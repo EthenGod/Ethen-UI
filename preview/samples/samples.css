@@ -78,6 +78,7 @@
 .eu-proof-print {
   box-sizing: border-box;
   position: relative;
+  border-radius: clamp(8px, 1.2vw, 14px);
   overflow: hidden;
   isolation: isolate;
   container-type: inline-size;
@@ -112,14 +113,27 @@
 }
 .eu-proof-fields > button { inline-size: 100%; justify-content: center; gap: 8px; margin-top: 24px; }
 .eu-proof-fields > button.button,.eu-proof-fields > button.dk-button[data-variant][data-size] { min-height: 44px; font-size: var(--eu-preview-body); }
+.eu-proof-glass .eu-proof-fields > button.dk-button {
+  inline-size: max-content;
+  min-inline-size: min(100%, 9.5rem);
+  justify-self: end;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .eu-proof-root:not([data-reduce-motion="true"]) .eu-proof-glass .eu-proof-fields > button[data-pending] > svg {
+    animation: eu-proof-preview-spin 900ms linear infinite;
+  }
+}
+@keyframes eu-proof-preview-spin { to { rotate: 1turn; } }
 .eu-proof-states { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 17px; border-top: 1px solid var(--proof-rule); }
 .eu-proof-states > span { font-size: var(--eu-preview-caption); color: var(--proof-muted); }
 .eu-proof-footer { border-top: 1px solid var(--proof-rule); min-height: 72px; margin-top: clamp(30px, 5vw, 72px); font-size: var(--eu-preview-caption); color: var(--proof-muted); }
 .eu-proof-footer .eu-toggle-field { width: auto; }
 .eu-proof-footer .eu-toggle-field__control { gap: 10px; }
 .eu-proof-glass .eu-suite-glass-toggle label { cursor: pointer; }
-.eu-proof-glass .eu-suite-material-layer { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
-.eu-proof-glass :is(.eu-proof-header-surface, .eu-proof-mat, .eu-proof-settings) > :not(.eu-suite-material-layer) { position: relative; }
+.eu-proof-glass [data-eu-glass-host="group"] { border-radius: var(--dk-panel-radius); }
+.eu-proof-glass [data-eu-glass-host="group"] > .eu-suite-material-layer { position: absolute; inset: 0; pointer-events: none; z-index: 0; border-radius: inherit; }
+.eu-proof-glass [data-eu-glass-host="group"] > :not(.eu-suite-material-layer) { position: relative; }
 .eu-proof-glass .eu-proof-mat { padding: clamp(12px, 1.25vw, 20px); }
 .eu-proof-modal.modal__dialog, .eu-proof-modal.dk-dialog { width: min(640px, calc(100% - 32px)); max-width: 100%; }
 .eu-proof-modal .eu-proof-print { width: min(100%, calc(52dvh * var(--proof-ratio))); margin-inline: auto; }

@@ -786,13 +786,10 @@ export function mountGlass(root, animate = true) {
   // Observe the native contact before that boundary; activation stays with the control.
   on(root, 'pointerdown', (event) => {
     if (!owns(event.target) && !owns(event.target.closest?.(groupSelector))) return
+    if (!event.isPrimary || event.button !== 0) return
+    if (gesture && gesture.id !== 'keyboard' && gesture.id !== event.pointerId) return
+    if (gesture) endMotion(null, true)
     suppressClick = false
-    if (!event.isPrimary) {
-      clearMotion()
-      return
-    }
-    if (event.button !== 0) return
-    if (gesture?.id === event.pointerId) endMotion(event, true)
     beginMotion(
       event.target,
       event.pointerId,
@@ -1230,7 +1227,7 @@ export function mountGlass(root, animate = true) {
     root,
     'pointerdown',
     (event) => {
-      if (!event.isPrimary || !owns(event.target)) return
+      if (!event.isPrimary || !owns(event.target) || (contact && contact.id !== event.pointerId)) return
       if (event.pointerType === 'mouse') {
         mouse = true
         point = { x: event.clientX, y: event.clientY }
@@ -1246,13 +1243,15 @@ export function mountGlass(root, animate = true) {
     { capture: true, passive: true },
   )
   on(window, 'pointerout', (event) => {
-    if (pointerLeftViewport(event, window)) clear()
+    if ((!contact || contact.id === event.pointerId) && pointerLeftViewport(event, window)) clear()
   }, { capture: true, passive: true })
   on(window, 'lostpointercapture', event => {
     if (contact?.id === event.pointerId && event.pointerType !== 'touch') release(event)
   }, { capture: true, passive: true })
   on(window, 'pointerup', release, { capture: true, passive: true })
-  on(window, 'pointercancel', () => clear(), { capture: true, passive: true })
+  on(window, 'pointercancel', (event) => {
+    if (!contact || contact.id === event.pointerId) clear()
+  }, { capture: true, passive: true })
   on(
     window,
     'keyup',
@@ -1262,7 +1261,9 @@ export function mountGlass(root, animate = true) {
     },
     { capture: true, passive: true },
   )
-  on(root, 'pointerleave', () => clear(), { passive: true })
+  on(root, 'pointerleave', (event) => {
+    if (!contact || contact.id === event.pointerId) clear()
+  }, { passive: true })
   on(window, 'blur', () => clear())
   on(document, 'visibilitychange', () => {
     if (document.hidden) clear()

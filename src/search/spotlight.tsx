@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Search, X } from 'lucide-react'
 import { useSpotlightPresence } from './spotlight-presence.js'
 import { ScrollArea } from '../components/scroll-area.js'
@@ -38,8 +38,8 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
   const panel = useRef<HTMLDivElement>(null), viewport = useRef<HTMLDivElement>(null), rows = useRef<HTMLUListElement>(null)
   const selection = useRef<T | null>(null)
   const opener = useRef<HTMLElement | null>(null)
-  const composing = useRef(false), outside = useRef(false)
-  const press = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null)
+  const composing = useRef(false)
+  const press = useRef<{ id: number; type: string; target: Element; x: number; y: number; moved: boolean; released: boolean } | null>(null)
   const size = useRef<Animation | null>(null), fade = useRef<Animation | null>(null)
   const before = useRef<{ height: number; opacity: number } | null>(null)
   const [showing, setShowing] = useState(false), [query, setQuery] = useState('')
@@ -93,7 +93,7 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
       const trigger = box.previousElementSibling
       opener.current = current instanceof HTMLElement && current !== box.ownerDocument.body ? current :
         trigger instanceof HTMLElement ? trigger : null
-      before.current = null; composing.current = false; outside.current = false; press.current = null
+      before.current = null; composing.current = false; press.current = null
       box.style.removeProperty('--eu-spot-lines')
       delete box.dataset.multiline
       setQuery(''); setDraft(null); setChoice(0)
@@ -161,21 +161,33 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
   useLayoutEffect(() => {
     if (!showing) return
     const box = dialog.current!, win = box.ownerDocument.defaultView!, view = win.visualViewport
-    const cancelPress = () => { press.current = null; outside.current = false }
+    function cancelPress() { press.current = null }
+    function cancelPointer(event: PointerEvent) {
+      if (press.current?.id === event.pointerId) cancelPress()
+    }
+    function releasePointer(event: PointerEvent) {
+      const start = press.current
+      if (start?.id !== event.pointerId) return
+      start.released = true
+      start.moved ||= Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 6
+    }
     function leave(event: PointerEvent) {
-      if (pointerLeftViewport(event, win)) cancelPress()
+      if (pointerLeftViewport(event, win)) cancelPointer(event)
     }
     function movement(event: PointerEvent) {
       const start = press.current
+      if (!start || start.id !== event.pointerId) return
       if (pointerPressInterrupted(event, win)) {
         cancelPress()
-      } else if (start?.id === event.pointerId && Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 6) {
+      } else if (Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 6) {
         start.moved = true
       }
     }
     win.addEventListener('blur', cancelPress)
     win.addEventListener('pointerout', leave, true)
     win.addEventListener('pointermove', movement, true)
+    win.addEventListener('pointerup', releasePointer, true)
+    win.addEventListener('pointercancel', cancelPointer, true)
     function fit() {
       const h = view?.height ?? win.innerHeight, width = view?.width ?? win.innerWidth
       const top = width <= 760 ? (h < 620 ? 16 : 72) : Math.min(144, Math.max(80, h * .12))
@@ -191,6 +203,8 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
       win.removeEventListener('blur', cancelPress)
       win.removeEventListener('pointerout', leave, true)
       win.removeEventListener('pointermove', movement, true)
+      win.removeEventListener('pointerup', releasePointer, true)
+      win.removeEventListener('pointercancel', cancelPointer, true)
       win.removeEventListener('resize', fit); view?.removeEventListener('resize', fit); view?.removeEventListener('scroll', fit)
     }
   }, [showing])
@@ -226,14 +240,34 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
     }
   }
 
+  function isPointerClick(event: MouseEvent<Element>) {
+    const from = press.current
+    if (!from) return false
+    const native = event.nativeEvent
+    // WebKit can emit a compatible mouse click after the real touch pointerup.
+    // Its click ID and adjusted coordinates need not match the touch event.
+    const compatibleTouch = from.type === 'touch' && 'pointerType' in native && native.pointerType === 'mouse'
+    if ('pointerId' in native && from.id !== native.pointerId && !compatibleTouch) return false
+    press.current = null
+    return from.released && from.target === event.currentTarget && !from.moved &&
+      (compatibleTouch || Math.hypot(event.clientX - from.x, event.clientY - from.y) < 6)
+  }
+
   return <><Action className={['eu-spot-trigger', className].filter(Boolean).join(' ')} onPress={open}
     aria-label={label} aria-haspopup="dialog" aria-controls={id} aria-expanded={showing}>
     <Search size={16} data-eu-icon-action="focus" aria-hidden="true" />{label}
   </Action>
   <dialog ref={dialog} id={id} className="eu-spot-dialog" aria-label={label} data-reduced={reduced || undefined}
     onCancel={event => { event.preventDefault(); if (!composing.current) close() }} onClose={closed}
-    onPointerDown={event => { outside.current = event.target === event.currentTarget }}
-    onClick={event => { if (outside.current && event.currentTarget === event.target) close(); outside.current = false }}
+    onPointerDown={event => {
+      if (!event.isPrimary || event.button !== 0) return
+      const from = press.current
+      if (from && !from.released && from.id !== event.pointerId) return
+      const target = event.target === event.currentTarget ? event.currentTarget :
+        event.target instanceof Element ? event.target.closest('[role="option"]') : null
+      press.current = target ? { id: event.pointerId, type: event.pointerType, target, x: event.clientX, y: event.clientY, moved: false, released: false } : null
+    }}
+    onClick={event => { if (event.currentTarget === event.target && isPointerClick(event)) close() }}
     onKeyDown={event => {
       if (event.key === 'Escape' && !event.nativeEvent.isComposing && !composing.current && event.nativeEvent.keyCode !== 229) {
         event.preventDefault(); event.stopPropagation(); close()
@@ -260,17 +294,11 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
         <ScrollArea className="eu-spot-scroll" viewport={<div ref={viewport} />}
           content={<ul ref={rows} role="listbox" id={id + '-results'} aria-label="搜索结果" />}>
           {found.map((item, index) => <li key={item.id} id={optionId(index)} role="option" aria-selected={index === active}
-            onPointerDown={event => { if (event.isPrimary && event.button === 0) press.current = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false } }}
-            onPointerCancel={() => { press.current = null }}
             onMouseDown={event => event.preventDefault()}
             onPointerMove={event => {
               if (event.pointerType === 'mouse' && !event.buttons && (event.movementX || event.movementY)) setChoice(index)
             }}
-            onClick={event => {
-              const from = press.current
-              press.current = null
-              if (!event.detail || (from && !from.moved && Math.hypot(event.clientX - from.x, event.clientY - from.y) < 6)) choose(item)
-            }}>
+            onClick={event => { if (!event.detail || isPointerClick(event)) choose(item) }}>
             <span className="eu-spot-item-icon" aria-hidden="true">{item.icon ?? <Search size={18} />}</span>
             <div><strong>{highlight(item.title, term)}</strong>{item.description && <p>{highlight(item.description, term)}</p>}</div>
           </li>)}

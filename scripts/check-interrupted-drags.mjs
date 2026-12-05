@@ -16,7 +16,14 @@ export async function checkInterruptedDrags(browser, base) {
   try {
     await p.addInitScript(() => {
       window.pointerReceipt = []
-      window.addEventListener('pointerdown', event => { window.mostRecentPointer = event.pointerId }, true)
+      window.addEventListener('pointerdown', event => {
+        if (event.isTrusted) window.mostRecentPointer = event.pointerId
+      }, true)
+      window.addEventListener('click', event => {
+        if (event.target.closest?.('.eu-spot-dialog'))
+          window.pointerReceipt.push({ type: 'click', option: !!event.target.closest('[role=option]'),
+            backdrop: event.target.matches('.eu-spot-dialog'), detail: event.detail, trusted: event.isTrusted })
+      }, true)
       window.addEventListener('pointermove', event => {
         if (event.clientX < 0 || event.buttons === 0 || event.clientX >= innerWidth)
           window.pointerReceipt.push({ type: 'move', x: event.clientX, buttons: event.buttons, trusted: event.isTrusted })
@@ -60,6 +67,57 @@ export async function checkInterruptedDrags(browser, base) {
       await expect(p.locator('.eu-suite-inspector')).toHaveCount(0)
       await expect.poll(() => panel.evaluate(el => getComputedStyle(el).translate)).toBe('none')
     }
+    // Move back over the same option with the primary button still held. Chrome
+    // still generates a click when it sees the same down/up target.
+    const receiptStart = await p.evaluate(() => window.pointerReceipt.length)
+    const same = await at(option, .24)
+    await p.mouse.move(same.x, same.y)
+    await p.mouse.down()
+    await move(-18, same.y, 1)
+    await expect(panel).not.toHaveAttribute(held, '')
+    await expect.poll(() => panel.evaluate(el => getComputedStyle(el).translate)).toBe('none')
+    await move(same.x, same.y, 1)
+    await p.mouse.up()
+    await expect(dialog).toHaveAttribute('data-presence', 'open')
+    await expect(p.locator('.eu-suite-inspector')).toHaveCount(0)
+    const sameOptionClick = await p.evaluate(index => window.pointerReceipt.slice(index).some(event =>
+      event.type === 'click' && event.option && event.detail > 0 && event.trusted), receiptStart)
+    assert(sameOptionClick, 'the browser must actually dispatch click on the same option')
+    const backdropStart = await p.evaluate(() => window.pointerReceipt.length)
+    const blank = { x: 18, y: 96 }
+    await p.mouse.move(blank.x, blank.y)
+    await p.mouse.down()
+    await move(-18, blank.y, 1)
+    await move(blank.x, blank.y, 1)
+    await p.mouse.up()
+    await expect(dialog).toHaveAttribute('data-presence', 'open')
+    const sameBackdropClick = await p.evaluate(index => window.pointerReceipt.slice(index).some(event =>
+      event.type === 'click' && event.backdrop && event.detail > 0 && event.trusted), backdropStart)
+    assert(sameBackdropClick, 'the browser must actually dispatch click on the returned backdrop')
+    await p.mouse.click(blank.x, blank.y)
+    await expect(trigger).toBeFocused()
+    await trigger.click()
+    await expect(dialog).toHaveAttribute('data-presence', 'open')
+
+    // Unrelated pointer streams must not clear the original mouse session.
+    const second = await at(option, .25)
+    await p.mouse.move(second.x, second.y); await p.mouse.down()
+    await expect(panel).toHaveAttribute(held, '')
+    await option.evaluate(el => {
+      for (const type of ['pointerdown', 'pointermove', 'pointercancel']) {
+        el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 99, pointerType: 'pen',
+          isPrimary: true, buttons: type === 'pointerdown' ? 1 : 0 }))
+      }
+    })
+    await expect(panel).toHaveAttribute(held, '')
+    await p.mouse.up()
+    const inspector = p.locator('.eu-suite-inspector')
+    await expect(inspector).toBeVisible()
+    await p.keyboard.press('Escape')
+    await expect(inspector).toHaveCount(0)
+    await trigger.click()
+    await expect(dialog).toHaveAttribute('data-presence', 'open')
+
     // Native text selection stays on the textarea even though the bar follows the hand.
     await field.fill('abcdefghijklmnop 原生选字')
     const fieldArea = await field.boundingBox()
@@ -127,8 +185,23 @@ export async function checkInterruptedDrags(browser, base) {
     const seen = await p.evaluate(() => window.pointerReceipt)
     assert(seen.some(e => (e.type === 'out' || e.x < 0 || e.x >= 1226) && e.buttons === 1 && e.trusted),
       'Trusted Chromium dispatch produced a viewport exit while the primary button was held')
-    assert(seen.some(e => e.buttons === 0 && e.trusted), 'Trusted move without the pressed button')
+    assert(seen.some(e => e.type === 'move' && e.buttons === 0 && e.trusted), 'Trusted move without the pressed button')
+    await p.goto(base + '?mode=light#default')
+    await trigger.click()
+    await expect(dialog).toHaveAttribute('data-presence', 'open')
+    const defaultPoint = await at(option, .24)
+    await p.mouse.move(defaultPoint.x, defaultPoint.y)
+    await p.mouse.down()
+    await move(-18, defaultPoint.y, 1)
+    await move(defaultPoint.x, defaultPoint.y, 1)
+    await p.mouse.up()
+    await expect(dialog).toHaveAttribute('data-presence', 'open')
+    await expect(inspector).toHaveCount(0)
+    await field.press('Enter')
+    await expect(inspector).toBeVisible()
+
     return { boundaries: ['viewport', 'missing-up', 'blur', 'cancel'], selection, separateThumb: true,
-      sliderCaptureLost: true, documentRailReleased: true }
+      defaultReturnDoesNotSelect: true, keyboardSelection: true,
+      sameOptionClick, sameBackdropClick, unrelatedPointerIgnored: true, sliderCaptureLost: true, documentRailReleased: true }
   } finally { await p.close() }
 }

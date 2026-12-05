@@ -56,11 +56,11 @@ function Sources({ glass, code }: { glass: boolean; code: string }) {
       : 'Theme 内使用 HeroUI 3.2.8 的 Card、Button、Modal 和 Drawer。Field 与 SelectField 组合该版本的字段和列表控件。'}</p>
     <p>封面排版、画幅选择和样板布局由展厅实现。</p>
     <a href={glass ? 'https://github.com/EthenGod/Desktop-UI-Kit/tree/' + glassRevision : 'https://github.com/heroui-inc/heroui/tree/v3.2.8'}
-      target="_blank" rel="noreferrer">{glass ? 'Desktop UI Kit · 6e2c8a6 · GPL-3.0-only' : 'HeroUI · v3.2.8 · Apache-2.0'}<ArrowUpRight size={13} /></a>
+      target="_blank" rel="noreferrer">{glass ? 'Desktop UI Kit · 6e2c8a6 · GPL-3.0-only' : 'HeroUI · v3.2.8 · Apache-2.0'}<ArrowUpRight size={14} aria-hidden="true" /></a>
     <div className="eu-proof-code-head"><h3>封面表单源码</h3><CopyCode code={code} /></div>
     <p>这是样板实际使用的表单，已换成包的公开导入。在 {glass ? 'GlassTheme' : 'Theme'} 内使用，由父组件管理标题、画幅、按钮状态和预览回调。</p>
     <ScrollArea label="封面表单源码" className="eu-scroll-code" viewport={<pre />} content={<code />}>{code}</ScrollArea>
-    <a href={photoSource} target="_blank" rel="noreferrer">照片来源 · NASA / Johnson Space Center<ArrowUpRight size={13} /></a>
+    <a href={photoSource} target="_blank" rel="noreferrer">照片来源 · NASA / Johnson Space Center<ArrowUpRight size={14} aria-hidden="true" /></a>
   </div>
 }
 
@@ -70,7 +70,7 @@ export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, ga
   }) {
   const glass = library === 'glass'
   const glassGroup = glass ? 'group' : undefined
-  const resolvedMode = usePreviewScene(library)
+  usePreviewScene(library)
   const [layer, setLayer] = useState<'preview' | 'source' | null>(null)
   const nav = useRef<HTMLElement>(null)
   const submittedFrom = useRef<Element | null>(null)
@@ -152,16 +152,16 @@ export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, ga
             onChange={value => onLibraryChange(value as LibraryStyle)} /></nav>
           <div className="eu-proof-nav-actions">
             <ShellButton isIconOnly data-eu-theme-toggle="" aria-label={targetMode === 'dark' ? '切换浅色模式' : '切换深色模式'} onPress={() => onToggleMode(targetMode === 'dark' ? 'light' : 'dark')}>
-              {resolvedMode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+              {targetMode === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
             </ShellButton>
-            <a className="eu-proof-catalog" href={galleryHref}><ArrowLeft size={14} />组件目录</a>
+            <a className="eu-proof-catalog" href={galleryHref}><ArrowLeft size={14} aria-hidden="true" data-eu-icon-direction="back" />组件目录</a>
           </div>
         </ShellSurface>
       </header>
       <main className="eu-proof-main" aria-busy={library !== selectedLibrary || undefined}>
         <div className="eu-proof-heading">
           <h1>影集封面</h1>
-          <ShellButton variant="secondary" onPress={() => setLayer('source')}><Code2 size={16} />查看实现</ShellButton>
+          <ShellButton variant="secondary" aria-haspopup="dialog" onPress={() => setLayer('source')}><Code2 size={16} aria-hidden="true" />查看实现</ShellButton>
         </div>
         {recovery}
         <div className="eu-proof-spread">

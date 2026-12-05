@@ -1,6 +1,6 @@
 # Ethen UI 项目交接
 
-两套展厅的「搜索组件」以一个羽化开口覆盖字段、候选和结果区。点主展厅「全局搜索」或按 Ctrl/⌘ + K、/ 即可查找并打开真实组件详情。`?sample=search` 兼容旧书签，`?sample` 进入影集。两种搜索均可从对应包入口导入。二级滚动条按实际滚动 24px 开始显示。玻璃鼠标光的历史基准见[搜索与光照](docs/verification/gallery-v16.md)。
+两套展厅的「搜索组件」以一个羽化开口覆盖字段、候选和结果区。点主展厅「全局搜索」或按 Ctrl/⌘ + K、/ 即可查找并打开真实组件详情。`?sample=search` 兼容旧书签，`?sample` 进入影集。两种搜索均可从对应包入口导入。二级滚动条在同一次滚动中实际累计消耗 128 CSS px 时显示。两套新增可切换的封面骨架加载示例。玻璃鼠标光的历史基准见[搜索与光照](docs/verification/gallery-v16.md)。
 
 上一轮在原有阅读展厅和影集入口复查了明暗切换、玻璃滑块、展示框拖动与弹层可读性。组件清单、前后指标和重跑入口见[全库复查](docs/verification/gallery-v14.md)。
 
@@ -47,7 +47,7 @@ npm exec -- vite preview --host 127.0.0.1 --port 4184 --strictPort
 
 包名为 `@ethengod/ui`，使用 ESM、React 19 和锁文件中的依赖。默认入口使用 HeroUI 3.2.8 的组件与 `Theme`，玻璃入口使用 `GlassTheme` 和独立样式。玻璃材质源自 Desktop-UI-Kit 的固定提交 `6e2c8a657069e7e8a73dc69a2fae6f25241def5b`，沿用 GPL-3.0-only。分栏、动效和页面组合按需引入。[组件手册](COMPONENTS.md) · [来源与许可](THIRD-PARTY.md)
 
-展厅有 12 张默认卡和 10 张玻璃卡。独立示例补查表单、动效、页面组合以及文档中的实际程序。机器目录按真实公开入口登记组件、主题和 hook，当前 77 个运行时导出包含两套页内与全局搜索。[项目地图](PROJECT_MAP.md) · [AI 接入](AI_INTEGRATION.md) · [组件目录](catalog.json)
+展厅有 13 张默认卡和 11 张玻璃卡。独立示例补查表单、动效、页面组合以及文档中的实际程序。机器目录按真实公开入口登记组件、主题和 hook，当前 78 个运行时导出包含两套页内与全局搜索。[项目地图](PROJECT_MAP.md) · [AI 接入](AI_INTEGRATION.md) · [组件目录](catalog.json)
 
 接入项目在自己的 `AGENTS.md` 记录页面范围、风格、目标环境和业务验收要求。后续改动界面时，按这些要求读取实际安装版本的指南和组件目录。
 

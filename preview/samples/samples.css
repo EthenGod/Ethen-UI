@@ -57,6 +57,7 @@
 .eu-proof-header-surface .eu-suite-brand-light { color: inherit; }
 .eu-proof-nav-actions { justify-self: end; display: flex; align-items: center; gap: 14px; }
 .eu-proof-catalog, .eu-proof-sources a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.eu-proof-catalog svg, .eu-proof-sources a svg { flex: none; }
 .eu-proof-catalog { font-size: var(--eu-preview-body); font-weight: 550; white-space: nowrap; }
 @media (hover: hover) {
   .eu-proof-catalog:hover, .eu-proof-sources a:hover { text-decoration: underline; text-underline-offset: 3px; }

@@ -32,7 +32,16 @@ async function frame(dialog, fraction) {
         output: alpha ? Number(alpha[1]) / (alpha[2] ? 100 : 1) : null,
         text: Number(getComputedStyle(el.querySelector('.eu-spot-icon,.eu-spot-scroll')).opacity) }
     })
-    return { duration, from: Number(animation.effect.getKeyframes()[0]['--eu-spot-strength']),
+    const bar = node.querySelector('.eu-spot-bar'), halo = getComputedStyle(bar, '::after')
+    const haloPaint = halo.boxShadow.match(/(?:rgba?|color|oklab|oklch)\([^)]+\)/)?.[0]
+    let haloAlpha = null
+    if (haloPaint) {
+      const context = document.createElement('canvas').getContext('2d')
+      context.fillStyle = haloPaint
+      context.fillRect(0, 0, 1, 1)
+      haloAlpha = context.getImageData(0, 0, 1, 1).data[3] / 255
+    }
+    return { duration, haloAlpha, from: Number(animation.effect.getKeyframes()[0]['--eu-spot-strength']),
       value: Number(css.getPropertyValue('--eu-spot-strength')), backdrop: Number(getComputedStyle(node, '::backdrop').opacity),
       native: node.matches(':modal'), focusInside: node.contains(node.ownerDocument.activeElement),
       rootOpacity: css.opacity, rootFilter: css.filter, rootBackdrop: css.backdropFilter, surfaces }
@@ -49,6 +58,8 @@ function checkFrame(f, skin, material) {
   assert.equal(f.rootFilter, 'none')
   assert.equal(f.rootBackdrop, 'none')
   near(f.backdrop, f.value)
+  if (skin === 'glass') near(f.haloAlpha, .46 * f.value)
+  else assert.equal(f.haloAlpha, null)
   for (const paint of f.surfaces) {
     if (skin === 'default') { near(paint.paint, f.value); continue }
     assert.equal(paint.paint, 1)
@@ -65,6 +76,43 @@ function checkFrame(f, skin, material) {
   }
 }
 
+async function focusFeedback(dialog, skin) {
+  const bar = dialog.locator('.eu-spot-bar'), input = bar.locator('textarea')
+  const viewport = dialog.locator('.eu-spot-scroll .eu-scroll-viewport')
+  if (skin === 'default') {
+    await viewport.focus()
+    await expect.poll(() => bar.evaluate(el => el.getAnimations().length)).toBe(0)
+    const idle = await bar.evaluate(el => getComputedStyle(el).borderTopColor)
+    await input.focus()
+    await expect.poll(() => bar.evaluate(el => getComputedStyle(el).borderTopColor)).not.toBe(idle)
+    await expect.poll(() => bar.evaluate(el => el.getAnimations().length)).toBe(0)
+    return { idle, focused: await bar.evaluate(el => getComputedStyle(el).borderTopColor) }
+  }
+
+  await expect.poll(() => bar.evaluate(el => +getComputedStyle(el, '::after').opacity)).toBe(1)
+  const focusFrames = []
+  for (const gaining of [false, true]) {
+    const step = await bar.evaluate((el, focusInput) => {
+      const target = focusInput ? el.querySelector('textarea') : el.closest('dialog').querySelector('.eu-scroll-viewport')
+      target.focus({ preventScroll: true })
+      // Read the actual CSS Transition from this focus change. A renderer
+      // under load can skip a middle frame if we race its refresh clock.
+      const tween = el.getAnimations({ subtree: true }).find(a => a.transitionProperty === 'opacity')
+      if (!tween) throw new Error('Missing focus-glow transition')
+      const duration = tween.effect.getComputedTiming().duration
+      tween.pause()
+      tween.currentTime = duration / 2
+      const middle = +getComputedStyle(el, '::after').opacity
+      tween.finish()
+      return { duration, middle, end: +getComputedStyle(el, '::after').opacity }
+    }, gaining)
+    assert(step.middle > .1 && step.middle < .9 && step.end === Number(gaining), JSON.stringify(step))
+    near(step.duration, gaining ? 250 : 200)
+    focusFrames.push(step)
+  }
+  return focusFrames
+}
+
 export async function checkSpotlightPresence(browser, base) {
   const evidence = []
   for (const skin of ['default', 'glass']) {
@@ -79,6 +127,7 @@ export async function checkSpotlightPresence(browser, base) {
       const inspector = page.locator('.eu-suite-inspector')
       await trigger.click()
       await expect(dialog).toHaveAttribute('data-presence', 'open')
+      const focus = await focusFeedback(dialog, skin)
       const material = await dialog.evaluate(node => {
         const lens = node.querySelector('.eu-search-material')
         const filter = lens && getComputedStyle(lens, '::before').backdropFilter
@@ -104,6 +153,7 @@ export async function checkSpotlightPresence(browser, base) {
       await holdNext(dialog, 'entering')
       await page.keyboard.press('Control+k')
       const reopened = await frame(dialog, .25)
+      checkFrame(reopened, skin, material)
       near(reopened.from, interrupted.value)
       near(reopened.duration, 250 * (1 - interrupted.value))
       await finish(dialog)
@@ -167,7 +217,7 @@ export async function checkSpotlightPresence(browser, base) {
       await input.press('Escape')
       await expect(dialog).not.toBeVisible()
       await expect(trigger).toBeFocused()
-      evidence.push({ skin, material, entering, interrupted, reopened, exit })
+      evidence.push({ skin, material, focus, entering, interrupted, reopened, exit })
     } finally { await page.close() }
   }
   return evidence

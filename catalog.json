@@ -1711,6 +1711,30 @@
       ]
     },
     {
+      "name": "GlassSkeleton",
+      "library": "glass",
+      "category": "glass",
+      "status": "available",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "形状已知的液态玻璃加载占位 glass skeleton",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/skeleton.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<section aria-busy=\"true\"><GlassSkeleton style={{ width: 68, height: 68 }} /></section>",
+      "constraints": [
+        "占位没有可聚焦元素，组件对辅助技术隐藏。外部区域管理 aria-busy、结果与错误。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
       "name": "GlassSurface",
       "library": "glass",
       "category": "glass",

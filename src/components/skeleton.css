@@ -1,0 +1,9 @@
+.eu-theme[data-reduce-motion='true'] .skeleton--pulse,
+.eu-theme[data-reduce-motion='true'] .skeleton--shimmer::before,
+.eu-theme[data-reduce-motion='true'] .skeleton--shimmer::after { animation: none; }
+
+@media (prefers-reduced-motion:reduce) {
+  .eu-theme .skeleton--pulse,
+  .eu-theme .skeleton--shimmer::before,
+  .eu-theme .skeleton--shimmer::after { animation: none; }
+}

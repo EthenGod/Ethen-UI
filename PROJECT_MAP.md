@@ -20,7 +20,7 @@
 | src/motion/ | 按需动效、来源与许可证 |
 | preview/main.tsx、preview/preview.css | 两套风格的展厅入口、搜索、预览与代码 |
 | preview/shell/ | 两套真实组件驱动的导航、搜索、卡片与浮层；玻璃整页材质 |
-| preview/gallery/ | 默认 12 张卡、玻璃 10 张卡、阅读首屏及共享卡片与类型 |
+| preview/gallery/ | 默认 13 张卡、玻璃 11 张卡、阅读首屏及共享卡片与类型 |
 | preview/samples/ | 本地“影集封面”双风格评审页、照片、可复制表单和浮层 |
 | preview/shell/inspector-portals.tsx | 展厅详情与内层示例共用的 Portal 容器 |
 | preview/gallery/reading.tsx、reading-glass.tsx、reading.css | 默认与玻璃展厅的首屏试用和实时排版稿 |

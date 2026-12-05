@@ -1,0 +1,20 @@
+.eu-show-icon-expander > svg {
+  rotate: 0deg;
+  transform-origin: center;
+}
+.eu-show-icon-expander[aria-expanded='true'] > svg { rotate: 180deg; }
+
+@media (prefers-reduced-motion:no-preference) {
+  .eu-suite-root:not([data-reduce-motion='true']) .eu-show-icon-expander > svg {
+    transition: rotate 150ms ease-out;
+  }
+  :is(.eu-suite-root,.eu-proof-root):not([data-reduce-motion='true']) .eu-show-icon-success > path {
+    stroke-dasharray: 24;
+    animation: eu-show-icon-confirm 170ms ease-out both;
+  }
+}
+
+@keyframes eu-show-icon-confirm {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}

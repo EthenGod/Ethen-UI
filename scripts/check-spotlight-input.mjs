@@ -114,26 +114,50 @@ export async function checkSpotlightInput(browser, base) {
       evidence.push({ skin, single, expanding, contracting, wrapped, distinctIcons })
     } finally { await page.close() }
 
-    const touch = await browser.newPage({ viewport: { width: 320, height: 360 }, hasTouch: true, reducedMotion: 'reduce' })
-    try {
-      url.searchParams.set('mode', 'light')
-      await touch.goto(url.href)
-      const trigger = touch.getByRole('button', { name: '全局搜索', exact: true })
-      await trigger.tap()
-      const dialog = touch.locator('.eu-spot-dialog'), close = dialog.getByRole('button', { name: '关闭搜索' })
-      const field = dialog.getByRole('textbox', { name: '全局搜索', exact: true })
-      for (const text of ['', '窄窗中不能命中的中文长搜索'.repeat(5)]) {
-        await field.fill(text)
-        await expect(close).toBeInViewport({ ratio: 1 })
-        const hit = await close.boundingBox()
-        assert(hit.height >= 44 && hit.width >= 44)
-        assert.equal(await dialog.locator('.eu-spot-bar').evaluate(el => el.getAnimations().length), 0)
-        await close.tap()
-        await expect(dialog).not.toBeVisible()
-        await expect(trigger).toBeFocused()
-        if (!text) await trigger.tap()
-      }
-    } finally { await touch.close() }
+    // A docked keyboard may shrink only visualViewport. Keep the layout
+    // viewport unchanged so the test would catch positioning against innerHeight.
+    for (const width of [320, 1226]) {
+      const touch = await browser.newPage({ viewport: { width, height: 640 }, hasTouch: true, reducedMotion: 'reduce' })
+      try {
+        url.searchParams.set('mode', 'light')
+        await touch.goto(url.href)
+        const trigger = touch.getByRole('button', { name: '全局搜索', exact: true })
+        const dialog = touch.locator('.eu-spot-dialog')
+        const field = dialog.getByRole('textbox', { name: '全局搜索', exact: true })
+        for (const text of ['', '不能命中的长搜索'.repeat(12)]) {
+          await trigger.tap()
+          await expect(field).toBeFocused()
+          await expect(dialog.getByRole('button', { name: '关闭搜索', includeHidden: true })).toHaveCount(0)
+          await touch.evaluate(() => {
+            Object.defineProperties(visualViewport, {
+              height: { configurable: true, value: 240 },
+              offsetTop: { configurable: true, value: 28 },
+            })
+            visualViewport.dispatchEvent(new Event('resize'))
+          })
+          await field.fill(text)
+          if (!text) {
+            const gap = await geometry(dialog)
+            // All of the reclaimed space belongs to the list. Only the
+            // panel's existing padding/border should remain below it.
+            assert(gap.innerGap >= 8 && gap.innerGap <= 13, JSON.stringify(gap))
+          } else {
+            await expect(dialog.locator('.eu-spot-empty')).toBeVisible()
+          }
+          const target = await dialog.evaluate(node => {
+            const view = visualViewport, bottom = view.offsetTop + view.height
+            const x = Math.round(view.width / 2), y = Math.floor(bottom - 12)
+            return { x, y, room: bottom - node.getBoundingClientRect().bottom,
+              backdrop: document.elementFromPoint(x, y) === node }
+          })
+          assert(target.room >= 24 && target.backdrop, JSON.stringify({ skin, width, text, target }))
+          assert.equal(await dialog.locator('.eu-spot-bar').evaluate(el => el.getAnimations().length), 0)
+          await touch.touchscreen.tap(target.x, target.y)
+          await expect(dialog).not.toBeVisible()
+          await expect(trigger).toBeFocused()
+        }
+      } finally { await touch.close() }
+    }
   }
   return evidence
 }

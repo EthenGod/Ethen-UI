@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronDown, FileText, Folder, Heart, Info, Layers, Palette, Plus, Sparkles, Sun, Volume2 } from 'lucide-react'
-import { Accordion, Avatar, Button, Card, Checkbox, Field, FieldGroup, Label, Modal, Notice, Popover, SelectField, Slider, Spinner, StatusBadge, Tabs, ToggleField, TooltipGroup } from '../../src/components/index.js'
+import { Accordion, Avatar, Button, Card, Checkbox, Field, FieldGroup, Label, Modal, Notice, Popover, SelectField, Slider, Skeleton, Spinner, StatusBadge, Tabs, ToggleField, TooltipGroup } from '../../src/components/index.js'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '../../src/layout/index.js'
 import type { ShowcaseItem } from './types.js'
+import { SkeletonPreview } from './skeleton-preview.js'
 import './foundation.css'
+import './icon-motion.css'
 
 function ButtonsPreview() {
   const [status, setStatus] = useState<'idle' | 'pending' | 'done'>('idle')
@@ -17,10 +19,10 @@ function ButtonsPreview() {
   }
   return <div className="eu-show-foundation eu-show-buttons-demo">
     <div className="eu-show-button-line">
-      <Button onPress={tryAction} isPending={status === 'pending'}>{status === 'pending' ? <Spinner size="sm" color="current" aria-hidden="true" /> : status === 'done' ? <Check size={16} /> : <Plus size={16} />}{status === 'pending' ? '处理中' : status === 'done' ? '完成，再试一次' : '试试点击'}</Button>
+      <Button onPress={tryAction} isPending={status === 'pending'}>{status === 'pending' ? <Spinner size="sm" color="current" aria-hidden="true" /> : status === 'done' ? <Check size={16} className="eu-show-icon-success" aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}{status === 'pending' ? '处理中' : status === 'done' ? '完成，再试一次' : '试试点击'}</Button>
       <Button variant="secondary" onPress={() => setLiked(value => !value)} aria-pressed={liked}><Heart size={16} className="eu-show-favorite-icon" aria-hidden="true" fill={liked ? 'currentColor' : 'transparent'} />收藏</Button>
     </div>
-    <div className="eu-show-button-line"><Button variant="outline" size="sm" onPress={tryAction} isDisabled={status === 'pending'}>描边</Button><Button variant="ghost" size="sm" onPress={tryAction} isDisabled={status === 'pending'}>轻量<ArrowRight size={14} /></Button><Button variant="danger-soft" size="sm" onPress={() => setLiked(false)}>重置收藏</Button></div>
+    <div className="eu-show-button-line"><Button variant="outline" size="sm" onPress={tryAction} isDisabled={status === 'pending'}>描边</Button><Button variant="ghost" size="sm" onPress={tryAction} isDisabled={status === 'pending'}>轻量<ArrowRight size={16} data-eu-icon-direction="forward" aria-hidden="true" /></Button><Button variant="danger-soft" size="sm" onPress={() => setLiked(false)}>重置收藏</Button></div>
     <div className="eu-show-button-line eu-show-button-states"><Button size="sm" isDisabled>禁用状态</Button><span className="eu-show-foundation-note" role="status">{status === 'done' ? '操作完成' : ''}</span></div>
   </div>
 }
@@ -71,7 +73,7 @@ function TabsPreview() {
 
 function AccordionPreview() {
   return <Accordion className="eu-show-foundation eu-show-accordion-demo" defaultExpandedKeys={['colors']}>
-    {[{ id: 'colors', title: '颜色与主题', body: '浅色与深色，共用相同的组件结构。' }, { id: 'motion', title: '交互与动效', body: '进入 250ms，退出 200ms；尊重减少动态效果偏好。' }, { id: 'access', title: '键盘与焦点', body: '使用 Tab 移动焦点，Enter 或空格展开。' }].map(item => <Accordion.Item key={item.id} id={item.id}><Accordion.Heading><Accordion.Trigger>{item.title}<Accordion.Indicator><ChevronDown size={16} /></Accordion.Indicator></Accordion.Trigger></Accordion.Heading><Accordion.Panel><Accordion.Body>{item.body}</Accordion.Body></Accordion.Panel></Accordion.Item>)}
+    {[{ id: 'colors', title: '颜色与主题', body: '浅色与深色，共用相同的组件结构。' }, { id: 'motion', title: '交互与动效', body: '进入 250ms，退出 200ms；尊重减少动态效果偏好。' }, { id: 'access', title: '键盘与焦点', body: '使用 Tab 移动焦点，Enter 或空格展开。' }].map(item => <Accordion.Item key={item.id} id={item.id}><Accordion.Heading><Accordion.Trigger>{item.title}<Accordion.Indicator><ChevronDown size={16} aria-hidden="true" /></Accordion.Indicator></Accordion.Trigger></Accordion.Heading><Accordion.Panel><Accordion.Body>{item.body}</Accordion.Body></Accordion.Panel></Accordion.Item>)}
   </Accordion>
 }
 
@@ -93,7 +95,7 @@ function PopoverPreview() {
       </TooltipGroup.Item>
       <Popover>
         <TooltipGroup.Item label="选择强调色">
-          <Button variant="secondary">点开浮层<ChevronDown size={14} /></Button>
+          <Button variant="secondary" className="eu-show-icon-expander">点开浮层<ChevronDown size={16} aria-hidden="true" /></Button>
         </TooltipGroup.Item>
         <Popover.Content className="eu-show-foundation-popover"><Popover.Dialog>
           <Popover.Heading>选择强调色</Popover.Heading>
@@ -127,6 +129,10 @@ function SliderPreview() {
 
 function ResizablePreview() {
   return <div className="eu-show-foundation eu-show-resizable-demo"><ResizablePanelGroup orientation="horizontal"><ResizablePanel defaultSize="45%" minSize="25%"><div className="eu-show-resize-pane eu-show-resize-pane-first"><Layers size={21} strokeWidth={1.5} /><span>导航</span></div></ResizablePanel><ResizableHandle aria-label="调整演示分栏宽度" /><ResizablePanel minSize="25%"><div className="eu-show-resize-pane"><FileText size={21} strokeWidth={1.5} /><span>内容</span></div></ResizablePanel></ResizablePanelGroup><span className="eu-show-foundation-note">拖动分隔线，或使用方向键</span></div>
+}
+
+function LoadingPreview() {
+  return <SkeletonPreview Placeholder={props => <Skeleton {...props} animationType="shimmer" />} />
 }
 
 export const foundationDemos: ShowcaseItem[] = [
@@ -419,5 +425,14 @@ export function ResizableExample({ mode }: { mode?: ColorMode } = {}) {
       <ResizableDemoContent />
     </Theme>
   )
+}` },
+  { id: 'skeleton', name: 'Skeleton', title: '骨架加载', description: '先预留封面与文字的位置，载入稍久时再显示占位。', source: 'HeroUI',
+    tags: ['骨架', '加载', '占位', 'skeleton'], Preview: LoadingPreview, code: `import { Skeleton, Theme } from '@ethengod/ui'
+import '@ethengod/ui/styles.css'
+
+export function SkeletonExample() {
+  return <Theme><section aria-label="封面" aria-busy="true">
+    <Skeleton aria-hidden="true" animationType="shimmer" style={{ width: 68, height: 68, borderRadius: 9 }} />
+  </section></Theme>
 }` },
 ]

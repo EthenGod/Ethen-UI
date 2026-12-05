@@ -88,6 +88,11 @@ const items = [
     ['GlassSpotlightSearch', '两个独立玻璃表面的全局搜索 glass command search', {
       source: own, sourcePath: 'src/glass/search.tsx', example: '<GlassSpotlightSearch items={items} onSelect={openItem} />',
     }],
+    ['GlassSkeleton', '形状已知的液态玻璃加载占位 glass skeleton', {
+      status: 'available', source: own, sourcePath: 'src/glass/skeleton.tsx',
+      example: '<section aria-busy="true"><GlassSkeleton style={{ width: 68, height: 68 }} /></section>',
+      constraints: ['占位没有可聚焦元素，组件对辅助技术隐藏。外部区域管理 aria-busy、结果与错误。'],
+    }],
     ['GlassSurface', '有背景层次的玻璃表面与内容容器 glass material surface', { example: '<GlassSurface>{children}</GlassSurface>' }],
     ['GlassSelection', '为自定义按钮组提供单块可移动玻璃选中层 glass selection', { constraints: ['常规互斥选择优先用 GlassSegmented。','底层用法将 GlassSelection 放入 position:relative 的按钮组，按钮用 aria-selected 或 aria-checked 表达选择。'] }],
   ].map(([name, useWhen, options]) => entry(name, 'glass', 'glass', useWhen, {

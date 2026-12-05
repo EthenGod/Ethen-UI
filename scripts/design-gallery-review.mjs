@@ -56,7 +56,7 @@ async function gallery(page, library, size, mode, touch) {
   const prefix = [library, size, mode].join('-')
   await page.goto(base + '#' + library)
   const cards = page.locator('[data-component]')
-  await expect(cards).toHaveCount(library === 'glass' ? 10 : 12)
+  await expect(cards).toHaveCount(library === 'glass' ? 11 : 13)
   if (mode === 'dark') await page.getByRole('button', { name: '切换深色模式' }).click()
   await page.locator('.eu-reading-proof img').evaluate(img => img.decode())
   await photograph(page, prefix + '-gallery')

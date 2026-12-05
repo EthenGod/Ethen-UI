@@ -1,0 +1,40 @@
+/* The narrow highlight uses the softened sweep described in SOURCES.md. */
+.eu-glass-skeleton {
+  --eu-skeleton-fill: color-mix(in srgb, var(--dk-text) 8%, transparent);
+  --eu-skeleton-sheen: color-mix(in srgb, var(--dk-surface) 62%, transparent);
+  position: relative;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: 8px;
+  background-color: var(--eu-skeleton-fill, GrayText);
+}
+
+[data-dk-mode='dark'] .eu-glass-skeleton {
+  --eu-skeleton-fill: color-mix(in srgb, var(--dk-text) 11%, transparent);
+  --eu-skeleton-sheen: color-mix(in srgb, var(--dk-text) 14%, transparent);
+}
+
+.eu-glass-skeleton[data-shimmer]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 12%,
+    color-mix(in srgb, var(--eu-skeleton-sheen) 24%, transparent) 34%,
+    var(--eu-skeleton-sheen) 50%,
+    color-mix(in srgb, var(--eu-skeleton-sheen) 24%, transparent) 66%, transparent 88%);
+  animation: eu-glass-skeleton-sweep 2.1s linear infinite;
+}
+
+.eu-glass-skeleton:dir(rtl) { --eu-skeleton-direction: -1; }
+@keyframes eu-glass-skeleton-sweep {
+  from { translate: calc(-103% * var(--eu-skeleton-direction, 1)) 0; }
+  to { translate: calc(103% * var(--eu-skeleton-direction, 1)) 0; }
+}
+
+[data-eu-glass-reduced='true'] .eu-glass-skeleton::after { content: none; animation: none; }
+@media (prefers-reduced-motion:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .eu-glass-skeleton::after { content: none; animation: none; }
+}
+@media (forced-colors:active) {
+  .eu-glass-skeleton { background: GrayText; forced-color-adjust: none; }
+}

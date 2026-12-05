@@ -18,10 +18,10 @@ function ComponentCard({ item, onInspect, library, exit }: {
     data-eu-glass-host={library === 'glass' ? 'group' : undefined}>
     <header className="eu-suite-card-head">
       <h2 id={'title-' + item.id}>{item.title}</h2>
-      <ShellButton aria-label={'查看 ' + item.name + ' 最小用法'} onPress={event => onInspect(item, 'code', event.target as HTMLButtonElement)}><Code2 size={15} />最小用法</ShellButton>
+      <ShellButton aria-label={'查看 ' + item.name + ' 最小用法'} onPress={event => onInspect(item, 'code', event.target as HTMLButtonElement)}><Code2 size={16} aria-hidden="true" />最小用法</ShellButton>
     </header>
     <div className={'eu-show-stage eu-suite-stage ' + (item.stageClassName ?? '')}><Preview /></div>
-    <footer className="eu-suite-card-foot"><code>{item.name}</code><ShellButton aria-label={'放大 ' + item.name + ' 预览'} onPress={event => onInspect(item, 'preview', event.target as HTMLButtonElement)}>展开预览<Maximize2 size={13} /></ShellButton></footer>
+    <footer className="eu-suite-card-foot"><code>{item.name}</code><ShellButton aria-label={'放大 ' + item.name + ' 预览'} onPress={event => onInspect(item, 'preview', event.target as HTMLButtonElement)}>展开预览<Maximize2 size={16} aria-hidden="true" /></ShellButton></footer>
   </ShellSurface>
 }
 export interface CollectionControls {

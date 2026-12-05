@@ -23,6 +23,7 @@ export function mountGlass(root, animate = true) {
     Element,
     HTMLElement,
     HTMLInputElement,
+    HTMLTextAreaElement,
   } = window
   const matchMedia = media.bind(window)
   const getComputedStyle = window.getComputedStyle.bind(window)
@@ -450,10 +451,15 @@ export function mountGlass(root, animate = true) {
       })
   }
   const panelSelector = '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-dialog,.dk-tooltip'
+  const hostSelector = '[data-eu-glass-host]'
   const groupSelector = '[data-eu-glass-host="group"]'
   const contentSurface = '[data-eu-glass-host="surface"]'
   const controlSelector =
     '.dk-segments>button,.dk-tab-list>button,.dk-button,.dk-field select,.dk-field input,.eu-glass-switch'
+  const interactiveSelector = 'button,a[href],input,select,textarea,label,[contenteditable]:not([contenteditable=false]),[role=option],[role=button],[role=tab],[role=switch],[role=radio],[role=slider],[role=checkbox],summary'
+  const surfaceSelector = panelSelector + ',' + hostSelector
+  const targetSelector = controlSelector + ',' + interactiveSelector + ',' + surfaceSelector
+  const modalSelector = 'dialog,[role=dialog],[role=alertdialog],.dk-dialog,.eu-suite-overlay-target'
   const states = new Map(),
     mirrors = new WeakMap(),
     rest = [0, 0, 1, 1]
@@ -473,54 +479,59 @@ export function mountGlass(root, animate = true) {
     return target instanceof Element &&
       !!target.closest('pre,[data-eu-glass-static],input[readonly],textarea[readonly],.eu-scrollbar')
   }
+  function interactionTarget(target) {
+    if (!owns(target) || isStaticGestureTarget(target) ||
+      target.closest('[inert],[hidden],:disabled,[aria-disabled=true],.eu-glass-switch[data-disabled]')) return null
+    // Hidden icon contents may be the hit node even though their control is visible.
+    const hit = target.closest(targetSelector)
+    return hit && !hit.closest('[aria-hidden=true]') ? hit : null
+  }
+  function pairedFrame(front) {
+    const mirror = front.matches('.dk-segments > button')
+    const source = mirror ? front.closest('nav[data-eu-glass-link$=":selection"]') : front
+    if (!source || (!mirror && !source.matches('[data-eu-glass-link$=":parent"]:is(button,a[href])'))) return null
+    const track = mirror && front.parentElement
+    if (track && track.parentElement?.parentElement !== source) return null
+    // A selection mirror is the track's moving plane, not a third surface.
+    const parent = (track || front).parentElement?.closest(surfaceSelector)
+    if (!owns(parent) || !parent.matches(groupSelector + '[data-eu-glass-pair]') ||
+      source.dataset.euGlassLink !== parent.dataset.euGlassPair + (mirror ? ':selection' : ':parent') ||
+      parent.closest(modalSelector) !== front.closest(modalSelector) ||
+      parent.closest('[inert],[hidden],[aria-hidden=true]')) return null
+    return parent
+  }
   function motionParts(target, point) {
-    if (
-      !(target instanceof Element) || isStaticGestureTarget(target) ||
-      target.closest('[inert],:disabled,[aria-disabled=true],.eu-glass-switch[data-disabled],.dk-slider-control')
-    )
-      return []
-    if (!owns(target)) {
-      // A nested theme animates its own controls. Its enclosing group only
-      // follows the physical press; native selection and form gestures stay put.
-      const frame = point && target.closest(groupSelector)
-      return owns(frame) && !isEditing(target) && !target.closest('select, label') ? [frame] : []
-    }
-    // The outer frame carries all its contents. A control grabbed directly
-    // gets its own contact spring on top of that inherited movement.
-    const host = target.closest('[data-eu-glass-host]')
-    if (point && owns(host) && host.matches(groupSelector) && !isEditing(target) && !target.closest('select')) {
-      const child = target.closest('button,a[href]')
-      return child && child !== host && host.contains(child) ? [host, child] : [host]
-    }
-    const control = target.closest(controlSelector)
-    // A reduced-motion button still rejects a drag released over the button.
-    if (!animate || reduced.matches) return control?.matches('.dk-button') ? [control] : []
-    if (control?.matches('select[data-dk-picker]')) {
-      const anchor = control.parentElement
+    const front = interactionTarget(target)
+    if (!front || front.closest('.dk-slider-control')) return []
+    const control = front.matches(controlSelector)
+    // Reduced motion keeps click/drag discrimination but does not allocate spring states.
+    if (!animate || reduced.matches) return control || (point && pairedFrame(front)) ? [front] : []
+    if (front.matches('select[data-dk-picker]')) {
+      const anchor = front.parentElement
       if (target.closest('option, optgroup')) return [anchor]
-      // Browsers retarget presses on the native popup's padding to the select.
-      if (customPicker && point && control.matches(':open')) {
-        const box = control.getBoundingClientRect()
+      // Chromium can retarget the enhanced picker padding to its select.
+      if (customPicker && point && front.matches(':open')) {
+        const box = front.getBoundingClientRect()
         if (point.x < box.left || point.x > box.right ||
           point.y < box.top || point.y > box.bottom) return [anchor]
       }
-      return [control]
     }
-    // Carry a decorated input and its adornments on one spring. The input is
-    // still the native press target for the caret, text selection and scrolling.
-    if (control?.matches('.dk-field input'))
-      return [owns(host) && host.dataset.euGlassHost === 'field' ? host : control]
-    if (control?.matches('.eu-glass-switch')) return [control.querySelector('.dk-switch')].filter(owns)
-    const panel = target.closest(panelSelector)
-    if (control && panel?.matches('.dk-dialog')) return [control]
-    if (!panel && !control) {
-      if (host?.matches(contentSurface)) return [host]
-      if (host?.matches(groupSelector)) return []
-      // Other hosts can contain fixed overlays. Move only the decorative lens.
-      const layer = host?.querySelector('[data-eu-glass-layer]')
+    if (front.matches('.dk-field input')) {
+      const field = front.closest(hostSelector)
+      if (owns(field) && field.dataset.euGlassHost === 'field') return [field]
+    }
+    if (front.matches('.eu-glass-switch, .eu-glass-switch *')) {
+      return [front.closest('.eu-glass-switch').querySelector('.dk-switch')].filter(owns)
+    }
+    const frame = point && pairedFrame(front)
+    if (frame) return [frame, front]
+    if (control || front.matches(panelSelector + ',' + groupSelector + ',' + contentSurface)) return [front]
+    if (front.matches(hostSelector)) {
+      // Decorative hosts that can contain fixed descendants keep their transform off the wrapper.
+      const layer = front.querySelector(':scope > [data-eu-glass-layer]')
       return owns(layer) ? [layer] : []
     }
-    return [...new Set([panel, control].filter(owns))]
+    return []
   }
   function getMotion(el) {
     if (states.has(el)) return states.get(el)
@@ -761,7 +772,7 @@ export function mountGlass(root, animate = true) {
     const anchored = editor && anchorEditor(records[0], editor, x, y)
     // Capture a button drag on the enclosing frame. The original control then
     // gets a real press cancellation, including on devices that keep pointerup.
-    const buttonFrame = !native && target.closest('button,a[href]')?.closest(groupSelector)
+    const buttonFrame = !native && target.closest('button,a[href]')?.parentElement
     gesture = {
       editor: anchored && editor.value ? editor : null,
       id,
@@ -785,7 +796,7 @@ export function mountGlass(root, animate = true) {
   // React Aria's portalled controls stop the bubbling press at their Portal.
   // Observe the native contact before that boundary; activation stays with the control.
   on(root, 'pointerdown', (event) => {
-    if (!owns(event.target) && !owns(event.target.closest?.(groupSelector))) return
+    if (!owns(event.target)) return
     if (!event.isPrimary || event.button !== 0) return
     if (gesture && gesture.id !== 'keyboard' && gesture.id !== event.pointerId) return
     if (gesture) endMotion(null, true)
@@ -1065,19 +1076,20 @@ export function mountGlass(root, animate = true) {
     })
     sheen.style.translate = (x - r.left) + 'px ' + (y - r.top) + 'px'
     glass.setAttribute('data-on', '')
+    return r
   }
-  function locateSpread(surface, x, y) {
-    const r = surface.getBoundingClientRect()
+  function locateSpread(r, x, y) {
     spread.style.translate = (x - r.left) + 'px ' + (y - r.top) + 'px'
   }
   function lightSurface(target) {
-    if (!owns(target) || isStaticGestureTarget(target) || target.closest(':disabled,[aria-disabled=true]'))
-      return null
-    if (target.closest('option, optgroup')) return null
-    if (target.matches('.dk-slider-input'))
-      return target.parentElement.querySelector('.dk-slider-thumb')
-    const surface = target.closest(glassSelector)
-    return owns(surface) ? surface : null
+    const front = interactionTarget(target)
+    if (!front || target.closest('option, optgroup')) return null
+    if (front.matches('.dk-slider-input')) return front.parentElement.querySelector('.dk-slider-thumb')
+    if (front.matches('.eu-glass-switch, .eu-glass-switch *'))
+      return front.closest('.eu-glass-switch').querySelector('.dk-switch')
+    if (front.matches(glassSelector + ',.dk-button,.dk-segments>button,.dk-tab-list>button,.dk-field input')) return front
+    if (!front.matches(hostSelector)) return null
+    return front.querySelector(':scope > [data-eu-glass-layer], :scope > [data-eu-glass-decoration] > [data-eu-glass-layer]')
   }
   function drawLight() {
     frame = 0
@@ -1109,8 +1121,8 @@ export function mountGlass(root, animate = true) {
     }
     material = next
     if (material) {
-      placeGlass(material, pos.x, pos.y)
-      if (contact) locateSpread(material, pos.x, pos.y)
+      const bounds = placeGlass(material, pos.x, pos.y)
+      if (contact && bounds) locateSpread(bounds, pos.x, pos.y)
     } else glass.removeAttribute('data-on')
   }
   function queue() {
@@ -1138,13 +1150,16 @@ export function mountGlass(root, animate = true) {
   function prepare(target, x, y) {
     const surface = lightSurface(target)
     if (!lightAllowed() || !surface) return null
-    const r = target.getBoundingClientRect()
-    x ??= r.left + r.width / 2
-    y ??= r.top + r.height / 2
+    if (x == null || y == null) {
+      const r = target.getBoundingClientRect()
+      x ??= r.left + r.width / 2
+      y ??= r.top + r.height / 2
+    }
     buildTextures()
     lift(target)
-    placeGlass(surface, x, y)
-    locateSpread(surface, x, y)
+    const bounds = placeGlass(surface, x, y)
+    if (!bounds) return null
+    locateSpread(bounds, x, y)
     pulseTarget = surface
     return { surface, x, y }
   }

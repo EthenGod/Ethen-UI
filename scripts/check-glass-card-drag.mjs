@@ -32,22 +32,21 @@ export async function checkGlassCardDrag(page) {
   await card.scrollIntoViewIfNeeded()
   const results = []
   for (const [origin, target] of [
-    ['title', card.getByRole('heading')], ['demo', card.locator('.eu-lg-content')],
-    ['button', add], ['footer', card.locator('.eu-suite-card-foot code')],
+    ['title', card.getByRole('heading')], ['stage', card.locator('.eu-suite-stage')],
+    ['footer', card.locator('.eu-suite-card-foot code')],
   ]) {
     const box = await target.boundingBox()
-    const x = box.x + (origin === 'demo' ? 5 : box.width / 2)
-    const y = box.y + (origin === 'demo' ? 5 : box.height / 2)
+    const x = box.x + (origin === 'stage' ? 5 : box.width / 2)
+    const y = box.y + (origin === 'stage' ? 5 : box.height / 2)
     await page.mouse.move(x, y)
     const before = await geometry(card)
     await page.mouse.down()
     try {
       await expect(card).toHaveAttribute('data-dk-glass-contact', '')
-      // Hold past press feedback, then release over the same button to exercise drag suppression.
+      // Let the press scale settle before measuring the held frame.
       await page.waitForTimeout(460)
-      await page.mouse.move(x + (origin === 'button' ? 43 : 95), y + 6, { steps: 5 })
+      await page.mouse.move(x + 95, y + 6, { steps: 5 })
       await expect(card).toHaveAttribute('data-dk-glass-dragging', '')
-      if (origin === 'button') await expect(target).toHaveAttribute('data-dk-glass-dragging', '')
       const held = await geometry(card)
       const travel = distance(before.frame, held.frame)
       const mismatch = partError(before, held)

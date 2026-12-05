@@ -44,14 +44,14 @@ export async function checkInterruptedDrags(browser, base) {
     const move = (x, y, buttons) => cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, buttons })
 
     async function pull(locator, x = .24) {
-      const pt = await at(locator, x)
+      const pt = await at(locator, x, .009)
       await p.mouse.move(pt.x, pt.y)
       await p.mouse.down()
       await p.mouse.move(pt.x + 30, pt.y + 5, { steps: 4 })
       return pt
     }
     for (const boundary of ['viewport', 'missing-up', 'blur', 'cancel']) {
-      const pt = await pull(option)
+      const pt = await pull(panel, .5)
       await expect(panel).toHaveAttribute(dragging, '')
       assert.notEqual(await panel.evaluate(el => getComputedStyle(el).translate), 'none')
       if (boundary === 'viewport') await move(-18, pt.y, 1)
@@ -102,14 +102,14 @@ export async function checkInterruptedDrags(browser, base) {
     // Unrelated pointer streams must not clear the original mouse session.
     const second = await at(option, .25)
     await p.mouse.move(second.x, second.y); await p.mouse.down()
-    await expect(panel).toHaveAttribute(held, '')
+    await expect(panel).not.toHaveAttribute(held, '')
     await option.evaluate(el => {
       for (const type of ['pointerdown', 'pointermove', 'pointercancel']) {
         el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 99, pointerType: 'pen',
           isPrimary: true, buttons: type === 'pointerdown' ? 1 : 0 }))
       }
     })
-    await expect(panel).toHaveAttribute(held, '')
+    await expect(panel).not.toHaveAttribute(held, '')
     await p.mouse.up()
     const inspector = p.locator('.eu-suite-inspector')
     await expect(inspector).toBeVisible()
@@ -118,7 +118,7 @@ export async function checkInterruptedDrags(browser, base) {
     await trigger.click()
     await expect(dialog).toHaveAttribute('data-presence', 'open')
 
-    // Native text selection stays on the textarea even though the bar follows the hand.
+    // Native text selection stays on the textarea.
     await field.fill('abcdefghijklmnop 原生选字')
     const fieldArea = await field.boundingBox()
     assert(fieldArea)

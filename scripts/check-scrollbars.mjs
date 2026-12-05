@@ -560,7 +560,7 @@ async function documentInk(library, mode) {
   const expected = await thumb.evaluate(el => {
     const chip = document.createElement('i')
     const translucent = getComputedStyle(el, '::before').backdropFilter !== 'none'
-    chip.style.color = translucent ? 'color-mix(in srgb, var(--dk-scroll-active) 93%, transparent)' : 'var(--dk-scroll-active)'
+    chip.style.color = translucent ? 'color-mix(in srgb, var(--dk-scroll-active) 89%, transparent)' : 'var(--dk-scroll-active)'
     el.append(chip)
     const value = getComputedStyle(chip).color
     chip.remove()

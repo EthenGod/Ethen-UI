@@ -73,7 +73,7 @@ export async function checkAlbumSurfaces({ page, baseUrl, check, screenshot }) {
     await page.mouse.down()
     try {
       await page.mouse.move(rect.x + rect.width / 2 - 90, rect.y + rect.height / 2 + 14, { steps: 8 })
-      await expect(settings).toHaveAttribute('data-dk-glass-dragging', '')
+      await expect(settings).not.toHaveAttribute('data-dk-glass-dragging', '')
       await expect(preview).toHaveAttribute('data-dk-glass-dragging', '')
     } finally {
       await page.mouse.up()

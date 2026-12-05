@@ -18,6 +18,16 @@
 .eu-reading .eu-reading-controls legend { font-size: var(--eu-preview-heading); font-weight: 600; letter-spacing: -.04em; line-height: 1.25; margin-block-end: 17px; }
 .eu-reading-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 20px; }
 .eu-reading-actions button { flex: 0 1 auto; }
+.eu-reading-actions > .dk-button[data-gallery-focus="reading-preview"] { --dk-primary-edge: transparent; }
+@media (forced-colors: none) and (not (prefers-contrast: more)) {
+  .eu-reading-actions > .dk-button[data-gallery-focus="reading-preview"]:is(:focus-visible, [data-focus-visible]) {
+    outline: 1px solid color-mix(in srgb, var(--dk-text) 76%, transparent);
+    outline-offset: 3px;
+    box-shadow: var(--dk-glass-control-shadow, 0 0 transparent),
+      0 0 7px 1px color-mix(in srgb, var(--dk-text) 31%, transparent);
+  }
+}
+
 .eu-reading-glass-fields { display: grid; min-inline-size: 0; gap: 14px; border: 0; padding: 0; margin: 0; }
 .eu-reading-glass-fields legend { padding: 0; margin-block-end: 14px; font-size: var(--eu-preview-body); font-weight: 600; }
 .eu-reading-glass-fields .dk-picker-anchor, .eu-reading-glass-fields select { inline-size: 100%; min-inline-size: 0; }

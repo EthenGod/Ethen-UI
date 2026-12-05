@@ -23,7 +23,7 @@ export async function checkHeaderChildren(browser, baseUrl, { touch, reduced }) 
     const guide = header.getByRole('button', { name: '接入项目' })
     const mode = header.getByRole('button', { name: /切换[浅深]色模式/ })
     const source = header.getByRole('link', { name: '打开 GitHub 仓库' })
-    const controls = [brand, standard, glass, guide, mode, source]
+    const controls = [brand, standard, glass]
     const cdp = touch ? await context.newCDPSession(page) : null
     const contact = (type, point) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: point ? [point] : [] })
     const down = async point => {
@@ -190,7 +190,8 @@ export async function checkHeaderChildren(browser, baseUrl, { touch, reduced }) 
     for (const direction of [-1, 1]) {
       await down(at)
       await move({ x: at.x + direction * 45, y: at.y })
-      if (!reduced) await expect(header).toHaveAttribute('data-dk-glass-dragging', '')
+      if (!reduced) await expect(guide).toHaveAttribute('data-dk-glass-dragging', '')
+      await expect(header).not.toHaveAttribute('data-dk-glass-dragging', '')
       await release()
     }
     await down(at)

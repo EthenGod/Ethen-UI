@@ -1,30 +1,47 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
-function prime(thumb) {
-  return thumb.evaluate(node => {
-    node.railFade = undefined
-    node.addEventListener('transitionrun', function seek(event) {
+function captureRailReversal(thumb) {
+  return thumb.evaluate(node => new Promise((resolve, reject) => {
+    const samples = []
+    const rail = node.parentElement
+    const alpha = () => Number(getComputedStyle(node, '::after').opacity)
+    const timer = setTimeout(() => {
+      node.removeEventListener('transitionrun', sample)
+      reject(Error('Scrollbar transition timed out after ' + samples.length + ' phases'))
+    }, 7000)
+
+    function sample(event) {
       if (event.pseudoElement !== '::after' || event.propertyName !== 'opacity') return
-      node.removeEventListener('transitionrun', seek)
       const animation = node.getAnimations({ subtree:true }).find(a => a.transitionProperty === 'opacity')
       if (!animation) return
       animation.pause()
-      animation.currentTime = animation.effect.getTiming().duration / 2
-      node.railFade = animation
-    })
-  })
+      const timing = animation.effect.getTiming()
+      animation.currentTime = timing.duration / 2
+      const box = node.getBoundingClientRect(), track = rail.getBoundingClientRect()
+      const range = document.documentElement.scrollHeight - document.documentElement.clientHeight
+      samples.push({
+        opacity:alpha(), from:Number(animation.effect.getKeyframes()[0].opacity),
+        properties:getComputedStyle(node).transitionProperty, duration:timing.duration,
+        positionError:Math.abs((track.height-box.height)*scrollY/range-(box.top-track.top)),
+      })
+      if (samples.length === 1) {
+        // Finish the entry in this frame so a slow test runner does not miss
+        // the idle timer's exit while returning from a Playwright round trip.
+        animation.finish()
+      } else if (samples.length === 2) {
+        scrollTo({top:520,behavior:'instant'})
+      } else {
+        animation.finish()
+        clearTimeout(timer)
+        node.removeEventListener('transitionrun', sample)
+        resolve(samples)
+      }
+    }
+    node.addEventListener('transitionrun', sample)
+    scrollTo({top:400,behavior:'instant'})
+  }))
 }
-async function readFade(thumb) {
-  await expect.poll(() => thumb.evaluate(node => Boolean(node.railFade))).toBe(true)
-  return thumb.evaluate(node => {
-    const opacity = Number(getComputedStyle(node, '::after').opacity)
-    const handle = getComputedStyle(node)
-    return { opacity, from:Number(node.railFade.effect.getKeyframes()[0].opacity),
-      properties:handle.transitionProperty, offset:handle.transform }
-  })
-}
-const finishFade = thumb => thumb.evaluate(node => node.railFade.finish())
 
 export async function checkRailBrightness(browser, base) {
   const rows = []
@@ -35,35 +52,29 @@ export async function checkRailBrightness(browser, base) {
       const track = p.getByRole('scrollbar', {name:'页面滚动'})
       const thumb = track.locator('.eu-scroll-thumb')
       await expect(track).toBeVisible()
-      const to = value => p.evaluate(scroll => scrollTo({top:scroll,behavior:'instant'}),value)
-      const alpha = () => thumb.evaluate(e => Number(getComputedStyle(e,'::after').opacity))
-      const position = async () => track.evaluate(e => {
-        const r=e.getBoundingClientRect(), b=e.firstElementChild.getBoundingClientRect(), doc=document.documentElement
-        return Math.abs((r.height-b.height)*scrollY/(doc.scrollHeight-doc.clientHeight)-(b.top-r.top))
-      })
-      assert.equal(await alpha(),0)
-      await prime(thumb);await to(400)
-      const enter=await readFade(thumb)
+      assert.equal(await thumb.evaluate(e => Number(getComputedStyle(e,'::after').opacity)),0)
+      const cdp = await p.context().newCDPSession(p)
+      // Keep animations available through slow software-rendered paints. The
+      // original duration and halfway alpha are read off the CSS transition.
+      await cdp.send('Animation.enable')
+      await cdp.send('Animation.setPlaybackRate', {playbackRate:.25})
+      const [enter,exit,again] = await captureRailReversal(thumb)
       assert(enter.opacity>0&&enter.opacity<1)
       assert.equal(enter.from,0)
-      assert(await position()<1)
-      await finishFade(thumb)
-      await prime(thumb)
-      const exit=await readFade(thumb)
+      assert.equal(enter.duration,140)
+      assert(enter.positionError<1)
       assert(exit.opacity>0&&exit.opacity<1)
       assert.equal(exit.from,1)
-      await prime(thumb);await to(520)
-      const again=await readFade(thumb)
+      assert.equal(exit.duration,200)
       assert(Math.abs(again.from-exit.opacity)<.03,'Scroll reentry starts from painted opacity')
-      assert(await position()<1)
+      assert(again.positionError<1)
       assert.equal(again.properties,'all','No inline transform transition should delay actual scroll geometry')
-      await finishFade(thumb)
+      await cdp.send('Animation.setPlaybackRate', {playbackRate:1})
       await p.emulateMedia({reducedMotion:'reduce'})
       assert.equal(await thumb.evaluate(e=>getComputedStyle(e,'::after').transitionDuration),'0s')
       if (skin === 'glass') {
         const readOptics = () => thumb.evaluate(e => getComputedStyle(e, '::before').backdropFilter)
         assert.notEqual(await readOptics(), 'none')
-        const cdp = await p.context().newCDPSession(p)
         await cdp.send('Emulation.setEmulatedMedia', {
           features: [{ name:'prefers-reduced-transparency', value:'reduce' }],
         })

@@ -52,12 +52,18 @@ async function checkSecondaryRail(page, viewport, box) {
       shift: parseFloat(getComputedStyle(el.firstElementChild, '::before').translate) }
   })
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-  await page.mouse.wheel(0, 17)
-  await expect.poll(() => viewport.evaluate(el => el.scrollTop)).toBe(17)
+  await page.mouse.wheel(0, 23)
+  await expect.poll(() => viewport.evaluate(el => el.scrollTop)).toBe(23)
   await expect(rail).not.toHaveAttribute('data-scroll-travel', '')
   let sample = await geometry()
   assert.equal(sample.gutter, 0)
   assert.equal(sample.progress, 0)
+  // Let the short scroll and the return to the start finish as their own
+  // activity. The next wheel gesture should reveal at exactly 24 CSS pixels.
+  await viewport.evaluate(el => new Promise(resolve => {
+    el.addEventListener('scroll', () => window.setTimeout(resolve, 525), { once: true })
+    el.scrollTo({ top: 0, behavior: 'instant' })
+  }))
   // Sample the native CSS transition at reproducible intermediate frames.
   await frame.evaluate(root => {
     root.addEventListener('transitionstart', function start(event) {
@@ -67,7 +73,9 @@ async function checkSecondaryRail(page, viewport, box) {
       if (show) { show.pause(); root.railMotion = show }
     })
   })
-  await page.mouse.wheel(0, 45)
+  await page.mouse.wheel(0, 24)
+  await expect.poll(() => viewport.evaluate(el => el.scrollTop)).toBe(24)
+  await expect(rail).toHaveAttribute('data-scroll-travel', '')
   await expect.poll(() => frame.evaluate(el => Boolean(el.railMotion))).toBe(true)
   const frames = []
   try {
@@ -87,7 +95,7 @@ async function checkSecondaryRail(page, viewport, box) {
   await page.mouse.down()
   try {
     await page.mouse.move(x, y + 24, { steps: 4 })
-    await expect.poll(() => viewport.evaluate(el => el.scrollTop)).toBeGreaterThan(50)
+    await expect.poll(() => viewport.evaluate(el => el.scrollTop)).toBeGreaterThan(24)
   } finally { await page.mouse.up() }
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   // A short overflowing list remains a native scrollport. Exercise the same
@@ -180,7 +188,7 @@ export async function checkGallerySearch(browser, base) {
         const veil = () => page.evaluate(() => { const node = document.querySelector('.eu-focus-veil'); return node ? Number(getComputedStyle(node).opacity) : 0 })
         await field.focus()
         await expect.poll(veil).toBe(1)
-        // A short viewport also exercises flipping above the field without editing page CSS.
+        // Place the field close to the lower edge with the result list below it.
         await place(field, narrow ? 570 : 210)
         await field.press('ArrowDown')
         await expect(options).toHaveCount(catalog.length)
@@ -195,12 +203,13 @@ export async function checkGallerySearch(browser, base) {
         assert(geometry.left >= 0 && geometry.right <= geometry.viewport && geometry.overflow <= 1, JSON.stringify(geometry))
         assert(Math.abs(geometry.right - geometry.fieldRight) < 2, JSON.stringify(geometry))
         if (narrow) {
-          assert.equal(geometry.side, 'top')
+          assert.equal(geometry.side, 'bottom')
           assert(geometry.target >= 44)
           const layer = page.locator('.eu-suite-search-layer')
-          for (const [y, side] of [[205, 'bottom'], [570, 'top']]) {
+          for (const y of [205, 570]) {
             await place(field, y)
-            await expect(layer).toHaveAttribute('data-side', side)
+            await expect(layer).toHaveAttribute('data-side', 'bottom')
+            await expect.poll(() => layer.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(701)
             const hit = await options.first().evaluate(el => {
               const box = el.getBoundingClientRect()
               return el.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))

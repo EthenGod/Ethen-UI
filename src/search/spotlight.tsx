@@ -28,11 +28,12 @@ function highlight(text: string, query: string) {
 }
 
 export function Spotlight<T extends SearchItem>({ items, onSelect, match = includesText, label = '全局搜索',
-  placeholder = '搜索…', shortcuts = true, className, Surface, Action, reduced }: SpotlightSearchProps<T> & {
+  placeholder = '搜索…', defaultOpen = false, shortcuts = true, className, Surface, Action, reduced }: SpotlightSearchProps<T> & {
     Surface: SearchSurface; Action: ComponentType<SearchActionProps>; reduced: boolean
   }) {
   const id = useId()
-  const dialog = useRef<HTMLDialogElement>(null), input = useRef<HTMLInputElement>(null)
+  const dialog = useRef<HTMLDialogElement>(null), input = useRef<HTMLTextAreaElement>(null)
+  const mirror = useRef<HTMLSpanElement>(null), initiallyOpen = useRef(defaultOpen)
   const panel = useRef<HTMLDivElement>(null), viewport = useRef<HTMLDivElement>(null), rows = useRef<HTMLUListElement>(null)
   const selection = useRef<T | null>(null)
   const opener = useRef<HTMLElement | null>(null)
@@ -88,8 +89,12 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
     const first = !box.open
     if (first) {
       const current = box.ownerDocument.activeElement
-      opener.current = current instanceof HTMLElement ? current : null
+      const trigger = box.previousElementSibling
+      opener.current = current instanceof HTMLElement && current !== box.ownerDocument.body ? current :
+        trigger instanceof HTMLElement ? trigger : null
       before.current = null; composing.current = false; outside.current = false
+      box.style.removeProperty('--eu-spot-lines')
+      delete box.dataset.multiline
       setQuery(''); setDraft(null); setChoice(0)
       box.style.setProperty('--eu-spot-strength', '0')
       box.showModal()
@@ -124,6 +129,12 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
   }
   function close() { dismiss(null) }
   function choose(item: T) { dismiss(item) }
+
+  useEffect(() => {
+    if (!initiallyOpen.current) return
+    const frame = requestAnimationFrame(open)
+    return () => cancelAnimationFrame(frame)
+  }, [])
 
   useEffect(() => {
     if (!shortcuts) return
@@ -165,10 +176,27 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
     }
   }, [showing])
 
-  function key(event: KeyboardEvent<HTMLInputElement>) {
+  useLayoutEffect(() => {
+    if (!showing) return
+    const measure = mirror.current!, box = dialog.current!
+    // The mirror shares the textarea's actual text width, wrapping and font.
+    // Only its size is observed; the animated bar cannot feed back into it.
+    function update() {
+      const lineHeight = parseFloat(getComputedStyle(measure).lineHeight)
+      const lines = Math.max(1, Math.round(measure.offsetHeight / lineHeight))
+      box.style.setProperty('--eu-spot-lines', String(lines))
+      box.toggleAttribute('data-multiline', lines > 1)
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(measure)
+    return () => observer.disconnect()
+  }, [showing])
+
+  function key(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (dialog.current?.dataset.presence === 'exiting') return
     if (composing.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
-    if (event.key === 'Enter') {
+    if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault()
       if (active >= 0) choose(found[active])
     } else if (found.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
@@ -194,19 +222,19 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
     }}>
     <Surface className="eu-spot-bar">
       <Search className="eu-spot-icon" size={24} aria-hidden="true" />
-      <input ref={input} role="combobox" type="search" value={draft ?? query} placeholder={placeholder}
-        aria-label={label} aria-controls={id + '-results'} aria-autocomplete="list" aria-expanded={showing}
-        aria-activedescendant={showing && active >= 0 ? optionId(active) : undefined}
-        autoComplete="off" spellCheck={false} autoCapitalize="none" autoCorrect="off"
-        onKeyDown={key} onChange={event => composing.current ? setDraft(event.currentTarget.value) : change(event.currentTarget.value)}
-        onCompositionStart={event => { composing.current = true; setDraft(event.currentTarget.value) }}
-        onCompositionEnd={event => { composing.current = false; setDraft(null); change(event.currentTarget.value) }} />
+      <div className="eu-spot-field">
+        <span ref={mirror} className="eu-spot-measure" aria-hidden="true">{draft ?? query}{'\u200b'}</span>
+        <textarea ref={input} rows={1} enterKeyHint="search" value={draft ?? query} placeholder={placeholder}
+          aria-label={label} aria-controls={id + '-results'} aria-autocomplete="list"
+          aria-activedescendant={showing && active >= 0 ? optionId(active) : undefined}
+          autoComplete="off" spellCheck={false} autoCapitalize="none" autoCorrect="off"
+          onKeyDown={key} onChange={event => composing.current ? setDraft(event.currentTarget.value) : change(event.currentTarget.value)}
+          onCompositionStart={event => { composing.current = true; setDraft(event.currentTarget.value) }}
+          onCompositionEnd={event => { composing.current = false; setDraft(null); change(event.currentTarget.value) }} />
+      </div>
       {(draft ?? query) && <Action className="eu-spot-action" aria-label="清空搜索" onPress={() => {
         composing.current = false; setDraft(null); change(''); input.current?.focus({ preventScroll: true })
       }}><X size={16} aria-hidden="true" /></Action>}
-      <Action className="eu-spot-action eu-spot-dismiss" aria-label="关闭搜索" onPress={close}>
-        <kbd>Esc</kbd><X size={16} aria-hidden="true" />
-      </Action>
     </Surface>
     <div ref={panel} className="eu-spot-results">
       <Surface className="eu-spot-panel">
@@ -230,6 +258,7 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
           </li>)}
         </ScrollArea>
         {!found.length && <p className="eu-spot-empty">没有找到相关内容</p>}
+        <Action className="eu-spot-touch-dismiss" aria-label="关闭搜索" onPress={close}>关闭搜索</Action>
       </Surface>
     </div>
     <span className="eu-spot-sr" role="status" aria-live="polite">{showing && (found.length ? '找到 ' + found.length + ' 项结果' : '没有找到相关内容')}</span>

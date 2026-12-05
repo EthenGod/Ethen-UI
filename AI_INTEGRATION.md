@@ -30,7 +30,7 @@
 
 ## 接入页面
 
-页内筛选选用 `FocusSearch` 或 `GlassFocusSearch`，传入调用方筛选后的候选。全局入口选用 `SpotlightSearch` 或 `GlassSpotlightSearch`，传入项目自己的索引和选择回调。[组件手册](COMPONENTS.md)
+页内筛选选用 `FocusSearch` 或 `GlassFocusSearch`，传入调用方筛选后的候选，并把下方稳定的结果容器（含空状态）传给 `resultsRef`。字段、候选和结果共用一个有留白的圆角开口，页面其他模块放在开口之外。全局入口选用 `SpotlightSearch` 或 `GlassSpotlightSearch`，传入项目自己的索引和选择回调。[组件手册](COMPONENTS.md)
 
 - 沿用项目的设计说明。需要补写 `DESIGN.md` 时，从现有主题、组件和真实页面整理颜色、字号、间距与状态用法。具体值引用现有变量。[格式参考](https://github.com/google-labs-code/design.md/blob/main/docs/spec.md) [提取方法](https://github.com/google-labs-code/stitch-skills/blob/main/plugins/stitch-design/skills/extract-design-md/SKILL.md)
 - 优先复用相应风格的公开组件。用 `npx --no-install ethen-ui find 设置 --json` 查已安装版的目录。以组件手册和类型为准。默认组件使用 HeroUI v3 接口，页面组合查包内的 `RECIPES.md`。缺少合适的组件时说明缺口。[库的设计约定](DESIGN.md) [组件手册](COMPONENTS.md)

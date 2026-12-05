@@ -27,32 +27,128 @@ async function heightFrame(panel) {
 
 // Top-layer pickers do not expose a scrollbar element or their own scrollTop.
 // Watch an actual option move relative to the trigger under a stationary mouse.
-async function pickerThreshold(page) {
-  const picker = page.getByRole('combobox', { name: '正文字号' })
-  if (!await picker.evaluate(el => getComputedStyle(el).appearance === 'base-select')) return
-  await picker.evaluate(el => {
-    for (let i = 0; i < 44; i++) el.add(new Option('字号 ' + i, String(i)))
-    el.scrollIntoView({ block: 'center', behavior: 'instant' })
+async function pickerThreshold(browser, url) {
+  // A fresh top layer per distance keeps one wheel sequence from latching onto the other.
+  for (const distance of [23, 24]) {
+    const page = await browser.newPage({ viewport: { width: 1226, height: 1180 }, reducedMotion: 'no-preference' })
+    try {
+      await page.goto(url)
+      const picker = page.getByRole('combobox', { name: '正文字号' })
+      if (!await picker.evaluate(el => getComputedStyle(el).appearance === 'base-select')) return
+      await picker.evaluate(el => {
+        for (let i = 0; i < 44; i++) el.add(new Option('字号 ' + i, String(i)))
+        el.scrollIntoView({ block: 'center', behavior: 'instant' })
+      })
+      await picker.click()
+      await expect.poll(() => picker.evaluate(el => getComputedStyle(el, '::picker(select)').transform)).toBe('none')
+      const point = await picker.evaluate(el => {
+        const visible = [...el.options].flatMap(option => {
+          const { x, y, width, height } = option.getBoundingClientRect()
+          const center = { x: x + width / 2, y: y + height / 2 }
+          return height && option.contains(document.elementFromPoint(center.x, center.y)) ? [center] : []
+        })
+        return visible[Math.floor(visible.length / 2)]
+      })
+      assert(point, 'The top-layer picker exposes a visible wheel target')
+      await page.mouse.move(point.x, point.y)
+      const active = () => picker.evaluate(el => el.parentElement.hasAttribute('data-scroll-active'))
+      const offset = () => picker.evaluate(el => el.options[0].getBoundingClientRect().y - el.getBoundingClientRect().y)
+      // Let the real pointer hover finish before measuring a separate wheel gesture.
+      await expect.poll(active).toBe(true)
+      await expect.poll(active).toBe(false)
+      const start = await offset()
+      await page.mouse.wheel(0, distance)
+      await expect.poll(offset).toBe(start - distance)
+      if (distance === 23) assert.equal(await active(), false)
+      else await expect.poll(active).toBe(true)
+      await page.keyboard.press('Escape')
+      await expect(picker).toBeFocused()
+      await expect.poll(() => picker.evaluate(el => getComputedStyle(el, '::picker(select)').display)).toBe('none')
+    } finally { await page.close() }
+  }
+  return { quiet: 23, shown: 24 }
+}
+
+async function sampleOpening(page, veil, mode, expectsPopup) {
+  await expect(veil).toHaveCSS('opacity', '1')
+  await expect(veil.locator('mask g > rect')).toHaveCount(1)
+  const sample = () => veil.evaluate(el => {
+    const bounds = el.getBoundingClientRect(), mask = el.querySelector('mask')
+    const opening = mask.querySelector('g > rect')
+    // The mask geometry is relative to the veil, whose origin can differ from the visual viewport.
+    const rect = new DOMRect(bounds.x + opening.x.baseVal.value, bounds.y + opening.y.baseVal.value,
+      opening.width.baseVal.value, opening.height.baseVal.value)
+    const view = window.visualViewport
+    const clip = new DOMRect(view?.offsetLeft ?? 0, view?.offsetTop ?? 0, view?.width ?? innerWidth, view?.height ?? innerHeight)
+    const get = selector => document.querySelector(selector)?.getBoundingClientRect()
+    const field = get('.eu-suite-search-wrap'), popup = get('.eu-suite-search-layer:not([data-closed])')
+    const grid = get('.eu-suite-grid'), reading = get('.eu-reading-spread')
+    const covers = target => rect.left <= Math.max(target.left, clip.left) && rect.right >= Math.min(target.right, clip.right) &&
+      rect.top <= Math.max(target.top, clip.top) && rect.bottom >= Math.min(target.bottom, clip.bottom)
+    return { pointer: getComputedStyle(el).pointerEvents, mode: el.dataset.mode, mask: getComputedStyle(mask).maskType,
+      blur: el.querySelector('feGaussianBlur').getAttribute('stdDeviation'), radius: opening.getAttribute('rx'),
+      rect: rect.toJSON(), clip: clip.toJSON(), grid: grid.toJSON(), readingBottom: reading.bottom,
+      popup: popup?.toJSON(), side: document.querySelector('.eu-suite-search-layer:not([data-closed])')?.dataset.side,
+      clearsField: covers(field), clearsPopup: popup ? covers(popup) : null, clearsGrid: covers(grid),
+      excludesReading: rect.top >= reading.bottom - 2,
+      bounded: rect.top >= clip.top - 101 && rect.bottom <= clip.bottom + 101 &&
+        rect.left >= clip.left - 101 && rect.right <= clip.right + 101 }
   })
-  await picker.click()
-  const row = await picker.evaluate(el => [...el.options].map(o => o.getBoundingClientRect()).find(r => r.top > 8 && r.bottom < innerHeight).toJSON())
-  await page.mouse.move(row.x + 20, row.y + 10)
-  const active = () => picker.evaluate(el => el.parentElement.hasAttribute('data-scroll-active'))
-  await expect.poll(active).toBe(false)
-  const offset = () => picker.evaluate(el => el.options[0].getBoundingClientRect().y - el.getBoundingClientRect().y)
-  const start = await offset()
-  await page.mouse.wheel(0, 17)
-  await expect.poll(offset).toBe(start - 17)
-  assert.equal(await active(), false)
-  await page.mouse.wheel(0, 1)
-  await expect.poll(offset).toBe(start - 18)
-  await expect.poll(active).toBe(true)
-  await page.keyboard.press('Escape')
-  await expect(picker).toBeFocused()
-  return { quiet: 17, shown: 18 }
+  // ResizeObserver batches updates when the suggestions and filtered grid move.
+  await expect.poll(sample).toMatchObject({ clearsField: true, clearsPopup: expectsPopup ? true : null,
+    clearsGrid: true, excludesReading: true, bounded: true })
+  const geometry = await sample()
+  assert.equal(geometry.pointer, 'none')
+  assert.equal(geometry.mask, 'luminance')
+  assert.equal(geometry.blur, '28')
+  assert.equal(geometry.radius, '36')
+  assert.equal(geometry.mode, mode)
+  return geometry
+}
+
+async function checkLegacySearch(browser, base) {
+  const page = await browser.newPage({ viewport: { width: 1226, height: 1180 }, reducedMotion: 'reduce' })
+  try {
+    const url = new URL(base)
+    url.hash = 'glass'
+    url.searchParams.set('mode', 'dark')
+    url.searchParams.set('sample', 'search')
+    await page.goto(url.href)
+    const gallery = page.locator('.eu-suite-root[data-library="glass"]')
+    const spotlight = page.getByRole('dialog', { name: '全局搜索' })
+    const trigger = page.getByRole('button', { name: '全局搜索', exact: true })
+    const album = page.locator('.eu-proof-root[data-library="glass"]')
+    await expect(gallery.locator('.eu-reading-spread')).toBeVisible()
+    await expect(gallery.locator('.eu-suite-grid > [data-component]')).toHaveCount(10)
+    await expect(spotlight.getByRole('textbox', { name: '全局搜索', exact: true })).toBeFocused()
+    await expect(spotlight.getByRole('option')).toHaveCount(10)
+    await expect(album).toHaveCount(0)
+    await spotlight.getByRole('textbox', { name: '全局搜索', exact: true }).press('Escape')
+    await expect(trigger).toBeFocused()
+
+    const galleryUrl = page.url()
+    assert.equal(new URL(galleryUrl).hash, '#glass')
+    assert.equal(new URL(galleryUrl).searchParams.get('mode'), 'dark')
+    await page.getByRole('link', { name: '交互样板' }).click()
+    await expect(album).toBeVisible()
+    await expect(page.locator('.eu-suite-root')).toHaveCount(0)
+    await expect(spotlight).toHaveCount(0)
+    const albumUrl = page.url()
+    assert.equal(new URL(albumUrl).searchParams.get('sample'), '')
+    await page.goBack()
+    await expect(gallery.locator('.eu-suite-grid > [data-component]')).toHaveCount(10)
+    await expect(album).toHaveCount(0)
+    assert.equal(page.url(), galleryUrl)
+    await page.goForward()
+    await expect(album).toBeVisible()
+    await expect(spotlight).toHaveCount(0)
+    assert.equal(page.url(), albumUrl)
+    return { galleryPath: new URL(galleryUrl).search + '#glass', albumPath: new URL(albumUrl).search + '#glass' }
+  } finally { await page.close() }
 }
 
 export async function checkFocusSearch(browser, base) {
+  const legacy = await checkLegacySearch(browser, base)
   const evidence = []
   for (const skin of ['default', 'glass']) for (const narrow of [false, true]) {
     const width = narrow ? 320 : 1226, height = narrow ? 520 : 1180
@@ -60,49 +156,58 @@ export async function checkFocusSearch(browser, base) {
     try {
       const url = new URL(base)
       url.hash = skin
-      url.searchParams.set('mode', narrow ? 'light' : 'dark')
+      const mode = narrow ? 'light' : 'dark'
+      url.searchParams.set('mode', mode)
       await page.goto(url.href)
       const field = page.getByRole('combobox', { name: '搜索组件', exact: true })
-      await field.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
-      await field.fill('输入')
-      await expect(page.getByRole('listbox', { name: '组件搜索建议' })).toBeVisible()
+      const grid = page.locator('.eu-suite-grid')
+      const cards = grid.locator(':scope > [data-component]')
+      const list = page.getByRole('listbox', { name: '组件搜索建议' })
       const veil = page.locator('.eu-focus-veil')
-      await expect(veil).toHaveCSS('opacity', '1')
-      const inline = await veil.evaluate(el => {
-        const bounds = el.getBoundingClientRect(), mask = el.querySelector('mask')
-        const [opening, results] = mask.querySelectorAll('g > rect')
-        // Geometry in SVG defs is expressed in the fixed veil's user space.
-        const rect = new DOMRect(bounds.x + opening.x.baseVal.value, bounds.y + opening.y.baseVal.value,
-          opening.width.baseVal.value, opening.height.baseVal.value)
-        const field = document.querySelector('.eu-suite-search-wrap').getBoundingClientRect()
-        const popup = document.querySelector('.eu-suite-search-layer').getBoundingClientRect()
-        return { pointer: getComputedStyle(el).pointerEvents, mode: el.dataset.mode, mask: getComputedStyle(mask).maskType,
-          blur: el.querySelector('feGaussianBlur').getAttribute('stdDeviation'), radius: opening.getAttribute('rx'),
-          clearsBoth: rect.left < Math.min(field.left, popup.left) && rect.right > Math.max(field.right, popup.right) &&
-            rect.top < Math.min(field.top, popup.top) && rect.bottom > Math.max(field.bottom, popup.bottom),
-          results: Number(results.getAttribute('width')), width: bounds.width }
-      })
-      assert.equal(inline.pointer, 'none')
-      assert.equal(inline.mask, 'luminance')
-      assert.equal(inline.blur, '28')
-      assert.equal(inline.radius, '36')
-      assert.equal(inline.mode, narrow ? 'light' : 'dark')
-      assert(inline.clearsBoth, JSON.stringify(inline))
-      assert(inline.results > 0, 'Filtered cards share the opening')
+      const total = skin === 'default' ? 12 : 10
+      await field.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+      await field.focus()
+      await expect(cards).toHaveCount(total)
+      const unfiltered = await sampleOpening(page, veil, mode, false)
+      const beforeScroll = await page.evaluate(() => window.scrollY)
+      await page.evaluate(() => window.scrollBy({ top: 64, behavior: 'instant' }))
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(beforeScroll + 64)
+      await expect.poll(() => veil.locator('mask g > rect').evaluate(node => node.y.baseVal.value)).toBeCloseTo(unfiltered.rect.top - 64, 0)
+      const scrolled = await sampleOpening(page, veil, mode, false)
+      await page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), beforeScroll)
+      await field.fill('态')
+      await expect(list).toBeVisible()
+      const found = await cards.count()
+      assert(found > 1 && found < total, JSON.stringify({ skin, found, total }))
+      const multiple = await sampleOpening(page, veil, mode, true)
+      await field.fill('x404y')
+      await expect(grid.getByRole('heading', { name: '没有找到组件' })).toBeVisible()
+      await expect(cards).toHaveCount(0)
+      const noResults = await sampleOpening(page, veil, mode, false)
+      await field.fill('输入')
+      await expect(list).toBeVisible()
+      await expect(cards).toHaveCount(1)
+      const single = await sampleOpening(page, veil, mode, true)
       await field.press('Escape')
       await expect(veil).toHaveCount(0)
       await expect(field).toHaveValue('输入')
 
-      const picker = skin === 'glass' && !narrow ? await pickerThreshold(page) : undefined
-      await page.getByRole('link', { name: '全局搜索' }).click()
+      const picker = skin === 'glass' && !narrow ? await pickerThreshold(browser, url.href) : undefined
       const trigger = page.getByRole('button', { name: '全局搜索', exact: true })
+      const historyLength = await page.evaluate(() => history.length)
       await trigger.focus()
       await page.keyboard.press(narrow ? '/' : 'Control+k')
       const dialog = page.getByRole('dialog', { name: '全局搜索' })
-      const input = dialog.getByRole('combobox'), options = dialog.getByRole('option')
+      const input = dialog.getByRole('textbox', { name: '全局搜索', exact: true }), options = dialog.getByRole('option')
       const panel = dialog.locator('.eu-spot-results')
       await expect(input).toBeFocused()
-      await expect(options).toHaveCount(skin === 'default' ? 12 : 10)
+      await expect(options).toHaveCount(total)
+      assert.equal(await input.evaluate(node => node.tagName), 'TEXTAREA')
+      const resultsList = dialog.getByRole('listbox', { name: '搜索结果' })
+      await expect(resultsList).toBeVisible()
+      await expect(input).toHaveAttribute('aria-controls', await resultsList.getAttribute('id'))
+      await expect(input).toHaveAttribute('aria-autocomplete', 'list')
+      await expect(input).not.toHaveAttribute('aria-expanded')
       await expect(dialog).toHaveAttribute('data-presence', 'open')
       const geometry = await dialog.evaluate(node => {
         const [bar, panel] = ['.eu-spot-bar', '.eu-spot-panel'].map(s => node.querySelector(s).getBoundingClientRect())
@@ -119,9 +224,12 @@ export async function checkFocusSearch(browser, base) {
 
       await input.press('ArrowUp')
       await expect(options.last()).toHaveAttribute('aria-selected', 'true')
+      await expect(input).toHaveAttribute('aria-activedescendant', await options.last().getAttribute('id'))
       await input.press('ArrowDown')
       await expect(options.first()).toHaveAttribute('aria-selected', 'true')
+      await expect(input).toHaveAttribute('aria-activedescendant', await options.first().getAttribute('id'))
       let reversal
+      let ime
       if (!narrow) {
         await pauseNextHeight(panel)
         await input.fill('输入')
@@ -137,6 +245,8 @@ export async function checkFocusSearch(browser, base) {
         assert(Math.abs(growing.from - shrinking.height) < 1, JSON.stringify({ shrinking, growing }))
         await panel.evaluate(node => node.getAnimations().forEach(animation => animation.finish()))
         reversal = { shrinking, growing }
+      }
+      if (!narrow && browser.browserType().name() === 'chromium') {
         const cdp = await page.context().newCDPSession(page)
         await input.evaluate(el => el.addEventListener('keydown', event => {
           if (event.key === 'Enter') el.dataset.composingEnter = String(event.isComposing)
@@ -145,9 +255,10 @@ export async function checkFocusSearch(browser, base) {
         await input.press('Enter')
         await expect(input).toHaveAttribute('data-composing-enter', 'true')
         await expect(dialog).toBeVisible()
-        await expect(options).toHaveCount(skin === 'default' ? 12 : 10)
+        await expect(options).toHaveCount(total)
         await cdp.send('Input.imeSetComposition', { text: '', selectionStart: 0, selectionEnd: 0 })
         await cdp.detach()
+        ime = 'Chromium composition and composing Enter'
       }
       await input.fill('x404y')
       await expect(dialog.getByText('没有找到相关内容', { exact: true }).first()).toBeVisible()
@@ -161,30 +272,42 @@ export async function checkFocusSearch(browser, base) {
       if (narrow) await options.first().tap()
       else await input.press('Enter')
       await expect(dialog).toHaveCount(0)
-      await expect(page.getByRole('heading', { name: item, exact: true })).toBeVisible()
+      const inspector = page.locator('.eu-suite-inspector').filter({ has: page.getByRole('heading', { name: item, exact: true }) })
+      await expect(inspector).toBeVisible()
+      const editor = inspector.locator('input:not([type=hidden]):not([readonly]):not([disabled])').first()
+      await editor.fill('Search result')
+      await expect(editor).toHaveValue('Search result')
+      await inspector.getByRole('button', { name: '关闭组件详情' }).click()
+      await expect(inspector).not.toBeVisible()
       await expect(trigger).toBeFocused()
 
-      // A slash typed inside the selected field belongs to the editor.
-      const editor = page.locator('.eu-search-example-card input:not([type=hidden])').first()
-      await editor.focus()
-      await editor.press('/')
+      // A slash typed in the inline search belongs to the editor.
+      await field.focus()
+      await field.press('End')
+      await field.press('/')
+      await expect(field).toHaveValue('输入/')
       await expect(dialog).toHaveCount(0)
       await trigger.click()
       await input.press('Escape')
       await expect(trigger).toBeFocused()
       await trigger.click()
-      await page.mouse.click(2, 2)
+      if (narrow) await page.touchscreen.tap(2, 2)
+      else await page.mouse.click(2, 2)
       await expect(dialog).toHaveCount(0)
       await expect(trigger).toBeFocused()
       if (narrow) {
         await page.emulateMedia({ forcedColors: 'active' })
-        await trigger.click()
-        await expect(dialog.locator('.eu-spot-bar')).toHaveCSS('border-top-style', 'solid')
-        if (skin === 'glass') await expect(dialog.locator('.eu-search-material').first()).toHaveCSS('display', 'none')
-        await input.press('Escape')
+        if (await page.evaluate(() => matchMedia('(forced-colors: active)').matches)) {
+          await trigger.click()
+          await expect(dialog.locator('.eu-spot-bar')).toHaveCSS('border-top-style', 'solid')
+          if (skin === 'glass') await expect(dialog.locator('.eu-search-material').first()).toHaveCSS('display', 'none')
+          await input.press('Escape')
+        }
       }
-      evidence.push({ skin, width, inline, geometry, reversal, picker })
+      assert.equal(page.url(), url.href)
+      assert.equal(await page.evaluate(() => history.length), historyLength)
+      evidence.push({ skin, width, inline: { unfiltered, scrolled, multiple, noResults, single }, geometry, reversal, picker, ime })
     } finally { await page.close() }
   }
-  return evidence
+  return { gallery: evidence, legacy }
 }

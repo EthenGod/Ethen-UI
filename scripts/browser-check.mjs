@@ -7,6 +7,8 @@ import { chromium, expect } from '@playwright/test'
 import { checkSamples } from './sample-browser-check.mjs'
 import { checkReading } from './reading-browser-check.mjs'
 import { checkAnnotatedShell } from './annotation-shell-check.mjs'
+import { checkAlbumSurfaces } from './check-album-surfaces.mjs'
+import { checkSpotlightInput } from './check-spotlight-input.mjs'
 import { checkFocusSearch } from './check-focus-search.mjs'
 import { checkSpotlightPresence } from './check-spotlight-presence.mjs'
 import { checkGallerySearch } from './check-gallery-search.mjs'
@@ -503,7 +505,8 @@ try {
   })
 
   await check('catalog-suggestions-composition-and-dismissal', () => checkGallerySearch(browser, baseUrl))
-  await check('inline-mask-and-standalone-spotlight', () => checkFocusSearch(browser, baseUrl))
+  await check('inline-mask-and-gallery-spotlight', () => checkFocusSearch(browser, baseUrl))
+  await check('spotlight-wrapping-results-and-touch', () => checkSpotlightInput(browser, baseUrl))
   await check('spotlight-native-modal-presence', () => checkSpotlightPresence(browser, baseUrl))
 
   await check('collection-search-empty-recovery-and-hash', async () => {
@@ -1443,6 +1446,8 @@ try {
   await checkReading({ page, baseUrl, offlineUrl: pathToFileURL(offlinePath).href, fresh, check, screenshot,
     traceOverlayExit, assertFloatingSheet, assertFocusTrapped, assertDialogFits, noOverflow })
   await checkAnnotatedShell({ page, baseUrl, check, fresh })
+
+  await checkAlbumSurfaces({ page, baseUrl, check, screenshot })
 
   await check('no-browser-runtime-errors', async () => {
     assert.deepEqual(report.pageErrors, [], 'Page exceptions must be resolved')

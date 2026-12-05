@@ -94,7 +94,7 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
 .eu-suite-header-material > .eu-suite-material-layer { --dk-glass-control-tint:52%; }
 .eu-suite-brand { justify-self:start; display:inline-flex; align-items:center; gap:11px; color:var(--suite-ink); text-decoration:none; font-weight:700; font-size:var(--eu-preview-heading); letter-spacing:-.8px; white-space:nowrap; }
 .eu-suite-brand-light { font-weight:400; color:var(--suite-muted); }
-.eu-suite-sample-link { display:inline-flex; align-items:center; gap:4px; margin-top:8px; color:var(--suite-ink); font-size:var(--eu-preview-body); font-weight:550; text-decoration:underline; text-underline-offset:3px; white-space:nowrap; }
+.eu-suite-sample-link { display:inline-flex; align-items:center; gap:4px; color:var(--suite-ink); font-size:var(--eu-preview-body); font-weight:550; text-decoration:underline; text-underline-offset:3px; white-space:nowrap; }
 .eu-suite-sample-link:hover { text-decoration:underline; text-underline-offset:3px; }
 .eu-suite-mark { width:25px; height:27px; position:relative; display:block; }
 .eu-suite-mark i { position:absolute; left:1px; height:4px; background:currentColor; border-radius:1px; transform:skewY(-13deg); }
@@ -400,9 +400,4 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
 .eu-suite-card:is([data-filter-exit],[data-filter-reveal]) > .eu-suite-material-layer::before { opacity:var(--eu-gallery-card-strength); }
 
 .eu-suite-examples { display:flex; align-items:center; flex-wrap:wrap; gap:6px 16px; }
-.eu-search-example { box-sizing:border-box; position:relative; width:min(100%,760px); margin-inline:auto; padding:clamp(24px,6vw,72px) clamp(14px,4vw,36px); }
-.eu-search-example > header { margin-block:clamp(28px,7vh,72px) 28px; }
-.eu-search-example h1 { margin:0 0 12px; font-size:var(--eu-preview-title); line-height:1.2; }
-.eu-search-example p { margin:0 0 16px; color:var(--suite-muted); }
-.eu-search-example .eu-suite-card .eu-suite-stage { min-height:180px; }
-.eu-search-example-card .eu-suite-card-head { justify-content:space-between; }
+.eu-suite-intro .eu-suite-examples .eu-spot-trigger { color:var(--suite-ink); font-size:var(--eu-preview-body); font-weight:550; }

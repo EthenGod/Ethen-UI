@@ -19,7 +19,7 @@ export interface FocusSearchProps<T extends SearchItem = SearchItem> {
   clearLabel?: string
   suggestionsLabel?: string
   inputRef?: RefObject<HTMLInputElement | null>
-  /** A separate filtered result region can share the opening around the field and menu. */
+  /** Use the stable result container (including its empty state) to enclose field, suggestions and results in one rounded opening. */
   resultsRef?: RefObject<HTMLElement | null>
   className?: string
 }
@@ -29,6 +29,8 @@ export interface SpotlightSearchProps<T extends SearchItem = SearchItem> {
   onSelect: (item: T) => void
   label?: string
   placeholder?: string
+  /** Open the native search dialog when the component first mounts. */
+  defaultOpen?: boolean
   /** Mount one shortcut owner per document. Additional triggers can opt out. */
   shortcuts?: boolean
   match?: (item: T, query: string) => boolean

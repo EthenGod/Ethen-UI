@@ -41,7 +41,7 @@ export interface OverlayProps {
 function Print({ title, format, ref }: { title: string; format: string; ref?: (node: HTMLDivElement | null) => void }) {
   const ratio = formats.find(item => item.id === format)?.ratio ?? 1.5
   return <div ref={ref} className="eu-proof-print" style={{ '--proof-ratio': ratio } as CSSProperties}>
-    <img src={coast} alt="从国际空间站俯瞰小巴哈马浅滩的沙脊、岛屿与珊瑚礁" width="1280" height="851" />
+    <img src={coast} alt="从国际空间站俯瞰小巴哈马浅滩的沙脊、岛屿与珊瑚礁" width="1280" height="851" draggable={false} />
     <div className="eu-proof-titles">
       <span lang="en">Little Bahama Bank</span>
       <strong dir="auto" data-long={Array.from(title.trim()).length > 17 || undefined}>{title.trim() || '未命名'}</strong>
@@ -69,6 +69,7 @@ export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, ga
     Form: ComponentType<CoverFormProps>; Overlay: ComponentType<OverlayProps>; code: string
   }) {
   const glass = library === 'glass'
+  const glassGroup = glass ? 'group' : undefined
   const resolvedMode = usePreviewScene(library)
   const [layer, setLayer] = useState<'preview' | 'source' | null>(null)
   const nav = useRef<HTMLElement>(null)
@@ -145,7 +146,7 @@ export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, ga
     {glass && <div className="eu-proof-scene" aria-hidden="true" style={{ backgroundImage: 'url("' + coast + '")' }} />}
     <div className="eu-proof-page">
       <header ref={observeDocumentScrollbar} className="eu-proof-header">
-        <ShellSurface className="eu-proof-header-surface">
+        <ShellSurface className="eu-proof-header-surface" data-eu-glass-host={glassGroup}>
           <a className="eu-suite-brand" href={galleryHref} aria-label="Ethen UI 组件目录"><Brand /></a>
           <nav ref={nav} aria-label="样板风格"><ShellSegmented label="样板风格" value={selectedLibrary} options={styles}
             onChange={value => onLibraryChange(value as LibraryStyle)} /></nav>
@@ -164,7 +165,7 @@ export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, ga
         </div>
         {recovery}
         <div className="eu-proof-spread">
-          <ShellSurface className="eu-proof-settings" role="region" aria-label="封面设置">
+          <ShellSurface className="eu-proof-settings" data-eu-glass-host={glassGroup} role="region" aria-label="封面设置">
             <h2>封面设置</h2>
             <Form {...form} onPreview={preview} />
             <div className="eu-proof-states"><span>预览按钮状态</span>
@@ -173,7 +174,9 @@ export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, ga
             </div>
           </ShellSurface>
           <figure className="eu-proof-figure" aria-label="封面样张">
-            <ShellSurface className="eu-proof-mat"><Print title={form.title} format={form.format} /></ShellSurface>
+            <ShellSurface className="eu-proof-mat" data-eu-glass-host={glassGroup}>
+              <Print title={form.title} format={form.format} />
+            </ShellSurface>
             <figcaption><span>小巴哈马浅滩</span><span>NASA / JSC <i>·</i> 2016.10.20</span></figcaption>
           </figure>
         </div>

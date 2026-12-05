@@ -24,10 +24,30 @@ export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, r
   const open = Boolean(request && (request === 'all' || value.trim()) && matches.length && draft === null)
   const [retained, setRetained] = useState<readonly T[]>([])
   const options = open ? matches : retained
+  const [resultSide, setResultSide] = useState<'bottom end' | 'top end'>('bottom end')
   const { overlayProps, placement, updatePosition } = useOverlayPosition({
-    targetRef: field, overlayRef: layer, scrollRef: list, placement: 'bottom end',
+    targetRef: field, overlayRef: layer, scrollRef: list, placement: resultsRef ? resultSide : 'bottom end',
+    shouldFlip: !resultsRef,
     offset: 6, containerPadding: 10, isOpen: open,
   })
+
+  useLayoutEffect(() => {
+    const anchor = field.current, results = resultsRef?.current
+    if (!open || !anchor || !results) return
+    const box = anchor.getBoundingClientRect(), region = results.getBoundingClientRect()
+    const above = region.bottom <= box.top
+    setResultSide(above ? 'top end' : 'bottom end')
+    const win = anchor.ownerDocument.defaultView!, view = win.visualViewport
+    const top = view?.offsetTop ?? 0, height = view?.height ?? win.innerHeight
+    const room = above ? box.top - top : top + height - box.bottom
+    // Open towards the results rather than illuminating the preceding page.
+    // Near a viewport edge, make room for two touch rows on initial opening;
+    // later scrolling leaves the user in control and only limits menu height.
+    if (room < Math.min(112, height / 3)) {
+      anchor.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+      updatePosition()
+    }
+  }, [open, resultsRef, updatePosition])
 
   useEffect(() => {
     if (!open) return
@@ -172,7 +192,7 @@ export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, r
       setDraft(null)
       change(input.current.value)
     }}>
-    <FocusShade active={focused} reduced={reduced} field={field} popup={layer} popupOpen={open} results={value.trim() ? resultsRef : undefined} onDismiss={dismiss} />
+    <FocusShade active={focused} reduced={reduced} field={field} popup={layer} popupOpen={open} results={resultsRef} onDismiss={dismiss} />
     <Field label={label} placeholder={placeholder} clearLabel={clearLabel} inputRef={input} value={draft ?? value} onChange={change} suggestions={popup}
       inputProps={{ role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': open,
         'aria-controls': open ? id : undefined, 'aria-activedescendant': open && active ? id + '-' + active : undefined,

@@ -74,10 +74,9 @@ export async function checkSpotlightPresence(browser, base) {
       url.hash = skin
       url.searchParams.set('mode', 'dark')
       await page.goto(url.href)
-      await page.getByRole('link', { name: '全局搜索' }).click()
       const trigger = page.getByRole('button', { name: '全局搜索', exact: true })
-      const dialog = page.locator('dialog.eu-spot-dialog'), input = dialog.getByRole('combobox')
-      const heading = page.locator('.eu-search-example-card h2'), original = await heading.innerText()
+      const dialog = page.locator('dialog.eu-spot-dialog'), input = dialog.getByRole('textbox', { name: '全局搜索', exact: true })
+      const inspector = page.locator('.eu-suite-inspector')
       await trigger.click()
       await expect(dialog).toHaveAttribute('data-presence', 'open')
       const material = await dialog.evaluate(node => {
@@ -115,7 +114,6 @@ export async function checkSpotlightPresence(browser, base) {
       await input.fill('输入')
       const option = dialog.getByRole('option').first()
       const chosen = await option.locator('strong').innerText()
-      assert.notEqual(chosen, original)
       await holdNext(dialog, 'exiting')
       await input.press('Enter')
       const exit = []
@@ -127,18 +125,18 @@ export async function checkSpotlightPresence(browser, base) {
       }
       near(exit[0].duration, 200)
       assert(exit.at(-1).value < .025)
-      await expect(heading).toHaveText(original)
+      await expect(inspector).not.toBeVisible()
       await page.keyboard.press('Control+k')
       await expect(dialog).toHaveAttribute('data-presence', 'open')
       await expect(input).toHaveValue('输入')
-      await expect(heading).toHaveText(original)
+      await expect(inspector).not.toBeVisible()
       await holdNext(dialog, 'exiting')
       await page.mouse.click(2, 2)
       checkFrame(await frame(dialog, .5), skin, material)
       await finish(dialog)
       await expect(dialog).not.toBeVisible()
       await expect(trigger).toBeFocused()
-      await expect(heading).toHaveText(original)
+      await expect(inspector).not.toBeVisible()
 
       await trigger.click()
       await expect(dialog).toHaveAttribute('data-presence', 'open')
@@ -146,9 +144,12 @@ export async function checkSpotlightPresence(browser, base) {
       await holdNext(dialog, 'exiting')
       await option.click()
       checkFrame(await frame(dialog, .56), skin, material)
-      await expect(heading).toHaveText(original)
+      await expect(inspector).not.toBeVisible()
       await finish(dialog)
-      await expect(heading).toHaveText(chosen)
+      await expect(dialog).not.toBeVisible()
+      await expect(inspector.getByRole('heading', { name: chosen, exact: true })).toBeVisible()
+      await inspector.getByRole('button', { name: '关闭组件详情' }).click()
+      await expect(inspector).not.toBeVisible()
       await expect(trigger).toBeFocused()
 
       // A live preference change must also release an already exiting modal.

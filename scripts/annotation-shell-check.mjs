@@ -92,7 +92,7 @@ async function checkHeaderDrag(browser, baseUrl, touch) {
       await expect(header).not.toHaveAttribute('data-dk-glass-motion', '')
       await page.mouse.move(point.x, point.y)
       await page.mouse.down()
-      await expect(header).toHaveAttribute('data-dk-glass-contact', '')
+      await expect(header).not.toHaveAttribute('data-dk-glass-contact', '')
       await expect(guide).toHaveAttribute('data-dk-glass-contact', '')
       await page.mouse.up()
       await expect(dialog).toBeVisible()

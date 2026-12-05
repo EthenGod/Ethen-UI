@@ -1,4 +1,5 @@
 import { StrictMode, Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { headerPairs } from './shell/glass-gesture-policy.json'
 import { createRoot } from 'react-dom/client'
 import { ArrowRight, BookOpen, Check, Code2, Download, Droplets, Layers2, Moon, Sun } from 'lucide-react'
 import { name as packageName, version as packageVersion } from '../package.json'
@@ -205,9 +206,9 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       section?.focus({ preventScroll: true })
       section?.scrollIntoView({ behavior: instant ? 'instant' : 'smooth', block: 'start' })
     }}>跳到组件展示</a>
-    <header ref={measureHeader} className="eu-suite-header" data-eu-glass-host={library === 'glass' ? 'group' : undefined}>{library === 'glass' && <ShellSurface aria-hidden="true" className="eu-suite-header-material" />}<div className="eu-suite-header-inner">
-      <a href="#default" className="eu-suite-brand" aria-label="Ethen UI 首页" onClick={event => { event.preventDefault(); choose('default'); window.scrollTo({ top: 0 }) }}><Brand /></a>
-      <nav className="eu-suite-libraries" aria-label="组件库风格"><ShellSegmented label="组件库风格" value={requestedLibrary} options={collectionOptions} onChange={value => choose(value as LibraryStyle)} /></nav>
+    <header ref={measureHeader} className="eu-suite-header" data-eu-glass-pair={library === 'glass' ? headerPairs.gallery.id : undefined} data-eu-glass-host={library === 'glass' ? 'group' : undefined}>{library === 'glass' && <ShellSurface aria-hidden="true" data-eu-glass-decoration="" className="eu-suite-header-material" />}<div className="eu-suite-header-inner">
+      <a href="#default" className="eu-suite-brand" data-eu-glass-link={library === 'glass' ? headerPairs.gallery.id + ':' + headerPairs.gallery.sources.brand.mode : undefined} aria-label="Ethen UI 首页" onClick={event => { event.preventDefault(); choose('default'); window.scrollTo({ top: 0 }) }}><Brand /></a>
+      <nav className="eu-suite-libraries" data-eu-glass-link={library === 'glass' ? headerPairs.gallery.id + ':' + headerPairs.gallery.sources.styles.mode : undefined} aria-label="组件库风格"><ShellSegmented label="组件库风格" value={requestedLibrary} options={collectionOptions} onChange={value => choose(value as LibraryStyle)} /></nav>
       <div className="eu-suite-header-actions">
         <ShellButton variant="secondary" data-gallery-focus="guide" className="eu-suite-doc-button" aria-haspopup="dialog" onPress={() => setGuideOpen(true)}>接入项目<BookOpen size={16} aria-hidden="true" /></ShellButton>
         <ShellButton isIconOnly data-eu-theme-toggle="" className="eu-suite-icon-button" aria-label={target === 'dark' ? '切换浅色模式' : '切换深色模式'} onPress={() => setMode(target === 'dark' ? 'light' : 'dark')}>{target === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}</ShellButton>

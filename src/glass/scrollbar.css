@@ -10,15 +10,15 @@
 @supports (backdrop-filter: blur(1px)) and (color: color-mix(in oklab, black, white)) {
   @media (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
     :is(.eu-glass-theme .eu-scrollbar, .eu-document-scrollbar[data-eu-glass-rail]) > .eu-scroll-thumb::before {
-      --eu-rail-paint: color-mix(in srgb, var(--dk-scroll-ink) var(--eu-rail-opacity, 85%), transparent);
+      --eu-rail-paint: color-mix(in srgb, var(--dk-scroll-ink) var(--eu-rail-opacity, 81%), transparent);
       background-color: var(--eu-rail-paint);
       background-image: linear-gradient(var(--eu-rail-sheen-direction, to right),
-        color-mix(in srgb, var(--eu-rail-sheen, var(--dk-surface)) 24%, transparent), transparent 58%,
+        color-mix(in srgb, var(--eu-rail-sheen, var(--dk-surface)) 18%, transparent), transparent 58%,
         color-mix(in srgb, var(--dk-scroll-ink) 17%, transparent));
       backdrop-filter: blur(1px);
     }
     :is(.eu-glass-theme .eu-scrollbar, .eu-document-scrollbar[data-eu-glass-rail]):is(:hover, :active, [data-scrolling]) > .eu-scroll-thumb::before {
-      background-color: color-mix(in srgb, var(--dk-scroll-active) 93%, transparent);
+      background-color: color-mix(in srgb, var(--dk-scroll-active) 89%, transparent);
     }
   }
 }

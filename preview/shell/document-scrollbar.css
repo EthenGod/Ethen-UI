@@ -92,7 +92,7 @@ html:has(.eu-proof-root[data-library="glass"][data-eu-mode="light"]) {
     user-select: none;
   }
   .eu-document-scrollbar[data-eu-glass-rail] {
-    --eu-rail-opacity: 92%;
+    --eu-rail-opacity: 88%;
     --eu-rail-sheen: light-dark(#dbe5ec, #d4e2ea);
     --dk-scroll-ink: color-mix(in oklab, var(--eu-doc-ink) 96%, var(--eu-viewport-base));
     --dk-scroll-active: color-mix(in oklab, var(--eu-doc-active) 97%, var(--eu-viewport-base));

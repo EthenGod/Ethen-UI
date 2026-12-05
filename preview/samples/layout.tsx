@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react'
+import { headerPairs } from '../shell/glass-gesture-policy.json'
 import { ArrowLeft, ArrowUpRight, Code2, Moon, Sun } from 'lucide-react'
 import { Brand, CopyCode } from '../shell/shared.js'
 import { observeDocumentScrollbar } from '../shell/document-scrollbar.js'
@@ -146,9 +147,9 @@ export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, ga
     {glass && <div className="eu-proof-scene" aria-hidden="true" style={{ backgroundImage: 'url("' + coast + '")' }} />}
     <div className="eu-proof-page">
       <header ref={observeDocumentScrollbar} className="eu-proof-header">
-        <ShellSurface className="eu-proof-header-surface" data-eu-glass-host={glassGroup}>
-          <a className="eu-suite-brand" href={galleryHref} aria-label="Ethen UI 组件目录"><Brand /></a>
-          <nav ref={nav} aria-label="样板风格"><ShellSegmented label="样板风格" value={selectedLibrary} options={styles}
+        <ShellSurface className="eu-proof-header-surface" data-eu-glass-pair={glass ? headerPairs.album.id : undefined} data-eu-glass-host={glassGroup}>
+          <a className="eu-suite-brand" data-eu-glass-link={glass ? headerPairs.album.id + ':' + headerPairs.album.sources.brand.mode : undefined} href={galleryHref} aria-label="Ethen UI 组件目录"><Brand /></a>
+          <nav ref={nav} data-eu-glass-link={glass ? headerPairs.album.id + ':' + headerPairs.album.sources.styles.mode : undefined} aria-label="样板风格"><ShellSegmented label="样板风格" value={selectedLibrary} options={styles}
             onChange={value => onLibraryChange(value as LibraryStyle)} /></nav>
           <div className="eu-proof-nav-actions">
             <ShellButton isIconOnly data-eu-theme-toggle="" aria-label={targetMode === 'dark' ? '切换浅色模式' : '切换深色模式'} onPress={() => onToggleMode(targetMode === 'dark' ? 'light' : 'dark')}>

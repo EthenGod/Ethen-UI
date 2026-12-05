@@ -172,6 +172,13 @@ export async function checkGlassSwitchLens(browser, base) {
       await control.press('Space')
       await expect(control).not.toBeChecked()
       await expect(track).toHaveAttribute('data-changes','2')
+      // Moving focus from the checkbox to its hit surface during the next
+      // mouse press must not be treated as the window losing focus.
+      for (let click = 0; click < 2; click++) {
+        await p.mouse.click(hit.x+hit.width/2,hit.y+hit.height/2)
+        await expect(track).toHaveAttribute('data-changes',String(3+click))
+      }
+      await expect(control).not.toBeChecked()
       await expect(card.getByRole('switch',{name:'锁定设置'})).toBeDisabled()
       await p.emulateMedia({forcedColors:'active'})
       await expect(lens).toHaveCSS('backdrop-filter','none')

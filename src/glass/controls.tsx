@@ -164,7 +164,9 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       const end = (event: PointerEvent) => { if (event.pointerId === pointerId) clear() }
       win.addEventListener('pointerup', end, options)
       win.addEventListener('pointercancel', end, options)
-      win.addEventListener('blur', cancel, options)
+      win.addEventListener('blur', event => {
+        if (event.target === win) cancel()
+      }, options)
       win.addEventListener('pointerout', event => {
         if (event.pointerId === pointerId && pointerLeftViewport(event, win)) cancel()
       }, options)

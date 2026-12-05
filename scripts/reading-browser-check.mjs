@@ -249,9 +249,15 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
       try {
         await page.mouse.move(origin.x + 90, origin.y + 45, { steps: 3 })
         await expect(spread).toHaveAttribute('data-dk-glass-dragging', '')
-        const held = await geometry()
-        const frame = held[0], base = before[0]
-        assert(Math.hypot(frame.x - base.x, frame.y - base.y) > 1, 'The surface must move under a pull')
+        // Pointer capture marks a drag before its spring paints. Compare every
+        // child on the first sampled frame that actually shows displacement.
+        const base = before[0]
+        let held
+        await expect.poll(async () => {
+          held = await geometry()
+          return Math.hypot(held[0].x - base.x, held[0].y - base.y)
+        }, { message: 'The surface must move under a pull' }).toBeGreaterThan(1)
+        const frame = held[0]
         for (const [i, child] of held.entries()) {
           const x = frame.x + (before[i].x - base.x) * frame.width / base.width
           const y = frame.y + (before[i].y - base.y) * frame.height / base.height

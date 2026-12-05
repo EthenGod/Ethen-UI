@@ -11,7 +11,7 @@ async function sampleIcon(control, action) {
       button: [button.x, button.y, button.width, button.height],
       parts: Array.from(icon.children, part => {
         const style = getComputedStyle(part)
-        return [style.translate, style.scale]
+        return [style.translate, style.scale, style.rotate]
       }) }
   })
   await control.scrollIntoViewIfNeeded()
@@ -53,6 +53,13 @@ export async function checkSemanticIconMotion(browser, base) {
       const search = p.getByRole('button', {name:'全局搜索',exact:true})
       const searchMotion = await sampleIcon(search, () => search.hover())
       await p.mouse.move(0, 0)
+      const reveal = p.getByRole('button', { name: '版面设置', exact: true })
+      const revealed = await sampleIcon(reveal, () => reveal.hover())
+      assert.deepEqual(revealed.before.parts[0], revealed.after.parts[0], 'The drawer frame must remain anchored')
+      await p.mouse.move(0, 0)
+      const reset = p.getByRole('button', { name: skin === 'glass' ? '重置' : '重置收藏', exact: true })
+      const resetting = await sampleIcon(reset, () => reset.hover())
+      await p.mouse.move(0, 0)
       const expand = p.getByRole('button', {name:/^放大.+预览$/}).first()
       await expand.focus()
       await p.keyboard.press('Shift+Tab')
@@ -65,7 +72,14 @@ export async function checkSemanticIconMotion(browser, base) {
       const download = guide.getByRole('link',{name:/下载组件库/})
       const downloading = await sampleIcon(download, () => download.hover())
       assert.deepEqual(downloading.before.parts[1], downloading.after.parts[1], 'Download tray must remain anchored')
-      rows.push({skin,mode,search:searchMotion,expand:expanded,download:downloading})
+      const copy = guide.getByRole('button', { name: '复制代码', exact: true })
+      await copy.focus()
+      await p.keyboard.press('Shift+Tab')
+      const copying = await sampleIcon(copy, async () => {
+        await p.keyboard.press('Tab')
+        await expect(copy).toBeFocused()
+      })
+      rows.push({skin,mode,search:searchMotion,expand:expanded,download:downloading,reveal:revealed,reset:resetting,copy:copying})
     } finally { await p.close() }
   }
   for (const preference of ['system', 'app', 'touch']) {
@@ -80,8 +94,27 @@ export async function checkSemanticIconMotion(browser, base) {
         await page.touchscreen.tap(5, 5)
         await expect(page.getByRole('dialog',{name:'全局搜索'})).not.toBeVisible()
       } else await search.hover()
-      const engaged = await search.locator('svg').evaluate(el => getComputedStyle(el).getPropertyValue('--eu-icon-engaged'))
-      assert.equal(engaged.trim(), '', preference)
+      const engaged = locator => locator.locator('[data-eu-icon-action]').evaluate(el =>
+        getComputedStyle(el).getPropertyValue('--eu-icon-engaged').trim())
+      assert.equal(await engaged(search), '', preference)
+      const reset = page.getByRole('button', { name: '重置', exact: true })
+      if (preference === 'touch') await reset.tap()
+      else await reset.hover()
+      assert.equal(await engaged(reset), '', preference)
+      const reveal = page.getByRole('button', { name: '版面设置', exact: true })
+      if (preference === 'touch') {
+        await reveal.tap()
+        await expect(page.getByRole('dialog', { name: '版面设置' })).toBeVisible()
+        await page.keyboard.press('Escape')
+      } else await reveal.hover()
+      if (preference !== 'touch') assert.equal(await engaged(reveal), '', preference)
+      const guide = page.getByRole('button', { name: '接入项目', exact: true })
+      if (preference === 'touch') await guide.tap()
+      else await guide.click()
+      const copy = page.getByRole('dialog').getByRole('button', { name: '复制代码' })
+      await expect(copy).toBeVisible()
+      if (preference !== 'touch') await copy.hover()
+      assert.equal(await engaged(copy), '', preference)
     } finally { await page.close() }
   }
   return rows

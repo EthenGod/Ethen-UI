@@ -1,6 +1,6 @@
 import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { UNSAFE_PortalProvider } from 'react-aria'
-import { Check, Cloud, Copy, Download, Heart, Info, Lock, Plus, RotateCcw, Save, SlidersHorizontal, Volume2, Wifi } from 'lucide-react'
+import { Check, Cloud, Copy, Download, Heart, Info, Lock, Plus, RotateCcw, Save, PanelRightOpen, Volume2, Wifi } from 'lucide-react'
 import { GlassTheme, GlassSurface, GlassButton, GlassField, GlassSelect, GlassSwitch, GlassSlider, GlassSegmented, GlassDialog, GlassTooltip, GlassTooltipGroup, GlassSkeleton } from '../../src/glass/index.js'
 import { useTheme } from '../../src/theme.js'
 import { CollectionBrowser, type CollectionControls } from './cards.js'
@@ -43,7 +43,7 @@ function Buttons() {
   const [favorite, setFavorite] = useState(false)
   return <GlassScene><div className="eu-lg-button-stack">
     <div><GlassButton onPress={() => setAdded(!added)}>{added ? <Check size={16} className="eu-show-icon-success" aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}{added ? '已添加' : '添加到项目'}</GlassButton><FavoriteButton label="收藏玻璃样式" selected={favorite} onPress={() => setFavorite(value => !value)} /></div>
-    <div><GlassButton variant="primary" onPress={() => setSaved(true)}>{saved ? <Check size={16} className="eu-show-icon-success" aria-hidden="true" /> : <Save size={16} aria-hidden="true" />}<span className="eu-lg-save-label">{saved ? '已保存' : '保存更改'}</span></GlassButton><GlassButton variant="ghost" onPress={() => { setAdded(false); setSaved(false); setFavorite(false) }}>重置<RotateCcw size={14} /></GlassButton></div>
+    <div><GlassButton variant="primary" onPress={() => setSaved(true)}>{saved ? <Check size={16} className="eu-show-icon-success" aria-hidden="true" /> : <Save size={16} aria-hidden="true" />}<span className="eu-lg-save-label">{saved ? '已保存' : '保存更改'}</span></GlassButton><GlassButton variant="ghost" onPress={() => { setAdded(false); setSaved(false); setFavorite(false) }}>重置<RotateCcw size={14} data-eu-icon-action="reset" aria-hidden="true" /></GlassButton></div>
     <div><GlassButton size="small" isDisabled><Lock size={13} />不可用</GlassButton><span className="eu-lg-state" role="status">{favorite ? '已收藏这个样式' : saved ? '更改已保存' : '按下并轻轻拖动'}</span></div>
   </div></GlassScene>
 }
@@ -97,7 +97,7 @@ function SheetDemo() {
   const switchId = useId()
   const [sync,setSync]=useState(true)
   const [value,setValue]=useState(72)
-  return <GlassScene><GlassDialog variant="sheet" trigger={<><SlidersHorizontal size={16} aria-hidden="true" />打开侧边面板</>} title="外观与偏好" description="浮动面板，四边保留呼吸空间。"><div className="eu-lg-dialog-form"><GlassSelect label="语言" defaultValue="zh"><option value="zh">简体中文</option><option value="en">English</option></GlassSelect><div className="eu-lg-settings"><div><label htmlFor={switchId}>自动同步</label><GlassSwitch id={switchId} label="面板自动同步" checked={sync} onCheckedChange={setSync}/></div></div><GlassSlider label="强度" value={value} onValueChange={setValue} unit="%" /></div></GlassDialog></GlassScene>
+  return <GlassScene><GlassDialog variant="sheet" trigger={<><PanelRightOpen size={16} data-eu-icon-action="reveal" aria-hidden="true" />打开侧边面板</>} title="外观与偏好" description="浮动面板，四边保留呼吸空间。"><div className="eu-lg-dialog-form"><GlassSelect label="语言" defaultValue="zh"><option value="zh">简体中文</option><option value="en">English</option></GlassSelect><div className="eu-lg-settings"><div><label htmlFor={switchId}>自动同步</label><GlassSwitch id={switchId} label="面板自动同步" checked={sync} onCheckedChange={setSync}/></div></div><GlassSlider label="强度" value={value} onValueChange={setValue} unit="%" /></div></GlassDialog></GlassScene>
 }
 function TooltipDemo() {
   const [message,setMessage]=useState('悬停或使用 Tab 聚焦')
@@ -116,7 +116,7 @@ function TooltipDemo() {
   return <GlassScene><div className="eu-lg-tooltip-demo">
     <div className="eu-lg-tooltips"><GlassTooltipGroup>
       <GlassTooltip label="复制示例代码到剪贴板">
-        <GlassButton size="icon" aria-label="复制" onPress={copy}>{message === '示例代码已复制' ? <Check size={18} className="eu-show-icon-success" aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}</GlassButton>
+        <GlassButton size="icon" aria-label="复制" onPress={copy}>{message === '示例代码已复制' ? <Check size={18} className="eu-show-icon-success" aria-hidden="true" /> : <Copy size={18} data-eu-icon-action="copy" aria-hidden="true" />}</GlassButton>
       </GlassTooltip>
       <GlassTooltip label="下载组件示例">
         <GlassButton size="icon" aria-label="下载" onPress={download}><Download size={18} data-eu-icon-action="download" aria-hidden="true" /></GlassButton>

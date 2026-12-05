@@ -1,5 +1,5 @@
 import { lazy, useCallback, useRef, useState, type Ref } from 'react'
-import { ArrowUpRight, Check, SlidersHorizontal } from 'lucide-react'
+import { ArrowUpRight, Check, PanelRightOpen } from 'lucide-react'
 import { Field, FieldGroup, SelectField } from '../../src/components/index.js'
 import { ShellButton, ShellDialog, ShellSurface, ShellToggle } from '../shell/skin.js'
 import type { LibraryStyle } from './cards.js'
@@ -37,7 +37,7 @@ function Proof({ settings, expanded = false, imageDraggable, ref }: { settings: 
     <figure><img src={photo} draggable={imageDraggable} alt="巴哈马浅滩上交错的沙脊与海水" />
       <figcaption aria-hidden={!settings.caption || undefined}>NASA / Little Bahama Bank</figcaption>
     </figure>
-    <div className="eu-reading-text"><h3>{settings.title.trim() || '未命名文档'}</h3>
+    <div className="eu-reading-text" data-eu-glass-static=""><h3>{settings.title.trim() || '未命名文档'}</h3>
       <div style={{ fontSize: Number(settings.size), lineHeight: Number(settings.spacing) }}>
         <p>浅色的沙脊在水下延伸，海水从薄荷绿过渡到深蓝。隔着海面，仍能看见潮流留下的纹路。</p>
         {expanded && <p>这幅影像记录了巴哈马浅滩。浅水处的海床清晰可辨，向外延伸的深水区则显出更深的蓝色。</p>}
@@ -98,7 +98,7 @@ export function ReadingStudio({ library, settings, update }: ReadingFieldsProps 
         <Fields settings={settings} update={update} />
         <div className="eu-reading-actions">
           <ShellButton data-gallery-focus="reading-preview" variant="primary" size="md" isDisabled={!settings.title.trim()} onPress={event => openLayer('dialog', event.target)}>阅读预览<ArrowUpRight size={16} aria-hidden="true" /></ShellButton>
-          <ShellButton data-gallery-focus="reading-layout" variant="secondary" size="md" onPress={event => openLayer('sheet', event.target)}>{hasAdjusted ? <Check size={16} className="eu-show-icon-success" aria-hidden="true" /> : <SlidersHorizontal size={16} aria-hidden="true" />}版面设置</ShellButton>
+          <ShellButton data-gallery-focus="reading-layout" variant="secondary" size="md" onPress={event => openLayer('sheet', event.target)}>{hasAdjusted ? <Check size={16} className="eu-show-icon-success" aria-hidden="true" /> : <PanelRightOpen size={16} data-eu-icon-action="reveal" aria-hidden="true" />}版面设置</ShellButton>
         </div>
         <span className="eu-suite-sr" role="status">{feedback}</span>
       </div>

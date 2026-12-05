@@ -1,8 +1,8 @@
 /* Opt in only the action glyph. Labels, focus rings and click targets stay still. */
 @media (prefers-reduced-motion: no-preference) {
-  :is(button, a):not(:disabled, [aria-disabled="true"], [data-pending],
+  :is(button, a):not(:disabled, [aria-disabled="true"], [data-pending], [aria-busy="true"],
     :where([data-reduce-motion="true"], [data-eu-glass-reduced="true"]) *) {
-    [data-eu-icon-action] > * { transition: translate 165ms ease-out, scale 165ms ease-out; }
+    [data-eu-icon-action] > * { transition: translate 165ms ease-out, scale 165ms ease-out, rotate 165ms ease-out; }
     &:focus-visible [data-eu-icon-action] { --eu-icon-engaged: 1; }
     @media (hover: hover) and (pointer: fine) {
       &:hover [data-eu-icon-action] { --eu-icon-engaged: 1; }
@@ -26,4 +26,20 @@
 /* Lucide's Download draws shaft, tray, then arrowhead. Keep the tray fixed. */
 [data-eu-icon-action="download"] > path:not(:nth-child(2)) {
   translate: 0 calc(2px * var(--eu-icon-engaged, 0));
+}
+
+/* Lucide keeps the outer frame fixed while its panel divider and arrow advance. */
+[data-eu-icon-action="reveal"] > path {
+  translate: calc(-1.75px * var(--eu-icon-engaged, 0)) 0;
+}
+/* Copy separates the overlapping sheets without shifting the action hit area. */
+[data-eu-icon-action="copy"] > rect {
+  translate: calc(.8px * var(--eu-icon-engaged, 0)) calc(.8px * var(--eu-icon-engaged, 0));
+}
+[data-eu-icon-action="copy"] > path {
+  translate: calc(-.7px * var(--eu-icon-engaged, 0)) calc(-.7px * var(--eu-icon-engaged, 0));
+}
+[data-eu-icon-action="reset"] > path {
+  transform-origin: 12px 12px;
+  rotate: calc(-24deg * var(--eu-icon-engaged, 0));
 }

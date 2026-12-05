@@ -31,8 +31,10 @@ export interface ShellDialogProps {
   actions?: ReactNode
   className?: string
 }
+export interface ShellDownloadProps { href: string; children: ReactNode }
 export interface GallerySkin {
   Button: ComponentType<ShellButtonProps>
+  Download: ComponentType<ShellDownloadProps>
   Segmented: ComponentType<ShellSegmentedProps>
   FocusSearch: typeof FocusSearch
   SpotlightSearch: typeof SpotlightSearch
@@ -63,10 +65,15 @@ function DefaultDialog({ className = 'eu-suite-inspector', actions, ...props }: 
     actions={actions && <><Button slot="close" variant="secondary">取消</Button>{actions}</>} />
 }
 
-const defaultSkin: GallerySkin = { Button: DefaultButton, Segmented: DefaultSegmented, FocusSearch, SpotlightSearch, Surface: DefaultSurface, Toggle: DefaultToggle, Dialog: DefaultDialog }
+function DefaultDownload({ href, children }: ShellDownloadProps) {
+  return <a className="eu-suite-download" href={href} download>{children}</a>
+}
+
+const defaultSkin: GallerySkin = { Button: DefaultButton, Download: DefaultDownload, Segmented: DefaultSegmented, FocusSearch, SpotlightSearch, Surface: DefaultSurface, Toggle: DefaultToggle, Dialog: DefaultDialog }
 export const GallerySkinContext = createContext<GallerySkin>(defaultSkin)
 
 export function ShellButton(props: ShellButtonProps) { const { Button } = useContext(GallerySkinContext); return <Button {...props} /> }
+export function ShellDownload(props: ShellDownloadProps) { const { Download } = useContext(GallerySkinContext); return <Download {...props} /> }
 export function ShellSegmented(props: ShellSegmentedProps) { const { Segmented } = useContext(GallerySkinContext); return <Segmented {...props} /> }
 export function ShellSurface(props: ComponentPropsWithRef<'div'>) { const { Surface } = useContext(GallerySkinContext); return <Surface {...props} /> }
 export function ShellToggle(props: ShellToggleProps) { const { Toggle } = useContext(GallerySkinContext); return <Toggle {...props} /> }

@@ -15,6 +15,7 @@ import { checkGallerySearch } from './check-gallery-search.mjs'
 import { checkGallerySkeleton } from './check-gallery-skeleton.mjs'
 import { checkGalleryIconStates } from './check-gallery-icon-states.mjs'
 import { checkGalleryIcons } from './check-gallery-icons.mjs'
+import { checkGlassPhysicalAudit } from './check-glass-physical-audit.mjs'
 import { checkGlassGestureInventory } from './check-glass-gesture-inventory.mjs'
 import { checkGlassGestureScope, checkReadingPreviewEdge } from './check-glass-gesture-scope.mjs'
 import { checkInterruptedDrags } from './check-interrupted-drags.mjs'
@@ -520,6 +521,7 @@ try {
   await checkGalleryIcons({ browser, baseUrl, check })
   await check('gallery-semantic-icon-part-motion', () => checkSemanticIconMotion(browser, baseUrl))
   await check('gallery-intro-and-guide-text-boundary', () => checkGuideTextBoundary(browser, baseUrl))
+  await check('glass-physical-scope-matrix', () => checkGlassPhysicalAudit(browser, baseUrl))
   await check('glass-gesture-policy-inventory', () => checkGlassGestureInventory(browser, baseUrl))
   await check('glass-foreground-gesture-scope', () => checkGlassGestureScope(browser, baseUrl))
   await check('glass-reading-preview-edge', () => checkReadingPreviewEdge(browser, baseUrl))

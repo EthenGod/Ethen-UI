@@ -10,7 +10,7 @@ import { Notice } from '../src/components/index.js'
 import { foundationDemos } from './gallery/foundation.js'
 import { initialReading, loadGlassReadingFields, ReadingStudio } from './gallery/reading.js'
 import { CollectionBrowser, type InspectMode, type LibraryStyle } from './gallery/cards.js'
-import { ShellButton, ShellDialog, ShellSegmented, ShellSurface, ShellToggle } from './shell/skin.js'
+import { ShellButton, ShellDialog, ShellDownload, ShellSegmented, ShellSurface, ShellToggle } from './shell/skin.js'
 import { currentLibrary, initialDisplay, SkinLoadNotice, useLibraryRequest } from './shell/library-request.js'
 import { usePreviewAppearance } from './shell/appearance.js'
 import { initialPreferences, previewHref, usePreviewScene } from './shell/preferences.js'
@@ -75,9 +75,9 @@ function UsageGuide({ library, open, onOpenChange }: { library: LibraryStyle; op
     <div className="eu-suite-guide">
       <section className="eu-suite-install">
         <div className="eu-suite-guide-heading"><h3>安装</h3><p>将安装包放入项目的 vendor 目录。</p></div>
-        <a className="eu-suite-download" href={`./downloads/${archiveName}`} download>
+        <ShellDownload href={`./downloads/${archiveName}`}>
           <Download size={16} data-eu-icon-action="download" aria-hidden="true" /><span>下载组件库<small>v{packageVersion} · 含源码与规范</small></span>
-        </a>
+        </ShellDownload>
         <pre className="eu-suite-install-command"><code>npm install ./vendor/{archiveName}</code></pre>
       </section>
       <section className="eu-suite-guide-example">

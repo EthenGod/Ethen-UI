@@ -77,6 +77,14 @@
   }
   .eu-glass-switch { display: inline-flex; position: relative; flex: none; vertical-align: middle; cursor: pointer; }
   .eu-glass-switch[data-disabled] { cursor: default; }
+  @media (forced-colors: none) and (not (prefers-contrast: more)) {
+    .dk-button[data-variant="primary"]:is(:focus-visible, [data-focus-visible]) {
+      outline: 1px solid color-mix(in srgb, var(--dk-text) 76%, transparent);
+      outline-offset: 3px;
+      box-shadow: var(--dk-glass-control-shadow, 0 0 transparent),
+        0 0 7px 1px color-mix(in srgb, var(--dk-text) 31%, transparent);
+    }
+  }
   .dk-switch[data-focus-visible] { outline: 2px solid var(--dk-focus); outline-offset: 3px; }
   .eu-glass-switch[data-pressed]:not([data-disabled]) .dk-thumb { --dk-thumb-scale: var(--dk-thumb-press); }
 

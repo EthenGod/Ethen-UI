@@ -2,47 +2,50 @@ import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
 function captureRailReversal(thumb) {
-  return thumb.evaluate(node => new Promise((resolve, reject) => {
-    const samples = []
+  return thumb.evaluate(async node => {
     const rail = node.parentElement
-    const alpha = () => Number(getComputedStyle(node, '::after').opacity)
-    const timer = setTimeout(() => {
-      node.removeEventListener('transitionrun', sample)
-      reject(Error('Scrollbar transition timed out after ' + samples.length + ' phases'))
-    }, 7000)
+    const seen = new WeakSet()
 
-    async function sample(event) {
-      if (event.pseudoElement !== '::after' || event.propertyName !== 'opacity') return
-      const animation = node.getAnimations({ subtree:true }).find(a => a.transitionProperty === 'opacity')
-      if (!animation) return
+    async function sample(destination) {
+      // The outgoing transition can remain enumerable during reversal. Only
+      // inspect a new transition headed toward the expected opacity.
+      const deadline = performance.now()+7000
+      let animation
+      while (performance.now()<deadline) {
+        await new Promise(requestAnimationFrame)
+        getComputedStyle(node, '::after').opacity
+        animation = node.getAnimations({ subtree:true }).find(a =>
+          a.transitionProperty === 'opacity' && !seen.has(a) &&
+          Number(a.effect.getKeyframes().at(-1)?.opacity) === destination)
+        if (animation) break
+      }
+      if (!animation) throw Error('Scrollbar has no transition toward opacity '+destination)
+      seen.add(animation)
       animation.pause()
       await animation.ready
       const timing = animation.effect.getTiming()
-      animation.currentTime = timing.duration / 2
-      await new Promise(requestAnimationFrame)
+      animation.currentTime = timing.duration/2
+      const painted = getComputedStyle(node, '::after')
       const box = node.getBoundingClientRect(), track = rail.getBoundingClientRect()
-      const range = document.documentElement.scrollHeight - document.documentElement.clientHeight
-      samples.push({
-        opacity:alpha(), from:Number(animation.effect.getKeyframes()[0].opacity),
-        properties:getComputedStyle(node).transitionProperty, duration:timing.duration,
-        positionError:Math.abs((track.height-box.height)*scrollY/range-(box.top-track.top)),
-      })
-      if (samples.length === 1) {
-        // Finish the entry in this frame so a slow test runner does not miss
-        // the idle timer's exit while returning from a Playwright round trip.
-        animation.finish()
-      } else if (samples.length === 2) {
-        scrollTo({top:520,behavior:'instant'})
-      } else {
-        animation.finish()
-        clearTimeout(timer)
-        node.removeEventListener('transitionrun', sample)
-        resolve(samples)
+      const range = document.documentElement.scrollHeight-document.documentElement.clientHeight
+      return {
+        animation,
+        frame:{
+          opacity:Number(painted.opacity),from:Number(animation.effect.getKeyframes()[0].opacity),
+          properties:getComputedStyle(node).transitionProperty,duration:timing.duration,
+          positionError:Math.abs((track.height-box.height)*scrollY/range-(box.top-track.top)),
+        },
       }
     }
-    node.addEventListener('transitionrun', sample)
     scrollTo({top:400,behavior:'instant'})
-  }))
+    const enter = await sample(1)
+    enter.animation.finish()
+    const exit = await sample(0)
+    scrollTo({top:520,behavior:'instant'})
+    const again = await sample(1)
+    again.animation.finish()
+    return [enter.frame,exit.frame,again.frame]
+  })
 }
 
 export async function checkRailBrightness(browser, base) {
@@ -56,10 +59,10 @@ export async function checkRailBrightness(browser, base) {
       await expect(track).toBeVisible()
       assert.equal(await thumb.evaluate(e => Number(getComputedStyle(e,'::after').opacity)),0)
       const cdp = await p.context().newCDPSession(p)
-      // Keep animations available through slow software-rendered paints. The
-      // original duration and halfway alpha are read off the CSS transition.
+      // Freeze the CSS timeline without changing scroll dispatch or the
+      // actual idle timer. Seek the real transitions through Web Animations.
       await cdp.send('Animation.enable')
-      await cdp.send('Animation.setPlaybackRate', {playbackRate:.25})
+      await cdp.send('Animation.setPlaybackRate', {playbackRate:0})
       const [enter,exit,again] = await captureRailReversal(thumb)
       assert(enter.opacity>0&&enter.opacity<1)
       assert.equal(enter.from,0)

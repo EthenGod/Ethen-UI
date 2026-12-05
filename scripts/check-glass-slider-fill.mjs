@@ -38,6 +38,11 @@ export async function checkGlassSliderFill(browser, baseUrl) {
     const filter = () => lens.evaluate(el => getComputedStyle(el).backdropFilter)
     await expect.poll(filter).toMatch(/blur\([\d.]+px\).*url\(.*saturate/)
     const originalFilter = await filter()
+    const tint = () => lens.evaluate(el => getComputedStyle(el).getPropertyValue('--dk-glass-tint').trim())
+    const idleTint = await tint()
+    assert.equal(idleTint, '34%')
+    const coating = () => lens.evaluate(el => getComputedStyle(el).boxShadow)
+    await expect.poll(coating).toMatch(/0\.34\).*14px inset/)
     // Inspect an actual intermediate CSS frame, including the capped distance on a large jump.
     const clock = await page.context().newCDPSession(page)
     let follow, opticalFrame
@@ -48,6 +53,7 @@ export async function checkGlassSliderFill(browser, baseUrl) {
       const y = rail.y + rail.height / 2
       await page.mouse.move(rail.x + rail.width, y)
       await page.mouse.down()
+      await expect.poll(tint).toBe('7%')
       opticalFrame = await lens.evaluate(async el => {
         let transition
         const deadline = performance.now() + 2000
@@ -70,6 +76,7 @@ export async function checkGlassSliderFill(browser, baseUrl) {
         'The pressed lens should narrow, and smoothly approach, its sampled blur')
       await page.mouse.move(rail.x + rail.width * .4, y)
       await expect(input).toHaveValue('40')
+      assert.equal(await tint(), '7%')
       await expect(input.locator('../..').locator('output')).toHaveText('40 %')
       const movingTarget = await lens.evaluate(el => {
         const fade = el.getAnimations().find(a => a.transitionProperty === '--eu-glass-slider-softness')
@@ -77,6 +84,11 @@ export async function checkGlassSliderFill(browser, baseUrl) {
           getComputedStyle(el).getPropertyValue('--eu-glass-slider-softness'))
       })
       assert.equal(movingTarget, opticalFrame.target, 'Motion should keep the same pressed softness target')
+      const heldCoating = await lens.evaluate(el => {
+        const fade = el.getAnimations().find(a => a.transitionProperty === 'box-shadow')
+        return fade?.effect.getKeyframes().at(-1).boxShadow ?? getComputedStyle(el).boxShadow
+      })
+      assert.match(heldCoating, /0\.07\).*14px inset/)
       follow = await input.evaluate(node => {
         const rail = node.parentElement.querySelector('.dk-slider-rail')
         const fill = rail.querySelector('.dk-slider-fill')
@@ -90,7 +102,7 @@ export async function checkGlassSliderFill(browser, baseUrl) {
         animation.play()
         return { duration, gap: end - thumb, thumbError: Math.abs(thumb / rail.clientWidth - .4) }
       })
-      assert(follow && follow.duration < 100 && follow.gap > .25 && follow.gap < 6.6 && follow.thumbError < .01,
+      assert(follow && follow.duration < 100 && follow.gap > .25 && follow.gap < 1.1 && follow.thumbError < .01,
         'Only the fill should trail the pointer, within the refracting thumb')
     } finally {
       await page.mouse.up()
@@ -99,6 +111,8 @@ export async function checkGlassSliderFill(browser, baseUrl) {
     }
     await expect.poll(async () => (await geometry()).endError).toBeLessThan(.6)
     await expect.poll(softness).toBeCloseTo(restingSoftness,2)
+    assert.equal(await tint(),idleTint)
+    await expect.poll(coating).toMatch(/0\.34\).*14px inset/)
     assert.equal(await filter(),originalFilter,'Release should restore the same underlying lens filter')
     await page.emulateMedia({ forcedColors: 'active' })
     const colors = await input.evaluate(node => {

@@ -4,6 +4,7 @@
  * 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. GPL-3.0-only. */
 import { ScrollArea as BaseScrollArea } from '@base-ui/react/scroll-area'
 import { useLayoutEffect, useRef, type ReactElement, type ReactNode, type RefObject } from 'react'
+import { scrollActivity } from '../lib/scroll-activity.js'
 import { secondaryScrollDistance } from '../lib/scroll-distance.js'
 import { cn } from '../lib/cn.js'
 import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
@@ -21,49 +22,35 @@ function Scrollbar({ orientation, viewport }: {
     const view = viewport.current!
     const overflow = vertical ? 'data-has-overflow-y' : 'data-has-overflow-x'
     const sizeProperty = vertical ? '--scroll-area-thumb-height' : '--scroll-area-thumb-width'
-    let previouslyOverflowing = rail.hasAttribute(overflow)
-    let settle: number | undefined
+    let wasVisible = false
+    let size = ''
+    let offset = 'none'
 
-    // Base UI recalculates the thumb when overflow ends. Keep its last visible frame for the exit.
+    // Base UI owns live geometry. Save its last non-empty coordinates in
+    // memory, then paint the exit frame only when native overflow disappears.
     function remember() {
-      const overflowing = rail.hasAttribute(overflow)
-      if (overflowing !== previouslyOverflowing) {
-        previouslyOverflowing = overflowing
-        // If a resize reverses during the fade, ease from the frozen frame to the live native offset.
-        if (!overflowing && Number(getComputedStyle(rail).opacity) > 0) rail.setAttribute('data-resuming', '')
-        if (rail.hasAttribute('data-resuming')) {
-          window.clearTimeout(settle)
-          const duration = getComputedStyle(rail).getPropertyValue('--dk-exit').trim()
-          const fadeMs = parseFloat(duration) * (duration.endsWith('ms') ? 1 : 1000)
-          settle = window.setTimeout(() => rail.removeAttribute('data-resuming'), fadeMs)
+      const visible = rail.hasAttribute(overflow)
+      if (visible) {
+        const nextSize = rail.style.getPropertyValue(sizeProperty)
+        // A native clamp can reset the offset before Base UI commits overflow
+        // loss. Check geometry only on this boundary, away from ordinary motion.
+        const atStart = (vertical ? view.scrollTop : view.scrollLeft) === 0
+        const fits = atStart && (vertical ? view.scrollHeight <= view.clientHeight : view.scrollWidth <= view.clientWidth)
+        if (parseFloat(nextSize) > 0 && !fits) {
+          size = nextSize
+          offset = handle.style.transform || 'none'
         }
+      } else if (wasVisible && size) {
+        rail.style.setProperty('--dk-last-size', size)
+        rail.style.setProperty('--dk-last-offset', offset)
       }
-      if (!overflowing) return
-      // Native scroll offsets can reset before React commits the new overflow attribute.
-      if (vertical ? view.scrollHeight <= view.clientHeight : view.scrollWidth <= view.clientWidth) return
-      const size = rail.style.getPropertyValue(sizeProperty)
-      if (!(parseFloat(size) > 0)) return
-      const offset = handle.style.transform || 'none'
-      if (rail.style.getPropertyValue('--dk-last-size') !== size) rail.style.setProperty('--dk-last-size', size)
-      if (rail.style.getPropertyValue('--dk-last-offset') !== offset) rail.style.setProperty('--dk-last-offset', offset)
+      wasVisible = visible
     }
     remember()
     const observer = new MutationObserver(remember)
     observer.observe(rail, { attributes: true, attributeFilter: ['style', overflow] })
     observer.observe(handle, { attributes: true, attributeFilter: ['style'] })
-    // A native clamp also sets data-scrolling. Only a new input should interrupt the handoff.
-    const frame = rail.parentElement!
-    const directInput = () => rail.removeAttribute('data-resuming')
-    frame.addEventListener('wheel', directInput, { passive: true })
-    frame.addEventListener('pointerdown', directInput)
-    frame.addEventListener('keydown', directInput)
-    return () => {
-      observer.disconnect()
-      window.clearTimeout(settle)
-      frame.removeEventListener('wheel', directInput)
-      frame.removeEventListener('pointerdown', directInput)
-      frame.removeEventListener('keydown', directInput)
-    }
+    return () => observer.disconnect()
   }, [vertical, viewport])
 
   useLayoutEffect(() => {
@@ -73,37 +60,40 @@ function Scrollbar({ orientation, viewport }: {
     const range = () => vertical ? view.scrollHeight - view.clientHeight : view.scrollWidth - view.clientWidth
     let origin = offset()
     let previous = origin
-    let travelTimer: number | undefined
-    let hoverTimer: number | undefined
-
-    function travelRest() {
-      origin = offset()
-      rail.removeAttribute('data-scroll-travel')
-    }
-    function scrolled() {
-      // Count the native distance in this scrollport. Wheel deltas at a boundary
-      // and movement inside a nested scrollport do not consume this gutter.
-      const current = offset()
-      if (current === previous) return
-      previous = current
-      if (range() >= secondaryScrollDistance && Math.abs(current - origin) >= secondaryScrollDistance && !rail.hasAttribute('data-resuming'))
-        rail.setAttribute('data-scroll-travel', '')
-      window.clearTimeout(travelTimer)
-      travelTimer = window.setTimeout(travelRest, 500)
-    }
     const handle = thumb.current!
     const win = rail.ownerDocument.defaultView ?? window
     const doc = win.document
+    let revealed = false
+    const travel = scrollActivity(win, () => {
+      origin = previous
+      revealed = false
+      rail.removeAttribute('data-scroll-travel')
+    })
+    const hover = scrollActivity(win, () => rail.removeAttribute('data-pointer-moving'))
+    function scrolled() {
+      // Read the scroll range only when this axis first qualifies for reveal.
+      // Once visible, later native offsets keep the current appearance alive.
+      const current = offset()
+      if (current === previous) return
+      previous = current
+      if (!revealed && Math.abs(current - origin) >= secondaryScrollDistance && range() >= secondaryScrollDistance) {
+        revealed = true
+        rail.setAttribute('data-scroll-travel', '')
+      }
+      travel.touch()
+    }
     let activePointer: number | null = null
     let listening: AbortController | undefined
     function stopListening() {
       activePointer = null
+      rail.removeAttribute('data-eu-scroll-grabbed')
       listening?.abort()
       listening = undefined
     }
     function grab(event: PointerEvent) {
       if (event.button !== 0 || !event.isPrimary || activePointer !== null) return
       activePointer = event.pointerId
+      rail.setAttribute('data-eu-scroll-grabbed', '')
       listening = new win.AbortController()
       const options = { capture: true, passive: true, signal: listening.signal }
       win.addEventListener('pointerup', up, options)
@@ -136,20 +126,19 @@ function Scrollbar({ orientation, viewport }: {
     rail.addEventListener('pointerdown', grab, true)
 
     function hoverRest() {
-      window.clearTimeout(hoverTimer)
+      hover.cancel()
       rail.removeAttribute('data-pointer-moving')
     }
     function move(event: PointerEvent) {
       if (event.pointerType === 'touch') return
-      rail.setAttribute('data-pointer-moving', '')
-      window.clearTimeout(hoverTimer)
-      hoverTimer = window.setTimeout(hoverRest, 500)
+      if (!rail.hasAttribute('data-pointer-moving')) rail.setAttribute('data-pointer-moving', '')
+      hover.touch()
     }
     view.addEventListener('scroll', scrolled, { passive: true })
     rail.addEventListener('pointermove', move)
     rail.addEventListener('pointerleave', hoverRest)
     return () => {
-      window.clearTimeout(travelTimer)
+      travel.cancel()
       hoverRest()
       rail.removeEventListener('pointerdown', grab, true)
       stopListening()

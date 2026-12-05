@@ -71,6 +71,13 @@ describe('complete glass controls', () => {
     view.rerender(<GlassTheme effects={false}><form aria-label="偏好"><GlassSwitch label="同步" name="sync" checked pending onCheckedChange={changed} /></form></GlassTheme>)
     await user.click(screen.getByRole('switch', { name: '同步' }))
     expect(changed).toHaveBeenCalledTimes(1)
+    view.rerender(<GlassTheme effects={false}><form aria-label="偏好"><GlassSwitch label="同步" name="sync" checked onCheckedChange={changed} /></form></GlassTheme>)
+    const controlled = screen.getByRole('switch', { name: '同步' })
+    controlled.focus()
+    await user.keyboard(' ')
+    expect(changed).toHaveBeenCalledTimes(2)
+    expect(changed).toHaveBeenLastCalledWith(false)
+    expect(controlled).toBeChecked()
   })
 
   it('skips disabled segments with the keyboard and preserves the selected form value', async () => {

@@ -93,11 +93,15 @@ async function documentRail(png, backdrop) {
     const paintedWidth = Array.from({ length: width }, (_, x) => {
       const offset = (middle * width + x) * 4
       return bare ? [0, 1, 2].some(i => Math.abs(pixels[offset + i] - bare[offset + i]) > 8) :
-        thumb.every((value, i) => pixels[offset + i] === value)
+        [0, 1, 2].some(i => Math.abs(pixels[offset+i] - pixels[(middle*width+width-1)*4+i]) > 8)
     }).filter(Boolean).length
     const trackStart = bare ? inkStart : (middle * width + width - 1) * 4
     const track = Array.from((bare ?? pixels).slice(trackStart, trackStart + 3))
-    return { width, top, bottom, visible, overflow: document.scrollingElement.scrollHeight > innerHeight, runs, thumb, track, paintedWidth, uncoveredPixels, changedPixels }
+    const neighbors = Array.from({length:width}, (_, x) => {
+      const at=(middle*width+x)*4
+      return [Array.from(pixels.slice(at,at+3)),Array.from((bare??pixels).slice(bare?at:trackStart,(bare?at:trackStart)+3))]
+    })
+    return { width, top, bottom, visible, neighbors, overflow: document.scrollingElement.scrollHeight > innerHeight, runs, thumb, track, paintedWidth, uncoveredPixels, changedPixels }
   }, { data: png.toString('base64'), backdrop: backdrop?.toString('base64') })
 }
 
@@ -108,6 +112,13 @@ function contrast(a, b) {
   }, 0)
   const values = [luminance(a), luminance(b)].sort((a, b) => a - b)
   return (values[1]+.05)/(values[0]+.05)
+}
+
+// A two-pixel continuous inside edge can supply contrast while the center
+// remains translucent. Isolated antialiasing pixels do not count.
+function edgeContrast(data) {
+  const scores=data.neighbors.map(([ink, backdrop])=>contrast(ink,backdrop))
+  return Math.max(...scores.slice(1).map((v,i)=>Math.min(v,scores[i])))
 }
 
 async function outer(url, phase, library, route, mode, scene, viewport = options.viewport) {
@@ -123,6 +134,10 @@ async function outer(url, phase, library, route, mode, scene, viewport = options
   await page.mouse.move(30, 40)
   const name = viewport.width === 1027 ? [phase, library, 'desktop'].join('-')
     : [phase, library, mode, route, scene].filter(Boolean).join('-')
+  if (phase === 'after' && await page.evaluate(() => document.scrollingElement.scrollHeight > innerHeight)) {
+    await expect(page.locator('.eu-document-scrollbar')).toHaveCSS('opacity','1')
+    await expect.poll(() => page.locator('.eu-document-scrollbar .eu-scroll-thumb').evaluate(e => Number(getComputedStyle(e,'::after').opacity))).toBe(0)
+  }
   const bare = phase === 'after' && library === 'glass' ? await bareGlassGutter() : undefined
   const data = await documentRail(await screen(name), bare)
   const header = await page.locator('.eu-suite-header,.eu-proof-header').evaluate(el => el.getBoundingClientRect().bottom)
@@ -138,7 +153,7 @@ async function outer(url, phase, library, route, mode, scene, viewport = options
   }
   if (!data.overflow) { assert.equal(data.runs.length, 0, name + ' empty document'); return }
   assert.equal(data.runs.length, 1, name + ' one persistent thumb without end buttons')
-  record.contrast = contrast(data.thumb, data.track)
+  record.contrast = edgeContrast(data)
   assert(record.contrast >= 3, name + ' stationary thumb contrast: ' + record.contrast.toFixed(2))
   assert.equal(data.paintedWidth, 6, name + ' original centered 6px thumb')
   const [start, end] = data.runs[0]
@@ -146,10 +161,10 @@ async function outer(url, phase, library, route, mode, scene, viewport = options
     name + ' painted thumb starts below the visible title')
   const x = viewport.width - rail / 2, y = Math.round((start + end) / 2)
   await page.mouse.move(x, y)
-  await settledFrame(page)
+  await expect.poll(() => page.locator('.eu-document-scrollbar .eu-scroll-thumb').evaluate(e => Number(getComputedStyle(e,'::after').opacity))).toBe(1)
   const hover = await documentRail(await page.screenshot({ caret: 'hide' }), bare)
   record.hoverInk = hover.thumb
-  record.activeContrast = contrast(hover.thumb, hover.track)
+  record.activeContrast = edgeContrast(hover)
   assert(record.activeContrast >= 3, name + ' active thumb contrast: ' + record.activeContrast.toFixed(2))
   assert.notDeepEqual(hover.thumb, data.thumb, name + ' pointer highlights the thumb')
   if (scene) return
@@ -514,7 +529,7 @@ async function documentMotion(library, route) {
     const head = document.querySelector('.eu-suite-header,.eu-proof-header').getBoundingClientRect()
     return { header: head.bottom, top: bar.top, bottom: bar.bottom, thumbTop: thumb.top, thumbBottom: thumb.bottom,
       y: scrollY, extent: document.documentElement.scrollHeight - document.documentElement.clientHeight,
-      ink: getComputedStyle(t, '::before').backgroundColor, opacity: Number(getComputedStyle(r).opacity) }
+      ink: Number(getComputedStyle(t, '::after').opacity), opacity: Number(getComputedStyle(r).opacity) }
   })
   const before = await snapshot()
   const inset = library === 'glass' ? 6 : 8
@@ -524,7 +539,7 @@ async function documentMotion(library, route) {
   await page.mouse.move(100, 160)
   await page.mouse.wheel(0, 95)
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(20)
-  await expect.poll(async () => (await snapshot()).ink).not.toBe(before.ink)
+  await expect.poll(async () => (await snapshot()).ink).toBe(1)
   const moving = await snapshot()
   await expect.poll(async () => (await snapshot()).ink).toBe(before.ink)
   assert.equal((await snapshot()).opacity, 1, 'root remains visible at rest')
@@ -555,22 +570,13 @@ async function documentInk(library, mode) {
   const thumb = page.locator('.eu-document-scrollbar > .eu-scroll-thumb')
   const bare = library === 'glass' ? await bareGlassGutter() : undefined
   const rest = await documentRail(await page.screenshot({ caret:'hide' }), bare)
-  // Resolve the color token through the displayed control's own light/dark color scheme.
-  const restColor = await thumb.evaluate(el => getComputedStyle(el, '::before').backgroundColor)
-  const expected = await thumb.evaluate(el => {
-    const chip = document.createElement('i')
-    const translucent = getComputedStyle(el, '::before').backdropFilter !== 'none'
-    chip.style.color = translucent ? 'color-mix(in srgb, var(--dk-scroll-active) 89%, transparent)' : 'var(--dk-scroll-active)'
-    el.append(chip)
-    const value = getComputedStyle(chip).color
-    chip.remove()
-    return value
-  })
+  const activeOpacity = () => thumb.evaluate(el => Number(getComputedStyle(el,'::after').opacity))
+  const expected = await thumb.evaluate(el => getComputedStyle(el,'::after').backgroundColor)
+  assert.equal(await activeOpacity(), 0)
   const startY = await page.evaluate(() => scrollY)
   await page.mouse.wheel(0, 42)
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(startY)
-  await expect.poll(() => thumb.evaluate(el => getComputedStyle(el,'::before').backgroundColor),
-    { intervals: [20] }).toBe(expected)
+  await expect.poll(activeOpacity, { intervals: [20] }).toBe(1)
   // Compare the active rail against the uncovered wallpaper at its current
   // offset. Scrolling between the two captures changes the sticky header and
   // thumb geometry, even when the wall itself is fixed.
@@ -584,8 +590,7 @@ async function documentInk(library, mode) {
     assert.equal(active.changedPixels, 0, 'the glass track outside the thumb remains transparent')
   }
   assert.notDeepEqual(rest.thumb, active.thumb)
-  await expect.poll(() => thumb.evaluate(el => getComputedStyle(el,'::before').backgroundColor),
-    { intervals:[40] }).toBe(restColor)
+  await expect.poll(activeOpacity, { intervals:[40] }).toBe(0)
   const idle = await documentRail(await page.screenshot({ caret:'hide' }), bare)
   if (library === 'default') assert.deepEqual(idle.thumb, rest.thumb, 'native scrolling settles back to the original ink')
   results.documents.push({ library, mode, activity: { rest: rest.thumb, moving: active.thumb, idle: idle.thumb } })

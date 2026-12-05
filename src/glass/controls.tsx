@@ -10,6 +10,7 @@ import {
   type ButtonProps as AriaButtonProps, type TooltipProps as AriaTooltipProps,
 } from 'react-aria-components'
 import { GroupTooltipContent, SharedTooltipGroup } from '../components/tooltip-group.js'
+import { pointerLeftViewport } from '../lib/pointer-boundary.js'
 import { observePickerScroll } from './picker-scroll.js'
 import { ScrollArea } from '../components/scroll-area.js'
 import { GlassSelection, useGlassReducedMotion } from './glass.js'
@@ -137,7 +138,43 @@ export interface GlassSwitchProps {
 
 export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChange, disabled = false,
   pending = false, className, name, value }: GlassSwitchProps) {
-  return <AriaSwitch id={id} aria-label={label} isSelected={checked} defaultSelected={defaultChecked}
+  const control = useRef<HTMLLabelElement>(null)
+  useEffect(() => {
+    const target = control.current!
+    const doc = target.ownerDocument
+    const win = doc.defaultView!
+    let press: AbortController | undefined
+    function watchPress(event: PointerEvent) {
+      if (event.button !== 0 || !event.isPrimary || press || target.hasAttribute('data-disabled')) return
+      press = new win.AbortController()
+      const { pointerId, pointerType } = event
+      const options = { capture: true, passive: true, signal: press.signal }
+      function clear() {
+        press?.abort()
+        press = undefined
+      }
+      function cancel() {
+        clear()
+        // Use the press primitive's own cancel path before a later pointerup
+        // arrives in this window. This never activates the native checkbox.
+        target.dispatchEvent(new win.PointerEvent('pointercancel', { bubbles: true, pointerId, pointerType }))
+      }
+      const end = (event: PointerEvent) => { if (event.pointerId === pointerId) clear() }
+      win.addEventListener('pointerup', end, options)
+      win.addEventListener('pointercancel', end, options)
+      win.addEventListener('blur', cancel, options)
+      win.addEventListener('pointerout', event => {
+        if (event.pointerId === pointerId && pointerLeftViewport(event, win)) cancel()
+      }, options)
+      doc.addEventListener('visibilitychange', () => { if (doc.hidden) cancel() }, options)
+    }
+    target.addEventListener('pointerdown', watchPress, { passive: true })
+    return () => {
+      target.removeEventListener('pointerdown', watchPress)
+      press?.abort()
+    }
+  }, [])
+  return <AriaSwitch ref={control} id={id} aria-label={label} isSelected={checked} defaultSelected={defaultChecked}
     onChange={onCheckedChange} isDisabled={disabled || pending} name={name} value={value}
     aria-busy={pending || undefined} className={classes('eu-glass-switch', className)}>
     {state => <span className="dk-switch" data-checked={state.isSelected || undefined}

@@ -1,3 +1,4 @@
+import { scrollActivity } from '../../src/lib/scroll-activity.js'
 import { pointerLeftViewport, pointerPressInterrupted } from '../../src/lib/pointer-boundary.js'
 
 /*! Document adaptation of Desktop UI Kit's scroll-area, 6e2c8a6 (GPL-3.0-only).
@@ -26,39 +27,71 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   doc.body.append(rail)
   root.setAttribute('data-eu-document-rail', '')
 
-  let activeTimer: number | undefined
-  let settleTimer: number | undefined
+  const activity = scrollActivity(win, () => rail.removeAttribute('data-scrolling'))
   let pointer: number | null = null
   let grab = 0
   let heldHeader = 0
+  let height = 0
+  let documentHeight = 0
+  let flowBottom = 0
+  let stickyBottom: number | null = null
   let overflow = 0
   let travel = 0
+  let top = 0
+  let size = 0
   let inset = 0
+  let offset = 0
   let locked = false
+  let shown = false
+  let previousScroll = win.scrollY
+  let paintedOffset: number | undefined
+  let paintedPercent: number | undefined
+  let resizeFrame = 0
 
-  function geometry() {
-    const height = root.clientHeight
-    const visibleHeader = Math.max(0, header!.getBoundingClientRect().bottom)
-    const top = Math.min(height, Math.ceil(Math.max(heldHeader, visibleHeader)) + inset)
-    const length = Math.max(0, height - top - inset)
-    overflow = Math.max(0, root.scrollHeight - height)
-    const shown = !rail.hidden && !locked && overflow > 0 && length > 0
-    if (shown) {
-      const size = Math.min(length, Math.max(24, length * height / root.scrollHeight))
-      travel = length - size
-      const offset = Math.min(1, Math.max(0, win.scrollY / overflow)) * travel
-      setStyle('top', top + 'px')
+  function headerBottom(scroll: number) {
+    return stickyBottom ?? Math.max(0, flowBottom - scroll)
+  }
+  function paint(scroll: number) {
+    // The sticky origin and document range are cached until geometry changes.
+    // A scrolling-out header follows the same native document offset.
+    const nextTop = Math.min(height, Math.ceil(Math.max(heldHeader, headerBottom(scroll))) + inset)
+    const length = Math.max(0, height - nextTop - inset)
+    const visible = !rail.hidden && !locked && overflow > 0 && length > 0
+    if (visible) {
+      const nextSize = Math.min(length, Math.max(24, length * height / documentHeight))
+      travel = length - nextSize
+      const progress = Math.min(1, Math.max(0, scroll / overflow))
+      offset = progress * travel
+      if (top !== nextTop) {
+        top = nextTop
+        setStyle('top', top + 'px')
+      }
+      if (size !== nextSize) {
+        size = nextSize
+        thumb.style.height = size + 'px'
+      }
+      if (paintedOffset !== offset) {
+        paintedOffset = offset
+        thumb.style.transform = 'translateY(' + offset + 'px)'
+      }
+      const percent = Math.round(progress * 100)
+      if (paintedPercent !== percent) {
+        paintedPercent = percent
+        rail.setAttribute('aria-valuenow', String(percent))
+      }
+    }
+    if (visible === shown) return
+    if (!visible) {
+      // Preserve the last rendered thumb until the shared opacity exit is done.
       setStyle('--dk-last-size', size + 'px')
-      setStyle('--dk-last-offset', 'translateY(' + offset + 'px)')
-      const percent = String(Math.round(Math.min(1, Math.max(0, win.scrollY / overflow)) * 100))
-      if (rail.getAttribute('aria-valuenow') !== percent) rail.setAttribute('aria-valuenow', percent)
+      setStyle('--dk-last-offset', thumb.style.transform)
+      activity.cancel()
+      rail.removeAttribute('data-scrolling')
     }
-    // On overflow loss keep the last painted geometry until the shared rail finishes its fade.
-    if (shown !== rail.hasAttribute('data-has-overflow-y')) {
-      rail.toggleAttribute('data-has-overflow-y', shown)
-      rail.tabIndex = shown ? 0 : -1
-      rail.inert = !shown
-    }
+    shown = visible
+    rail.toggleAttribute('data-has-overflow-y', visible)
+    rail.tabIndex = visible ? 0 : -1
+    rail.inert = !visible
   }
 
   function setStyle(property: string, value: string) {
@@ -85,34 +118,53 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
       const nativeInset = Math.max(0, width - root.offsetWidth - reserved)
       // The 100vw cap responds immediately to resizing. Some engines subtract a
       // stable native gutter from viewport units, so add back only that difference.
-      island.style.setProperty('--eu-island-vw-gap', Math.max(0, width - viewportUnit) + 'px')
-      island.style.setProperty('--eu-island-native-inset', nativeInset + 'px')
+      const gap = Math.max(0, width - viewportUnit) + 'px'
+      if (island.style.getPropertyValue('--eu-island-vw-gap') !== gap) island.style.setProperty('--eu-island-vw-gap', gap)
+      if (island.style.getPropertyValue('--eu-island-native-inset') !== nativeInset + 'px') island.style.setProperty('--eu-island-native-inset', nativeInset + 'px')
     }
     inset = parseFloat(win.getComputedStyle(rail).getPropertyValue('--dk-rail-inset')) || 0
-    geometry()
+    height = root.clientHeight
+    documentHeight = root.scrollHeight
+    overflow = Math.max(0, documentHeight - height)
+    const headerStyle = win.getComputedStyle(header!)
+    const scroll = win.scrollY
+    stickyBottom = headerStyle.position === 'sticky' ? header!.offsetHeight + (parseFloat(headerStyle.top) || 0) : null
+    if (stickyBottom === null) flowBottom = header!.getBoundingClientRect().bottom + scroll
+    paint(scroll)
+  }
+  function queueResize() {
+    if (resizeFrame) return
+    resizeFrame = win.requestAnimationFrame(() => {
+      resizeFrame = 0
+      resize()
+    })
   }
   function onScroll() {
-    geometry()
-    if (!rail.hasAttribute('data-has-overflow-y')) return
-    rail.setAttribute('data-scrolling', '')
-    win.clearTimeout(activeTimer)
-    activeTimer = win.setTimeout(() => rail.removeAttribute('data-scrolling'), 500)
+    const scroll = win.scrollY
+    if (scroll === previousScroll) return
+    previousScroll = scroll
+    paint(scroll)
+    if (!shown) return
+    if (!rail.hasAttribute('data-scrolling')) rail.setAttribute('data-scrolling', '')
+    activity.touch()
   }
   function toPointer(event: PointerEvent) {
     if (event.pointerId !== pointer || !travel || locked) return
-    const distance = event.clientY - rail.getBoundingClientRect().top - grab * thumb.getBoundingClientRect().height
+    const distance = event.clientY - top - grab * size
     win.scrollTo({ top: Math.min(1, Math.max(0, distance / travel)) * overflow, behavior: 'instant' })
   }
   function start(event: PointerEvent) {
-    if (event.button !== 0 || !event.isPrimary || pointer !== null || locked || !overflow) return
+    if (event.button !== 0 || !event.isPrimary || pointer !== null || !shown) return
     event.preventDefault() // Preserve the currently focused field, as a native scrollbar does.
-    rail.removeAttribute('data-resuming')
-    const box = thumb.getBoundingClientRect()
-    const onThumb = event.clientY >= box.top && event.clientY <= box.bottom
-    grab = onThumb ? (event.clientY - box.top) / box.height : .5
+    const scroll = win.scrollY
+    paint(scroll)
+    const local = event.clientY - top - offset
+    const onThumb = local >= 0 && local <= size
+    grab = onThumb ? local / size : .5
     pointer = event.pointerId
-    // A non-sticky title can scroll out from under the hand. Keep this track origin while held.
-    heldHeader = Math.max(0, header!.getBoundingClientRect().bottom)
+    // A non-sticky title can scroll out from under the hand. Keep its origin while held.
+    heldHeader = headerBottom(scroll)
+    rail.setAttribute('data-eu-scroll-grabbed', '')
     rail.setPointerCapture(pointer)
     if (!onThumb) toPointer(event)
   }
@@ -120,14 +172,10 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     if (pointer === null || (event && pointer !== event.pointerId)) return
     const id = pointer
     pointer = null
+    rail.removeAttribute('data-eu-scroll-grabbed')
     if (rail.hasPointerCapture(id)) rail.releasePointerCapture(id)
-    if (heldHeader > Math.max(0, header!.getBoundingClientRect().bottom) + 1) {
-      rail.setAttribute('data-resuming', '')
-      win.clearTimeout(settleTimer)
-      settleTimer = win.setTimeout(() => rail.removeAttribute('data-resuming'), 160)
-    }
     heldHeader = 0
-    geometry()
+    paint(win.scrollY)
   }
   // Overlay primitives lock the page by changing overflow. A scene may also write
   // unrelated CSS variables to these nodes, so only remeasure when the lock changes.
@@ -138,9 +186,9 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     if (current !== previousLock) { previousLock = current; resize() }
   })
   for (const el of [root, doc.body]) locks.observe(el, { attributes: true, attributeFilter: ['style'] })
-  const size = new ResizeObserver(resize)
-  size.observe(header)
-  size.observe(doc.body)
+  const dimensions = new ResizeObserver(queueResize)
+  dimensions.observe(header)
+  dimensions.observe(doc.body)
   function checkMove(event: PointerEvent) {
     if (pointer === event.pointerId && pointerPressInterrupted(event, win)) finish(event)
   }
@@ -153,7 +201,7 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   win.addEventListener('pointerout', checkExit, { capture: true, passive: true })
   win.addEventListener('blur', blur)
   doc.addEventListener('visibilitychange', hidden)
-  win.addEventListener('resize', resize)
+  win.addEventListener('resize', queueResize)
   win.addEventListener('scroll', onScroll, { passive: true })
   rail.addEventListener('pointerdown', start)
   rail.addEventListener('pointermove', toPointer)
@@ -162,15 +210,15 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   rail.addEventListener('lostpointercapture', finish)
   resize()
   return () => {
-    size.disconnect()
+    dimensions.disconnect()
     locks.disconnect()
-    win.clearTimeout(activeTimer)
-    win.clearTimeout(settleTimer)
+    activity.cancel()
+    win.cancelAnimationFrame(resizeFrame)
     win.removeEventListener('pointermove', checkMove, true)
     win.removeEventListener('pointerout', checkExit, true)
     win.removeEventListener('blur', blur)
     doc.removeEventListener('visibilitychange', hidden)
-    win.removeEventListener('resize', resize)
+    win.removeEventListener('resize', queueResize)
     win.removeEventListener('scroll', onScroll)
     rail.remove()
     root.removeAttribute('data-eu-document-rail')

@@ -16,8 +16,8 @@
   --dk-rail-width: 12px;
   --dk-rail-inset: 8px;
   --eu-scroll-focus: var(--focus, Highlight);
-  --dk-scroll-ink: light-dark(#c8cbd0, #606060);
-  --dk-scroll-active: light-dark(#979ba2, #7b7b7b);
+  --dk-scroll-ink: light-dark(#d1cfce, #606060);
+  --dk-scroll-active: light-dark(#e1dfde, #7b7b7b);
   --dk-fast: var(--eu-fast, 150ms);
   --dk-enter: var(--eu-enter, 250ms);
   --dk-exit: var(--eu-exit, 200ms);
@@ -44,8 +44,8 @@
 }
 :is([data-reduce-motion="true"], [data-eu-glass-reduced="true"]) .eu-scroll-frame { --dk-fast: 0s; --dk-enter: 0s; --dk-exit: 0s; }
 @media (forced-colors: active) {
-  .eu-scroll-frame .eu-scroll-thumb::before { forced-color-adjust: none; background: CanvasText; }
-  .eu-scrollbar:is(:active, [data-scrolling]) .eu-scroll-thumb::before { background: Highlight; }
+  .eu-scroll-frame .eu-scroll-thumb::before { forced-color-adjust: none; background: CanvasText; box-shadow: none; }
+  .eu-scroll-frame .eu-scroll-thumb::after { forced-color-adjust: none; background: Highlight; box-shadow: none; }
 }
 .eu-scroll-frame {
   position: relative;
@@ -127,11 +127,15 @@
 .eu-scroll-frame > .eu-scrollbar:is([data-has-overflow-y][data-orientation="vertical"],[data-has-overflow-x][data-orientation="horizontal"]) {
   transition-delay: 0s;
 }
-.eu-scroll-frame > .eu-scrollbar[data-orientation="vertical"] > .eu-scroll-thumb::before {
-  translate: calc((1 - var(--eu-scroll-progress)) * var(--dk-rail-width) * var(--eu-scroll-direction)) 0;
+.eu-scroll-frame > .eu-scrollbar[data-orientation="vertical"] > .eu-scroll-thumb {
+  &::before, &::after {
+    translate: calc((1 - var(--eu-scroll-progress)) * var(--dk-rail-width) * var(--eu-scroll-direction)) 0;
+  }
 }
-.eu-scroll-frame > .eu-scrollbar[data-orientation="horizontal"] > .eu-scroll-thumb::before {
-  translate: 0 calc((1 - var(--eu-scroll-progress)) * var(--dk-rail-width));
+.eu-scroll-frame > .eu-scrollbar[data-orientation="horizontal"] > .eu-scroll-thumb {
+  &::before, &::after {
+    translate: 0 calc((1 - var(--eu-scroll-progress)) * var(--dk-rail-width));
+  }
 }
 .eu-scrollbar[data-orientation="vertical"]:not([data-has-overflow-y]) > .eu-scroll-thumb {
   height: var(--dk-last-size, 0px) !important;
@@ -142,22 +146,46 @@
   transform: var(--dk-last-offset, none) !important;
 }
 .eu-scroll-thumb { position: relative; }
-.eu-scrollbar[data-resuming]:not(:active)[data-orientation="vertical"][data-has-overflow-y] > .eu-scroll-thumb {
-  transition: height var(--dk-fast) ease-out, transform var(--dk-fast) ease-out;
-}
-.eu-scrollbar[data-resuming]:not(:active)[data-orientation="horizontal"][data-has-overflow-x] > .eu-scroll-thumb {
-  transition: width var(--dk-fast) ease-out, transform var(--dk-fast) ease-out;
+.eu-scroll-thumb {
+  &::before, &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    border-radius: 99px;
+    pointer-events: none;
+  }
+  &[data-orientation="vertical"] {
+    &::before, &::after { inline-size: var(--dk-scroll-size); }
+  }
+  &[data-orientation="horizontal"] {
+    block-size: 100%;
+    &::before, &::after { block-size: var(--dk-scroll-size); }
+  }
 }
 .eu-scroll-thumb::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  border-radius: 99px;
   background: var(--dk-scroll-ink);
-  transition: background-color var(--dk-fast) ease-out;
+  box-shadow: inset -2px 0 var(--eu-rail-rest-edge, light-dark(#827d7a, transparent));
 }
-.eu-scroll-thumb[data-orientation="vertical"]::before { inline-size: var(--dk-scroll-size); }
-.eu-scroll-thumb[data-orientation="horizontal"] { block-size: 100%; }
-.eu-scroll-thumb[data-orientation="horizontal"]::before { block-size: var(--dk-scroll-size); }
-.eu-scrollbar:is(:hover, :active, [data-scrolling]) .eu-scroll-thumb::before { background: var(--dk-scroll-active); }
+.eu-scroll-thumb[data-orientation="horizontal"]::before {
+  box-shadow: inset 0 -2px var(--eu-rail-rest-edge, light-dark(#827d7a, transparent));
+}
+/* Brightness alone reverses from the current painted alpha. Neither layer
+   interpolates the thumb's along-axis position or size. */
+.eu-scroll-thumb::after {
+  --eu-rail-enter: min(var(--dk-enter), 140ms);
+  --eu-rail-exit: min(var(--dk-exit), 200ms);
+  background: var(--dk-scroll-active);
+  box-shadow: inset -2px 0 var(--eu-rail-active-edge, light-dark(#827d7a, transparent));
+  opacity: 0;
+  transition: opacity var(--eu-rail-exit) ease-in;
+}
+.eu-scroll-thumb[data-orientation="horizontal"]::after {
+  box-shadow: inset 0 -2px var(--eu-rail-active-edge, light-dark(#827d7a, transparent));
+}
+.eu-scrollbar:is(:hover, :active, :focus-visible, [data-scrolling], [data-eu-scroll-grabbed]) > .eu-scroll-thumb::after,
+.eu-scroll-frame:has(> .eu-scroll-viewport:focus-visible) > .eu-scrollbar > .eu-scroll-thumb::after {
+  opacity: 1;
+  transition-duration: var(--eu-rail-enter);
+  transition-timing-function: ease-out;
+}

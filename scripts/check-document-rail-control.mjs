@@ -124,13 +124,41 @@ export async function checkDocumentRailControl(browser, base) {
     const contact = (type, y) => cdp.send('Input.dispatchTouchEvent', {
       type, touchPoints: type === 'touchEnd' ? [] : [{ x: 38, y }],
     })
-    await contact('touchStart', 610)
-    for (const y of [580, 520, 455, 400, 345]) await contact('touchMove', y)
-    await contact('touchEnd')
-    await expect.poll(async () => (await state()).scroll).toBeGreaterThan(50)
-    await expect.poll(async () => (await state()).gap).toBeGreaterThan(0)
+    async function swipe() {
+      await contact('touchStart', 610)
+      for (const y of [580, 520, 455, 400, 345]) await contact('touchMove', y)
+      await contact('touchEnd')
+      await expect.poll(async () => (await state()).scroll).toBeGreaterThan(50)
+      await expect.poll(async () => (await state()).gap).toBe(10)
+      return state()
+    }
+    const initialTouch = await swipe()
     await expect.poll(async () => (await state()).gap).toBe(0)
-    checks.push({ coarseTouch: true, scrolled: (await state()).scroll })
+
+    // Space establishes keyboard presence while focus remains on a page
+    // control. The same real touch sequence should release that ownership.
+    const control = p.getByRole('switch', { name: '无线连接', exact: true })
+    await control.focus()
+    const before = await control.isChecked()
+    await p.keyboard.press('Space')
+    assert.notEqual(await control.isChecked(), before)
+    await expect.poll(async () => (await state()).gap).toBe(10)
+    await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+    const afterKeyboard = await swipe()
+    await expect.poll(async () => (await state()).gap).toBe(0)
+    await expect(control).toBeFocused()
+    const returnedCenter = (await state()).body
+    assert(Math.abs(returnedCenter - 160) < 1)
+
+    // An actively focused rail is a separate reason to reserve its gutter.
+    await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+    await swipe()
+    const rail = p.getByRole('scrollbar', { name: '页面滚动' })
+    await rail.focus()
+    await p.waitForTimeout(750)
+    await expect(rail).toBeFocused()
+    assert.equal((await state()).gap, 10)
+    checks.push({ coarseTouch: true, initialTouch, afterKeyboard, returnedCenter, focusedRailHolds: true })
   } finally {
     await p.close()
   }

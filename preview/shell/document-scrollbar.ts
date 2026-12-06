@@ -246,8 +246,12 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
       paint(win.scrollY)
     }
   }
-  function noteScrollInput() {
-    if (active && !locked) scrollInputUntil = win.performance.now() + 150
+  function noteScrollInput(event: Event) {
+    if (!active || locked) return
+    scrollInputUntil = win.performance.now() + 150
+    // A touchscreen scroll takes over from keyboard or mouse presence. Focus
+    // on the scrollbar itself still holds the rail through its focus listener.
+    if (event.type === 'touchmove' && event.isTrusted) setInside(false)
   }
   function setRailFocus(event: FocusEvent) {
     focused = event.type === 'focus'

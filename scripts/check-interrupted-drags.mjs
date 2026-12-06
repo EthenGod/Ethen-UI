@@ -162,11 +162,17 @@ export async function checkInterruptedDrags(browser, base) {
 
     const slider = p.getByRole('slider', { name: '音量', exact: true })
     const sliderPoint = await at(slider)
+    await slider.evaluate(el => el.addEventListener('gotpointercapture', event => {
+      window.sliderCaptureId = event.pointerId
+    }, { once: true }))
     await p.mouse.move(sliderPoint.x, sliderPoint.y)
     await p.mouse.down()
     const shell = slider.locator('..')
     await expect(shell).toHaveClass(/is-scrubbing/)
-    // Release real pointer capture without dispatching a pointerup.
+    // A fresh move processes pending capture. Releasing before Chromium has
+    // dispatched gotpointercapture does not produce a lostpointercapture event.
+    await move(sliderPoint.x + 1, sliderPoint.y, 1)
+    await expect.poll(() => slider.evaluate(() => window.sliderCaptureId === window.mostRecentPointer)).toBe(true)
     await slider.evaluate(el => el.releasePointerCapture(window.mostRecentPointer))
     await move(sliderPoint.x + 15, sliderPoint.y, 1)
     await expect(shell).not.toHaveClass(/is-scrubbing/)

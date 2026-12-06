@@ -108,7 +108,9 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     }, options)
     win.addEventListener('pointermove', event => {
       if (!drag || event.pointerId !== drag.id) return
-      if (pointerPressInterrupted(event, win)) { finish(event, true); return }
+      // Capture can be released while still pending, before the browser can
+      // send lostpointercapture for this drag.
+      if (!input.hasPointerCapture(drag.id) || pointerPressInterrupted(event, win)) { finish(event, true); return }
       drag.latestX = event.clientX
       if (!dragFrame) dragFrame = win.requestAnimationFrame(paintDrag)
     }, { ...options, passive: true, capture: true })

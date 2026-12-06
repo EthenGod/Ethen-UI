@@ -162,19 +162,18 @@ export async function checkInterruptedDrags(browser, base) {
 
     const slider = p.getByRole('slider', { name: '音量', exact: true })
     const sliderPoint = await at(slider)
-    await slider.evaluate(el => el.addEventListener('gotpointercapture', event => {
-      window.sliderCaptureId = event.pointerId
-    }, { once: true }))
     await p.mouse.move(sliderPoint.x, sliderPoint.y)
     await p.mouse.down()
     const shell = slider.locator('..')
     await expect(shell).toHaveClass(/is-scrubbing/)
-    // A fresh move processes pending capture. Releasing before Chromium has
-    // dispatched gotpointercapture does not produce a lostpointercapture event.
-    await move(sliderPoint.x + 1, sliderPoint.y, 1)
-    await expect.poll(() => slider.evaluate(() => window.sliderCaptureId === window.mostRecentPointer)).toBe(true)
-    await slider.evaluate(el => el.releasePointerCapture(window.mostRecentPointer))
-    await move(sliderPoint.x + 15, sliderPoint.y, 1)
+    // Release valid capture before the next frame. Chrome may still have
+    // pending capture here and omit lostpointercapture.
+    await slider.evaluate(el => {
+      const id = window.mostRecentPointer
+      if (!el.hasPointerCapture(id)) throw new Error('Slider did not take pointer capture')
+      el.releasePointerCapture(id)
+    })
+    await p.mouse.move(sliderPoint.x + 15, sliderPoint.y)
     await expect(shell).not.toHaveClass(/is-scrubbing/)
     await move(sliderPoint.x, sliderPoint.y, 0)
     await p.mouse.up()

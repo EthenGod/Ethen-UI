@@ -164,12 +164,21 @@ async function checkDisclosure(width) {
   report.disclosure.push({ width, ...result })
 }
 
+async function settleDocumentGutter() {
+  // Compare button states with the same document gutter. The first actual
+  // pointer entering the viewport can reserve it on a fresh navigation.
+  await page.mouse.move(100, 100)
+  const documentRail = page.locator('body > .eu-document-scrollbar')
+  if (await documentRail.count()) await expect(documentRail).toHaveCSS('opacity', '1')
+}
+
 async function checkButtonRow(width) {
   const row = page.locator('[data-component="buttons"] .eu-show-button-line').first()
   const primary = row.locator('button').first()
   const secondary = row.locator('button').last()
   const geometry = () => row.locator('button').evaluateAll(buttons => buttons.map(button =>
     [button.offsetLeft, button.offsetTop, button.offsetWidth, button.offsetHeight, button.scrollWidth - button.clientWidth]))
+  await settleDocumentGutter()
   await row.scrollIntoViewIfNeeded()
   const idle = await geometry()
   await primary.click()
@@ -337,7 +346,8 @@ try {
     const duration = await panel.evaluate(el => parseFloat(getComputedStyle(el).transitionDuration))
     assert(duration < .002)
     const like = page.locator('[data-component="buttons"]').getByRole('button', { name: /^(已)?收藏$/ })
-    await like.scrollIntoViewIfNeeded()
+    await settleDocumentGutter()
+    await like.hover()
     const bounds = await like.boundingBox()
     await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
     await page.mouse.down()

@@ -40,9 +40,9 @@ export async function checkGlassSliderFill(browser, baseUrl) {
     const originalFilter = await filter()
     const tint = () => lens.evaluate(el => getComputedStyle(el).getPropertyValue('--dk-glass-tint').trim())
     const idleTint = await tint()
-    assert.equal(idleTint, '34%')
+    assert.equal(idleTint, '31%')
     const coating = () => lens.evaluate(el => getComputedStyle(el).boxShadow)
-    await expect.poll(coating).toMatch(/0\.34\).*14px inset/)
+    await expect.poll(coating).toMatch(/0\.31\).*14px inset/)
     // Inspect an actual intermediate CSS frame, including the capped distance on a large jump.
     const clock = await page.context().newCDPSession(page)
     let follow, opticalFrame
@@ -53,7 +53,11 @@ export async function checkGlassSliderFill(browser, baseUrl) {
       const y = rail.y + rail.height / 2
       await page.mouse.move(rail.x + rail.width, y)
       await page.mouse.down()
-      await expect.poll(tint).toBe('7%')
+      await expect.poll(tint).toBe('4%')
+      assert.deepEqual(await lens.evaluate(el => {
+        const style = getComputedStyle(el)
+        return { border: style.borderColor, outline: style.outlineStyle }
+      }), { border: 'rgba(0, 0, 0, 0)', outline: 'none' })
       opticalFrame = await lens.evaluate(async el => {
         let transition
         const deadline = performance.now() + 2000
@@ -76,7 +80,7 @@ export async function checkGlassSliderFill(browser, baseUrl) {
         'The pressed lens should narrow, and smoothly approach, its sampled blur')
       await page.mouse.move(rail.x + rail.width * .4, y)
       await expect(input).toHaveValue('40')
-      assert.equal(await tint(), '7%')
+      assert.equal(await tint(), '4%')
       await expect(input.locator('../..').locator('output')).toHaveText('40 %')
       const movingTarget = await lens.evaluate(el => {
         const fade = el.getAnimations().find(a => a.transitionProperty === '--eu-glass-slider-softness')
@@ -88,22 +92,37 @@ export async function checkGlassSliderFill(browser, baseUrl) {
         const fade = el.getAnimations().find(a => a.transitionProperty === 'box-shadow')
         return fade?.effect.getKeyframes().at(-1).boxShadow ?? getComputedStyle(el).boxShadow
       })
-      assert.match(heldCoating, /0\.07\).*14px inset/)
-      follow = await input.evaluate(node => {
+      assert.match(heldCoating, /0\.04\).*14px inset/)
+      const sampleFollow = (target) => input.evaluate((node, target) => {
         const rail = node.parentElement.querySelector('.dk-slider-rail')
         const fill = rail.querySelector('.dk-slider-fill')
         const animation = fill.getAnimations().find(a => a.transitionProperty === '--eu-glass-slider-follow')
         if (!animation) return null
         const duration = Number(animation.effect.getTiming().duration)
-        animation.pause()
-        animation.currentTime = duration / 2
-        const end = fill.getBoundingClientRect().right - rail.getBoundingClientRect().x
         const thumb = parseFloat(getComputedStyle(rail.lastElementChild).translate)
-        animation.play()
-        return { duration, gap: end - thumb, thumbError: Math.abs(thumb / rail.clientWidth - .4) }
-      })
-      assert(follow && follow.duration < 100 && follow.gap > .25 && follow.gap < 1.1 && follow.thumbError < .01,
-        'Only the fill should trail the pointer, within the refracting thumb')
+        const capOffset = () => fill.getBoundingClientRect().right - rail.getBoundingClientRect().x - thumb
+        animation.pause()
+        const gaps = [.2, .55, .85, .985].map(phase => {
+          animation.currentTime = duration * phase
+          return capOffset()
+        })
+        animation.finish()
+        return { duration, gaps, settled: capOffset(), thumbError: Math.abs(thumb / rail.clientWidth - target) }
+      }, target)
+      const down = await sampleFollow(.4)
+      await page.mouse.move(rail.x + rail.width * .7, y)
+      await expect(input).toHaveValue('70')
+      await expect(input.locator('../..').locator('output')).toHaveText('70 %')
+      const up = await sampleFollow(.7)
+      for (const [direction, signed] of [[down, 1], [up, -1]]) {
+        assert(direction && direction.duration <= 110 && direction.thumbError < .01)
+        const gaps = direction.gaps.map(gap => gap * signed)
+        assert(gaps[0] > 2.5 && gaps[0] < 4.7 && gaps[3] < .8 && Math.abs(direction.settled) < .2,
+          'The illuminated end should visibly trail in either direction and then converge')
+        assert(gaps.every((gap, i) => gap >= -.05 && (i === 0 || gap <= gaps[i - 1] + .05)),
+          'The trailing cap should never move past the thumb during settling')
+      }
+      follow = { down, up }
     } finally {
       await page.mouse.up()
       await clock.send('Animation.setPlaybackRate', { playbackRate: 1 })
@@ -112,8 +131,18 @@ export async function checkGlassSliderFill(browser, baseUrl) {
     await expect.poll(async () => (await geometry()).endError).toBeLessThan(.6)
     await expect.poll(softness).toBeCloseTo(restingSoftness,2)
     assert.equal(await tint(),idleTint)
-    await expect.poll(coating).toMatch(/0\.34\).*14px inset/)
+    await expect.poll(coating).toMatch(/0\.31\).*14px inset/)
     assert.equal(await filter(),originalFilter,'Release should restore the same underlying lens filter')
+    assert.equal(await lens.evaluate(el => getComputedStyle(el).outlineStyle), 'none')
+    await input.press('ArrowRight')
+    await expect.poll(() => lens.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const rail = await input.locator('..').locator('.dk-slider-rail').boundingBox()
+    await page.mouse.move(rail.x + rail.width * .7, rail.y + rail.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(rail.x + rail.width * .3, rail.y + rail.height / 2)
+    await expect.poll(async () => (await geometry()).endError).toBeLessThan(.6)
+    await page.mouse.up()
     await page.emulateMedia({ forcedColors: 'active' })
     const colors = await input.evaluate(node => {
       const rail = node.parentElement.querySelector('.dk-slider-rail')

@@ -99,6 +99,9 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       const center = r.left + (rtl ? 1 - p : p) * r.width
       drag = { id: event.pointerId, left: r.left, width: r.width, min, max, rtl, latestX: event.clientX,
         grab: Math.abs(event.clientX - center) < 21 ? event.clientX - center : 0 }
+      // Chrome can retain keyboard-style focus on a range focused by script.
+      // A pointer press should not paint that ring on the lens.
+      input.setAttribute('data-eu-slider-pointer-focus', '')
       event.preventDefault(); input.focus({ preventScroll: true }); input.setPointerCapture(event.pointerId)
       fill.setAttribute('data-follow', '')
       control.classList.add('is-scrubbing'); paintDrag()
@@ -116,7 +119,11 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     input.addEventListener('pointercancel', event => finish(event, true), options)
     input.addEventListener('lostpointercapture', event => finish(event, true), options)
     input.addEventListener('input', () => { nativeValue = input.valueAsNumber }, options)
-    input.addEventListener('keydown', event => { if (event.key === 'Escape') finish(undefined, true) }, options)
+    input.addEventListener('blur', () => input.removeAttribute('data-eu-slider-pointer-focus'), options)
+    input.addEventListener('keydown', event => {
+      input.removeAttribute('data-eu-slider-pointer-focus')
+      if (event.key === 'Escape') finish(undefined, true)
+    }, options)
     win.addEventListener('blur', () => finish(undefined, true), options)
     input.ownerDocument.addEventListener('visibilitychange', () => {
       if (input.ownerDocument.hidden) finish(undefined, true)

@@ -95,12 +95,22 @@ export async function checkRailBrightness(browser, base) {
       await p.emulateMedia({reducedMotion:'reduce'})
       assert.equal(await thumb.evaluate(e=>getComputedStyle(e,'::after').transitionDuration),'0s')
       if (skin === 'glass') {
-        const readOptics = () => thumb.evaluate(e => getComputedStyle(e, '::before').backdropFilter)
-        assert.notEqual(await readOptics(), 'none')
+        const readPaint = () => thumb.evaluate(e => {
+          const fill = getComputedStyle(e, '::before')
+          const context = document.createElement('canvas').getContext('2d')
+          context.fillStyle = fill.backgroundColor
+          context.fillRect(0, 0, 1, 1)
+          return { alpha: context.getImageData(0, 0, 1, 1).data[3],
+            filter: fill.backdropFilter, gradient: fill.backgroundImage }
+        })
+        const translucent = await readPaint()
+        assert(translucent.alpha > 0 && translucent.alpha < 255)
+        assert.equal(translucent.filter, 'none')
+        assert.equal(translucent.gradient, 'none')
         await cdp.send('Emulation.setEmulatedMedia', {
           features: [{ name:'prefers-reduced-transparency', value:'reduce' }],
         })
-        assert.equal(await readOptics(), 'none')
+        assert.equal((await readPaint()).alpha, 255)
       }
       rows.push({skin,enter,exit,again})
     }finally{await p.close()}
@@ -190,8 +200,33 @@ export async function checkGlassSwitchLens(browser, base) {
         await expect(track).toHaveAttribute('data-changes','0')
       }
       const hit = await track.boundingBox()
+      if (!reduce) await track.evaluate(el => {
+        el.earlyLens = null
+        const watch = new MutationObserver(() => {
+          if (!el.hasAttribute('data-eu-switch-moving')) return
+          watch.disconnect()
+          const animations = el.querySelector('.dk-thumb').getAnimations()
+          const filter = animations.find(a => a.transitionProperty === 'backdrop-filter')
+          const size = animations.find(a => a.transitionProperty === 'scale')
+          el.earlyLens = {
+            filterTiming: filter?.effect.getTiming(),
+            targetFilter: filter?.effect.getKeyframes().at(-1).backdropFilter,
+            targetScale: size?.effect.getKeyframes().at(-1).scale,
+          }
+        })
+        watch.observe(el, { attributes:true, attributeFilter:['data-eu-switch-moving'] })
+      })
       await p.mouse.click(hit.x+hit.width/2,hit.y+hit.height/2)
       await expect(control).toBeChecked()
+      if (!reduce) {
+        const read = () => track.evaluate(el => el.earlyLens)
+        await expect.poll(read).not.toBeNull()
+        const optical = await read()
+        assert.equal(optical.filterTiming?.delay,0,'A short click must start clearing without a dwell')
+        assert(Number(optical.filterTiming?.duration)<100,'The optics should settle during the slide')
+        assert.match(optical.targetFilter,/blur\(0\.55px\)/)
+        assert(Number.parseFloat(optical.targetScale)>1.25,'The travelling lens must grow beyond its held size')
+      }
       await control.press('Space')
       await expect(control).not.toBeChecked()
       await expect(track).toHaveAttribute('data-changes','2')
@@ -202,7 +237,7 @@ export async function checkGlassSwitchLens(browser, base) {
         await expect(track).toHaveAttribute('data-changes',String(3+click))
       }
       await expect(control).not.toBeChecked()
-      await expect(track).toHaveAttribute('data-moving-tint',reduce?'':'24%')
+      await expect(track).toHaveAttribute('data-moving-tint',reduce?'':'19%')
       const drag = async (dx, { reverse = false, cancel = false } = {}) => {
         const box = await track.boundingBox()
         const x = box.x+box.width/2, y = box.y+box.height/2

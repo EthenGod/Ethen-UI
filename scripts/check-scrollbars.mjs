@@ -146,7 +146,7 @@ async function outer(url, phase, library, route, mode, scene, viewport = options
   if (phase === 'before') return
   const rail = library === 'glass' ? 10 : 12
   const inset = library === 'glass' ? 6 : 8
-  assert.equal(data.width, rail, name + ' themed gutter')
+  assert.equal(data.width, data.overflow ? rail : 0, name + ' themed gutter only where needed')
   if (bare && data.overflow) {
     assert(data.uncoveredPixels > 0, name + ' sampled the track away from the thumb')
     assert.equal(data.changedPixels, 0, name + ' wallpaper is unchanged across the entire uncovered track')
@@ -446,14 +446,22 @@ async function accessibility(library) {
   const t = await browser.newPage({ ...options, hasTouch: true, isMobile: true })
   await enter(base, library, 'sample', 'dark', t)
   const rootThumb = t.locator('.eu-document-scrollbar > .eu-scroll-thumb')
-  const grip = await rootThumb.boundingBox()
   const cdp = await t.context().newCDPSession(t)
+  // Touch has no hover presence. Scroll the document once to reveal its rail,
+  // then grab it before the native scroll gesture's visibility expires.
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 25, y: 630 }] })
+  for (const y of [602, 567, 531, 506]) await cdp.send('Input.dispatchTouchEvent',
+    { type: 'touchMove', touchPoints: [{ x: 25, y }] })
+  await expect(t.locator('.eu-document-scrollbar')).toHaveAttribute('data-has-overflow-y', '')
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  const grip = await rootThumb.boundingBox()
+  const beforeGrab = await t.evaluate(() => scrollY)
   const start = { x: Math.round(grip.x + grip.width/2), y: Math.round(grip.y + grip.height/2) }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] })
   for (let dy=10; dy<=60; dy+=10) await cdp.send('Input.dispatchTouchEvent',
     { type: 'touchMove', touchPoints: [{ x: start.x-20, y: start.y+dy }] })
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-  await expect.poll(() => t.evaluate(() => scrollY)).toBeGreaterThan(20)
+  await expect.poll(() => t.evaluate(() => scrollY)).toBeGreaterThan(beforeGrab + 20)
   const rootTouchDrag = await t.evaluate(() => scrollY)
   await t.evaluate(() => window.scrollTo({top:0, behavior:'instant'}))
   const trigger = t.getByRole('button', { name: '查看实现' })
@@ -555,8 +563,11 @@ async function documentMotion(library, route) {
   const pageDown = (await snapshot()).y
   await page.keyboard.press('End')
   await expect.poll(async () => { const s=await snapshot(); return Math.abs(s.extent-s.y) }).toBeLessThanOrEqual(1)
+  await expect.poll(async () => {
+    const end = await snapshot()
+    return Math.max(Math.abs(end.thumbBottom-end.bottom), Math.abs(end.top-Math.ceil(Math.max(0, end.header))-inset))
+  }).toBeLessThan(1)
   const end = await snapshot()
-  assert(Math.abs(end.thumbBottom-end.bottom) < 1 && Math.abs(end.top-Math.ceil(Math.max(0, end.header))-inset)<1)
   await page.keyboard.press('Home')
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
   await expect(rail).toBeFocused()

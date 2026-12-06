@@ -152,14 +152,20 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       win.clearTimeout(moving)
       track.removeAttribute('data-eu-switch-moving')
     }
-    // Only a committed change moves the lens to the other end. This covers
+    function startMoving() {
+      win.clearTimeout(moving)
+      track.toggleAttribute('data-eu-switch-moving', true)
+      moving = win.setTimeout(stopMoving, 200)
+    }
+    // Committed changes move the lens even without a pointer. This covers
     // keyboard presses and external updates without simulating any input.
     const selection = new win.MutationObserver(records => {
-      stopMoving()
-      if (track.hasAttribute('data-disabled')) { cancelGesture?.(); return }
-      if (!records.some(record => record.attributeName === 'data-checked')) return
-      track.setAttribute('data-eu-switch-moving', '')
-      moving = win.setTimeout(stopMoving, 200)
+      if (track.hasAttribute('data-disabled')) {
+        stopMoving()
+        cancelGesture?.()
+        return
+      }
+      if (records.some(record => record.attributeName === 'data-checked')) startMoving()
     })
     selection.observe(track, { attributes: true, attributeFilter: ['data-checked', 'data-disabled'] })
     const input = target.querySelector<HTMLInputElement>('input')!
@@ -180,6 +186,8 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
         press = undefined
         cancelGesture = undefined
         if (!dragging) return
+        // Keep the same clear lens through the release or the cancelled return.
+        if (!input.matches(':disabled') && !target.closest('[inert]')) startMoving()
         track.removeAttribute('data-eu-switch-dragging')
         track.style.removeProperty('--eu-switch-drag-x')
         if (target.hasPointerCapture(pointerId)) target.releasePointerCapture(pointerId)

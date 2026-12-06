@@ -187,6 +187,8 @@
 .dk-switch {
   --eu-switch-track-ink: var(--dk-switch-off);
   --eu-switch-thumb-ink: white;
+  --eu-switch-offset: var(--eu-switch-drag-x, var(--dk-thumb-x, 0px));
+  --eu-switch-travel-time: 190ms;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -201,7 +203,7 @@
   transition: background-color var(--dk-fast) ease-out, opacity var(--dk-fast) ease-out;
 }
 .eu-glass-switch { touch-action: pan-y pinch-zoom; }
-.dk-switch[data-eu-switch-dragging] .dk-thumb { transition-property: background-color, backdrop-filter, box-shadow; }
+.dk-switch[data-eu-switch-dragging] { --eu-switch-travel-time: 0ms; }
 .dk-switch::before { position: absolute; inset: -4px 0; border-radius: inherit; content: ''; }
 .dk-switch[data-checked] { --eu-switch-track-ink: var(--dk-switch-on); --eu-switch-thumb-ink: var(--dk-switch-checked-ink); }
 @media (hover: hover) {
@@ -210,26 +212,57 @@
 }
 .dk-thumb {
   display: block;
+  position: relative;
+  z-index: 1;
   width: 22px;
   height: 16px;
   border-radius: 999px;
   background: var(--eu-switch-thumb-ink);
   box-shadow: 0 1px 2px #0003;
-  transform: translateX(var(--eu-switch-drag-x, var(--dk-thumb-x, 0px))) scale(var(--dk-thumb-scale, 1));
-  transition: transform 190ms var(--dk-spring), background-color 190ms ease-out, box-shadow 190ms ease-out;
+  translate: var(--eu-switch-offset) 0;
+  scale: var(--dk-thumb-scale, 1);
+  transition: translate var(--eu-switch-travel-time) var(--dk-spring), background-color 190ms ease-out, box-shadow 190ms ease-out;
 }
-.dk-switch[data-checked] .dk-thumb { --dk-thumb-x: 16px; }
-.dk-switch:dir(rtl)[data-checked] .dk-thumb { --dk-thumb-x: -16px; }
+.dk-switch[data-checked] { --dk-thumb-x: 16px; }
+.dk-switch:dir(rtl)[data-checked] { --dk-thumb-x: -16px; }
 .dk-switch[data-disabled] { opacity: .45; cursor: default; }
 .dk-switch[aria-busy="true"] { opacity: 1; cursor: progress; }
 
 @media (forced-colors: none) and (not (prefers-contrast: more)) {
   @supports (backdrop-filter: blur(1px)) {
     .dk-switch {
-      background: color-mix(in srgb, var(--eu-switch-track-ink) var(--eu-switch-track-tint, 30%), transparent);
+      --eu-switch-track-paint: color-mix(in srgb, var(--eu-switch-track-ink) var(--eu-switch-track-tint, 30%), transparent);
+      background: var(--eu-switch-track-paint);
       border-color: color-mix(in srgb, var(--dk-text) 17%, transparent);
       box-shadow: inset 0 1px 3px rgb(0 0 0 / .12);
       backdrop-filter: blur(3px) saturate(125%);
+    }
+    @supports (mask-composite: exclude) {
+      .dk-switch {
+        --eu-switch-aperture-start: 3px;
+        backdrop-filter: none;
+      }
+      .dk-switch:dir(rtl) { --eu-switch-aperture-start: 19px; }
+      /* Leave the tint continuous. Only the frost has a feathered opening
+         inside the thumb, travelling along the same path. */
+      .dk-switch::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        backdrop-filter: blur(3px) saturate(125%);
+        mask:
+          linear-gradient(black, black),
+          radial-gradient(ellipse closest-side, black 54%, transparent) no-repeat
+          calc(var(--eu-switch-aperture-start) + var(--eu-switch-offset)) center / 20px 14px;
+        mask-composite: exclude;
+        transition: mask-position var(--eu-switch-travel-time) var(--dk-spring);
+      }
+      :scope[data-eu-glass-reduced='true'] .dk-switch::after { transition: none; }
+      @media (prefers-reduced-motion: reduce) {
+        .dk-switch::after { transition: none; }
+      }
     }
     .dk-switch[data-checked] { --eu-switch-track-tint: 43%; }
     @media (hover: hover) {
@@ -242,10 +275,11 @@
       backdrop-filter: blur(var(--eu-switch-thumb-blur, 2.2px)) saturate(var(--eu-switch-thumb-saturation, 120%));
       box-shadow: inset 0 0 0 1px var(--eu-switch-thumb-edge, rgb(36 64 83 / .14)), 0 1px 3px rgb(0 0 0 / .20);
       transition:
-        transform 190ms var(--dk-spring),
-        background-color 165ms ease-out var(--eu-switch-optical-delay, 0ms),
-        backdrop-filter 165ms ease-out var(--eu-switch-optical-delay, 0ms),
-        box-shadow 165ms ease-out;
+        translate var(--eu-switch-travel-time) var(--dk-spring),
+        scale var(--eu-switch-optical-time, 150ms) ease-out,
+        background-color var(--eu-switch-optical-time, 150ms) ease-out var(--eu-switch-optical-delay, 0ms),
+        backdrop-filter var(--eu-switch-optical-time, 150ms) ease-out var(--eu-switch-optical-delay, 0ms),
+        box-shadow var(--eu-switch-optical-time, 150ms) ease-out;
     }
     @media (prefers-reduced-motion: no-preference) {
       :scope:not([data-eu-glass-reduced='true'])
@@ -258,7 +292,13 @@
         --dk-thumb-scale: 1.17;
       }
       :scope:not([data-eu-glass-reduced='true']) .dk-switch:is([data-eu-switch-moving], [data-eu-switch-dragging]):not([data-disabled]) .dk-thumb {
-        --eu-switch-optical-delay: 20ms;
+        /* A separate optical destination replaces a still-delayed hold
+           transition when a short press commits. */
+        --eu-switch-thumb-tint: 19%;
+        --eu-switch-thumb-blur: .55px;
+        --eu-switch-optical-delay: 0ms;
+        --eu-switch-optical-time: 82ms;
+        --dk-thumb-scale: 1.29;
       }
     }
   }
@@ -267,11 +307,12 @@
 /* Positive override: engines without the preference still support lens optics. */
 @media (prefers-reduced-transparency: reduce) {
   .dk-switch { background: var(--eu-switch-track-ink); border-color: transparent; box-shadow: none; backdrop-filter: none; }
+  .dk-switch::after { content: none; }
   .dk-switch .dk-thumb {
     background: var(--eu-switch-thumb-ink);
     backdrop-filter: none;
     box-shadow: 0 1px 2px #0003;
-    transform: translateX(var(--eu-switch-drag-x, var(--dk-thumb-x, 0px)));
+    scale: 1;
   }
 }
 

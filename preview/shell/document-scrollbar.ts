@@ -1,5 +1,5 @@
 import { scrollActivity } from '../../src/lib/scroll-activity.js'
-import { pointerLeftViewport, pointerPressInterrupted } from '../../src/lib/pointer-boundary.js'
+import { pointerBeyondViewport, pointerLeftViewport, pointerPressInterrupted } from '../../src/lib/pointer-boundary.js'
 
 /*! Document adaptation of Desktop UI Kit's scroll-area, 6e2c8a6 (GPL-3.0-only).
  * The shared rail and thumb paint against the native window's scroll offset. */
@@ -27,9 +27,11 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   doc.body.append(rail)
   root.setAttribute('data-eu-document-rail', '')
 
+  const hover = win.matchMedia('(any-hover: hover)')
   const activity = scrollActivity(win, () => {
     rail.removeAttribute('data-scrolling')
-    if (!locked && updateScrollRange()) paint(win.scrollY)
+    if (!locked) updateScrollRange()
+    paint(win.scrollY)
   })
   let pointer: number | null = null
   let grab = 0
@@ -46,6 +48,10 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   let offset = 0
   let locked = false
   let shown = false
+  let active = !doc.hidden && doc.hasFocus()
+  let inside = active && hover.matches
+  let keyboard = false
+  let focused = false
   let previousScroll = win.scrollY
   let paintedOffset: number | undefined
   let paintedPercent: number | undefined
@@ -59,8 +65,13 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     // A scrolling-out header follows the same native document offset.
     const nextTop = Math.min(height, Math.ceil(Math.max(heldHeader, headerBottom(scroll))) + inset)
     const length = Math.max(0, height - nextTop - inset)
-    const visible = !rail.hidden && !locked && overflow > 0 && length > 0
-    if (visible) {
+    const available = !rail.hidden && overflow > 0 && length > 0
+    const controlling = active && (inside || keyboard || focused || pointer !== null || rail.hasAttribute('data-scrolling'))
+    const visible = available && !locked && controlling
+    // Overlays lock the document. Retain its last gutter so opening a portal
+    // cannot bump the content or its fixed backdrop sideways.
+    if (!locked) root.toggleAttribute('data-eu-document-gap', visible)
+    if (available && !locked) {
       const nextSize = Math.min(length, Math.max(24, length * height / documentHeight))
       travel = length - nextSize
       const progress = Math.min(1, Math.max(0, scroll / overflow))
@@ -125,8 +136,7 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
       const viewportUnit = parseFloat(win.getComputedStyle(island).maxWidth)
       const width = inner > client && !win.matchMedia(`(min-width: ${inner - .5}px)`).matches
         ? Math.min(inner, Math.max(client, viewportUnit)) : inner
-      const reserved = parseFloat(win.getComputedStyle(root).marginInlineEnd) || 0
-      const nativeInset = Math.max(0, width - root.offsetWidth - reserved)
+      const nativeInset = Math.max(0, width - client)
       // The 100vw cap responds immediately to resizing. Some engines subtract a
       // stable native gutter from viewport units, so add back only that difference.
       const gap = Math.max(0, width - viewportUnit) + 'px'
@@ -155,10 +165,13 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     // Out-of-flow content can change scrollHeight without resizing the body.
     // Recheck at gesture boundaries or when the old range is exceeded.
     if (!locked && (!rail.hasAttribute('data-scrolling') || scroll > overflow)) updateScrollRange()
+    // Scrolling from a mouse, wheel, key or touch drag brightens the handle.
+    // Coarse pointers and wheel-only input keep it until the native motion stops.
+    if (active && !locked && !rail.hidden && overflow > 0) {
+      if (!rail.hasAttribute('data-scrolling')) rail.setAttribute('data-scrolling', '')
+      activity.touch()
+    }
     paint(scroll)
-    if (!shown) return
-    if (!rail.hasAttribute('data-scrolling')) rail.setAttribute('data-scrolling', '')
-    activity.touch()
   }
   function toPointer(event: PointerEvent) {
     if (event.pointerId !== pointer || !travel || locked) return
@@ -202,16 +215,54 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   const dimensions = new ResizeObserver(queueResize)
   dimensions.observe(header)
   dimensions.observe(doc.body)
+  function setInside(value: boolean) {
+    if (inside === value && !keyboard) return
+    inside = value
+    keyboard = false
+    paint(win.scrollY)
+  }
   function checkMove(event: PointerEvent) {
+    // A touch-only page can receive an initial synthesized mouseover. Once
+    // an actual mouse moves, mixed-input devices can control the rail too.
+    if (event.pointerType !== 'touch' &&
+      (hover.matches || (event.type === 'pointermove' && (event.movementX || event.movementY || event.buttons)))) {
+      setInside(!pointerBeyondViewport(event, win))
+    }
     if (pointer === event.pointerId && pointerPressInterrupted(event, win)) finish(event)
   }
   function checkExit(event: PointerEvent) {
-    if (pointer === event.pointerId && pointerLeftViewport(event, win)) finish(event)
+    if (!pointerLeftViewport(event, win)) return
+    setInside(false)
+    if (pointer === event.pointerId) finish(event)
   }
-  const blur = () => finish()
-  function hidden() { if (doc.hidden) finish() }
+  function keydown(event: KeyboardEvent) {
+    if (!['Tab', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) return
+    if (!keyboard) {
+      keyboard = true
+      paint(win.scrollY)
+    }
+  }
+  function setRailFocus(event: FocusEvent) {
+    focused = event.type === 'focus'
+    paint(win.scrollY)
+  }
+  function blur() {
+    active = inside = keyboard = false
+    if (pointer !== null) finish()
+    else paint(win.scrollY)
+  }
+  function focus() {
+    active = !doc.hidden
+    paint(win.scrollY)
+  }
+  function hidden() { if (doc.hidden) blur(); else if (doc.hasFocus()) focus() }
   win.addEventListener('pointermove', checkMove, { capture: true, passive: true })
+  win.addEventListener('pointerover', checkMove, { capture: true, passive: true })
   win.addEventListener('pointerout', checkExit, { capture: true, passive: true })
+  win.addEventListener('keydown', keydown, true)
+  win.addEventListener('focus', focus)
+  rail.addEventListener('focus', setRailFocus)
+  rail.addEventListener('blur', setRailFocus)
   win.addEventListener('blur', blur)
   doc.addEventListener('visibilitychange', hidden)
   win.addEventListener('resize', queueResize)
@@ -228,12 +279,16 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     activity.cancel()
     win.cancelAnimationFrame(resizeFrame)
     win.removeEventListener('pointermove', checkMove, true)
+    win.removeEventListener('pointerover', checkMove, true)
     win.removeEventListener('pointerout', checkExit, true)
+    win.removeEventListener('keydown', keydown, true)
+    win.removeEventListener('focus', focus)
     win.removeEventListener('blur', blur)
     doc.removeEventListener('visibilitychange', hidden)
     win.removeEventListener('resize', queueResize)
     win.removeEventListener('scroll', onScroll)
     rail.remove()
+    root.removeAttribute('data-eu-document-gap')
     root.removeAttribute('data-eu-document-rail')
   }
 }

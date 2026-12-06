@@ -1,24 +1,44 @@
 /* Desktop UI Kit 6e2c8a6 scroll-area geometry on the document's native track.
    Keeping the document as the scroll owner preserves history, sticky controls and overlay locks. */
+@property --eu-doc-reveal {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
 html:has(:is(.eu-suite-root,.eu-proof-root)) {
   --eu-doc-rail: 12px;
   --eu-doc-track: var(--eu-viewport-track);
   --eu-doc-inset: 8px;
   --eu-doc-ink: light-dark(var(--eu-scroll-light-ink), #6e6e6e);
-  --eu-doc-active: light-dark(var(--eu-scroll-light-active), #8d8d8d);
+  --eu-doc-active: light-dark(var(--eu-scroll-light-active), #a0a0a0);
 }
 html:has(:is(.eu-suite-root,.eu-proof-root)[data-library="glass"]) {
   --eu-doc-rail: 10px;
   --eu-doc-track: transparent;
   --eu-doc-inset: 6px;
   /* The wallpaper continues under the thumb, including the darker end of each light scene. */
-  --eu-doc-ink: light-dark(#717984, #b0b4ba);
-  --eu-doc-active: light-dark(#525b66, #cdced6);
+  --eu-doc-ink: light-dark(#1f3042, #ebeff3);
+  --eu-doc-active: light-dark(#617386, #e0e8ef);
+  --eu-doc-tint: 67%;
+  --eu-doc-active-tint: 76%;
+}
+html:has(:is(.eu-suite-root,.eu-proof-root)[data-library="glass"][data-eu-mode="dark"]) {
+  --eu-doc-tint: 52%;
+  --eu-doc-active-tint: 44%;
+}
+/* The light scenes need different highlight strength to keep a readable
+   flat thumb without continuously sampling the wallpaper. */
+html:has(.eu-suite-root[data-library="glass"][data-eu-mode="light"][data-scene="blue"]) {
+  --eu-doc-active: #5d6e80;
+}
+html:has(.eu-suite-root[data-library="glass"][data-eu-mode="light"][data-scene="neutral"]) {
+  --eu-doc-active: #687a88;
 }
 html:has(.eu-proof-root[data-library="glass"][data-eu-mode="light"]) {
   /* The photograph has deeper shadows than any of the gallery backgrounds. */
-  --eu-doc-ink: #2e3135;
-  --eu-doc-active: #18191b;
+  --eu-doc-ink: #101820;
+  --eu-doc-active: #4e5f6e;
 }
 @media (forced-colors: none) {
   @supports selector(::-webkit-scrollbar-thumb) {
@@ -52,8 +72,15 @@ html:has(.eu-proof-root[data-library="glass"][data-eu-mode="light"]) {
 .eu-document-scrollbar { display: none; }
 @media screen and (forced-colors: none) {
   html[data-eu-document-rail] {
-    margin-inline-end: var(--eu-doc-rail);
+    --eu-doc-reserved: calc(var(--eu-doc-rail) * var(--eu-doc-reveal));
+    --eu-doc-rail-motion: 200ms ease-in;
+    margin-inline-end: var(--eu-doc-reserved);
+    transition: --eu-doc-reveal var(--eu-doc-rail-motion);
     scrollbar-width: none;
+  }
+  html[data-eu-document-rail][data-eu-document-gap] {
+    --eu-doc-reveal: 1;
+    --eu-doc-rail-motion: 250ms ease-out;
   }
   @supports selector(::-webkit-scrollbar-thumb) {
     /* The kit reserves its own width. Keep the native horizontal scrollbar
@@ -66,7 +93,7 @@ html:has(.eu-proof-root[data-library="glass"][data-eu-mode="light"]) {
     position: absolute;
     inset-block: 0 -1px;
     inset-inline-start: 100%;
-    inline-size: var(--eu-doc-rail);
+    inline-size: var(--eu-doc-reserved);
     background: var(--suite-card);
     border-block-end: 1px solid var(--suite-line);
     pointer-events: none;
@@ -91,11 +118,24 @@ html:has(.eu-proof-root[data-library="glass"][data-eu-mode="light"]) {
     touch-action: none;
     user-select: none;
   }
-  .eu-document-scrollbar[data-eu-glass-rail] {
-    --eu-rail-default-edge: initial;
-    --eu-rail-sheen: light-dark(#e3e8ed, #d4e2ea);
-    --dk-scroll-ink: color-mix(in oklab, var(--eu-doc-ink) 96%, var(--eu-viewport-base));
-    --dk-scroll-active: color-mix(in oklab, var(--eu-doc-active) 97%, var(--eu-viewport-base));
+  /* Layout and the page handle use the same progress. The track stays at the
+     physical edge while content receives exactly the animated reservation. */
+  html[data-eu-document-rail] .eu-document-scrollbar[data-orientation] {
+    opacity: var(--eu-doc-reveal);
+    transition: none;
+  }
+  html[data-eu-document-rail][data-eu-document-gap] .eu-document-scrollbar:not([data-has-overflow-y]) {
+    opacity: 0;
+    transition: opacity var(--dk-exit) ease-in, visibility 0s var(--dk-exit);
+  }
+  html[data-eu-document-rail]:not([data-eu-document-gap]) .eu-document-scrollbar:not([data-has-overflow-y]) {
+    visibility: visible;
+  }
+  @supports (color: color-mix(in srgb, white, transparent)) {
+    .eu-document-scrollbar[data-eu-glass-rail] {
+      --dk-scroll-ink: color-mix(in srgb, var(--eu-doc-ink) var(--eu-doc-tint), transparent);
+      --dk-scroll-active: color-mix(in srgb, var(--eu-doc-active) var(--eu-doc-active-tint), transparent);
+    }
   }
   .eu-document-scrollbar:focus-visible { outline: none; }
   .eu-document-scrollbar:focus-visible .eu-scroll-thumb::before {
@@ -106,11 +146,18 @@ html:has(.eu-proof-root[data-library="glass"][data-eu-mode="light"]) {
     .eu-document-scrollbar[data-has-overflow-y] { opacity: 0; }
   }
 }
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  .eu-document-scrollbar[data-eu-glass-rail] { --dk-scroll-ink: var(--eu-doc-ink); --dk-scroll-active: var(--eu-doc-active); }
+}
 @media (prefers-contrast: more) {
-  .eu-document-scrollbar[data-eu-glass-rail] { --dk-scroll-ink: CanvasText; --dk-scroll-active: CanvasText; }
+  .eu-document-scrollbar { --dk-scroll-ink: CanvasText; --dk-scroll-active: CanvasText; }
 }
 @media (prefers-reduced-motion: reduce) {
+  html[data-eu-document-rail] { transition-duration: 0s; }
   .eu-document-scrollbar { --dk-fast: 0s; --dk-enter: 0s; --dk-exit: 0s; }
+}
+html[data-eu-document-rail]:has(:is(.eu-suite-root, .eu-proof-root)[data-reduce-motion="true"]) {
+  transition-duration: 0s;
 }
 html:has(:is(.eu-suite-root, .eu-proof-root)[data-reduce-motion="true"]) .eu-document-scrollbar {
   --dk-fast: 0s; --dk-enter: 0s; --dk-exit: 0s;

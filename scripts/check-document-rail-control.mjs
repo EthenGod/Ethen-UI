@@ -10,10 +10,12 @@ function pageRailState() {
     const { x, width } = node.getBoundingClientRect()
     return x + width / 2
   }
+  const style = getComputedStyle(root)
   return {
-    width: innerWidth, gap: parseFloat(getComputedStyle(root).marginInlineEnd),
+    width: innerWidth, gap: parseFloat(style.getPropertyValue('--eu-doc-reveal')) * parseFloat(style.getPropertyValue('--eu-doc-rail')),
     alpha: Number(getComputedStyle(rail).opacity), hit: !rail.inert,
-    body: center(body), header: center(header), scroll: scrollY,
+    body: center(body), header: center(header), headerWidth: header.getBoundingClientRect().width,
+    rootWidth: root.getBoundingClientRect().width, scroll: scrollY,
     overflowX: document.body.scrollWidth > root.clientWidth + 1,
   }
 }
@@ -50,8 +52,9 @@ export async function checkDocumentRailControl(browser, base) {
       assert(exit > 0 && exit < 1)
       assert(Math.abs(middle.alpha - middle.gap / fullGap) < .001, 'handle and layout share the same progress')
       assert(Math.abs(middle.body - (middle.width - middle.gap) / 2) < 1, 'content recenters in the actual resized rectangle')
-      assert(Math.abs(middle.header - (skin === 'glass' ? middle.width : middle.width - middle.gap) / 2) < 1,
-        'default chrome follows content and the glass island stays centered on the window')
+      assert.equal(middle.rootWidth, visible.rootWidth, 'only content reserves space')
+      assert.equal(middle.headerWidth, visible.headerWidth, 'the full heading preserves its width')
+      assert(Math.abs(middle.header - middle.width / 2) < 1, 'the heading stays centered independently')
       await p.mouse.move(160, 150)
       await expect.poll(async () => (await state()).hit).toBe(true)
       const returning = await state()
@@ -96,6 +99,7 @@ export async function checkDocumentRailControl(browser, base) {
         const current = await state()
         assert.equal(current.overflowX, false)
         assert(Math.abs(current.body - (width - fullGap) / 2) < 1)
+        assert(Math.abs(current.header - width / 2) < 1)
         widths.push(width)
       }
       await p.emulateMedia({ reducedMotion: 'reduce' })

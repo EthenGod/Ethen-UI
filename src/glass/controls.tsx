@@ -180,6 +180,8 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       const travel = mayDrag ? track.clientWidth - 4 - track.firstElementChild!.clientWidth : 0
       const initial = input.checked ? travel : 0
       let dragging = false
+      let lastPosition = initial
+      let lastOrigin: string | undefined
 
       function clear() {
         press?.abort()
@@ -190,6 +192,7 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
         if (!input.matches(':disabled') && !target.closest('[inert]')) startMoving()
         track.removeAttribute('data-eu-switch-dragging')
         track.style.removeProperty('--eu-switch-drag-x')
+        track.style.removeProperty('--eu-switch-drag-origin')
         if (target.hasPointerCapture(pointerId)) target.releasePointerCapture(pointerId)
       }
       function cancelPress() {
@@ -240,7 +243,16 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
           target.setPointerCapture(pointerId)
           track.setAttribute('data-eu-switch-dragging', '')
         }
-        track.style.setProperty('--eu-switch-drag-x', position(event.clientX) * (rtl ? -1 : 1) + 'px')
+        const next = position(event.clientX)
+        if (next === lastPosition) return
+        // Grow just ahead of the direction sent by the native pointer.
+        const origin = (next > lastPosition) !== rtl ? '42%' : '58%'
+        if (origin !== lastOrigin) {
+          track.style.setProperty('--eu-switch-drag-origin', origin)
+          lastOrigin = origin
+        }
+        track.style.setProperty('--eu-switch-drag-x', next * (rtl ? -1 : 1) + 'px')
+        lastPosition = next
       }, options)
       doc.addEventListener('visibilitychange', () => { if (doc.hidden) cancel() }, options)
     }

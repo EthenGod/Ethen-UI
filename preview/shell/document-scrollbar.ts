@@ -1,3 +1,4 @@
+import { observeRailBackdrop } from './document-rail-backdrop.js'
 import { scrollActivity } from '../../src/lib/scroll-activity.js'
 import { pointerBeyondViewport, pointerLeftViewport, pointerPressInterrupted } from '../../src/lib/pointer-boundary.js'
 
@@ -27,7 +28,11 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   doc.body.append(rail)
   root.setAttribute('data-eu-document-rail', '')
 
+  const host = header.closest<HTMLElement>('.eu-suite-root,.eu-proof-root')
+  const backdrop = host && observeRailBackdrop(host, rail)
   const hover = win.matchMedia('(any-hover: hover)')
+  const reduce = win.matchMedia('(prefers-reduced-motion: reduce)')
+  let appReduced = host?.dataset.reduceMotion === 'true'
   const activity = scrollActivity(win, () => {
     rail.removeAttribute('data-scrolling')
     if (!locked) updateScrollRange()
@@ -57,11 +62,85 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   let paintedOffset: number | undefined
   let paintedPercent: number | undefined
   let resizeFrame = 0
+  let motionFrame = 0
+  let motionAt = 0
+  let seek: { from: number; to: number; at: number | null; duration: number; written: number } | null = null
+
+  function canAnimate() { return !reduce.matches && !appReduced }
+
+  function renderThumb(value: number) {
+    if (paintedOffset !== value) {
+      paintedOffset = value
+      thumb.style.transform = 'translateY(' + value + 'px)'
+    }
+    backdrop?.update(top + value, size, height)
+  }
+
+  function stopSeek() { seek = null }
+
+  function tick(now: number) {
+    motionFrame = 0
+    if (seek) {
+      const move = seek
+      move.at ??= now
+      const t = Math.min(1, (now - move.at) / move.duration)
+      const eased = t * t * (3 - 2 * t)
+      win.scrollTo({ top: move.from + (move.to - move.from) * eased, behavior: 'instant' })
+      move.written = win.scrollY
+      paint(move.written, true)
+      if (t < 1 && seek === move) motionFrame = win.requestAnimationFrame(tick)
+      else stopSeek()
+      return
+    }
+    const delta = (paintedOffset ?? offset) - offset
+    // Only the visual handle trails. A bounded exponential is continuous
+    // through reversals and doesn't queue future scroll positions.
+    const tail = Math.max(-10, Math.min(10, delta * Math.exp(-(now - motionAt) / 28)))
+    renderThumb(Math.abs(tail) < .18 ? offset : offset + tail)
+    if (paintedOffset !== offset) {
+      motionAt = now
+      motionFrame = win.requestAnimationFrame(tick)
+    }
+  }
+
+  function scheduleMotion() {
+    if (motionFrame) return
+    motionAt = win.performance.now()
+    motionFrame = win.requestAnimationFrame(tick)
+  }
+
+  function stopMotion() {
+    stopSeek()
+    win.cancelAnimationFrame(motionFrame)
+    motionFrame = 0
+  }
+
+  function seekTo(target: number, scroll: number) {
+    stopSeek()
+    if (!canAnimate() || Math.abs(target - scroll) < 2) {
+      win.scrollTo({ top: target, behavior: 'instant' })
+      paint(win.scrollY, true)
+      return
+    }
+    const distance = Math.abs(target - scroll)
+    seek = { from: scroll, to: target, at: null, written: scroll,
+      duration: Math.min(330, 170 + 155 * Math.sqrt(distance / overflow)) }
+    scheduleMotion()
+  }
+
+  function motionPreference() {
+    appReduced = host?.dataset.reduceMotion === 'true'
+    if (!canAnimate()) {
+      if (seek) win.scrollTo({ top: seek.to, behavior: 'instant' })
+      stopMotion()
+      paint(win.scrollY, true)
+    }
+  }
 
   function headerBottom(scroll: number) {
     return stickyBottom ?? Math.max(0, flowBottom - scroll)
   }
-  function paint(scroll: number) {
+  function paint(scroll: number, direct = false) {
     // The sticky origin and document range are cached until geometry changes.
     // A scrolling-out header follows the same native document offset.
     const nextTop = Math.min(height, Math.ceil(Math.max(heldHeader, headerBottom(scroll))) + inset)
@@ -85,9 +164,11 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
         size = nextSize
         thumb.style.height = size + 'px'
       }
-      if (paintedOffset !== offset) {
-        paintedOffset = offset
-        thumb.style.transform = 'translateY(' + offset + 'px)'
+      if (direct || !shown || !visible || !canAnimate() || pointer !== null || seek) renderThumb(offset)
+      else if (paintedOffset !== offset) {
+        const delta = (paintedOffset ?? offset) - offset
+        if (Math.abs(delta) > 10) renderThumb(offset + Math.sign(delta) * 10)
+        scheduleMotion()
       }
       const percent = Math.round(progress * 100)
       if (paintedPercent !== percent) {
@@ -100,6 +181,7 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
       // Preserve the last rendered thumb until the shared opacity exit is done.
       setStyle('--dk-last-size', size + 'px')
       setStyle('--dk-last-offset', thumb.style.transform)
+      stopMotion()
       activity.cancel()
       rail.removeAttribute('data-scrolling')
     }
@@ -145,12 +227,14 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
       if (island.style.getPropertyValue('--eu-island-native-inset') !== nativeInset + 'px') island.style.setProperty('--eu-island-native-inset', nativeInset + 'px')
     }
     inset = parseFloat(win.getComputedStyle(rail).getPropertyValue('--dk-rail-inset')) || 0
-    updateScrollRange(root.clientHeight)
+    const geometryChanged = updateScrollRange(root.clientHeight)
+    if (geometryChanged || locked || rail.hidden) stopMotion()
+    backdrop?.layout()
     const headerStyle = win.getComputedStyle(header!)
     const scroll = win.scrollY
     stickyBottom = headerStyle.position === 'sticky' ? header!.offsetHeight + (parseFloat(headerStyle.top) || 0) : null
     if (stickyBottom === null) flowBottom = header!.getBoundingClientRect().bottom + scroll
-    paint(scroll)
+    paint(scroll, true)
   }
   function queueResize() {
     if (resizeFrame) return
@@ -163,6 +247,7 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     const scroll = win.scrollY
     if (scroll === previousScroll) return
     previousScroll = scroll
+    if (seek && Math.abs(seek.written - scroll) > 1) stopSeek()
     // Out-of-flow content can change scrollHeight without resizing the body.
     // Recheck at gesture boundaries or when the old range is exceeded.
     if (!locked && (!rail.hasAttribute('data-scrolling') || scroll > overflow)) updateScrollRange()
@@ -181,6 +266,7 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     if (event.pointerId !== pointer || !travel || locked) return
     const distance = event.clientY - top - grab * size
     win.scrollTo({ top: Math.min(1, Math.max(0, distance / travel)) * overflow, behavior: 'instant' })
+    paint(win.scrollY, true)
   }
   function start(event: PointerEvent) {
     if (event.button !== 0 || !event.isPrimary || pointer !== null || !shown) return
@@ -188,15 +274,18 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     const scroll = win.scrollY
     updateScrollRange()
     paint(scroll)
-    const local = event.clientY - top - offset
-    const onThumb = local >= 0 && local <= size
-    grab = onThumb ? local / size : .5
+    const local = event.clientY - top - (paintedOffset ?? offset)
+    if (local < 0 || local > size) {
+      if (travel) seekTo(Math.min(1, Math.max(0, (event.clientY - top - size / 2) / travel)) * overflow, scroll)
+      return
+    }
+    stopMotion()
+    grab = (event.clientY - top - offset) / size
     pointer = event.pointerId
     // A non-sticky title can scroll out from under the hand. Keep its origin while held.
     heldHeader = headerBottom(scroll)
     rail.setAttribute('data-eu-scroll-grabbed', '')
     rail.setPointerCapture(pointer)
-    if (!onThumb) toPointer(event)
   }
   function finish(event?: PointerEvent) {
     if (pointer === null || (event && pointer !== event.pointerId)) return
@@ -219,6 +308,9 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   const dimensions = new ResizeObserver(queueResize)
   dimensions.observe(header)
   dimensions.observe(doc.body)
+  const motionObserver = new MutationObserver(motionPreference)
+  if (host) motionObserver.observe(host, { attributes: true, attributeFilter: ['data-reduce-motion'] })
+  reduce.addEventListener('change', motionPreference)
   function setInside(value: boolean) {
     if (inside === value && !keyboard) return
     inside = value
@@ -241,6 +333,7 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   }
   function keydown(event: KeyboardEvent) {
     if (!['Tab', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) return
+    stopSeek()
     if (!keyboard) {
       keyboard = true
       paint(win.scrollY)
@@ -248,6 +341,11 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   }
   function noteScrollInput(event: Event) {
     if (!active || locked) return
+    if (event.type === 'touchstart') {
+      if (!rail.contains(event.target as Node)) stopSeek()
+      return
+    }
+    stopSeek()
     scrollInputUntil = win.performance.now() + 150
     // A touchscreen scroll takes over from keyboard or mouse presence. Focus
     // on the scrollbar itself still holds the rail through its focus listener.
@@ -260,6 +358,7 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   function blur() {
     active = inside = keyboard = false
     scrollInputUntil = 0
+    stopMotion()
     if (pointer !== null) finish()
     else paint(win.scrollY)
   }
@@ -279,6 +378,7 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   doc.addEventListener('visibilitychange', hidden)
   win.addEventListener('resize', queueResize)
   win.addEventListener('wheel', noteScrollInput, { capture: true, passive: true })
+  win.addEventListener('touchstart', noteScrollInput, { capture: true, passive: true })
   win.addEventListener('touchmove', noteScrollInput, { capture: true, passive: true })
   win.addEventListener('scroll', onScroll, { passive: true })
   rail.addEventListener('pointerdown', start)
@@ -290,6 +390,10 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   return () => {
     dimensions.disconnect()
     locks.disconnect()
+    motionObserver.disconnect()
+    reduce.removeEventListener('change', motionPreference)
+    backdrop?.dispose()
+    stopMotion()
     activity.cancel()
     win.cancelAnimationFrame(resizeFrame)
     win.removeEventListener('pointermove', checkMove, true)
@@ -301,6 +405,7 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     doc.removeEventListener('visibilitychange', hidden)
     win.removeEventListener('resize', queueResize)
     win.removeEventListener('wheel', noteScrollInput, true)
+    win.removeEventListener('touchstart', noteScrollInput, true)
     win.removeEventListener('touchmove', noteScrollInput, true)
     win.removeEventListener('scroll', onScroll)
     rail.remove()

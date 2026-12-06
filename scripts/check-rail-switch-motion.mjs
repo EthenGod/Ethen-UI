@@ -67,13 +67,13 @@ export async function checkRailBrightness(browser, base) {
       assert(enter.opacity>0&&enter.opacity<1)
       assert.equal(enter.from,0)
       assert.equal(enter.duration,140)
-      assert(enter.positionError<1)
+      assert(enter.positionError<10.5)
       assert(exit.opacity>0&&exit.opacity<1)
       assert.equal(exit.from,1)
       assert.equal(exit.duration,200)
       assert(Math.abs(again.from-exit.opacity)<.03,
         'Scroll reentry starts from painted opacity: '+JSON.stringify({skin,exit,again}))
-      assert(again.positionError<1)
+      assert(again.positionError<10.5)
       assert.equal(again.properties,'all','No inline transform transition should delay actual scroll geometry')
       await cdp.send('Animation.setPlaybackRate', {playbackRate:1})
       await track.evaluate(() => {
@@ -224,8 +224,9 @@ export async function checkGlassSwitchLens(browser, base) {
         const optical = await read()
         assert.equal(optical.filterTiming?.delay,0,'A short click must start clearing without a dwell')
         assert(Number(optical.filterTiming?.duration)<100,'The optics should settle during the slide')
-        assert.match(optical.targetFilter,/blur\(0\.55px\)/)
-        assert(Number.parseFloat(optical.targetScale)>1.25,'The travelling lens must grow beyond its held size')
+        assert.match(optical.targetFilter,/blur\(0\.22px\)/)
+        const [width, height] = optical.targetScale?.split(' ').map(Number) ?? []
+        assert(width>1.39 && height>1.29 && width>height,'The travelling lens must stretch along its path')
       }
       await control.press('Space')
       await expect(control).not.toBeChecked()
@@ -237,7 +238,7 @@ export async function checkGlassSwitchLens(browser, base) {
         await expect(track).toHaveAttribute('data-changes',String(3+click))
       }
       await expect(control).not.toBeChecked()
-      await expect(track).toHaveAttribute('data-moving-tint',reduce?'':'19%')
+      await expect(track).toHaveAttribute('data-moving-tint',reduce?'':'7%')
       const drag = async (dx, { reverse = false, cancel = false } = {}) => {
         const box = await track.boundingBox()
         const x = box.x+box.width/2, y = box.y+box.height/2

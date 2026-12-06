@@ -143,7 +143,14 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
   .eu-suite-repository:hover { color:var(--suite-ink); background-color:var(--suite-icon-hover); }
 }
 .eu-suite-glass .eu-suite-repository:active { color:var(--dk-text); background-color:var(--suite-icon-hover); }
-.eu-suite-main { max-width:1360px; margin:auto; padding:0 40px; }
+/* The document rail reserves space only inside the browsing column. */
+.eu-suite-main {
+  --eu-browse-gutter:var(--eu-doc-reserved, 0px);
+  --eu-browse-width:min(1360px, calc(100% - var(--eu-browse-gutter)));
+  inline-size:var(--eu-browse-width);
+  margin-inline:auto calc((100% - var(--eu-browse-width) + var(--eu-browse-gutter)) / 2);
+  padding:0 40px;
+}
 .eu-suite-intro { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:25px 0 20px; box-sizing:border-box; }
 .eu-suite-intro h1 { font:650 var(--eu-preview-title)/1.25 var(--eu-preview-font); letter-spacing:-.035em; margin:0 0 8px; }
 .eu-suite-intro h1 > span { color:var(--suite-muted); font-weight:400; margin-left:11px; }

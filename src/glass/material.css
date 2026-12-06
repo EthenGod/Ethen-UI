@@ -416,7 +416,6 @@
     );
   }
   .dk-slider-control.is-scrubbing .dk-slider-thumb {
-    scale: 1.08 1.14;
     border-color: color-mix(
       in srgb,
       var(--dk-accent) 72%,
@@ -441,13 +440,21 @@
     height: 28px;
     border-radius: 14px;
     transition:
-      scale 120ms ease-out,
+      scale var(--eu-slider-shape-time, 120ms) var(--dk-spring, ease-out),
+      rotate var(--eu-slider-shape-time, 120ms) var(--dk-spring, ease-out),
       box-shadow var(--eu-glass-slider-optical-timing, 200ms ease-in),
       border-color 160ms ease-out,
       --eu-glass-slider-softness var(--eu-glass-slider-optical-timing, 200ms ease-in);
   }
-  .dk-slider-control.is-scrubbing .dk-slider-thumb {
-    scale: 1.08;
+  @media (prefers-reduced-motion: no-preference) {
+    :scope:not([data-eu-glass-reduced]) .dk-slider-control.is-scrubbing .dk-slider-thumb {
+      --eu-slider-pull: max(var(--eu-slider-strain, 0), calc(-1 * var(--eu-slider-strain, 0)));
+      scale: calc(1.16 + .15 * var(--eu-slider-pull)) calc(1.16 - .055 * var(--eu-slider-pull));
+      rotate: calc(1.6deg * var(--eu-slider-strain, 0));
+    }
+    /* Do not restart two CSS transitions on every pointer frame. The drag
+       supplies already smoothed geometry; CSS owns the elastic return. */
+    .dk-slider-thumb[data-eu-slider-strained] { --eu-slider-shape-time: 0ms; }
   }
   .dk-slider-thumb {
     box-sizing: border-box;
@@ -695,8 +702,9 @@
       .dk-slider-thumb {
         --dk-glass-blur: var(--eu-thumb-lens-blur);
         --dk-glass-tint: 31%;
+        --eu-slider-ambient: var(--eu-glass-environment, var(--dk-surface));
         --eu-slider-coating: color-mix(in oklab,
-          var(--eu-glass-environment, var(--dk-surface)) 56%,
+          var(--eu-slider-ambient) 56%,
           light-dark(var(--dk-surface), var(--dk-text)));
         /* An inset coating keeps the backdrop layer clear for the compositor. */
         background-color: transparent;
@@ -710,12 +718,14 @@
       .dk-slider-control:is(:hover, .is-scrubbing) .dk-slider-thumb {
         border-color: transparent;
         box-shadow:
+          inset 0 0 5px 2px color-mix(in srgb, var(--eu-slider-ambient) var(--eu-slider-edge-tint, 58%), transparent),
           inset 0 0 0 14px color-mix(in srgb, var(--eu-slider-coating) var(--dk-glass-tint), transparent),
           0 1px 4px #0002;
       }
       .dk-slider-control.is-scrubbing .dk-slider-thumb {
         --eu-glass-slider-softness: .62px;
         --dk-glass-tint: 4%;
+        --eu-slider-edge-tint: 0%;
         --eu-glass-slider-optical-timing: 180ms ease-out;
       }
       :scope {

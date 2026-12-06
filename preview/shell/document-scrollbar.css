@@ -79,7 +79,6 @@ html:has(.eu-proof-root[data-library="glass"][data-eu-mode="light"]) {
   html[data-eu-document-rail] {
     --eu-doc-reserved: calc(var(--eu-doc-rail) * var(--eu-doc-reveal));
     --eu-doc-rail-motion: 200ms ease-in;
-    margin-inline-end: var(--eu-doc-reserved);
     transition: --eu-doc-reveal var(--eu-doc-rail-motion);
     scrollbar-width: none;
   }
@@ -93,24 +92,14 @@ html:has(.eu-proof-root[data-library="glass"][data-eu-mode="light"]) {
     html[data-eu-document-rail] { scrollbar-width: auto; scrollbar-gutter: auto; }
     html[data-eu-document-rail]::-webkit-scrollbar { width: 0; }
   }
-  html[data-eu-document-rail] .eu-suite-root[data-library="default"] .eu-suite-header::after {
-    content: '';
-    position: absolute;
-    inset-block: 0 -1px;
-    inset-inline-start: 100%;
-    inline-size: var(--eu-doc-reserved);
-    background: var(--suite-card);
-    border-block-end: 1px solid var(--suite-line);
-    pointer-events: none;
-  }
   .eu-document-scrollbar {
     --eu-rail-default-edge: transparent;
     --dk-rail-width: var(--eu-doc-rail);
     --dk-rail-inset: var(--eu-doc-inset);
     --dk-scroll-size: 6px;
     --dk-rest-opacity: 1;
-    --dk-scroll-ink: var(--eu-doc-ink);
-    --dk-scroll-active: var(--eu-doc-active);
+    --dk-scroll-ink: var(--eu-doc-live-ink, var(--eu-doc-ink));
+    --dk-scroll-active: var(--eu-doc-live-active, var(--eu-doc-active));
     --dk-fast: 150ms;
     --dk-enter: 250ms;
     --dk-exit: 200ms;
@@ -138,9 +127,15 @@ html:has(.eu-proof-root[data-library="glass"][data-eu-mode="light"]) {
   }
   @supports (color: color-mix(in srgb, white, transparent)) {
     .eu-document-scrollbar[data-eu-glass-rail] {
-      --dk-scroll-ink: color-mix(in srgb, var(--eu-doc-pigment) var(--eu-doc-tint), transparent);
-      --dk-scroll-active: color-mix(in srgb, var(--eu-doc-active-pigment) var(--eu-doc-active-tint), transparent);
+      --dk-scroll-ink: var(--eu-doc-live-ink, color-mix(in srgb, var(--eu-doc-pigment) var(--eu-doc-tint), transparent));
+      --dk-scroll-active: var(--eu-doc-live-active, color-mix(in srgb, var(--eu-doc-active-pigment) var(--eu-doc-active-tint), transparent));
     }
+  }
+  .eu-document-scrollbar > .eu-scroll-thumb::before {
+    transition:background-color var(--dk-fast) ease-out;
+  }
+  .eu-document-scrollbar > .eu-scroll-thumb::after {
+    transition-property:opacity, background-color;
   }
   .eu-document-scrollbar:focus-visible { outline: none; }
   .eu-document-scrollbar:focus-visible .eu-scroll-thumb::before {

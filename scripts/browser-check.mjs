@@ -23,6 +23,7 @@ import { checkInterruptedDrags } from './check-interrupted-drags.mjs'
 import { checkSemanticIconMotion } from './check-semantic-icon-motion.mjs'
 import { checkGlassRailMaterial } from './check-glass-rail-material.mjs'
 import { checkGlassSwitchLens, checkRailBrightness } from './check-rail-switch-motion.mjs'
+import { checkDocumentRailMotion } from './check-document-rail-motion.mjs'
 import { checkDocumentRailControl } from './check-document-rail-control.mjs'
 import { checkGuideTextBoundary } from './check-guide-text-boundary.mjs'
 import { checkNarrowControls } from './check-narrow-controls.mjs'
@@ -533,6 +534,7 @@ try {
   await check('glass-rails-material-and-short-gesture-threshold', () => checkGlassRailMaterial(browser, baseUrl))
   await check('rail-brightness-independent-of-scroll-geometry', () => checkRailBrightness(browser, baseUrl))
   await check('document-rail-controls-and-gutter', () => checkDocumentRailControl(browser, baseUrl))
+  await check('document-rail-damped-position-and-adaptive-tone', () => checkDocumentRailMotion(browser, baseUrl))
   await check('glass-switch-local-lens-and-cancellation', () => checkGlassSwitchLens(browser, baseUrl))
   await check('spotlight-wrapping-results-and-touch', () => checkSpotlightInput(browser, baseUrl))
   await check('spotlight-native-modal-presence', () => checkSpotlightPresence(browser, baseUrl))

@@ -47,7 +47,11 @@ const bareGlassGutter = () => page.screenshot({
 // even across a single row, so compare the painted gutter to its own backdrop.
 async function documentRail(png, backdrop) {
   return page.evaluate(async ({ data, backdrop }) => {
-    const width = innerWidth - document.body.clientWidth
+    const rail = document.querySelector('.eu-document-scrollbar')
+    const enhanced = document.documentElement.hasAttribute('data-eu-document-rail')
+    const overflow = document.scrollingElement.scrollHeight > innerHeight
+    const width = enhanced ? (overflow ? Math.round(rail.getBoundingClientRect().width) : 0) : innerWidth - document.body.clientWidth
+    if (!width) return { width: 0, overflow, runs: [] }
     async function readGutter(base64) {
       const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,' + base64)).blob())
       const canvas = document.createElement('canvas')
@@ -60,7 +64,6 @@ async function documentRail(png, backdrop) {
     }
     const pixels = await readGutter(data)
     const bare = backdrop ? await readGutter(backdrop) : undefined
-    const rail = document.querySelector('.eu-document-scrollbar')
     const box = rail?.getBoundingClientRect()
     const top = box ? Math.max(0, Math.ceil(box.top)) : 0
     const bottom = box ? Math.min(innerHeight, Math.floor(box.bottom)) : innerHeight

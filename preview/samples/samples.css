@@ -39,8 +39,8 @@
 .eu-proof-glass[data-dk-mode="dark"] .eu-proof-scene::after {
   background: linear-gradient(116deg, rgb(9 22 24 / 95%) 5%, rgb(16 31 32 / 89%) 45%, rgb(9 34 40 / 73%));
 }
-.eu-proof-page { position: relative; }
-.eu-proof-header, .eu-proof-main { width: min(1280px, calc(100% - 80px)); margin-inline: auto; }
+.eu-proof-page { position: relative; --eu-proof-page-inset:80px; }
+.eu-proof-header { width:min(1280px, calc(100% - var(--eu-proof-page-inset))); margin-inline:auto; }
 .eu-proof-header { padding-top: 22px; }
 .eu-proof-header-surface {
   position: relative;
@@ -62,7 +62,13 @@
 @media (hover: hover) {
   .eu-proof-catalog:hover, .eu-proof-sources a:hover { text-decoration: underline; text-underline-offset: 3px; }
 }
-.eu-proof-main { padding: clamp(22px, 2.8vw, 40px) 0 20px; }
+.eu-proof-main {
+  --eu-browse-gutter:var(--eu-doc-reserved, 0px);
+  --eu-browse-width:min(1280px, calc(100% - var(--eu-proof-page-inset) - var(--eu-browse-gutter)));
+  inline-size:var(--eu-browse-width);
+  margin-inline:auto calc((100% - var(--eu-browse-width) + var(--eu-browse-gutter)) / 2);
+  padding:clamp(22px, 2.8vw, 40px) 0 20px;
+}
 .eu-proof-heading, .eu-proof-figure figcaption, .eu-proof-footer, .eu-proof-code-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .eu-proof-heading { align-items: center; margin-bottom: 22px; }
 .eu-proof-heading h1 { margin: 0; font: 650 var(--eu-preview-title)/1.25 var(--eu-preview-font); letter-spacing: -.035em; }
@@ -165,12 +171,12 @@
 .eu-proof-sources pre { width: 100%; overflow: auto; margin: 0; border-radius: inherit; font: 12px/1.6 ui-monospace, Consolas, monospace; user-select: text; }
 .eu-proof-glass .eu-proof-sources > .eu-scroll-code { background: color-mix(in srgb, var(--dk-bg) 73%, transparent); }
 @media (max-width: 770px) {
-  .eu-proof-header, .eu-proof-main { width: calc(100% - 40px); }
+  .eu-proof-page { --eu-proof-page-inset:40px; }
   .eu-proof-spread { grid-template-columns: minmax(0, 1fr) minmax(245px, .87fr); gap: 17px; }
   .eu-proof-header-surface { gap: 8px; padding-inline: 14px; }
 }
 @media (max-width: 720px) {
-  .eu-proof-header, .eu-proof-main { width: calc(100% - 28px); }
+  .eu-proof-page { --eu-proof-page-inset:28px; }
   .eu-proof-header { padding-top: 12px; }
   .eu-proof-header-surface { display: flex; flex-flow: row wrap; gap: 10px 6px; padding: 12px 14px; }
   .eu-proof-header-surface nav { order: 1; flex: 1 0 100%; min-width: 0; }

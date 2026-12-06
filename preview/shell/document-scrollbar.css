@@ -20,12 +20,17 @@ html:has(:is(.eu-suite-root,.eu-proof-root)[data-library="glass"]) {
   /* The wallpaper continues under the thumb, including the darker end of each light scene. */
   --eu-doc-ink: light-dark(#1f3042, #ebeff3);
   --eu-doc-active: light-dark(#617386, #e0e8ef);
-  --eu-doc-tint: 67%;
-  --eu-doc-active-tint: 76%;
+  /* Near-neutral pigment leaves more of the scene visible through the 6px thumb.
+     The stronger native and reduced-transparency colors remain separate. */
+  --eu-doc-pigment: light-dark(#020508, #f9fbfd);
+  /* The highlight is composited over the resting tint. */
+  --eu-doc-active-pigment: light-dark(#aeb9c3, #eff5fa);
+  --eu-doc-tint: 51.5%;
+  --eu-doc-active-tint: 13%;
 }
 html:has(:is(.eu-suite-root,.eu-proof-root)[data-library="glass"][data-eu-mode="dark"]) {
-  --eu-doc-tint: 52%;
-  --eu-doc-active-tint: 44%;
+  --eu-doc-tint: 46.5%;
+  --eu-doc-active-tint: 34%;
 }
 /* The light scenes need different highlight strength to keep a readable
    flat thumb without continuously sampling the wallpaper. */
@@ -133,8 +138,8 @@ html:has(.eu-proof-root[data-library="glass"][data-eu-mode="light"]) {
   }
   @supports (color: color-mix(in srgb, white, transparent)) {
     .eu-document-scrollbar[data-eu-glass-rail] {
-      --dk-scroll-ink: color-mix(in srgb, var(--eu-doc-ink) var(--eu-doc-tint), transparent);
-      --dk-scroll-active: color-mix(in srgb, var(--eu-doc-active) var(--eu-doc-active-tint), transparent);
+      --dk-scroll-ink: color-mix(in srgb, var(--eu-doc-pigment) var(--eu-doc-tint), transparent);
+      --dk-scroll-active: color-mix(in srgb, var(--eu-doc-active-pigment) var(--eu-doc-active-tint), transparent);
     }
   }
   .eu-document-scrollbar:focus-visible { outline: none; }

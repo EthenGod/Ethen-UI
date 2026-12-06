@@ -52,6 +52,7 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   let inside = active && hover.matches
   let keyboard = false
   let focused = false
+  let scrollInputUntil = 0
   let previousScroll = win.scrollY
   let paintedOffset: number | undefined
   let paintedPercent: number | undefined
@@ -165,10 +166,13 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     // Out-of-flow content can change scrollHeight without resizing the body.
     // Recheck at gesture boundaries or when the old range is exceeded.
     if (!locked && (!rail.hasAttribute('data-scrolling') || scroll > overflow)) updateScrollRange()
-    // Scrolling from a mouse, wheel, key or touch drag brightens the handle.
-    // Coarse pointers and wheel-only input keep it until the native motion stops.
-    if (active && !locked && !rail.hidden && overflow > 0) {
-      if (!rail.hasAttribute('data-scrolling')) rail.setAttribute('data-scrolling', '')
+    // On touch-only pages, scrollIntoView and focus restoration must not
+    // change the gutter. Actual touch/wheel input can keep the rail visible
+    // through native momentum, even after the last input event.
+    const inMotion = rail.hasAttribute('data-scrolling')
+    if (active && !locked && !rail.hidden && overflow > 0 &&
+      (inside || keyboard || focused || pointer !== null || inMotion || win.performance.now() < scrollInputUntil)) {
+      if (!inMotion) rail.setAttribute('data-scrolling', '')
       activity.touch()
     }
     paint(scroll)
@@ -242,12 +246,16 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
       paint(win.scrollY)
     }
   }
+  function noteScrollInput() {
+    if (active && !locked) scrollInputUntil = win.performance.now() + 150
+  }
   function setRailFocus(event: FocusEvent) {
     focused = event.type === 'focus'
     paint(win.scrollY)
   }
   function blur() {
     active = inside = keyboard = false
+    scrollInputUntil = 0
     if (pointer !== null) finish()
     else paint(win.scrollY)
   }
@@ -266,6 +274,8 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   win.addEventListener('blur', blur)
   doc.addEventListener('visibilitychange', hidden)
   win.addEventListener('resize', queueResize)
+  win.addEventListener('wheel', noteScrollInput, { capture: true, passive: true })
+  win.addEventListener('touchmove', noteScrollInput, { capture: true, passive: true })
   win.addEventListener('scroll', onScroll, { passive: true })
   rail.addEventListener('pointerdown', start)
   rail.addEventListener('pointermove', toPointer)
@@ -286,6 +296,8 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     win.removeEventListener('blur', blur)
     doc.removeEventListener('visibilitychange', hidden)
     win.removeEventListener('resize', queueResize)
+    win.removeEventListener('wheel', noteScrollInput, true)
+    win.removeEventListener('touchmove', noteScrollInput, true)
     win.removeEventListener('scroll', onScroll)
     rail.remove()
     root.removeAttribute('data-eu-document-gap')

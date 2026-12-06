@@ -115,6 +115,11 @@ export async function checkDocumentRailControl(browser, base) {
     await expect(p.locator('body > .eu-document-scrollbar')).toHaveCount(1)
     const state = () => p.evaluate(pageRailState)
     assert.equal((await state()).gap, 0, 'a coarse pointer does not reserve space before a gesture')
+    await p.evaluate(() => scrollTo({ top: 100, behavior: 'instant' }))
+    await p.waitForFunction(() => scrollY >= 100)
+    await p.evaluate(() => new Promise(requestAnimationFrame))
+    assert.equal((await state()).gap, 0, 'programmatic focus/positioning does not claim the coarse viewport')
+    await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
     const cdp = await p.context().newCDPSession(p)
     const contact = (type, y) => cdp.send('Input.dispatchTouchEvent', {
       type, touchPoints: type === 'touchEnd' ? [] : [{ x: 38, y }],

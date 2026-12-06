@@ -66,6 +66,7 @@ export async function checkInterruptedDrags(browser, base) {
       await expect(dialog).toBeVisible()
       await expect(p.locator('.eu-suite-inspector')).toHaveCount(0)
       await expect.poll(() => panel.evaluate(el => getComputedStyle(el).translate)).toBe('none')
+      if (boundary === 'blur') await p.evaluate(() => window.dispatchEvent(new Event('focus')))
     }
     // Move back over the same option with the primary button still held. Chrome
     // still generates a click when it sees the same down/up target.
@@ -153,6 +154,9 @@ export async function checkInterruptedDrags(browser, base) {
     await move(grab.x, grab.y + 64, 0)
     await p.mouse.up()
     assert.equal(await view.evaluate(el => el.scrollTop), offset)
+    // The previous synthetic blur remains active for document-level controls
+    // until we also simulate returning focus to this viewport.
+    await p.evaluate(() => window.dispatchEvent(new Event('focus')))
     await field.press('Escape')
     await expect(trigger).toBeFocused()
 
@@ -172,6 +176,7 @@ export async function checkInterruptedDrags(browser, base) {
     await slider.press('ArrowLeft')
     assert(Number(await slider.inputValue()) < before)
     const rail = p.getByRole('scrollbar', { name: '页面滚动' })
+    await expect(rail).toHaveCSS('opacity', '1')
     const docThumb = rail.locator('.eu-scroll-thumb')
     const docPoint = await at(docThumb)
     await p.mouse.move(docPoint.x, docPoint.y)

@@ -3,8 +3,12 @@ import { expect } from '@playwright/test'
 const geometry = rail => rail.evaluate(r => {
   const thumb = r.firstElementChild
   const style = getComputedStyle(thumb, '::before'), layer=getComputedStyle(r)
+  const paint = document.createElement('canvas').getContext('2d')
+  paint.fillStyle = style.backgroundColor
+  paint.fillRect(0, 0, 1, 1)
   return {filter:style.backdropFilter,gradient:style.backgroundImage,fill:style.backgroundColor,
-    width:parseFloat(style.width),track:layer.backgroundColor,opacity:Number(layer.opacity),level:r.getAttribute('data-orientation')}
+    width:parseFloat(style.width),track:layer.backgroundColor,opacity:Number(layer.opacity),
+    alpha:paint.getImageData(0, 0, 1, 1).data[3],level:r.getAttribute('data-orientation')}
 })
 
 export async function checkGlassRailMaterial(browser, base) {
@@ -21,6 +25,9 @@ export async function checkGlassRailMaterial(browser, base) {
         assert.equal(documentThumb.track,'rgba(0, 0, 0, 0)')
         assert.equal(documentThumb.opacity,1)
         assert.equal(documentThumb.width,6)
+        assert.equal(documentThumb.filter,'none')
+        assert.equal(documentThumb.gradient,'none')
+        assert(documentThumb.alpha>0 && documentThumb.alpha<255,'page handle uses one translucent color')
         const trigger=p.getByRole('button',{name:'全局搜索',exact:true})
         await trigger.click()
         const d=p.getByRole('dialog',{name:'全局搜索'})
@@ -42,7 +49,6 @@ export async function checkGlassRailMaterial(browser, base) {
         if(supports){
           assert(current.gradient.includes('linear-gradient'))
           assert.equal(current.filter,'blur(1px)')
-          assert.equal(documentThumb.filter,'blur(1px)')
         }
         if (scene==='ribbon'&&width===1226){
           await p.emulateMedia({forcedColors:'active'})

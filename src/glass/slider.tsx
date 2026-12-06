@@ -197,7 +197,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       <output aria-hidden="true">{unit ? value + ' ' + unit : value}</output></div>
     <div className="dk-slider-control">
       <span className="dk-slider-rail" aria-hidden="true"><span className="dk-slider-fill-clip">
-        <span className="dk-slider-fill" /></span><span className="dk-slider-thumb" /></span>
+        <span className="dk-slider-fill" /></span><span className="dk-slider-thumb"><span className="eu-slider-optical-plane" /></span></span>
       <input ref={ref} id={id} className="dk-slider-input" type="range" min={min} max={max} step={step}
         disabled={disabled} name={name} value={value} aria-valuetext={unit ? value + ' ' + unit : undefined}
         onChange={event => onValueChange(event.currentTarget.valueAsNumber)} />

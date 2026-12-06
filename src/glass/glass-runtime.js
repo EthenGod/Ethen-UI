@@ -58,7 +58,7 @@ export function mountGlass(root, animate = true) {
   const forced = matchMedia('(forced-colors:active)')
   const opaque = matchMedia('(prefers-reduced-transparency:reduce)')
   const glassSelector =
-    '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-button:not([data-variant=ghost]),.dk-dialog,.dk-tooltip,.dk-slider-thumb,.dk-field select'
+    '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-button:not([data-variant=ghost]),.dk-dialog,.dk-tooltip,.eu-slider-optical-plane,.dk-switch .dk-thumb,.dk-field select'
   // A cached curved surface refracts only the backdrop; foreground content stays exact.
   // It is rebuilt only after a real size change, never on pointer motion or scrolling.
   // The material stylesheet chooses an opaque surface when the browser cannot
@@ -229,7 +229,8 @@ export function mountGlass(root, animate = true) {
       const band = header
         ? cap
         : Math.min(36, Math.min(w, h) * 0.48, Math.max(12, r || 24))
-      const shift = rayPeak * band,
+      const miniature = el.matches('.eu-slider-optical-plane,.dk-switch .dk-thumb')
+      const shift = rayPeak * band * (miniature ? .59 : 1),
         margin = rec.margin
       if (!rec.filter) {
         const filter = document.createElementNS(ns, 'filter')
@@ -381,7 +382,7 @@ export function mountGlass(root, animate = true) {
       // Small transient surfaces should not spend their first visible frame in an old blur.
       if (
         !rec.filter &&
-        el.matches('.dk-glass-surface,.dk-tooltip,.dk-dialog')
+        el.matches('.dk-glass-surface,.dk-tooltip,.dk-dialog,.eu-slider-optical-plane,.dk-switch .dk-thumb')
       ) {
         updateOptics(el)
         return
@@ -1079,6 +1080,9 @@ export function mountGlass(root, animate = true) {
   function locateSpread(r, x, y) {
     spread.style.translate = (x - r.left) + 'px ' + (y - r.top) + 'px'
   }
+  function opticalPlane(surface) {
+    return surface?.matches('.dk-slider-thumb') ? surface.firstElementChild : surface
+  }
   function lightSurface(target) {
     const front = interactionTarget(target)
     if (!front || target.closest('option, optgroup, .eu-glass-switch')) return null
@@ -1130,7 +1134,7 @@ export function mountGlass(root, animate = true) {
       frame = requestAnimationFrame(drawLight)
   }
   function clear() {
-    optics?.pressure(contact?.surface || pulseTarget, 0, true)
+    optics?.pressure(opticalPlane(contact?.surface || pulseTarget), 0, true)
     cancelAnimationFrame(frame)
     frame = 0
     point = null
@@ -1163,8 +1167,8 @@ export function mountGlass(root, animate = true) {
     const next = prepare(target, x, y)
     if (!next) return
     if (contact?.surface !== next.surface)
-      optics?.pressure(contact?.surface || pulseTarget, 0)
-    optics?.pressure(next.surface, 1)
+      optics?.pressure(opticalPlane(contact?.surface || pulseTarget), 0)
+    optics?.pressure(opticalPlane(next.surface), 1)
     const state = getComputedStyle(spread),
       opacity = Number(state.opacity),
       transform = state.transform
@@ -1187,7 +1191,7 @@ export function mountGlass(root, animate = true) {
   }
   function release(event) {
     if (!contact || (event && contact.id !== event.pointerId)) return
-    optics?.pressure(contact.surface, 0)
+    optics?.pressure(opticalPlane(contact.surface), 0)
     const state = getComputedStyle(spread),
       from = { transform: state.transform, opacity: state.opacity }
     contact = null

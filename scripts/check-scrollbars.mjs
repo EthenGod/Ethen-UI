@@ -533,6 +533,7 @@ async function longNativeMenu() {
 async function documentMotion(library, route) {
   await freshPage({ width: 420, height: 340 })
   await enter(base, library, route, 'dark')
+  await page.mouse.move(100, 160)
   const rail = page.getByRole('scrollbar', { name: '页面滚动' })
   const snapshot = () => page.evaluate(() => {
     const r = document.querySelector('.eu-document-scrollbar'), t = r.firstElementChild
@@ -547,7 +548,6 @@ async function documentMotion(library, route) {
   assert(Math.abs(before.top - Math.ceil(Math.max(0, before.header)) - inset) < 1)
   const above = await page.evaluate(() => Boolean(document.elementFromPoint(innerWidth-4, 4)?.closest('.eu-document-scrollbar')))
   assert.equal(above, false, 'no invisible track over the title')
-  await page.mouse.move(100, 160)
   await page.mouse.wheel(0, 95)
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(20)
   await expect.poll(async () => (await snapshot()).ink).toBe(1)

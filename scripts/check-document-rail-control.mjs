@@ -76,7 +76,29 @@ export async function checkDocumentRailControl(browser, base) {
       // the touch gesture below use Chromium's actual input pipeline.
       await p.evaluate(() => dispatchEvent(new Event('blur')))
       await expect.poll(async () => (await state()).gap).toBe(0)
+      await p.evaluate(() => { document.activeElement?.blur(); scrollBy({ top: 70, behavior: 'instant' }) })
+      assert.equal((await state()).gap, 0, 'inactive programmatic scroll leaves the rail hidden')
+      const beforeWheel = (await state()).scroll
+      // Input.dispatchMouseEvent sends a trusted wheel to the rendered page
+      // without making it the keyboard owner or moving the pointer in.
+      const inactiveInput = await p.context().newCDPSession(p)
+      await inactiveInput.send('Input.dispatchMouseEvent', {
+        type: 'mouseWheel', x: 160, y: 150, deltaX: 0, deltaY: 120,
+      })
+      await expect.poll(async () => (await state()).scroll).toBeGreaterThan(beforeWheel + 50)
+      await expect.poll(async () => (await state()).gap).toBe(fullGap)
+      const inactiveWheel = await state()
+      await expect.poll(async () => (await state()).gap).toBe(0)
+      await inactiveInput.detach()
       await p.evaluate(() => dispatchEvent(new Event('focus')))
+      await p.mouse.move(160, 150)
+      await expect.poll(async () => (await state()).gap).toBe(fullGap)
+      const beforeExit = (await state()).scroll
+      await p.mouse.wheel(0, 120)
+      await expect.poll(async () => (await state()).scroll).toBeGreaterThan(beforeExit + 50)
+      await p.mouse.move(-12, 180)
+      await expect.poll(async () => (await state()).hit).toBe(false)
+      await expect.poll(async () => (await state()).gap).toBe(0)
       await p.mouse.move(160, 150)
       await expect.poll(async () => (await state()).gap).toBe(fullGap)
 
@@ -106,7 +128,7 @@ export async function checkDocumentRailControl(browser, base) {
       await p.mouse.move(-12, 180)
       await expect.poll(async () => (await state()).gap).toBe(0)
       assert.equal(await p.locator('html').evaluate(el => getComputedStyle(el).transitionDuration), '0s')
-      checks.push({ skin, visible, middle, returning, widths })
+      checks.push({ skin, visible, middle, returning, inactiveWheel, widths })
     } finally {
       await p.close()
     }

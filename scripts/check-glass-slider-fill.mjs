@@ -33,15 +33,16 @@ export async function checkGlassSliderFill(browser, baseUrl) {
       readings.push({ value, ...details })
     }
     const lens = input.locator('..').locator('.dk-slider-thumb')
-    const softness = () => lens.evaluate(el => parseFloat(getComputedStyle(el).getPropertyValue('--eu-glass-slider-softness')))
+    const plane = lens.locator('.eu-slider-optical-plane')
+    const softness = () => plane.evaluate(el => parseFloat(getComputedStyle(el).getPropertyValue('--eu-glass-slider-softness')))
     const restingSoftness = await softness()
-    const filter = () => lens.evaluate(el => getComputedStyle(el).backdropFilter)
+    const filter = () => plane.evaluate(el => getComputedStyle(el).backdropFilter)
     await expect.poll(filter).toMatch(/blur\([\d.]+px\).*url\(.*saturate/)
     const originalFilter = await filter()
     const tint = () => lens.evaluate(el => getComputedStyle(el).getPropertyValue('--dk-glass-tint').trim())
     const idleTint = await tint()
     assert.equal(idleTint, '31%')
-    const coating = () => lens.evaluate(el => getComputedStyle(el).boxShadow)
+    const coating = () => lens.evaluate(el => getComputedStyle(el, '::after').boxShadow)
     await expect.poll(coating).toMatch(/0\.31\).*14px inset/)
     // Inspect an actual intermediate CSS frame, including the capped distance on a large jump.
     const clock = await page.context().newCDPSession(page)
@@ -58,7 +59,7 @@ export async function checkGlassSliderFill(browser, baseUrl) {
         const style = getComputedStyle(el)
         return { border: style.borderColor, outline: style.outlineStyle }
       }), { border: 'rgba(0, 0, 0, 0)', outline: 'none' })
-      opticalFrame = await lens.evaluate(async el => {
+      opticalFrame = await plane.evaluate(async el => {
         let transition
         const deadline = performance.now() + 2000
         do {
@@ -82,17 +83,26 @@ export async function checkGlassSliderFill(browser, baseUrl) {
       await expect(input).toHaveValue('40')
       assert.equal(await tint(), '4%')
       await expect(input.locator('../..').locator('output')).toHaveText('40 %')
-      const movingTarget = await lens.evaluate(el => {
+      const movingTarget = await plane.evaluate(el => {
         const fade = el.getAnimations().find(a => a.transitionProperty === '--eu-glass-slider-softness')
         return parseFloat(fade?.effect.getKeyframes().at(-1)['--eu-glass-slider-softness'] ??
           getComputedStyle(el).getPropertyValue('--eu-glass-slider-softness'))
       })
       assert.equal(movingTarget, opticalFrame.target, 'Motion should keep the same pressed softness target')
-      const heldCoating = await lens.evaluate(el => {
-        const fade = el.getAnimations().find(a => a.transitionProperty === 'box-shadow')
-        return fade?.effect.getKeyframes().at(-1).boxShadow ?? getComputedStyle(el).boxShadow
+      const rec = await plane.evaluate(el => {
+        const cs = getComputedStyle(el)
+        const lens = el.parentElement
+        return {
+          filter: cs.backdropFilter.match(/#[^"')]+/)?.[0],
+          size: [el.offsetWidth, el.offsetHeight],
+          transform: [cs.scale, cs.rotate],
+          tint: getComputedStyle(lens).getPropertyValue('--dk-glass-tint').trim(),
+        }
       })
-      assert.match(heldCoating, /0\.04\).*14px inset/)
+      assert.equal(rec.filter, originalFilter.match(/#[^"')]+/)?.[0])
+      assert.deepEqual(rec.size, [56, 36], 'The optical sampling plane keeps its dimensions')
+      assert.deepEqual(rec.transform, ['none', 'none'], 'Stretch the aperture without transforming the sampled backdrop')
+      assert.equal(rec.tint, '4%')
       const sampleFollow = (target) => input.evaluate((node, target) => {
         const rail = node.parentElement.querySelector('.dk-slider-rail')
         const fill = rail.querySelector('.dk-slider-fill')

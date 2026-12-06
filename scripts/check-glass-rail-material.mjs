@@ -18,6 +18,7 @@ export async function checkGlassRailMaterial(browser, base) {
       const p=await browser.newPage({viewport:{width,height:width===320?700:1200},reducedMotion:'reduce'})
       try{
         await p.goto(base+'?mode='+mode+'&scene='+scene+'#glass')
+        await p.mouse.move(150, 145)
         const root=p.getByRole('scrollbar',{name:'页面滚动'})
         await expect(root).toBeVisible()
         await expect(root).toHaveAttribute('data-eu-glass-rail','')

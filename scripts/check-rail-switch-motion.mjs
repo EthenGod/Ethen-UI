@@ -54,6 +54,7 @@ export async function checkRailBrightness(browser, base) {
     const p = await browser.newPage({ viewport:{width:1019,height:1200} })
     try {
       await p.goto(base + '?mode=light#' + skin)
+      await p.mouse.move(150, 145)
       const track = p.getByRole('scrollbar', {name:'页面滚动'})
       const thumb = track.locator('.eu-scroll-thumb')
       await expect(track).toBeVisible()
@@ -147,7 +148,7 @@ export async function checkGlassSwitchLens(browser, base) {
       await expect(label).toHaveAttribute('data-pressed','true')
       if (!reduce) {
         await expect.poll(async()=> (await paint()).width).toBeGreaterThan(before.width+1)
-        await expect.poll(async()=> (await paint()).filter).toMatch(/blur\(0\.43px\)/)
+        await expect.poll(async()=> (await paint()).filter).toMatch(/blur\(0\.42px\)/)
       }
       const held=await paint()
       if(reduce) {
@@ -206,11 +207,11 @@ export async function checkGlassSwitchLens(browser, base) {
           if (!el.hasAttribute('data-eu-switch-moving')) return
           watch.disconnect()
           const animations = el.querySelector('.dk-thumb').getAnimations()
-          const filter = animations.find(a => a.transitionProperty === 'backdrop-filter')
+          const filter = animations.find(a => a.transitionProperty === '--eu-switch-thumb-blur')
           const size = animations.find(a => a.transitionProperty === 'scale')
           el.earlyLens = {
             filterTiming: filter?.effect.getTiming(),
-            targetFilter: filter?.effect.getKeyframes().at(-1).backdropFilter,
+            targetFilter: filter?.effect.getKeyframes().at(-1)['--eu-switch-thumb-blur'],
             targetScale: size?.effect.getKeyframes().at(-1).scale,
           }
         })
@@ -223,8 +224,8 @@ export async function checkGlassSwitchLens(browser, base) {
         await expect.poll(read).not.toBeNull()
         const optical = await read()
         assert.equal(optical.filterTiming?.delay,0,'A short click must start clearing without a dwell')
-        assert(Number(optical.filterTiming?.duration)<100,'The optics should settle during the slide')
-        assert.match(optical.targetFilter,/blur\(0\.43px\)/)
+        assert(Number(optical.filterTiming?.duration)<=110,'The optics should settle during the slide')
+        assert.equal(parseFloat(optical.targetFilter), .42)
         assert(Number(optical.targetScale) >= 1.3, 'the travelling lens keeps the enlarged resting aspect ratio')
       }
       await control.press('Space')
@@ -237,7 +238,7 @@ export async function checkGlassSwitchLens(browser, base) {
         await expect(track).toHaveAttribute('data-changes',String(3+click))
       }
       await expect(control).not.toBeChecked()
-      await expect(track).toHaveAttribute('data-moving-tint',reduce?'':'14%')
+      await expect(track).toHaveAttribute('data-moving-tint',reduce?'':'8%')
       const lensPhases = []
       const drag = async (dx, { reverse = false, cancel = false } = {}) => {
         const box = await track.boundingBox()
@@ -247,7 +248,7 @@ export async function checkGlassSwitchLens(browser, base) {
         let heldStill
         if (reverse && !reduce) {
           await expect.poll(async () => (await paint()).width).toBeGreaterThan(before.width * 1.3)
-          await expect.poll(async () => (await paint()).filter).toMatch(/blur\(0\.43px\)/)
+          await expect.poll(async () => (await paint()).filter).toMatch(/blur\(0\.42px\)/)
           heldStill = await paint()
         }
         await p.mouse.move(x+dx,y,{steps:3})

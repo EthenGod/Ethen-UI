@@ -106,6 +106,7 @@ export async function checkNestedRailMotion(browser, base) {
   const p = await browser.newPage({ viewport:{width:1019,height:1200} })
   try {
     await p.goto(base + '?mode=dark#glass')
+    await p.mouse.move(150, 145)
     const rail=p.getByRole('scrollbar',{name:'页面滚动'})
     await expect(rail).toHaveCSS('opacity','1')
     const length=await lengthFrame(p,rail,p.locator('.eu-suite-main'),false)

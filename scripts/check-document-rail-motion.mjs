@@ -20,6 +20,7 @@ export async function checkDocumentRailMotion(browser, base) {
     try {
       await p.clock.install()
       await p.goto(base + '?mode=light&scene=blue#' + skin)
+      await p.mouse.move(150, 145)
       const rail = p.getByRole('scrollbar', { name: '页面滚动' })
       await expect(rail).toHaveCSS('opacity', '1')
       const state = () => p.evaluate(position)

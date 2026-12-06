@@ -1,5 +1,11 @@
 /*! Desktop-UI-Kit control rules, GPL-3.0-only. Copyright EthenGod and contributors.
  * Revision 6e2c8a657069e7e8a73dc69a2fae6f25241def5b; scoped without changing material priority. */
+@property --eu-switch-thumb-blur {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 2.2px;
+}
+
 @scope (.eu-glass-theme) to ([data-dk-theme]) {
 .dk-button {
   display: inline-flex;
@@ -239,25 +245,31 @@
     }
     @supports (mask-composite: exclude) {
       .dk-switch {
-        --eu-switch-aperture-start: 3px;
+        --eu-switch-aperture-start: 4px;
+        --eu-switch-aperture-width: 20px;
+        --eu-switch-aperture-height: 14px;
+        background: transparent;
         backdrop-filter: none;
       }
-      .dk-switch:dir(rtl) { --eu-switch-aperture-start: 19px; }
-      /* Leave the tint continuous. Only the frost has a feathered opening
-         inside the thumb, travelling along the same path. */
+      .dk-switch:dir(rtl) { --eu-switch-aperture-start: 20px; }
+      /* The frost and its pigment share one feathered opening inside the
+         travelling thumb. The rest of the track stays frosted. */
       .dk-switch::after {
         content: '';
         position: absolute;
         inset: 0;
         border-radius: inherit;
         pointer-events: none;
+        background-color: var(--eu-switch-track-paint);
         backdrop-filter: blur(3px) saturate(125%);
         mask:
           linear-gradient(black, black),
-          radial-gradient(ellipse closest-side, black 54%, transparent) no-repeat
-          calc(var(--eu-switch-aperture-start) + var(--eu-switch-offset)) center / 20px 14px;
+          radial-gradient(ellipse closest-side, black 65%, transparent) no-repeat
+          calc(var(--eu-switch-aperture-start) + var(--eu-switch-offset) + (20px - var(--eu-switch-aperture-width)) / 2)
+          center / var(--eu-switch-aperture-width) var(--eu-switch-aperture-height);
         mask-composite: exclude;
-        transition: mask-position var(--eu-switch-travel-time) var(--dk-spring);
+        transition: mask-position var(--eu-switch-travel-time) var(--dk-spring),
+          mask-size 128ms ease-out, background-color var(--dk-fast) ease-out;
       }
       :scope[data-eu-glass-reduced='true'] .dk-switch::after { transition: none; }
       @media (prefers-reduced-motion: reduce) {
@@ -270,28 +282,31 @@
       .dk-switch[data-checked]:hover:not([data-disabled]) { --eu-switch-track-tint: 50%; }
     }
     .dk-switch .dk-thumb {
-      background: linear-gradient(152deg, rgb(232 246 255 / .12), transparent 58%),
-        color-mix(in srgb, light-dark(#eff2f5, #dce6ed) var(--eu-switch-thumb-tint, 94%), transparent);
-      backdrop-filter: blur(var(--eu-switch-thumb-blur, 2.2px)) saturate(var(--eu-switch-thumb-saturation, 120%));
+      --dk-glass-blur: .25px;
+      background: color-mix(in srgb, light-dark(#eff2f5, #dce6ed) var(--eu-switch-thumb-tint, 94%), transparent);
+      backdrop-filter: blur(var(--eu-switch-thumb-blur, 2.2px))
+        var(--dk-glass-optics, blur(0px)) saturate(125%);
       box-shadow: inset 0 0 0 1px var(--eu-switch-thumb-edge, rgb(36 64 83 / .14)), 0 1px 3px rgb(0 0 0 / .20);
       transition:
         translate var(--eu-switch-travel-time) var(--dk-spring),
         scale 128ms cubic-bezier(.22, 1.16, .42, 1),
         background-color var(--eu-switch-optical-time, 150ms) ease-out,
-        backdrop-filter var(--eu-switch-optical-time, 150ms) ease-out,
+        --eu-switch-thumb-blur var(--eu-switch-optical-time, 150ms) ease-out,
         box-shadow var(--eu-switch-optical-time, 150ms) ease-out;
     }
     @media (prefers-reduced-motion: no-preference) {
       :scope:not([data-eu-glass-reduced='true'])
-        :is(.eu-glass-switch[data-pressed]:not([data-disabled]), .dk-switch:is([data-eu-switch-moving], [data-eu-switch-dragging]):not([data-disabled])) .dk-thumb {
+        :is(.eu-glass-switch[data-pressed]:not([data-disabled]) .dk-switch,
+          .dk-switch:is([data-eu-switch-moving], [data-eu-switch-dragging]):not([data-disabled])) {
         /* The capsule keeps one center and one shape across hold, travel
            and a pause during the same drag. Release restores the same lens. */
-        --eu-switch-thumb-tint: 14%;
-        --eu-switch-thumb-blur: .43px;
-        --eu-switch-thumb-saturation: 140%;
-        --eu-switch-thumb-edge: light-dark(rgb(37 65 87 / .25), rgb(192 224 246 / .30));
-        --eu-switch-optical-time: 96ms;
-        --dk-thumb-scale: 1.34;
+        --eu-switch-thumb-tint: 8%;
+        --eu-switch-thumb-blur: .42px;
+        --eu-switch-thumb-edge: transparent;
+        --eu-switch-aperture-width: 27px;
+        --eu-switch-aperture-height: 20px;
+        --eu-switch-optical-time: 105ms;
+        --dk-thumb-scale: 1.39;
       }
     }
   }

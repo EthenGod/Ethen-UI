@@ -22,7 +22,7 @@ const cx = (...values: (string | undefined)[]) => values.filter(Boolean).join(' 
 
 type Drag = {
   id: number; left: number; width: number; min: number; max: number; rtl: boolean; grab: number
-  latestX: number; latestAt: number; sampledX: number; sampledAt: number; strain: number
+  latestX: number; latestAt: number; sampledX: number; sampledAt: number
 }
 
 export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, unit, disabled, className, onValueChange }: GlassSliderProps) {
@@ -43,7 +43,9 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     const win = input.ownerDocument.defaultView!
     const reduced = win.matchMedia?.('(prefers-reduced-motion:reduce)')
     const events = new win.AbortController(), options = { signal: events.signal }
-    let displayed = state.current.value, width = 0, frame = 0, dragFrame = 0, settleFrame = 0, settleTimer = 0
+    let displayed = state.current.value, width = 0, frame = 0, dragFrame = 0
+    let lensFrame = 0, lensAt = 0, strain = 0, pull = 0, pullUntil = 0
+    let pullPending = false
     let drag: Drag | null = null
     let pointerValue: number | undefined, nativeValue: number | undefined
     function paint(n: number) {
@@ -67,15 +69,25 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       frame = win.requestAnimationFrame(tick)
     }
     function measure() { width = rail.clientWidth; paint(displayed) }
-    function settleLens() {
-      win.cancelAnimationFrame(settleFrame)
-      win.clearTimeout(settleTimer)
-      settleFrame = settleTimer = 0
-      if (drag) drag.strain = 0
-      if (thumb.hasAttribute('data-eu-slider-strained')) {
-        thumb.removeAttribute('data-eu-slider-strained')
-        thumb.style.removeProperty('--eu-slider-strain')
+    function clearLens() {
+      win.cancelAnimationFrame(lensFrame)
+      lensFrame = strain = pull = pullUntil = 0
+      pullPending = false
+      thumb.style.removeProperty('--eu-slider-strain')
+    }
+    function shapeFrame(now: number) {
+      if (pullPending) {
+        pullUntil = now + 55
+        pullPending = false
       }
+      const destination = now < pullUntil ? pull : 0
+      // Movement, a pause and a reversal all start at the last painted value.
+      // No moving-state class toggles the geometry or restarts a CSS animation.
+      strain += (destination - strain) * (1 - Math.exp(-Math.max(0, Math.min(22, now - lensAt)) / 30))
+      lensAt = now
+      if (!destination && Math.abs(strain) < .008) { clearLens(); return }
+      thumb.style.setProperty('--eu-slider-strain', strain.toFixed(3))
+      lensFrame = win.requestAnimationFrame(shapeFrame)
     }
     function deformLens(g: Drag) {
       const delta = g.latestX - g.sampledX
@@ -83,19 +95,13 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       g.sampledX = g.latestX
       g.sampledAt = g.latestAt
       if (!delta || reduced?.matches || motion.current) return
-      // One bounded, signed deformation on the existing pointer frame.
-      // It does not change the position, sampled blur, filter, or numeric value.
-      const next = Math.tanh(delta / interval * .85)
-      g.strain += (next - g.strain) * .6
-      if (!thumb.hasAttribute('data-eu-slider-strained')) thumb.setAttribute('data-eu-slider-strained', '')
-      thumb.style.setProperty('--eu-slider-strain', g.strain.toFixed(3))
-      win.clearTimeout(settleTimer)
-      // Start the tail after the browser has had a frame to paint the strain.
-      // A slow compositor must not erase the deformation before it is visible.
-      if (!settleFrame) settleFrame = win.requestAnimationFrame(() => {
-        settleFrame = 0
-        settleTimer = win.setTimeout(settleLens, 85)
-      })
+      const now = win.performance.now()
+      pull = Math.tanh(delta / interval * .85)
+      pullPending = true
+      if (!lensFrame) {
+        lensAt = now
+        lensFrame = win.requestAnimationFrame(shapeFrame)
+      }
     }
     function paintDrag() {
       dragFrame = 0
@@ -116,7 +122,9 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       win.cancelAnimationFrame(dragFrame); dragFrame = 0
       if (!cancelled) { if (event) g.latestX = event.clientX; paintDrag() }
       drag = null
-      settleLens()
+      pullUntil = 0
+      pullPending = false
+      if (cancelled) clearLens()
       control.classList.remove('is-scrubbing')
       if (cancelled) fill.removeAttribute('data-follow')
       if (input.hasPointerCapture(g.id)) input.releasePointerCapture(g.id)
@@ -130,7 +138,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       const rtl = getComputedStyle(input).direction === 'rtl', p = (displayed - min) / (max - min)
       const center = r.left + (rtl ? 1 - p : p) * r.width
       drag = { id: event.pointerId, left: r.left, width: r.width, min, max, rtl, latestX: event.clientX, latestAt: event.timeStamp,
-        sampledX: event.clientX, sampledAt: event.timeStamp, strain: 0,
+        sampledX: event.clientX, sampledAt: event.timeStamp,
         grab: Math.abs(event.clientX - center) < 21 ? event.clientX - center : 0 }
       // Chrome can retain keyboard-style focus on a range focused by script.
       // A pointer press should not paint that ring on the lens.
@@ -170,7 +178,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     observer?.observe(rail); measure()
     reflect.current = () => {
       if (input.disabled) finish(undefined, true)
-      if (reduced?.matches || motion.current) settleLens()
+      if (reduced?.matches || motion.current) clearLens()
       if (!drag) {
         const next = state.current.value, direct = next === nativeValue
         if (direct || next !== pointerValue) fill.removeAttribute('data-follow')
@@ -179,7 +187,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       nativeValue = undefined
     }
     return () => {
-      events.abort(); observer?.disconnect(); settleLens()
+      events.abort(); observer?.disconnect(); clearLens()
       win.cancelAnimationFrame(frame); win.cancelAnimationFrame(dragFrame)
       reflect.current = undefined
     }

@@ -189,9 +189,6 @@
   --eu-switch-thumb-ink: white;
   --eu-switch-offset: var(--eu-switch-drag-x, var(--dk-thumb-x, 0px));
   --eu-switch-travel-time: 190ms;
-  --eu-switch-checked-origin: 42%;
-  --eu-switch-unchecked-origin: 58%;
-  --eu-switch-landing-origin: var(--eu-switch-unchecked-origin);
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -226,14 +223,7 @@
   scale: var(--dk-thumb-scale, 1);
   transition: translate var(--eu-switch-travel-time) var(--dk-spring), background-color 190ms ease-out, box-shadow 190ms ease-out;
 }
-.dk-switch[data-checked] {
-  --dk-thumb-x: 16px;
-  --eu-switch-landing-origin: var(--eu-switch-checked-origin);
-}
-.dk-switch:dir(rtl) {
-  --eu-switch-checked-origin: 58%;
-  --eu-switch-unchecked-origin: 42%;
-}
+.dk-switch[data-checked] { --dk-thumb-x: 16px; }
 .dk-switch:dir(rtl)[data-checked] { --dk-thumb-x: -16px; }
 .dk-switch[data-disabled] { opacity: .45; cursor: default; }
 .dk-switch[aria-busy="true"] { opacity: 1; cursor: progress; }
@@ -284,37 +274,24 @@
         color-mix(in srgb, light-dark(#eff2f5, #dce6ed) var(--eu-switch-thumb-tint, 94%), transparent);
       backdrop-filter: blur(var(--eu-switch-thumb-blur, 2.2px)) saturate(var(--eu-switch-thumb-saturation, 120%));
       box-shadow: inset 0 0 0 1px var(--eu-switch-thumb-edge, rgb(36 64 83 / .14)), 0 1px 3px rgb(0 0 0 / .20);
-      transform-origin: var(--eu-switch-lens-origin, 50%) center;
       transition:
         translate var(--eu-switch-travel-time) var(--dk-spring),
-        scale var(--eu-switch-shape-time, 150ms) var(--eu-switch-shape-ease, cubic-bezier(.22, 1.4, .45, 1)),
-        transform-origin 88ms ease-out,
-        background-color var(--eu-switch-optical-time, 150ms) ease-out var(--eu-switch-optical-delay, 0ms),
-        backdrop-filter var(--eu-switch-optical-time, 150ms) ease-out var(--eu-switch-optical-delay, 0ms),
+        scale 128ms cubic-bezier(.22, 1.16, .42, 1),
+        background-color var(--eu-switch-optical-time, 150ms) ease-out,
+        backdrop-filter var(--eu-switch-optical-time, 150ms) ease-out,
         box-shadow var(--eu-switch-optical-time, 150ms) ease-out;
     }
     @media (prefers-reduced-motion: no-preference) {
       :scope:not([data-eu-glass-reduced='true'])
         :is(.eu-glass-switch[data-pressed]:not([data-disabled]), .dk-switch:is([data-eu-switch-moving], [data-eu-switch-dragging]):not([data-disabled])) .dk-thumb {
-        --eu-switch-thumb-tint: 24%;
-        --eu-switch-thumb-blur: var(--eu-thumb-lens-blur);
-        --eu-switch-thumb-saturation: var(--eu-thumb-lens-saturation);
-        --eu-switch-thumb-edge: light-dark(rgb(37 65 87 / .30), rgb(192 224 246 / .36));
-        --eu-switch-optical-delay: 85ms;
-        --dk-thumb-scale: 1.17;
-      }
-      :scope:not([data-eu-glass-reduced='true']) .dk-switch:is([data-eu-switch-moving], [data-eu-switch-dragging]):not([data-disabled]) .dk-thumb {
-        /* A separate optical destination replaces a still-delayed hold
-           transition when a short press commits. */
-        --eu-switch-thumb-tint: 7%;
-        --eu-switch-thumb-blur: .22px;
-        --eu-switch-thumb-saturation: 130%;
-        --eu-switch-optical-delay: 0ms;
-        --eu-switch-optical-time: 64ms;
-        --eu-switch-shape-time: 90ms;
-        --eu-switch-shape-ease: ease-out;
-        --eu-switch-lens-origin: var(--eu-switch-drag-origin, var(--eu-switch-landing-origin));
-        --dk-thumb-scale: 1.42 1.32;
+        /* The capsule keeps one center and one shape across hold, travel
+           and a pause during the same drag. Release restores the same lens. */
+        --eu-switch-thumb-tint: 14%;
+        --eu-switch-thumb-blur: .43px;
+        --eu-switch-thumb-saturation: 140%;
+        --eu-switch-thumb-edge: light-dark(rgb(37 65 87 / .25), rgb(192 224 246 / .30));
+        --eu-switch-optical-time: 96ms;
+        --dk-thumb-scale: 1.34;
       }
     }
   }

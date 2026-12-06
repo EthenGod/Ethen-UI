@@ -9,6 +9,11 @@
   inherits: false;
   initial-value: -100%;
 }
+@property --eu-slider-press-scale {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
 @property --eu-glass-slider-softness {
   syntax: '<length>';
   inherits: false;
@@ -440,21 +445,21 @@
     height: 28px;
     border-radius: 14px;
     transition:
-      scale var(--eu-slider-shape-time, 120ms) var(--dk-spring, ease-out),
-      rotate var(--eu-slider-shape-time, 120ms) var(--dk-spring, ease-out),
+      --eu-slider-press-scale 120ms var(--dk-spring, ease-out),
       box-shadow var(--eu-glass-slider-optical-timing, 200ms ease-in),
       border-color 160ms ease-out,
       --eu-glass-slider-softness var(--eu-glass-slider-optical-timing, 200ms ease-in);
   }
   @media (prefers-reduced-motion: no-preference) {
-    :scope:not([data-eu-glass-reduced]) .dk-slider-control.is-scrubbing .dk-slider-thumb {
+    :scope:not([data-eu-glass-reduced]) .dk-slider-thumb {
       --eu-slider-pull: max(var(--eu-slider-strain, 0), calc(-1 * var(--eu-slider-strain, 0)));
-      scale: calc(1.16 + .15 * var(--eu-slider-pull)) calc(1.16 - .055 * var(--eu-slider-pull));
-      rotate: calc(1.6deg * var(--eu-slider-strain, 0));
+      scale: calc(var(--eu-slider-press-scale, 1) + .082 * var(--eu-slider-pull))
+        calc(var(--eu-slider-press-scale, 1) - .032 * var(--eu-slider-pull));
+      rotate: calc(.8deg * var(--eu-slider-strain, 0));
     }
-    /* Do not restart two CSS transitions on every pointer frame. The drag
-       supplies already smoothed geometry; CSS owns the elastic return. */
-    .dk-slider-thumb[data-eu-slider-strained] { --eu-slider-shape-time: 0ms; }
+    :scope:not([data-eu-glass-reduced]) .dk-slider-control.is-scrubbing .dk-slider-thumb {
+      --eu-slider-press-scale: 1.16;
+    }
   }
   .dk-slider-thumb {
     box-sizing: border-box;

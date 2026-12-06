@@ -74,7 +74,7 @@ export async function checkRailBrightness(browser, base) {
       assert(Math.abs(again.from-exit.opacity)<.03,
         'Scroll reentry starts from painted opacity: '+JSON.stringify({skin,exit,again}))
       assert(again.positionError<10.5)
-      assert.equal(again.properties,'all','No inline transform transition should delay actual scroll geometry')
+      assert.equal(again.properties,'--eu-thumb-length','Size may animate independently of live thumb position')
       await cdp.send('Animation.setPlaybackRate', {playbackRate:1})
       await track.evaluate(() => {
         const root = document.documentElement
@@ -147,7 +147,7 @@ export async function checkGlassSwitchLens(browser, base) {
       await expect(label).toHaveAttribute('data-pressed','true')
       if (!reduce) {
         await expect.poll(async()=> (await paint()).width).toBeGreaterThan(before.width+1)
-        await expect.poll(async()=> (await paint()).filter).toMatch(/blur\(0\.65px\)/)
+        await expect.poll(async()=> (await paint()).filter).toMatch(/blur\(0\.43px\)/)
       }
       const held=await paint()
       if(reduce) {
@@ -155,7 +155,7 @@ export async function checkGlassSwitchLens(browser, base) {
         assert.equal(held.fill,before.fill)
       } else {
         assert.notEqual(held.fill,before.fill)
-        assert(held.opticalDelay.includes('0.085s'),'A brief press should not jump straight to the clear lens')
+        assert(held.width > before.width * 1.3, 'the visible enlargement begins while held still')
         assert(Math.abs(held.width/held.height-before.width/before.height)<.01,
           'Press feedback must not stretch the resting capsule')
       }
@@ -224,9 +224,8 @@ export async function checkGlassSwitchLens(browser, base) {
         const optical = await read()
         assert.equal(optical.filterTiming?.delay,0,'A short click must start clearing without a dwell')
         assert(Number(optical.filterTiming?.duration)<100,'The optics should settle during the slide')
-        assert.match(optical.targetFilter,/blur\(0\.22px\)/)
-        const [width, height] = optical.targetScale?.split(' ').map(Number) ?? []
-        assert(width>1.39 && height>1.29 && width>height,'The travelling lens must stretch along its path')
+        assert.match(optical.targetFilter,/blur\(0\.43px\)/)
+        assert(Number(optical.targetScale) >= 1.3, 'the travelling lens keeps the enlarged resting aspect ratio')
       }
       await control.press('Space')
       await expect(control).not.toBeChecked()
@@ -238,14 +237,32 @@ export async function checkGlassSwitchLens(browser, base) {
         await expect(track).toHaveAttribute('data-changes',String(3+click))
       }
       await expect(control).not.toBeChecked()
-      await expect(track).toHaveAttribute('data-moving-tint',reduce?'':'7%')
+      await expect(track).toHaveAttribute('data-moving-tint',reduce?'':'14%')
+      const lensPhases = []
       const drag = async (dx, { reverse = false, cancel = false } = {}) => {
         const box = await track.boundingBox()
         const x = box.x+box.width/2, y = box.y+box.height/2
         await p.mouse.move(x,y)
         await p.mouse.down()
+        let heldStill
+        if (reverse && !reduce) {
+          await expect.poll(async () => (await paint()).width).toBeGreaterThan(before.width * 1.3)
+          await expect.poll(async () => (await paint()).filter).toMatch(/blur\(0\.43px\)/)
+          heldStill = await paint()
+        }
         await p.mouse.move(x+dx,y,{steps:3})
         await expect(track).toHaveAttribute('data-eu-switch-dragging','')
+        if (heldStill) {
+          const moving = await paint()
+          await p.waitForTimeout(150)
+          const paused = await paint()
+          for (const phase of [moving, paused]) {
+            assert(Math.abs(phase.width-heldStill.width)<.5)
+            assert(Math.abs(phase.width/phase.height-before.width/before.height)<.015)
+            assert.equal(phase.filter,heldStill.filter)
+          }
+          lensPhases.push({heldStill,moving,paused})
+        }
         if (reverse) await p.mouse.move(x,y)
         if (cancel) await p.evaluate(() => window.dispatchEvent(new Event('blur')))
         await p.mouse.up()
@@ -268,7 +285,7 @@ export async function checkGlassSwitchLens(browser, base) {
       await p.emulateMedia({forcedColors:'active'})
       await expect(lens).toHaveCSS('backdrop-filter','none')
       await handle?.dispose()
-      out.push({reduce,before,held,trackFixed:true,keyboardAndCancel:true})
+      out.push({reduce,before,held,lensPhases,trackFixed:true,keyboardAndCancel:true})
     }finally{await p.close()}
   }
   return out

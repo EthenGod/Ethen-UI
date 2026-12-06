@@ -163,6 +163,7 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
       if (size !== nextSize) {
         size = nextSize
         thumb.style.height = size + 'px'
+        setStyle('--eu-document-thumb-height', size + 'px')
       }
       if (direct || !shown || !visible || !canAnimate() || pointer !== null || seek) renderThumb(offset)
       else if (paintedOffset !== offset) {
@@ -173,6 +174,7 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
       const percent = Math.round(progress * 100)
       if (paintedPercent !== percent) {
         paintedPercent = percent
+        setStyle('--eu-thumb-anchor', String(percent / 100))
         rail.setAttribute('aria-valuenow', String(percent))
       }
     }

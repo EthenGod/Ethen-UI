@@ -21,8 +21,21 @@ export interface GlassSliderProps {
 const cx = (...values: (string | undefined)[]) => values.filter(Boolean).join(' ')
 
 type Drag = {
-  id: number; left: number; width: number; min: number; max: number; rtl: boolean; grab: number
-  latestX: number; latestAt: number; sampledX: number; sampledAt: number
+  id: number; left: number; width: number; min: number; max: number; step: number; grab: number; touch: boolean
+  kind: 'thumb' | 'track' | 'drag'
+  startX: number; startY: number; x: number; y: number; time: number
+  sampleX: number; sampleY: number; sampleTime: number
+  edge: number; lift: number; sent?: number
+}
+type Axis = { strain: number; velocity: number }
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+
+// Integrate a damped spring in small steps. Its velocity survives a reversal
+// and falls to zero on release, without a new transform or optical state.
+function bend(axis: Axis, target: number, step: number) {
+  axis.velocity += ((target - axis.strain) * 360 - axis.velocity * 25) * step
+  axis.strain += axis.velocity * step
 }
 
 export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, unit, disabled, className, onValueChange }: GlassSliderProps) {
@@ -43,117 +56,180 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     const win = input.ownerDocument.defaultView!
     const reduced = win.matchMedia?.('(prefers-reduced-motion:reduce)')
     const events = new win.AbortController(), options = { signal: events.signal }
-    let displayed = state.current.value, width = 0, frame = 0, dragFrame = 0
-    let lensFrame = 0, lensAt = 0, strain = 0, pull = 0, pullUntil = 0
-    let pullPending = false
+    let displayed = state.current.value, width = 0, rtl = false
+    let frame = 0, destination = displayed, dragFrame = 0, lensFrame = 0, lensAt = 0
+    let impulseX = 0, impulseY = 0, impulseUntil = 0
+    const horizontal: Axis = { strain: 0, velocity: 0 }, vertical: Axis = { strain: 0, velocity: 0 }
     let drag: Drag | null = null
     let pointerValue: number | undefined, nativeValue: number | undefined
+
+    const canAnimate = () => !reduced?.matches && !motion.current
     function paint(n: number) {
       displayed = n
-      const progress = Math.max(0, Math.min(1, (n - Number(input.min)) / (Number(input.max) - Number(input.min) || 1)))
-      const rtl = drag?.rtl ?? (getComputedStyle(input).direction === 'rtl')
+      const progress = clamp((n - Number(input.min)) / (Number(input.max) - Number(input.min) || 1), 0, 1)
       // Reveal a full-size capsule through the rail clip so its moving cap
       // keeps the same radius at low values and under the refracting thumb.
       fill.style.setProperty('--dk-slider-shift', `${(rtl ? 1 : -1) * (1 - progress) * 100}%`)
       thumb.style.translate = `${(rtl ? 1 - progress : progress) * width}px 0`
     }
-    function move(n: number, duration = 180, immediate = false) {
+    function stopMove() {
       win.cancelAnimationFrame(frame)
-      if (immediate || (reduced?.matches || motion.current) || n === displayed) { paint(n); return }
+      frame = 0
+    }
+    function move(n: number, duration = 190, immediate = false) {
+      const instant = immediate || !canAnimate()
+      if (!instant && frame && destination === n) return
+      stopMove()
+      rtl = win.getComputedStyle(input).direction === 'rtl'
+      destination = n
+      if (instant || n === displayed) { paint(n); return }
       const from = displayed, start = win.performance.now()
       const tick = (now: number) => {
-        const t = Math.max(0, Math.min(1, (now - start) / duration))
+        const t = clamp((now - start) / duration, 0, 1)
         paint(from + (n - from) * (1 - Math.pow(1 - t, 3)))
         frame = t < 1 ? win.requestAnimationFrame(tick) : 0
       }
       frame = win.requestAnimationFrame(tick)
     }
-    function measure() { width = rail.clientWidth; paint(displayed) }
+    function measure() {
+      const next = rail.clientWidth
+      if (drag && next !== width) finish(undefined, true)
+      width = next
+      rtl = win.getComputedStyle(input).direction === 'rtl'
+      paint(displayed)
+    }
+
     function clearLens() {
       win.cancelAnimationFrame(lensFrame)
-      lensFrame = strain = pull = pullUntil = 0
-      pullPending = false
-      thumb.style.removeProperty('--eu-slider-strain')
+      lensFrame = impulseX = impulseY = impulseUntil = 0
+      horizontal.strain = horizontal.velocity = vertical.strain = vertical.velocity = 0
+      thumb.style.removeProperty('--eu-slider-strain-x')
+      thumb.style.removeProperty('--eu-slider-strain-y')
     }
     function shapeFrame(now: number) {
-      if (pullPending) {
-        pullUntil = now + 55
-        pullPending = false
+      const activeImpulse = now < impulseUntil
+      const x = clamp((drag?.edge ?? 0) + (activeImpulse ? impulseX : 0), -1, 1)
+      const y = clamp((drag?.lift ?? 0) + (activeImpulse ? impulseY : 0), -1, 1)
+      const elapsed = clamp(now - lensAt, 0, 32)
+      const steps = Math.max(1, Math.ceil(elapsed / 8))
+      const dt = elapsed / steps / 1000
+      for (let index = 0; index < steps; index++) {
+        bend(horizontal, x, dt)
+        bend(vertical, y, dt)
       }
-      const destination = now < pullUntil ? pull : 0
-      // Movement, a pause and a reversal all start at the last painted value.
-      // No moving-state class toggles the geometry or restarts a CSS animation.
-      strain += (destination - strain) * (1 - Math.exp(-Math.max(0, Math.min(22, now - lensAt)) / 30))
       lensAt = now
-      if (!destination && Math.abs(strain) < .008) { clearLens(); return }
-      thumb.style.setProperty('--eu-slider-strain', strain.toFixed(3))
-      lensFrame = win.requestAnimationFrame(shapeFrame)
+      // Only the local aperture is deformed. Its backdrop plane keeps the
+      // same sampling dimensions through every motion and pause.
+      thumb.style.setProperty('--eu-slider-strain-x', clamp(horizontal.strain, -1, 1).toFixed(3))
+      thumb.style.setProperty('--eu-slider-strain-y', clamp(vertical.strain, -1, 1).toFixed(3))
+      const settled = !activeImpulse && Math.abs(horizontal.strain - x) + Math.abs(vertical.strain - y) < .010 &&
+        Math.abs(horizontal.velocity) + Math.abs(vertical.velocity) < .065
+      if (settled && !x && !y) clearLens()
+      else lensFrame = settled ? 0 : win.requestAnimationFrame(shapeFrame)
     }
-    function deformLens(g: Drag) {
-      const delta = g.latestX - g.sampledX
-      const interval = Math.max(8, Math.min(64, g.latestAt - g.sampledAt))
-      g.sampledX = g.latestX
-      g.sampledAt = g.latestAt
-      if (!delta || reduced?.matches || motion.current) return
+    function deformLens(g: Drag, offset: number) {
+      if (!canAnimate()) return
+      const dx = g.x - g.sampleX, dy = g.y - g.sampleY
+      const interval = clamp(g.time - g.sampleTime, 8, 56)
+      g.sampleX = g.x
+      g.sampleY = g.y
+      g.sampleTime = g.time
+      g.edge = Math.tanh((offset - clamp(offset, 0, g.width)) / 31)
+      g.lift = Math.tanh((g.y - g.startY) / 39)
+      if (!dx && !dy) return
       const now = win.performance.now()
-      pull = Math.tanh(delta / interval * .85)
-      pullPending = true
+      impulseX = .79 * Math.tanh(dx / interval * 1.4)
+      impulseY = .32 * Math.tanh(dy / interval * 1.2)
+      impulseUntil = now + 58
       if (!lensFrame) {
         lensAt = now
         lensFrame = win.requestAnimationFrame(shapeFrame)
       }
     }
+    function valueAt(g: Drag, offset: number) {
+      const progress = clamp(offset / g.width, 0, 1)
+      return g.min + (rtl ? 1 - progress : progress) * (g.max - g.min)
+    }
+    function choose(g: Drag, position: number) {
+      const steps = Math.min(Math.floor((g.max - g.min) / g.step + 1e-10), Math.round((position - g.min) / g.step))
+      const next = Number((g.min + steps * g.step).toPrecision(14))
+      const last = g.sent
+      g.sent = pointerValue = next
+      if (next !== state.current.value && next !== last) state.current.onValueChange(next)
+    }
     function paintDrag() {
       dragFrame = 0
       if (!drag) return
-      const g = drag, ratio = Math.max(0, Math.min(1, (g.latestX - g.left - g.grab) / g.width))
-      const visual = g.min + (g.rtl ? 1 - ratio : ratio) * (g.max - g.min)
-      const step = Number(input.step) || 1
-      const steps = Math.min(Math.floor((g.max - g.min) / step + 1e-10), Math.round((visual - g.min) / step))
-      const next = Number((g.min + steps * step).toPrecision(14))
-      pointerValue = next
-      if (next !== state.current.value) state.current.onValueChange(next)
-      paint(visual)
-      deformLens(g)
+      const g = drag, offset = g.x - g.left - g.grab
+      if (g.kind !== 'drag') {
+        const dx = Math.abs(g.x - g.startX), dy = Math.abs(g.y - g.startY)
+        if (g.kind === 'track' ? dx < 4 || g.touch && dx < dy : dx + dy < 1) return
+        g.kind = 'drag'
+        fill.setAttribute('data-follow', '')
+      }
+      const target = valueAt(g, offset)
+      choose(g, target)
+      paint(target)
+      deformLens(g, offset)
     }
     function finish(event?: PointerEvent, cancelled = false) {
       if (!drag || event && event.pointerId !== drag.id) return
       const g = drag
-      win.cancelAnimationFrame(dragFrame); dragFrame = 0
-      if (!cancelled) { if (event) g.latestX = event.clientX; paintDrag() }
+      win.cancelAnimationFrame(dragFrame)
+      dragFrame = 0
+      if (!cancelled && event) {
+        g.x = event.clientX
+        g.y = event.clientY
+        g.time = event.timeStamp
+        if (g.kind === 'track' && Math.abs(g.y - g.startY) < 9) choose(g, valueAt(g, g.x - g.left))
+        else if (g.kind === 'drag') paintDrag()
+      }
       drag = null
-      pullUntil = 0
-      pullPending = false
+      impulseUntil = 0
       if (cancelled) clearLens()
+      else if (!lensFrame && (horizontal.strain || vertical.strain)) {
+        lensAt = win.performance.now()
+        lensFrame = win.requestAnimationFrame(shapeFrame)
+      }
       control.classList.remove('is-scrubbing')
-      if (cancelled) fill.removeAttribute('data-follow')
+      if (cancelled || g.kind === 'track') fill.removeAttribute('data-follow')
       if (input.hasPointerCapture(g.id)) input.releasePointerCapture(g.id)
-      move(state.current.value, 120, cancelled)
+      // A track click commits the controlled value once. The same cancellable
+      // position tween handles the click and a subsequent controlled update.
+      move(state.current.value, g.kind === 'drag' ? 120 : 190, cancelled)
     }
     input.addEventListener('pointerdown', event => {
       if (!event.isPrimary || event.button !== 0 || input.disabled) return
-      finish(undefined, true); win.cancelAnimationFrame(frame)
+      finish(undefined, true)
+      stopMove()
       const r = rail.getBoundingClientRect(), min = Number(input.min), max = Number(input.max)
       if (!r.width || min >= max) return
-      const rtl = getComputedStyle(input).direction === 'rtl', p = (displayed - min) / (max - min)
+      rtl = win.getComputedStyle(input).direction === 'rtl'
+      const p = (displayed - min) / (max - min)
       const center = r.left + (rtl ? 1 - p : p) * r.width
-      drag = { id: event.pointerId, left: r.left, width: r.width, min, max, rtl, latestX: event.clientX, latestAt: event.timeStamp,
-        sampledX: event.clientX, sampledAt: event.timeStamp,
-        grab: Math.abs(event.clientX - center) < 21 ? event.clientX - center : 0 }
+      const { clientX: x, clientY: y, timeStamp: time } = event
+      const grab = Math.abs(x - center) < 21
+      drag = {
+        id: event.pointerId, left: r.left, width: r.width, min, max, step: Number(input.step) || 1,
+        grab: grab ? x - center : 0, touch: event.pointerType === 'touch', kind: grab ? 'thumb' : 'track',
+        startX: x, startY: y, x, y, time, sampleX: x, sampleY: y, sampleTime: time, edge: 0, lift: 0,
+      }
       // Chrome can retain keyboard-style focus on a range focused by script.
       // A pointer press should not paint that ring on the lens.
       input.setAttribute('data-eu-slider-pointer-focus', '')
-      event.preventDefault(); input.focus({ preventScroll: true }); input.setPointerCapture(event.pointerId)
-      fill.setAttribute('data-follow', '')
-      control.classList.add('is-scrubbing'); paintDrag()
+      event.preventDefault()
+      input.focus({ preventScroll: true })
+      input.setPointerCapture(event.pointerId)
+      control.classList.add('is-scrubbing')
     }, options)
     win.addEventListener('pointermove', event => {
       if (!drag || event.pointerId !== drag.id) return
       // Capture can be released while still pending, before the browser can
       // send lostpointercapture for this drag.
       if (!input.hasPointerCapture(drag.id) || pointerPressInterrupted(event, win)) { finish(event, true); return }
-      drag.latestX = event.clientX
-      drag.latestAt = event.timeStamp
+      drag.x = event.clientX
+      drag.y = event.clientY
+      drag.time = event.timeStamp
       if (!dragFrame) dragFrame = win.requestAnimationFrame(paintDrag)
     }, { ...options, passive: true, capture: true })
     win.addEventListener('pointerout', event => {
@@ -166,7 +242,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     input.addEventListener('blur', () => input.removeAttribute('data-eu-slider-pointer-focus'), options)
     input.addEventListener('keydown', event => {
       input.removeAttribute('data-eu-slider-pointer-focus')
-      if (event.key === 'Escape') finish(undefined, true)
+      if (event.key === 'Escape' && drag) finish(undefined, true)
     }, options)
     win.addEventListener('blur', () => finish(undefined, true), options)
     input.ownerDocument.addEventListener('visibilitychange', () => {
@@ -177,8 +253,9 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     const observer = win.ResizeObserver && new win.ResizeObserver(measure)
     observer?.observe(rail); measure()
     reflect.current = () => {
-      if (input.disabled) finish(undefined, true)
-      if (reduced?.matches || motion.current) clearLens()
+      if (drag && (input.disabled || drag.min !== Number(input.min) || drag.max !== Number(input.max) ||
+        drag.step !== (Number(input.step) || 1))) finish(undefined, true)
+      if (!canAnimate()) clearLens()
       if (!drag) {
         const next = state.current.value, direct = next === nativeValue
         if (direct || next !== pointerValue) fill.removeAttribute('data-follow')

@@ -190,6 +190,7 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
         if (!input.matches(':disabled') && !target.closest('[inert]')) startMoving()
         track.removeAttribute('data-eu-switch-dragging')
         track.style.removeProperty('--eu-switch-drag-x')
+        track.style.removeProperty('--eu-switch-drag-overpull')
         if (target.hasPointerCapture(pointerId)) target.releasePointerCapture(pointerId)
       }
       function cancelPress() {
@@ -203,7 +204,9 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       }
       cancelGesture = cancel
       const disabled = () => input.matches(':disabled') || Boolean(target.closest('[inert]'))
-      const position = (x: number) => Math.max(0, Math.min(travel, initial + (x - clientX) * (rtl ? -1 : 1)))
+      const direction = rtl ? -1 : 1
+      const proposed = (x: number) => initial + (x - clientX) * direction
+      const position = (x: number) => Math.max(0, Math.min(travel, proposed(x)))
       win.addEventListener('pointerup', event => {
         if (event.pointerId !== pointerId) return
         if (disabled() || pointerBeyondViewport(event, win)) { cancel(); return }
@@ -240,7 +243,12 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
           target.setPointerCapture(pointerId)
           track.setAttribute('data-eu-switch-dragging', '')
         }
-        track.style.setProperty('--eu-switch-drag-x', position(event.clientX) * (rtl ? -1 : 1) + 'px')
+        const offset = position(event.clientX)
+        // A small resisted overpull is visual only. Selection still uses
+        // the clamped track coordinate and the native checkbox.
+        const strain = 2.4 * Math.tanh((proposed(event.clientX) - offset) / 18)
+        track.style.setProperty('--eu-switch-drag-x', offset * direction + 'px')
+        track.style.setProperty('--eu-switch-drag-overpull', strain * direction + 'px')
       }, options)
       doc.addEventListener('visibilitychange', () => { if (doc.hidden) cancel() }, options)
     }

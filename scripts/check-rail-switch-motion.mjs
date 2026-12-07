@@ -138,7 +138,7 @@ export async function checkGlassSwitchLens(browser, base) {
       const paint=()=>lens.evaluate(node=>{
         const css=getComputedStyle(node), box=node.getBoundingClientRect()
         return { fill:css.backgroundColor, width:box.width, height:box.height,
-          opticalDelay:css.transitionDelay, filter:css.backdropFilter }
+          opticalDelay:css.transitionDelay, filter:css.backdropFilter, offset:parseFloat(css.translate) }
       })
       const before=await paint()
       assert(before.width>before.height,'The resting thumb should already be a short capsule')
@@ -253,6 +253,11 @@ export async function checkGlassSwitchLens(browser, base) {
         }
         await p.mouse.move(x+dx,y,{steps:3})
         await expect(track).toHaveAttribute('data-eu-switch-dragging','')
+        const limit = await track.evaluate(el => el.clientWidth - 4 - el.firstElementChild.clientWidth)
+        const offset = (await paint()).offset
+        const overpull = Math.max(0, -offset, offset - limit)
+        if (reduce) assert(overpull < .01)
+        else assert(overpull > .5 && overpull <= 2.4, 'Endpoint pressure is small, visible and bounded')
         if (heldStill) {
           const moving = await paint()
           await p.waitForTimeout(150)
@@ -262,12 +267,13 @@ export async function checkGlassSwitchLens(browser, base) {
             assert(Math.abs(phase.width/phase.height-before.width/before.height)<.015)
             assert.equal(phase.filter,heldStill.filter)
           }
-          lensPhases.push({heldStill,moving,paused})
+          lensPhases.push({heldStill,moving,paused,overpull})
         }
         if (reverse) await p.mouse.move(x,y)
         if (cancel) await p.evaluate(() => window.dispatchEvent(new Event('blur')))
         await p.mouse.up()
         await expect(track).not.toHaveAttribute('data-eu-switch-dragging','')
+        assert.equal(await track.evaluate(el => el.style.getPropertyValue('--eu-switch-drag-overpull')), '')
       }
       await drag(23,{ reverse:true })
       await drag(23,{ cancel:true })

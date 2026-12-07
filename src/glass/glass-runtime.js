@@ -216,7 +216,10 @@ export function mountGlass(root, animate = true) {
       const blur =
         parseFloat(style.getPropertyValue('--dk-glass-blur')) ||
         6
-      const geometry = [sliced ? 'sliced' : 'full', w, h, r].join(':')
+      const slider = el.matches('.eu-slider-optical-plane'),
+        switchLens = el.matches('.dk-switch .dk-thumb'),
+        margin = header ? 16 : slider ? 24 : 48
+      const geometry = [sliced ? 'sliced' : 'full', w, h, r, margin].join(':')
       const key = geometry + ':' + blur
       if (rec.key === key) {
         sizeOptics(rec, liveW, liveH)
@@ -225,13 +228,11 @@ export function mountGlass(root, animate = true) {
       rec.key = key
       rec.sliced = sliced
       rec.cap = cap
-      rec.margin = header ? 16 : 48
+      rec.margin = margin
       const band = header
         ? cap
         : Math.min(36, Math.min(w, h) * 0.48, Math.max(12, r || 24))
-      const miniature = el.matches('.eu-slider-optical-plane,.dk-switch .dk-thumb')
-      const shift = rayPeak * band * (miniature ? .59 : 1),
-        margin = rec.margin
+      const shift = rayPeak * band * (slider ? .79 : switchLens ? .64 : 1)
       if (!rec.filter) {
         const filter = document.createElementNS(ns, 'filter')
         filter.id = 'dk-rim-' + ++nextFilterId
@@ -240,11 +241,21 @@ export function mountGlass(root, animate = true) {
         filter.setAttribute('color-interpolation-filters', 'sRGB')
         // Use the original controls' light response on large lenses too. Their
         // nine-slice normal still bends the backdrop and masks light to the rim.
+        // The volume lens uses one extra sample of the same scene for red.
+        // This is local dispersion from the same normals, including at rest,
+        // so holding, starting, and stopping never swap an optical layer.
+        const spectrum = slider ? `
+          <feDisplacementMap data-dk-red-wave="" in="frosted" in2="normalField" xChannelSelector="R" yChannelSelector="G" result="redWave"/>
+          <feColorMatrix in="redWave" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="warmChannel"/>
+          <feColorMatrix in="glassBody" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="coolChannels"/>
+          <feBlend in="warmChannel" in2="coolChannels" mode="screen" result="spectral"/>
+          <feComposite in="spectral" in2="glassBody" operator="in" result="lensBody"/>` : ''
         const lightResponse = `<feFuncR type="gamma" exponent="2"/><feFuncG type="gamma" exponent="2"/><feFuncB type="gamma" exponent="2"/><feFuncA type="linear" slope=".07"${header ? ' data-rim-light=""' : ''}/>`
         filter.innerHTML = `${sliced ? Array.from({ length: 9 }, (_, i) => '<feImage result="normal' + i + '" preserveAspectRatio="none"/>').join('') + '<feMerge result="normal">' + Array.from({ length: 9 }, (_, i) => '<feMergeNode in="normal' + i + '"/>').join('') + '</feMerge>' : '<feImage result="normal" preserveAspectRatio="none"/>'}
           <feComponentTransfer in="normal" result="normalField"><feFuncR type="linear" slope="1.003937" intercept="-.003937"/><feFuncG type="linear" slope="1.003937" intercept="-.003937"/></feComponentTransfer>
           <feGaussianBlur in="SourceGraphic" stdDeviation="${blur}" data-dk-blur="" result="frosted"/>
           <feDisplacementMap in="frosted" in2="normalField" scale="${shift * 2}" xChannelSelector="R" yChannelSelector="G" result="glassBody"/>
+          ${spectrum}
           ${
             header
               ? `<feColorMatrix in="normal" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 1 0 0" result="rimMask"/>
@@ -253,9 +264,11 @@ export function mountGlass(root, animate = true) {
           <feComposite in="environmentLight" in2="rimMask" operator="in" result="lightScatter"/>`
               : `<feComponentTransfer in="glassBody" result="lightScatter">${lightResponse}</feComponentTransfer>`
           }
-          <feBlend in="glassBody" in2="lightScatter" mode="screen"/>`
+          <feBlend in="${slider ? 'lensBody' : 'glassBody'}" in2="lightScatter" mode="screen"/>`
         defs.append(filter)
         rec.filter = filter
+        rec.displacement = filter.querySelector('feDisplacementMap')
+        rec.redWave = filter.querySelector('[data-dk-red-wave]')
         rec.images = [...filter.querySelectorAll('feImage')]
         rec.surface.style.setProperty('--dk-glass-optics', 'url(#' + filter.id + ')')
       }
@@ -264,7 +277,6 @@ export function mountGlass(root, animate = true) {
       rec.filter.dataset.refraction = shift.toFixed(3)
       rec.filter.dataset.profile = 'convex-squircle'
       rec.baseScale = shift * 2
-      rec.displacement = rec.filter.querySelector('feDisplacementMap')
       paintPressure(rec)
       rec.filter
         .querySelector('[data-dk-blur]')
@@ -282,10 +294,9 @@ export function mountGlass(root, animate = true) {
       }
     }
     function paintPressure(rec) {
-      rec.displacement?.setAttribute(
-        'scale',
-        rec.baseScale * (1 + 0.04 * (rec.pressure || 0)),
-      )
+      const scale = rec.baseScale * (1 + 0.04 * (rec.pressure || 0))
+      rec.displacement?.setAttribute('scale', scale)
+      rec.redWave?.setAttribute('scale', Math.max(0, scale - 6.4))
     }
     function tickPressure(now) {
       pressureFrame = 0

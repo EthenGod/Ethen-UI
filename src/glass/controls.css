@@ -193,8 +193,9 @@
 .dk-switch {
   --eu-switch-track-ink: var(--dk-switch-off);
   --eu-switch-thumb-ink: white;
-  --eu-switch-offset: var(--eu-switch-drag-x, var(--dk-thumb-x, 0px));
+  --eu-switch-offset: calc(var(--eu-switch-drag-x, var(--dk-thumb-x, 0px)) + var(--eu-switch-elastic-offset, 0px));
   --eu-switch-travel-time: 190ms;
+  --eu-switch-travel-ease: linear(0, .27 13%, .67 32%, .94 52%, 1.025 72%, 1);
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -210,6 +211,11 @@
 }
 .eu-glass-switch { touch-action: pan-y pinch-zoom; }
 .dk-switch[data-eu-switch-dragging] { --eu-switch-travel-time: 0ms; }
+@media (prefers-reduced-motion: no-preference) {
+  :scope:not([data-eu-glass-reduced='true']) .dk-switch {
+    --eu-switch-elastic-offset: var(--eu-switch-drag-overpull, 0px);
+  }
+}
 .dk-switch::before { position: absolute; inset: -4px 0; border-radius: inherit; content: ''; }
 .dk-switch[data-checked] { --eu-switch-track-ink: var(--dk-switch-on); --eu-switch-thumb-ink: var(--dk-switch-checked-ink); }
 @media (hover: hover) {
@@ -227,7 +233,7 @@
   box-shadow: 0 1px 2px #0003;
   translate: var(--eu-switch-offset) 0;
   scale: var(--dk-thumb-scale, 1);
-  transition: translate var(--eu-switch-travel-time) var(--dk-spring), background-color 190ms ease-out, box-shadow 190ms ease-out;
+  transition: translate var(--eu-switch-travel-time) var(--eu-switch-travel-ease), background-color 190ms ease-out, box-shadow 190ms ease-out;
 }
 .dk-switch[data-checked] { --dk-thumb-x: 16px; }
 .dk-switch:dir(rtl)[data-checked] { --dk-thumb-x: -16px; }
@@ -264,11 +270,11 @@
         backdrop-filter: blur(3px) saturate(125%);
         mask:
           linear-gradient(black, black),
-          radial-gradient(ellipse closest-side, black 65%, transparent) no-repeat
+          radial-gradient(ellipse closest-side, black 59%, transparent) no-repeat
           calc(var(--eu-switch-aperture-start) + var(--eu-switch-offset) + (20px - var(--eu-switch-aperture-width)) / 2)
           center / var(--eu-switch-aperture-width) var(--eu-switch-aperture-height);
         mask-composite: exclude;
-        transition: mask-position var(--eu-switch-travel-time) var(--dk-spring),
+        transition: mask-position var(--eu-switch-travel-time) var(--eu-switch-travel-ease),
           mask-size 128ms ease-out, background-color var(--dk-fast) ease-out;
       }
       :scope[data-eu-glass-reduced='true'] .dk-switch::after { transition: none; }
@@ -288,7 +294,7 @@
         var(--dk-glass-optics, blur(0px)) saturate(125%);
       box-shadow: inset 0 0 0 1px var(--eu-switch-thumb-edge, rgb(36 64 83 / .14)), 0 1px 3px rgb(0 0 0 / .20);
       transition:
-        translate var(--eu-switch-travel-time) var(--dk-spring),
+        translate var(--eu-switch-travel-time) var(--eu-switch-travel-ease),
         scale 128ms cubic-bezier(.22, 1.16, .42, 1),
         background-color var(--eu-switch-optical-time, 150ms) ease-out,
         --eu-switch-thumb-blur var(--eu-switch-optical-time, 150ms) ease-out,
@@ -303,7 +309,7 @@
         --eu-switch-thumb-tint: 8%;
         --eu-switch-thumb-blur: .42px;
         --eu-switch-thumb-edge: transparent;
-        --eu-switch-aperture-width: 27px;
+        --eu-switch-aperture-width: 28px;
         --eu-switch-aperture-height: 20px;
         --eu-switch-optical-time: 105ms;
         --dk-thumb-scale: 1.39;

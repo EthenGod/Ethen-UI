@@ -1,9 +1,90 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
+async function checkSliderTravel(page, input, lens, plane) {
+  await input.press('Home')
+  const rail = await input.locator('..').locator('.dk-slider-rail').boundingBox()
+  const y = rail.y + rail.height / 2
+  const x = progress => rail.x + rail.width * progress
+  const frame = () => lens.evaluate(el => {
+    const r = el.getBoundingClientRect(), cs = getComputedStyle(el)
+    const filter = getComputedStyle(el.firstElementChild).backdropFilter
+    const id = filter.match(/#([^"')]+)/)?.[1]
+    const optics = document.getElementById(id)
+    const red = optics?.querySelector('[data-dk-red-wave]')
+    const mean = optics?.querySelector('feDisplacementMap')
+    return {
+      x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height,
+      offset: parseFloat(cs.translate), shapeX: parseFloat(cs.getPropertyValue('--eu-slider-strain-x')) || 0,
+      filter, id, shift: red && Number(mean.getAttribute('scale')) - Number(red.getAttribute('scale')),
+    }
+  })
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 200))
+  const start = await frame()
+  await page.mouse.click(x(.68), y)
+  await expect(input).toHaveValue('68')
+  const first = await frame()
+  assert(Math.abs(first.offset - start.offset) < 1, 'The click should start at the painted position')
+  await page.clock.runFor(48)
+  const forward = await frame()
+  assert(forward.offset > first.offset + 4 && forward.offset < rail.width * .68 - 4)
+  await page.mouse.click(x(.12), y)
+  await expect(input).toHaveValue('12')
+  const reversedStart = await frame()
+  assert(Math.abs(reversedStart.offset - forward.offset) < 1, 'Retarget from the frame already on screen')
+  await page.clock.runFor(48)
+  const reversed = await frame()
+  assert(reversed.offset < reversedStart.offset - 4 && reversed.offset > rail.width * .12 + 2)
+  await page.clock.runFor(210)
+  assert(Math.abs((await frame()).offset - rail.width * .12) < .6)
+
+  await page.mouse.click(x(.6), y)
+  await expect(input).toHaveValue('60')
+  await page.clock.runFor(240)
+  await page.clock.resume()
+  await page.mouse.move(x(.6), y)
+  await page.mouse.down()
+  await expect.poll(() => plane.evaluate(e => getComputedStyle(e).backdropFilter)).toMatch(/blur\(0\.62px\)/)
+  await expect.poll(async () => (await frame()).shift ?? 0).toBeGreaterThan(1)
+  const held = await frame()
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 120))
+  await page.mouse.move(x(.6), y - 44)
+  await page.clock.runFor(160)
+  const raised = await frame()
+  await page.mouse.move(x(.6), y + 43)
+  await page.clock.runFor(160)
+  const lowered = await frame()
+  await expect(input).toHaveValue('60')
+  for (const vertical of [raised, lowered]) {
+    assert(vertical.h > held.h + 1)
+    assert.equal(vertical.id, held.id)
+    assert.equal(vertical.filter, held.filter)
+  }
+  assert(raised.y < held.y - 2 && lowered.y > held.y + 2, 'Vertical pull should follow its direction')
+  await page.mouse.move(x(1) + 46, y)
+  await page.clock.runFor(160)
+  await expect(input).toHaveValue('100')
+  const high = await frame()
+  await page.mouse.move(x(0) - 43, y)
+  await page.clock.runFor(32)
+  const turning = await frame()
+  await page.clock.runFor(160)
+  await expect(input).toHaveValue('0')
+  const low = await frame()
+  assert(high.x > x(1) + .6 && low.x < x(0) - .6)
+  assert(high.w > held.w + 2 && low.w > held.w + 2)
+  assert(turning.shapeX < high.shapeX && turning.shapeX > low.shapeX, 'The spring should reverse through an intermediate deformation')
+  await page.mouse.up()
+  await page.clock.runFor(350)
+  await page.clock.resume()
+  await expect.poll(async () => (await frame()).w).toBeCloseTo(42, 1)
+  return { start, first, forward, reversedStart, reversed, held, raised, lowered, high, turning, low }
+}
+
 export async function checkGlassSliderFill(browser, baseUrl) {
   const page = await browser.newPage({ viewport: { width: 1063, height: 1200 } })
   try {
+    await page.clock.install()
     await page.goto(baseUrl + '?mode=light#glass')
     const input = page.locator('[data-component="glass-slider"]').getByRole('slider', { name: '音量' })
     await input.scrollIntoViewIfNeeded()
@@ -146,9 +227,13 @@ export async function checkGlassSliderFill(browser, baseUrl) {
     assert.equal(await lens.evaluate(el => getComputedStyle(el).outlineStyle), 'none')
     await input.press('ArrowRight')
     await expect.poll(() => lens.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid')
+    const travel = await checkSliderTravel(page, input, lens, plane)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const rail = await input.locator('..').locator('.dk-slider-rail').boundingBox()
-    await page.mouse.move(rail.x + rail.width * .7, rail.y + rail.height / 2)
+    await page.mouse.click(rail.x + rail.width * .7, rail.y + rail.height / 2)
+    await expect(input).toHaveValue('70')
+    const instant = await geometry()
+    assert(instant.endError < .6 && instant.widthError < .6)
     await page.mouse.down()
     await page.mouse.move(rail.x + rail.width * .3, rail.y + rail.height / 2)
     await expect.poll(async () => (await geometry()).endError).toBeLessThan(.6)
@@ -165,7 +250,7 @@ export async function checkGlassSliderFill(browser, baseUrl) {
     })
     assert.notEqual(colors.track, colors.fill, 'Forced colors hid the fill against its track')
     assert.equal(await filter(),'none','Forced colors should disable the optical filter')
-    return { readings, follow, opticalFrame, colors }
+    return { readings, follow, opticalFrame, travel, colors }
   } finally {
     await page.close()
   }

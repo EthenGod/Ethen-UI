@@ -2,11 +2,10 @@ import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
 async function checkSliderTravel(page, input, lens, plane) {
+  // Pin the gallery to its visible-gutter width for the coordinate replay.
+  // The document-rail checks cover focus, reveal, and recentering separately.
+  await page.addStyleTag({ content: 'html[data-eu-document-rail] { --eu-doc-reserved: var(--eu-doc-rail); }' })
   await input.press('Home')
-  await page.mouse.move(12, 100)
-  // The pointer reveals the page gutter and can recenter the gallery.
-  await expect.poll(() => page.locator('html').evaluate(el =>
-    Number(getComputedStyle(el).getPropertyValue('--eu-doc-reveal')))).toBe(1)
   const rail = await input.locator('..').locator('.dk-slider-rail').boundingBox()
   const y = rail.y + rail.height / 2
   const x = progress => rail.x + rail.width * progress

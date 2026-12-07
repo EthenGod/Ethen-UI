@@ -6,15 +6,16 @@
 
 @media (prefers-reduced-motion:no-preference) {
   .eu-suite-root:not([data-reduce-motion='true']) .eu-show-icon-expander > svg {
-    transition: rotate 150ms ease-out;
+    transition: rotate 175ms cubic-bezier(.3,.05,.3,1);
   }
-  :is(.eu-suite-root,.eu-proof-root):not([data-reduce-motion='true']) .eu-show-icon-success > path {
-    stroke-dasharray: 24;
-    animation: eu-show-icon-confirm 170ms ease-out both;
+  :is(.eu-suite-root,.eu-proof-root):not([data-reduce-motion='true'])
+    .eu-show-icon-success:not(:where([data-eu-glass-reduced='true']) *) > path {
+    stroke-dasharray: 1;
+    animation: eu-show-icon-confirm 190ms cubic-bezier(.32,.16,.38,1) both;
   }
 }
 
 @keyframes eu-show-icon-confirm {
-  from { stroke-dashoffset: 24; }
+  from { stroke-dashoffset: 1; }
   to { stroke-dashoffset: 0; }
 }

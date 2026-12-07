@@ -3,12 +3,41 @@
   :is(button, a):not(:disabled, [aria-disabled="true"], [data-pending], [aria-busy="true"],
     :where([data-reduce-motion="true"], [data-eu-glass-reduced="true"]) *) {
     &:active [data-eu-icon-action]:is([data-eu-icon-action="book"], [data-eu-icon-action="code"]) { --eu-icon-engaged: 1; }
-    [data-eu-icon-action] > * { transition: translate 165ms ease-out, scale 165ms ease-out, rotate 165ms ease-out; }
+    [data-eu-icon-action] > * {
+      transition-property: translate, scale, rotate;
+      transition-duration: var(--eu-icon-out, 150ms);
+      transition-timing-function: cubic-bezier(.28,0,.44,1);
+    }
+    &:is(:focus-visible, :active) [data-eu-icon-action] > * {
+      transition-duration: var(--eu-icon-in, 165ms);
+      transition-timing-function: var(--eu-icon-ease, cubic-bezier(.18,.67,.36,1));
+    }
     &:focus-visible [data-eu-icon-action] { --eu-icon-engaged: 1; }
     @media (hover: hover) and (pointer: fine) {
-      &:hover [data-eu-icon-action] { --eu-icon-engaged: 1; }
+      &:hover [data-eu-icon-action] {
+        --eu-icon-engaged: 1;
+        > * {
+          transition-duration: var(--eu-icon-in, 165ms);
+          transition-timing-function: var(--eu-icon-ease, cubic-bezier(.18,.67,.36,1));
+        }
+      }
     }
   }
+}
+
+/* Focus and expand respond at once. Directional movement builds a little speed
+   first, while small unfolding/settling changes finish without a bounce. */
+[data-eu-icon-action="focus"] { --eu-icon-in: 150ms; --eu-icon-ease: cubic-bezier(.12,.72,.32,1); }
+[data-eu-icon-action="expand"] { --eu-icon-in: 185ms; --eu-icon-out: 165ms; }
+[data-eu-icon-action="download"] { --eu-icon-in: 175ms; --eu-icon-ease: cubic-bezier(.3,.08,.4,1); }
+[data-eu-icon-action="reveal"] { --eu-icon-in: 185ms; --eu-icon-ease: cubic-bezier(.26,.12,.31,1); }
+[data-eu-icon-action="copy"] { --eu-icon-in: 160ms; --eu-icon-out: 135ms; }
+[data-eu-icon-action="reset"] { --eu-icon-in: 195ms; --eu-icon-ease: cubic-bezier(.27,.12,.36,1); }
+[data-eu-icon-action="book"] { --eu-icon-in: 185ms; --eu-icon-ease: cubic-bezier(.3,.12,.3,1); }
+[data-eu-icon-action="code"] { --eu-icon-in: 150ms; --eu-icon-out: 125ms; }
+[data-eu-icon-action="day"], [data-eu-icon-action="night"] {
+  --eu-icon-in: 185ms;
+  --eu-icon-ease: cubic-bezier(.24,.06,.31,1);
 }
 
 [data-eu-icon-action="focus"] > circle {

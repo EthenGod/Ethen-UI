@@ -1,5 +1,6 @@
 import { lazy, useCallback, useRef, useState, type Ref } from 'react'
-import { ArrowUpRight, Check, PanelRightOpen } from 'lucide-react'
+import { SuccessIcon } from './success-icon.js'
+import { ArrowUpRight, PanelRightOpen } from 'lucide-react'
 import { Field, FieldGroup, SelectField } from '../../src/components/index.js'
 import { ShellButton, ShellDialog, ShellSurface, ShellToggle } from '../shell/skin.js'
 import type { LibraryStyle } from './cards.js'
@@ -98,7 +99,7 @@ export function ReadingStudio({ library, settings, update }: ReadingFieldsProps 
         <Fields settings={settings} update={update} />
         <div className="eu-reading-actions">
           <ShellButton data-gallery-focus="reading-preview" variant="primary" size="md" isDisabled={!settings.title.trim()} onPress={event => openLayer('dialog', event.target)}>阅读预览<ArrowUpRight size={16} aria-hidden="true" /></ShellButton>
-          <ShellButton data-gallery-focus="reading-layout" variant="secondary" size="md" onPress={event => openLayer('sheet', event.target)}>{hasAdjusted ? <Check size={16} className="eu-show-icon-success" aria-hidden="true" /> : <PanelRightOpen size={16} data-eu-icon-action="reveal" aria-hidden="true" />}版面设置</ShellButton>
+          <ShellButton data-gallery-focus="reading-layout" variant="secondary" size="md" onPress={event => openLayer('sheet', event.target)}>{hasAdjusted ? <SuccessIcon size={16} /> : <PanelRightOpen size={16} data-eu-icon-action="reveal" aria-hidden="true" />}版面设置</ShellButton>
         </div>
         <span className="eu-suite-sr" role="status">{feedback}</span>
       </div>

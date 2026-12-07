@@ -1,35 +1,67 @@
 # npm 依赖、组件库和展厅构建产物
 node_modules/
+/.npm/
 dist/
+dist-ssr/
 preview-dist/
 out/
 *.tgz
 
 # Vite、TypeScript、Vitest 和 Playwright 的缓存与本机验收产物
-/.vite/
-/.vite-temp/
+.vite/
+.vite-temp/
+vite*.config.*.timestamp-*
+/.vitest/
+/.vitest-cache/
 *.tsbuildinfo
 /coverage/
 artifacts/
 .consumer-check/
 test-results/
 /playwright-report/
+/blob-report/
 /.playwright-cli/
+/.playwright-mcp/
+/playwright/.auth/
+/playwright/.cache/
 
-# Vite 环境变量与可共享的占位示例
+# 本机配置与凭据；共享环境变量示例只放占位值
 .env
 .env.*
 !.env.example
 !.env.sample
+!.env.*.example
+!.env.*.sample
+.envrc.local
+.direnv/
+*.local.json
+*.local.toml
+*.local.yaml
+*.local.yml
+/secrets/
+/.aws/
+/.ssh/
+*.key
+*.pem
+*.pfx
+*.p12
 
 # 本机工具状态、系统文件、临时日志与备份
 /.openai/
 /.codex/
 /.vs/
+/.vscode/
+/.idea/
+/.claude/settings.local.json
+/.claude/history.jsonl
+*.suo
 .DS_Store
 Thumbs.db
 [Dd]esktop.ini
 *.log
+npm-debug.log*
+*.cpuprofile
+*.heapsnapshot
 *.tmp
 *.bak
 *.swp

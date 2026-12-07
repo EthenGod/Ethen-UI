@@ -109,7 +109,22 @@ async function checkTouchTrack(browser, baseUrl) {
     const end = await read()
     assert(Math.abs(end - box.width * .24) < 1)
     await p.clock.resume()
-    return { start, middle, end, cancelled: true }
+
+    // A mostly horizontal drag must not start a native touch scroll that
+    // consumes the next unrelated tap, even when scrollY never changed.
+    const startX = box.x + box.width * .24
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: startX, y }] })
+    for (const [dx, dy] of [[8, 1], [17, 3], [28, 4], [40, 6], [55, 7]]) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: startX + dx, y: y + dy }] })
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await expect.poll(async () => Number(await input.inputValue())).toBeGreaterThan(39)
+    const switches = p.locator('[data-component="glass-switch"]')
+    const sync = switches.getByRole('switch', { name: '自动同步', exact: true })
+    await expect(sync).not.toBeChecked()
+    await switches.locator('label[for]').filter({ hasText: '自动同步' }).tap()
+    await expect(sync).toBeChecked()
+    return { start, middle, end, cancelled: true, nextLabelTap: true }
   } finally {
     await p.close()
   }

@@ -41,7 +41,7 @@ export async function checkGlassPhysicalAudit(browser, base) {
       ['glass-fields', 'textbox', '工作空间', 0],
       ['glass-select', 'combobox', '导出画质', 1],
       ['glass-switch', null, '.eu-glass-switch:not([data-disabled])', 0],
-      ['glass-slider', 'slider', '音量', 0],
+      ['glass-slider', null, '.eu-slider-hit', 0],
       ['glass-segmented', 'radio', '周', 1],
       ['glass-surface', 'button', '收藏 Ethen Studio', 1],
       ['glass-dialog', 'button', '新建项目', 1],
@@ -57,7 +57,7 @@ export async function checkGlassPhysicalAudit(browser, base) {
         await card.locator('.eu-lg-theme > .dk-light-overlay').waitFor({ state: 'attached' })
       await hold(element, receivers, async () => {
         await expect(card).not.toHaveAttribute('data-dk-glass-contact', '')
-        if (role === 'slider') await expect(card.locator('.dk-slider-control')).toHaveClass(/is-scrubbing/)
+        if (name === 'glass-slider') await expect(card.locator('.dk-slider-control')).toHaveClass(/is-scrubbing/)
       })
       audit.push({ card: name, hit: label, receivers })
       if (role === 'combobox') await page.keyboard.press('Escape')

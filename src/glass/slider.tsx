@@ -25,7 +25,7 @@ type Drag = {
   kind: 'thumb' | 'track' | 'drag'
   startX: number; startY: number; x: number; y: number; time: number
   sampleX: number; sampleY: number; sampleTime: number
-  edge: number; lift: number; sent?: number
+  edge: number; lift: number; horizontalTouch?: boolean; sent?: number
 }
 type Axis = { strain: number; velocity: number }
 
@@ -158,13 +158,21 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       g.sent = pointerValue = next
       if (next !== state.current.value && next !== last) state.current.onValueChange(next)
     }
+    function horizontalIntent(g: Drag, x: number, y: number) {
+      const dx = Math.abs(x - g.startX), dy = Math.abs(y - g.startY)
+      return dx > 2 && dx > dy * 1.25
+    }
     function paintDrag() {
       dragFrame = 0
       if (!drag) return
       const g = drag, offset = g.x - g.left - g.grab
+      if (g.touch && !g.horizontalTouch) {
+        if (!horizontalIntent(g, g.x, g.y)) return
+        g.horizontalTouch = true
+      }
       if (g.kind !== 'drag') {
         const dx = Math.abs(g.x - g.startX), dy = Math.abs(g.y - g.startY)
-        if (g.kind === 'track' ? dx < 4 || g.touch && dx < dy : dx + dy < 1) return
+        if (g.kind === 'track' ? dx < 4 : dx + dy < 1) return
         g.kind = 'drag'
         fill.setAttribute('data-follow', '')
       }
@@ -226,6 +234,16 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       input.setPointerCapture(event.pointerId)
       control.classList.add('is-scrubbing')
     }, options)
+    hit.addEventListener('touchmove', event => {
+      const g = drag, touch = event.touches[0]
+      if (!g?.touch || event.touches.length !== 1) return
+      // Claim only horizontal intent. Otherwise a native scroll gesture
+      // can start even without page travel and swallow the next tap.
+      if (g.horizontalTouch || horizontalIntent(g, touch.clientX, touch.clientY)) {
+        g.horizontalTouch = true
+        if (event.cancelable) event.preventDefault()
+      }
+    }, { ...options, passive: false })
     win.addEventListener('pointermove', event => {
       if (!drag || event.pointerId !== drag.id) return
       // Capture can be released while still pending, before the browser can

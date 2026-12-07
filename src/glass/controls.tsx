@@ -15,6 +15,7 @@ import { observePickerScroll } from './picker-scroll.js'
 import { ScrollArea } from '../components/scroll-area.js'
 import { GlassSelection, useGlassReducedMotion } from './glass.js'
 import { GlassOverlayScrollLock, useGlassOverlayAnimations } from './overlay-lifecycle.js'
+import { bendLens, type LensAxis } from './lens-spring.js'
 
 const classes = (...values: (string | undefined | false)[]) => values.filter(Boolean).join(' ')
 
@@ -188,6 +189,8 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       let dragging = false
       let frame = 0, dragX = clientX
       let overpull = 0, lastPullFrame: number | undefined
+      const lens: LensAxis = { strain: 0, velocity: 0 }
+      let impulse = 0, impulseUntil = 0, lastEvent = event.timeStamp
       let handoff: { offset: number; lastFrame: number; elapsed: number } | undefined
 
       function clear() {
@@ -202,6 +205,7 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
         track.style.removeProperty('--eu-switch-drag-x')
         track.style.removeProperty('--eu-switch-drag-overpull')
         track.style.removeProperty('--eu-switch-pull-force')
+        track.style.removeProperty('--eu-switch-strain')
         if (target.hasPointerCapture(pointerId)) target.releasePointerCapture(pointerId)
       }
       function cancelPress() {
@@ -238,8 +242,18 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
         if (!pulling) overpull = desired
         track.style.setProperty('--eu-switch-drag-x', visible * direction + 'px')
         track.style.setProperty('--eu-switch-drag-overpull', overpull * direction + 'px')
-        track.style.setProperty('--eu-switch-pull-force', String(Math.abs(overpull) / 2.4))
-        frame = remaining || pulling ? win.requestAnimationFrame(paintDrag) : 0
+        const force = Math.abs(overpull) / 2.4
+        track.style.setProperty('--eu-switch-pull-force', String(force))
+        let springMoving = false
+        if (motion) {
+          const push = now < impulseUntil ? impulse : 0
+          const steps = Math.max(1, Math.ceil(step / 8))
+          for (let i = 0; i < steps; i++) bendLens(lens, push, step / steps / 1000)
+          springMoving = Boolean(push) || Math.abs(lens.strain) > .005 || Math.abs(lens.velocity) > .08
+          const strain = springMoving ? Math.max(-1, Math.min(1, lens.strain)) * (1 - .72 * force) : 0
+          track.style.setProperty('--eu-switch-strain', String(strain))
+        }
+        frame = remaining || pulling || springMoving ? win.requestAnimationFrame(paintDrag) : 0
         lastPullFrame = frame ? now : undefined
         if (!remaining) handoff = undefined
       }
@@ -287,6 +301,13 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
           target.setPointerCapture(pointerId)
           track.setAttribute('data-eu-switch-dragging', '')
         }
+        const dx = event.clientX - dragX
+        if (canAnimate() && dx) {
+          const elapsed = Math.max(8, Math.min(56, event.timeStamp - lastEvent))
+          impulse = Math.tanh(dx / elapsed * 1.6)
+          impulseUntil = win.performance.now() + 58
+        }
+        lastEvent = event.timeStamp
         dragX = event.clientX
         if (!frame) paintDrag(handoff?.lastFrame ?? win.performance.now())
       }, options)

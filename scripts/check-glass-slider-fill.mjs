@@ -234,16 +234,27 @@ export async function checkGlassSliderFill(browser, baseUrl) {
       const cx = width / 2, cy = height / 2
       const side = cx - Math.floor(el.offsetWidth * .39)
       const samples = Array.from({ length: el.offsetHeight }, (_, i) => i + cy - el.offsetHeight / 2)
+      const ordered = x => samples.every((y, i) => i === 0 || y + field(x, y) > y - 1 + field(x, y - 1))
+      const rim = (x, y) => data[(y * width + x) * 4 + 2]
       return {
         name: filter.dataset.profile,
-        center: Math.max(...samples.map(y => Math.abs(field(cx + 8, y)))),
+        center: Math.max(...samples.filter(y => Math.abs(y - cy) <= 5).map(y => Math.abs(field(cx + 8, y)))),
         bend: Math.abs(field(side, cy + 8)),
-        ordered: samples.every((y, i) => i === 0 || y + field(side, y) > y - 1 + field(side, y - 1)),
+        shoulder: Math.abs(field(cx + 8, cy + 13)),
+        ordered: ordered(side) && ordered(cx + 8),
+        rim: [rim(cx, cy - 13), rim(cx, cy), rim(cx, cy + 13)],
+        restReflection: Number(filter.querySelector('[data-dk-volume-rim]').getAttribute('slope')),
       }
     })
     assert.equal(profile.name, 'volume-capsule')
-    assert(profile.center < .2 && profile.bend > 2 && profile.ordered,
-      'The volume lens should preserve its central rail and bend it locally without folding')
+    assert(profile.center < .2 && profile.bend > 2 && profile.shoulder > 2 && profile.ordered,
+      'Keep the rail straight in the middle and bend the surrounding backdrop without folding')
+    assert(profile.rim[0] > profile.rim[2] && profile.rim[2] > profile.rim[1],
+      'The broad reflection follows the edge normal and leaves the center clear')
+    const reflectedLight = () => plane.evaluate(el => {
+      const id = getComputedStyle(el).backdropFilter.match(/#([^"')]+)/)?.[1]
+      return Number(document.getElementById(id).querySelector('[data-dk-volume-rim]').getAttribute('slope'))
+    })
     const tint = () => lens.evaluate(el => getComputedStyle(el).getPropertyValue('--dk-glass-tint').trim())
     const idleTint = await tint()
     assert.equal(idleTint, '31%')
@@ -260,6 +271,7 @@ export async function checkGlassSliderFill(browser, baseUrl) {
       await page.mouse.move(rail.x + rail.width, y)
       await page.mouse.down()
       await expect.poll(tint).toBe('4%')
+      await expect.poll(reflectedLight).toBeGreaterThan(profile.restReflection + .3)
       assert.deepEqual(await lens.evaluate(el => {
         const style = getComputedStyle(el)
         return { border: style.borderColor, outline: style.outlineStyle }
@@ -294,6 +306,7 @@ export async function checkGlassSliderFill(browser, baseUrl) {
           getComputedStyle(el).getPropertyValue('--eu-glass-slider-softness'))
       })
       assert.equal(movingTarget, opticalFrame.target, 'Motion should keep the same pressed softness target')
+      await expect.poll(reflectedLight).toBeCloseTo(.51, 2)
       const rec = await plane.evaluate(el => {
         const cs = getComputedStyle(el)
         const lens = el.parentElement

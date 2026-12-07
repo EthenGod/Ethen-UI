@@ -5,6 +5,7 @@
 import { useId, useLayoutEffect, useRef } from 'react'
 import { useGlassReducedMotion } from './glass.js'
 import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
+import { bendLens, type LensAxis } from './lens-spring.js'
 
 export interface GlassSliderProps {
   label: string
@@ -28,17 +29,8 @@ type Drag = {
   edge: number; lift: number; horizontalTouch?: boolean; sent?: number
   handoff?: { offset: number; lastFrame: number; elapsed: number }
 }
-type Axis = { strain: number; velocity: number }
-
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 const ease = (progress: number) => progress * progress * (3 - 2 * progress)
-
-// Integrate a damped spring in small steps. Its velocity survives a reversal
-// and falls to zero on release, without a new transform or optical state.
-function bend(axis: Axis, target: number, step: number) {
-  axis.velocity += ((target - axis.strain) * 360 - axis.velocity * 25) * step
-  axis.strain += axis.velocity * step
-}
 
 export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, unit, disabled, className, onValueChange }: GlassSliderProps) {
   const id = useId()
@@ -62,7 +54,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     let displayed = state.current.value, width = 0, rtl = false
     let frame = 0, destination = displayed, dragFrame = 0, lensFrame = 0, lensAt = 0
     let impulseX = 0, impulseY = 0, impulseUntil = 0
-    const horizontal: Axis = { strain: 0, velocity: 0 }, vertical: Axis = { strain: 0, velocity: 0 }
+    const horizontal: LensAxis = { strain: 0, velocity: 0 }, vertical: LensAxis = { strain: 0, velocity: 0 }
     let drag: Drag | null = null
     let pointerValue: number | undefined, nativeValue: number | undefined
 
@@ -121,8 +113,8 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       const steps = Math.max(1, Math.ceil(elapsed / 8))
       const dt = elapsed / steps / 1000
       for (let index = 0; index < steps; index++) {
-        bend(horizontal, x, dt)
-        bend(vertical, y, dt)
+        bendLens(horizontal, x, dt)
+        bendLens(vertical, y, dt)
       }
       lensAt = now
       // Only the local aperture is deformed. Its backdrop plane keeps the

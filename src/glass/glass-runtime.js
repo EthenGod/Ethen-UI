@@ -107,6 +107,10 @@ export function mountGlass(root, animate = true) {
       if (--rec.normals.users === 0) normalMaps.delete(rec.normals.key)
       rec.normals = null
     }
+    const easeUnit = (value) => {
+      const t = Math.max(0, Math.min(1, value))
+      return t * t * (3 - 2 * t)
+    }
     function renderNormals(w, h, r, cap, margin, band, sliced, volumeShift) {
       const mw = w + 2 * margin,
         mh = h + 2 * margin
@@ -122,17 +126,19 @@ export function mountGlass(root, animate = true) {
       canvas.height = ch
       const ctx = canvas.getContext('2d'),
         pixels = ctx.createImageData(cw, ch)
-      // Keep the thin rail straight through the flat center. Refraction
-      // rolls in at the sides without folding the vertical source coordinate.
-      const bevel = volumeShift && Array.from({ length: cw }, (_, x) => {
+      // Preserve the thin rail's flat corridor. Let the surrounding backdrop
+      // bend into the round shoulders with a monotonic source coordinate.
+      const shoulders = volumeShift && Array.from({ length: cw }, (_, x) => {
         const px = ((x + 0.5) * mw) / cw - margin - w / 2
-        const u = Math.max(0, Math.min(1, Math.abs(px) / (w * .215) - 1))
-        return .42 * u * u * (3 - 2 * u) / volumeShift
+        return easeUnit(Math.abs(px) / (w * .215) - 1)
       })
-      for (let y = 0; y < ch; y++)
+      for (let y = 0; y < ch; y++) {
+        const py = ((y + 0.5) * mh) / ch - margin - h / 2
+        const beyondRail = shoulders ? Math.max(0, Math.min(h / 2, Math.abs(py)) - 5) : 0
+        const depth = .52 * Math.sign(py) * beyondRail * beyondRail / (beyondRail + 3.5)
+        const sideGain = shoulders ? 1 + .19 * easeUnit((Math.abs(py) - 3) / 7) : 1
         for (let x = 0; x < cw; x++) {
-          const px = ((x + 0.5) * mw) / cw - margin - w / 2,
-            py = ((y + 0.5) * mh) / ch - margin - h / 2
+          const px = ((x + 0.5) * mw) / cw - margin - w / 2
           const qx = Math.abs(px) - (w / 2 - r),
             qy = Math.abs(py) - (h / 2 - r)
           const ax = Math.max(0, qx),
@@ -147,21 +153,27 @@ export function mountGlass(root, animate = true) {
           const nx = (length ? ax / length : qx > qy ? 1 : 0) * Math.sign(px)
           const ny = (length ? ay / length : qy >= qx ? 1 : 0) * Math.sign(py),
             i = (y * cw + x) * 4
-          // Sample inward through the convex bevel. The flat center has no displacement.
-          pixels.data[i] = Math.round(128 - 127 * nx * strength)
+          pixels.data[i] = Math.round(128 - 127 * nx * strength * sideGain)
           let vertical = ny * strength
-          if (bevel) {
+          let rim = 128
+          if (shoulders) {
             const sampleY = Math.max(-h / 2, Math.min(h / 2, py))
-            vertical = sampleY * bevel[x]
+            const shoulder = shoulders[x]
+            vertical = (.42 * sampleY * shoulder + depth * (1 - .76 * shoulder)) / volumeShift
+            // Taper the reflection at both ends of the bevel. Its color still
+            // comes from the backdrop. Opposite sides reflect at a lower gain.
+            const rimWidth = easeUnit((-distance - .6) / 3.6) * easeUnit((13 + distance) / 7)
+            const reflection = Math.max(0, -.78 * nx - .62 * ny) + .31 * Math.max(0, .73 * nx + .68 * ny)
+            rim = Math.round(255 * rimWidth * (.10 + .90 * reflection))
+          } else if (sliced) {
+            const edge = edgeResponse[index] + (edgeResponse[index + 1] - edgeResponse[index]) * (position - index)
+            rim = Math.round(255 * edge)
           }
           pixels.data[i + 1] = Math.round(128 - 127 * vertical)
-          // The spare blue channel carries a continuous edge-light mask, not a fixed light.
-          const edge =
-            edgeResponse[index] +
-            (edgeResponse[index + 1] - edgeResponse[index]) * (position - index)
-          pixels.data[i + 2] = sliced ? Math.round(255 * edge) : 128
+          pixels.data[i + 2] = rim
           pixels.data[i + 3] = 255
         }
+      }
       ctx.putImageData(pixels, 0, 0)
       if (sliced) {
         // Nine fixed texture pieces keep corners exact as the lens stretches.
@@ -264,6 +276,14 @@ export function mountGlass(root, animate = true) {
           <feBlend in="warmChannel" in2="coolChannels" mode="screen" result="spectral"/>
           <feComposite in="spectral" in2="glassBody" operator="in" result="lensBody"/>` : ''
         const lightResponse = `<feFuncR type="gamma" exponent="2"/><feFuncG type="gamma" exponent="2"/><feFuncB type="gamma" exponent="2"/><feFuncA type="linear" slope=".07"${header ? ' data-rim-light=""' : ''}/>`
+        const volumeReflection = slider ? `
+          <feColorMatrix in="normal" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 1 0 0" result="volumeRim"/>
+          <feGaussianBlur in="SourceGraphic" stdDeviation="2.8" result="ambient"/>
+          <feComponentTransfer in="ambient" result="rimReflection">
+            <feFuncR type="gamma" exponent=".75"/><feFuncG type="gamma" exponent=".75"/><feFuncB type="gamma" exponent=".75"/>
+            <feFuncA type="linear" slope=".10" data-dk-volume-rim=""/>
+          </feComponentTransfer>
+          <feComposite in="rimReflection" in2="volumeRim" operator="in" result="lightScatter"/>` : ''
         filter.innerHTML = `${sliced ? Array.from({ length: 9 }, (_, i) => '<feImage result="normal' + i + '" preserveAspectRatio="none"/>').join('') + '<feMerge result="normal">' + Array.from({ length: 9 }, (_, i) => '<feMergeNode in="normal' + i + '"/>').join('') + '</feMerge>' : '<feImage result="normal" preserveAspectRatio="none"/>'}
           <feComponentTransfer in="normal" result="normalField"><feFuncR type="linear" slope="1.003937" intercept="-.003937"/><feFuncG type="linear" slope="1.003937" intercept="-.003937"/></feComponentTransfer>
           <feGaussianBlur in="SourceGraphic" stdDeviation="${blur}" data-dk-blur="" result="frosted"/>
@@ -275,13 +295,14 @@ export function mountGlass(root, animate = true) {
           <feGaussianBlur in="glassBody" stdDeviation="2.5" result="nearbyLight"/>
           <feComponentTransfer in="nearbyLight" result="environmentLight">${lightResponse}</feComponentTransfer>
           <feComposite in="environmentLight" in2="rimMask" operator="in" result="lightScatter"/>`
-              : `<feComponentTransfer in="glassBody" result="lightScatter">${lightResponse}</feComponentTransfer>`
+              : volumeReflection || `<feComponentTransfer in="glassBody" result="lightScatter">${lightResponse}</feComponentTransfer>`
           }
           <feBlend in="${slider ? 'lensBody' : 'glassBody'}" in2="lightScatter" mode="screen"/>`
         defs.append(filter)
         rec.filter = filter
         rec.displacement = filter.querySelector('feDisplacementMap')
         rec.redWave = filter.querySelector('[data-dk-red-wave]')
+        rec.volumeRim = filter.querySelector('[data-dk-volume-rim]')
         rec.images = [...filter.querySelectorAll('feImage')]
         rec.surface.style.setProperty('--dk-glass-optics', 'url(#' + filter.id + ')')
       }
@@ -307,9 +328,11 @@ export function mountGlass(root, animate = true) {
       }
     }
     function paintPressure(rec) {
-      const scale = rec.baseScale * (1 + 0.04 * (rec.pressure || 0))
+      const pressure = rec.pressure || 0
+      const scale = rec.baseScale * (1 + 0.04 * pressure)
       rec.displacement?.setAttribute('scale', scale)
       rec.redWave?.setAttribute('scale', Math.max(0, scale - 7.1))
+      rec.volumeRim?.setAttribute('slope', (.10 + .41 * pressure).toFixed(3))
     }
     function tickPressure(now) {
       pressureFrame = 0

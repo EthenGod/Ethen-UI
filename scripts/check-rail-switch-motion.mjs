@@ -165,6 +165,8 @@ export async function checkGlassSwitchLens(browser, base) {
         const css=getComputedStyle(node), box=node.getBoundingClientRect()
         return { fill:css.backgroundColor, width:box.width, height:box.height,
           opticalDelay:css.transitionDelay, filter:css.backdropFilter, offset:parseFloat(css.translate),
+          baseOffset: parseFloat(getComputedStyle(node.parentElement).getPropertyValue('--eu-switch-offset')),
+          strain: Number(css.getPropertyValue('--eu-switch-pose')),
           pull:Number(css.getPropertyValue('--eu-switch-pull-force')) }
       })
       const before=await paint()
@@ -286,7 +288,7 @@ export async function checkGlassSwitchLens(browser, base) {
         await expect(track).toHaveAttribute('data-eu-switch-dragging','')
         const limit = await track.evaluate(el => el.clientWidth - 4 - el.firstElementChild.clientWidth)
         const displacement = async () => {
-          const offset = (await paint()).offset
+          const offset = (await paint()).baseOffset
           return Math.max(0, -offset, offset - limit)
         }
         if (!reduce) await expect.poll(displacement).toBeGreaterThan(.5)
@@ -297,11 +299,11 @@ export async function checkGlassSwitchLens(browser, base) {
           const moving = await paint()
           await p.waitForTimeout(150)
           const paused = await paint()
-          for (const phase of [moving, paused]) {
-            assert(phase.pull > 0 && phase.width > heldStill.width + .05 && phase.width <= heldStill.width * 1.046 + .2)
-            assert(Math.abs(phase.width/phase.height-before.width/before.height)<.015)
-            assert.equal(phase.filter,heldStill.filter)
-          }
+          assert(moving.pull > 0 && moving.width > heldStill.width && moving.width < heldStill.width * 1.18)
+          assert(paused.pull > 0 && paused.width > heldStill.width + .05 && paused.width <= heldStill.width * 1.046 + .2)
+          assert(Math.abs(paused.width/paused.height-before.width/before.height)<.025)
+          assert.equal(moving.filter,heldStill.filter)
+          assert.equal(paused.filter,heldStill.filter)
           lensPhases.push({heldStill,moving,paused,overpull})
         }
         if (reverse) {
@@ -312,7 +314,7 @@ export async function checkGlassSwitchLens(browser, base) {
         await p.mouse.up()
         await expect(track).not.toHaveAttribute('data-eu-switch-dragging','')
         assert.deepEqual(await track.evaluate(el =>
-          ['--eu-switch-drag-overpull', '--eu-switch-pull-force'].map(key => el.style.getPropertyValue(key))), ['', ''])
+          ['--eu-switch-drag-overpull', '--eu-switch-pull-force', '--eu-switch-strain'].map(key => el.style.getPropertyValue(key))), ['', '', ''])
       }
       await drag(23,{ reverse:true })
       await drag(23,{ cancel:true })
@@ -382,6 +384,59 @@ export async function checkGlassSwitchLens(browser, base) {
           await p.clock.resume()
         }
       }
+      const tintDuringDrag = []
+      const dragStart = await track.boundingBox()
+      const centerX = dragStart.x + dragStart.width / 2
+      const centerY = dragStart.y + dragStart.height / 2
+      const paintInk = () => pigment.evaluate(el => {
+        const style = getComputedStyle(el)
+        const canvas = document.createElement('canvas')
+        canvas.width = canvas.height = 1
+        const ctx = canvas.getContext('2d')
+        ctx.fillStyle = style.backgroundColor
+        ctx.fillRect(0, 0, 1, 1)
+        const maskWidth = Number.parseFloat(style.maskSize.split(',').at(-1))
+        return { pixel: [...ctx.getImageData(0, 0, 1, 1).data],
+          reveal: style.getPropertyValue('--eu-switch-reveal').trim(),
+          hole: maskWidth - el.previousElementSibling.getBoundingClientRect().width }
+      })
+      // Exercise the same painted midpoint from either committed endpoint.
+      for (const target of [.5, .875, 0, 1]) {
+        const checked = await control.isChecked()
+        const from = checked ? 1 : 0
+        const offset = (target - from) * 16
+        if (Math.abs(offset) < 6) continue
+        await p.mouse.move(centerX, centerY)
+        await p.mouse.down()
+        await p.mouse.move(centerX + offset, centerY)
+        await expect(track).toHaveAttribute('data-eu-switch-dragging', '')
+        await expect.poll(async () => (await paint()).baseOffset).toBeCloseTo(target * 16, 0)
+        const ink = await paintInk()
+        assert.equal(await control.isChecked(), checked, 'Track hue must preview without committing selection')
+        assert(ink.reveal)
+        assert(Math.abs(ink.hole - .5) < .15, 'State pigment stays outside the lens at intermediate progress')
+        if (reduce) assert.equal((await paint()).strain, 0)
+        tintDuringDrag.push({ target, from, ...ink })
+        await p.mouse.up()
+        await expect(control).toHaveJSProperty('checked', target > .5)
+      }
+      // Return from the opposite committed side and compare the color at 50%.
+      if (!await control.isChecked()) {
+        await control.press('Space')
+        await expect(control).toBeChecked()
+      }
+      await expect.poll(async () => (await paint()).baseOffset).toBeCloseTo(16, 0)
+      await p.mouse.move(centerX, centerY)
+      await p.mouse.down()
+      await p.mouse.move(centerX - 8, centerY)
+      await expect.poll(async () => (await paint()).baseOffset).toBeCloseTo(8, 0)
+      const middle = await paintInk()
+      const prior = tintDuringDrag.find(sample => sample.target === .5)
+      assert(prior)
+      assert.deepEqual(middle.pixel, prior.pixel, 'The painted midpoint should have the same color in both directions')
+      assert(tintDuringDrag.some(sample => sample.target > .5 && sample.pixel[2] - sample.pixel[0] > middle.pixel[2] - middle.pixel[0]),
+        'The rail should become bluer toward the selected endpoint before release')
+      await p.mouse.up()
       const disabled=card.getByRole('switch',{name:'锁定设置'})
       await expect(disabled).toBeDisabled()
       const locked=await disabled.locator('xpath=ancestor::label').locator('.dk-thumb').boundingBox()
@@ -390,7 +445,7 @@ export async function checkGlassSwitchLens(browser, base) {
       await expect(lens).toHaveCSS('backdrop-filter','none')
       await expect(pigment).toHaveCSS('display','none')
       await handle?.dispose()
-      out.push({reduce,before,held,lensPhases,caught,trackFixed:true,keyboardAndCancel:true})
+      out.push({reduce,before,held,lensPhases,caught,tintDuringDrag,trackFixed:true,keyboardAndCancel:true})
     }finally{await p.close()}
   }
   return out

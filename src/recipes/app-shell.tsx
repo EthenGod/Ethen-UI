@@ -107,7 +107,7 @@ export function AppShell({ brand, items, activeItem, onNavigate, children, heade
           <Button ref={toggleRef} type="button" isIconOnly variant="ghost" size="sm" className="eu-app-menu-toggle"
             aria-label={menuOpen ? '收起导航' : '展开导航'} aria-expanded={menuOpen} aria-controls={sidebarId}
             onPress={() => setMenuOpen(value => !value)}>
-            {menuOpen ? <X size={19} /> : <Menu size={19} />}
+            {menuOpen ? <X data-eu-icon-action="dismiss" aria-hidden="true" size={19} /> : <Menu data-eu-icon-action="menu" aria-hidden="true" size={19} />}
           </Button>
           {header}
         </header>

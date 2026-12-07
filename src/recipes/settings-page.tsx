@@ -1,7 +1,8 @@
 'use client'
 
 import { useId, type FormEvent, type ReactNode } from 'react'
-import { Check, Save } from 'lucide-react'
+import { Save } from 'lucide-react'
+import { ConfirmationGlyph } from '../components/confirmation-glyph.js'
 import { Button, Notice, PageHeader, Spinner, StatusBadge } from '../components/index.js'
 import { cn } from '../lib/cn.js'
 
@@ -37,12 +38,12 @@ export function SettingsPage({ title, description, children, dirty, pending, onS
         <div className="eu-settings-sections">{children}</div>
         <footer className="eu-settings-footer">
           <p id={statusId} className="eu-settings-status" role="status">
-            {pending ? '正在保存更改…' : saveError ? '请检查更改后重试' : dirty ? '更改后记得保存' : <><Check size={15} aria-hidden="true" />所有更改已保存</>}
+            {pending ? '正在保存更改…' : saveError ? '请检查更改后重试' : dirty ? '更改后记得保存' : <><ConfirmationGlyph size={15} />所有更改已保存</>}
           </p>
           <div className="eu-settings-actions">
             <Button type="button" variant="tertiary" isDisabled={!dirty || pending} onPress={onReset}>重置</Button>
             <Button type="submit" isDisabled={!dirty && !pending} isPending={pending}>
-              {pending ? <Spinner size="sm" color="current" aria-hidden="true" /> : <Save size={16} aria-hidden="true" />}
+              {pending ? <Spinner size="sm" color="current" aria-hidden="true" /> : <Save data-eu-icon-action="save" size={16} aria-hidden="true" />}
               {pending ? '保存中…' : saveLabel}
             </Button>
           </div>

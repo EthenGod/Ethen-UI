@@ -424,7 +424,7 @@ export function GlassDialog({ trigger, title, description, children, actions, va
             <header className="dk-dialog-header">
               <div><Heading slot="title" tabIndex={-1}>{title}</Heading>{description && <p id={descriptionId}>{description}</p>}</div>
               <GlassButton size="icon" variant="ghost" aria-label={closeButtonLabel ?? `${closeLabel}${title}`} onPress={close}>
-                <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" aria-hidden="true"><path d="m9 9 10 10m0-10L9 19" /></svg>
+                <svg data-eu-icon-action="dismiss" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" aria-hidden="true"><path d="m9 9 10 10m0-10L9 19" /></svg>
               </GlassButton>
             </header>
             {children != null && <ScrollArea label={title + "内容"} className="eu-scroll-body" viewport={<div className="dk-dialog-body" />}>{children}</ScrollArea>}

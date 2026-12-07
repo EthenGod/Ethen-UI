@@ -1,14 +1,12 @@
-// The wash is a foreground canvas. Remove its tint only over the area a
-// switch lens can occupy, using the track's layout instead of the animated knob.
+// The wash paints above the scene. Exclude only the painted lens, not the
+// empty space its knob could travel through. The hole has no outer feather.
 const trackSelector = '.dk-switch'
 const boundarySelector = 'dialog[open],[role=dialog]'
-const capsule = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg"
-  viewBox="0 0 64 34" preserveAspectRatio="none"><defs><filter id="feather" x="-20%" y="-20%" width="140%" height="140%">
-  <feGaussianBlur stdDeviation="1"/></filter></defs>
-  <rect x="3" y="3" width="58" height="28" rx="14" filter="url(#feather)"/></svg>`)}")`
+const capsule = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 16" preserveAspectRatio="none"><rect width="22" height="16" rx="8"/></svg>')}")`
+const poseTransition = /^--eu-switch-(?:offset|lift|elastic-scale|strain)$/
 
 export function mountSwitchWash(root, wash, size, owns, queue) {
-  const { CSS, Element, IntersectionObserver, ResizeObserver } = root.ownerDocument.defaultView
+  const { CSS, Element, IntersectionObserver, ResizeObserver, MutationObserver } = root.ownerDocument.defaultView
   if (!CSS?.supports('mask-composite: exclude') || !IntersectionObserver || !ResizeObserver) return
   const tracks = new Map()
   const visible = new Set()
@@ -30,24 +28,46 @@ export function mountSwitchWash(root, wash, size, owns, queue) {
   }, { threshold: [.98] })
 
   function remove(track) {
-    const layoutHost = tracks.get(track)
-    if (!layoutHost) return
+    const entry = tracks.get(track)
+    if (!entry) return
+    entry.motion.disconnect()
     tracks.delete(track)
     visible.delete(track)
     intersection.unobserve(track)
-    if (layoutHost !== root && ![...tracks.values()].includes(layoutHost)) layout.unobserve(layoutHost)
+    if (entry.host !== root && ![...tracks.values()].some(other => other.host === entry.host)) layout.unobserve(entry.host)
     if (!tracks.size) layout.unobserve(root)
   }
   function add(track) {
     if (!owns(track)) return
-    const layoutHost = track.closest('[data-eu-glass-host],.dk-dialog') ?? root
-    if (tracks.get(track) === layoutHost) return
+    const host = track.closest('[data-eu-glass-host],.dk-dialog') ?? root
+    const lens = track.querySelector('.dk-thumb')
+    const existing = tracks.get(track)
+    if (!lens) { remove(track); return }
+    if (existing?.host === host && existing.lens === lens) return
     remove(track)
+    // These attributes change for one interacting switch. Transitions do not
+    // mutate style every frame; the events below keep just that lens sampled.
+    const entry = { host, lens, rect: null, running: new Set(), motion: new MutationObserver(() => {
+      entry.rect = null
+      if (visible.has(track)) queue()
+    }) }
+    entry.motion.observe(track, { attributes: true, attributeFilter: ['style','data-checked','data-eu-switch-moving','data-eu-switch-dragging'] })
+    if (track.parentElement) entry.motion.observe(track.parentElement, { attributes: true, attributeFilter: ['data-pressed'] })
     if (!tracks.size) layout.observe(root)
-    tracks.set(track, layoutHost)
-    layout.observe(layoutHost)
+    tracks.set(track, entry)
+    layout.observe(host)
     intersection.observe(track)
   }
+  function transition(event) {
+    const entry = tracks.get(event.target)
+    if (!entry || !poseTransition.test(event.propertyName)) return
+    if (event.type === 'transitionrun') entry.running.add(event.propertyName)
+    else entry.running.delete(event.propertyName)
+    entry.rect = null
+    if (visible.has(event.target)) queue()
+  }
+  const events = ['transitionrun','transitionend','transitioncancel']
+  for (const type of events) root.addEventListener(type, transition)
   function visit(node, callback) {
     if (!(node instanceof Element)) return
     if (node.matches(trackSelector)) callback(node)
@@ -56,6 +76,7 @@ export function mountSwitchWash(root, wash, size, owns, queue) {
   visit(root, add)
   function update(records) {
     for (const record of records) {
+      if (record.target instanceof Element && record.target.matches(trackSelector)) add(record.target)
       for (const node of record.addedNodes) visit(node, add)
       for (const node of record.removedNodes) visit(node, track => {
         if (!owns(track) || !track.isConnected) remove(track)
@@ -72,19 +93,22 @@ export function mountSwitchWash(root, wash, size, owns, queue) {
       if (track.closest(boundarySelector) !== boundary || track.closest('[inert],[hidden],[aria-hidden=true]')) continue
       const rect = track.getBoundingClientRect()
       if (!rect.width || !rect.height) continue
-      bounds.push({
-        x: rect.x + rect.width / 2, y: rect.y + rect.height / 2,
-        // Cover the 44 x 22 track, including the 1.39x lens and endpoint
-        // overpull, with a short feather beyond the full swept area.
-        width: rect.width * (64 / 44), height: rect.height * (34 / 22),
-      })
+      const entry = tracks.get(track)
+      entry.rect = null
+      bounds.push({ entry, x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, radius: rect.width })
     }
   }
 
   function paint(point, boundary) {
     if (dirty || paintedBoundary !== boundary) measure(boundary)
     const half = size / 2
-    const nearby = bounds.filter(box => Math.hypot(box.x - point.x, box.y - point.y) <= half + Math.max(box.width, box.height) / 2)
+    const nearby = []
+    for (const { entry, x, y, radius } of bounds) {
+      if (Math.hypot(x - point.x, y - point.y) > half + radius) continue
+      if (!entry.rect || entry.running.size) entry.rect = entry.lens.getBoundingClientRect()
+      nearby.push(entry.rect)
+      if (entry.running.size) queue()
+    }
     if (nearby.length !== maskCount) {
       maskCount = nearby.length
       wash.style.maskImage = maskCount ? ['linear-gradient(#000, #000)', ...nearby.map(() => capsule)].join(', ') : ''
@@ -93,7 +117,7 @@ export function mountSwitchWash(root, wash, size, owns, queue) {
     }
     const nextSizes = maskCount ? ['auto', ...nearby.map(box => box.width + 'px ' + box.height + 'px')].join(', ') : ''
     const nextPositions = maskCount ? ['0 0', ...nearby.map(box =>
-      (half + box.x - point.x - box.width / 2) + 'px ' + (half + box.y - point.y - box.height / 2) + 'px')].join(', ') : ''
+      (half + box.left - point.x) + 'px ' + (half + box.top - point.y) + 'px')].join(', ') : ''
     if (nextSizes !== sizes) {
       sizes = nextSizes
       wash.style.maskSize = sizes
@@ -112,6 +136,8 @@ export function mountSwitchWash(root, wash, size, owns, queue) {
       if ([...visible].some(track => target?.contains(track))) invalidate()
     },
     dispose: () => {
+      for (const type of events) root.removeEventListener(type, transition)
+      for (const entry of tracks.values()) entry.motion.disconnect()
       intersection.disconnect()
       layout.disconnect()
     },

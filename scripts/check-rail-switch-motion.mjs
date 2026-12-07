@@ -169,6 +169,17 @@ export async function checkGlassSwitchLens(browser, base) {
           strain: Number(css.getPropertyValue('--eu-switch-pose')),
           pull:Number(css.getPropertyValue('--eu-switch-pull-force')) }
       })
+      const washError=()=>lens.evaluate(el=>{
+        const wash=el.closest('[data-dk-theme]').querySelector(':scope > .dk-light-overlay > .dk-light-wash')
+        const wr=wash.getBoundingClientRect(), lens=el.getBoundingClientRect()
+        const list=value=>value.split(',').slice(1).map(pair=>pair.trim().split(/\s+/).map(parseFloat))
+        const positions=list(wash.style.maskPosition)
+        const sizes=list(wash.style.maskSize)
+        return Math.min(...positions.map(([x,y],i)=>Math.max(
+          Math.abs(wr.left+x-lens.left), Math.abs(wr.top+y-lens.top),
+          Math.abs(sizes[i][0]-lens.width), Math.abs(sizes[i][1]-lens.height))))
+      })
+      if (!reduce) await expect.poll(washError).toBeLessThan(.25)
       const before=await paint()
       assert(before.width>before.height,'The resting thumb should already be a short capsule')
       assert(bounds.width>36)
@@ -184,6 +195,7 @@ export async function checkGlassSwitchLens(browser, base) {
         assert.equal(held.width,before.width)
         assert.equal(held.fill,before.fill)
       } else {
+        await expect.poll(washError).toBeLessThan(.25)
         assert.notEqual(held.fill,before.fill)
         assert(held.width > before.width * 1.3, 'the visible enlargement begins while held still')
         assert(Math.abs(held.width/held.height-before.width/before.height)<.01,
@@ -304,6 +316,7 @@ export async function checkGlassSwitchLens(browser, base) {
           assert(Math.abs(paused.width/paused.height-before.width/before.height)<.025)
           assert.equal(moving.filter,heldStill.filter)
           assert.equal(paused.filter,heldStill.filter)
+          await expect.poll(washError).toBeLessThan(.25)
           lensPhases.push({heldStill,moving,paused,overpull})
         }
         if (reverse) {

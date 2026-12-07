@@ -2,7 +2,7 @@
 @media (prefers-reduced-motion: no-preference) {
   :is(button, a):not(:disabled, [aria-disabled="true"], [data-pending], [aria-busy="true"],
     :where([data-reduce-motion="true"], [data-eu-glass-reduced="true"]) *) {
-    &:active [data-eu-icon-action]:is([data-eu-icon-action="book"], [data-eu-icon-action="code"]) { --eu-icon-engaged: 1; }
+    &:active [data-eu-icon-action] { --eu-icon-engaged: 1; }
     [data-eu-icon-action] > * {
       transition-property: translate, scale, rotate;
       transition-duration: var(--eu-icon-out, 150ms);
@@ -89,3 +89,118 @@
   transform-origin: 12px 12px;
   rotate: calc(-10deg * var(--eu-icon-engaged, 0));
 }
+
+/* The shared HeroUI close primitive already supplies its own X. Give that
+   glyph the same response without replacing the native control or its label. */
+@media (prefers-reduced-motion: no-preference) {
+  .eu-dialog-header button:not(:disabled, [aria-disabled="true"], :where([data-reduce-motion="true"], [data-eu-glass-reduced="true"]) *) {
+    [data-slot="close-button-icon"] > path { transform-origin: center; transition: scale 145ms ease-out; }
+    &:is(:focus-visible,:active) [data-slot="close-button-icon"] > path { scale: .86; }
+    @media (hover:hover) and (pointer:fine) {
+      &:hover [data-slot="close-button-icon"] > path { scale: .86; }
+    }
+  }
+}
+
+/* Part movement follows the glyph's drawing, not the SVG box. */
+[data-eu-icon-action="add"] > path,
+[data-eu-icon-action="favorite"] > path,
+[data-eu-icon-action="dismiss"] > path {
+  transform-origin: center;
+  scale: calc(1 + var(--eu-icon-delta, .1) * var(--eu-icon-engaged, 0));
+}
+[data-eu-icon-action="dismiss"] { --eu-icon-delta: -.14; }
+[data-eu-icon-action="launch"] > * { translate: calc(1.3px * var(--eu-icon-engaged, 0)) calc(-1.3px * var(--eu-icon-engaged, 0)); }
+[data-eu-icon-action="save"] > :last-child,
+[data-eu-icon-action="drops"] > :first-child { translate: 0 calc(1.65px * var(--eu-icon-engaged, 0)); }
+[data-eu-icon-action="layers"] > :first-child,
+[data-eu-icon-action="menu"] > :first-child { translate: 0 calc(-1.2px * var(--eu-icon-engaged, 0)); }
+[data-eu-icon-action="layers"] > :last-child,
+[data-eu-icon-action="menu"] > :last-child { translate: 0 calc(1.2px * var(--eu-icon-engaged, 0)); }
+[data-eu-icon-action="info"] > path { translate: 0 calc(-1px * var(--eu-icon-engaged, 0)); }
+
+/* A selected search result previews the operation, also with arrow keys. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.eu-spot-item-icon, .eu-spot-bar, .eu-search-input, .eu-suite-glass-search)
+    [data-eu-icon-action]:not(:where([data-reduce-motion="true"], [data-eu-glass-reduced="true"]) *) > * {
+    transition: translate 165ms cubic-bezier(.2,.65,.35,1), scale 175ms cubic-bezier(.2,.65,.35,1),
+      rotate 175ms cubic-bezier(.2,.65,.35,1);
+  }
+  [role="option"][aria-selected="true"] .eu-spot-item-icon [data-eu-icon-action],
+  :is(.eu-spot-bar,.eu-search-input,.eu-suite-glass-search):focus-within [data-eu-icon-action="focus"] {
+    &:not(:where([data-reduce-motion="true"], [data-eu-glass-reduced="true"]) *) { --eu-icon-engaged: 1; }
+  }
+}
+[data-eu-icon-action="point"] > path { translate: calc(-1px * var(--eu-icon-engaged,0)) calc(-1px * var(--eu-icon-engaged,0)); }
+[data-eu-icon-action="caret"] > :is(:first-child,:nth-child(n+4)),
+[data-eu-icon-action="toggle"] > circle,
+[data-eu-icon-action="divide"] > path,
+[data-eu-icon-action="tab"] > :last-child { translate: calc(2px * var(--eu-icon-engaged,0)) 0; }
+[data-eu-icon-action="filter"] > :not(:first-child) {
+  transform-origin: center;
+  scale: calc(1 - .18 * var(--eu-icon-engaged,0)) 1;
+}
+[data-eu-icon-action="page"] > rect { translate: calc(-1.6px * var(--eu-icon-engaged,0)) 0; }
+[data-eu-icon-action="stack"] > path:nth-child(2),
+[data-eu-icon-action="rows"] > :first-child,
+[data-eu-icon-action="skeleton"] > :nth-child(2) { translate: 0 calc(-1.4px * var(--eu-icon-engaged,0)); }
+[data-eu-icon-action="rows"] > :nth-child(3),
+[data-eu-icon-action="skeleton"] > :last-child { translate: 0 calc(1.4px * var(--eu-icon-engaged,0)); }
+[data-eu-icon-action="window"] > :not(rect) {
+  transform-origin: 12px 4px;
+  scale: 1 calc(1 + .35 * var(--eu-icon-engaged,0));
+}
+[data-eu-icon-action="tune"] > :is(:nth-child(3),:nth-child(8)) { translate: calc(1.25px * var(--eu-icon-engaged,0)) 0; }
+[data-eu-icon-action="speech"] > path { transform-origin: 4px 20px; scale: calc(1 + .07 * var(--eu-icon-engaged,0)); }
+[data-eu-icon-action="bell"] > * { transform-origin: 12px 4px; rotate: calc(-9deg * var(--eu-icon-engaged,0)); }
+
+/* Value encodings remain truthful even when all motion is disabled. */
+[data-eu-icon-level="volume"] > :nth-child(2) { opacity: clamp(.24, calc(.24 + var(--eu-icon-level,1) * 1.5), 1); }
+[data-eu-icon-level="volume"] > :nth-child(3) { opacity: clamp(.17, calc((var(--eu-icon-level,1) - .32) * 1.5 + .17), 1); }
+[data-eu-icon-level="brightness"] > path {
+  transform-origin: center;
+  scale: calc(.83 + .17 * var(--eu-icon-level,1));
+  opacity: calc(.4 + .6 * var(--eu-icon-level,1));
+}
+[data-eu-icon-state="signal"][data-on="false"] > :not(:first-child),
+[data-eu-icon-state="sync"][data-on="false"] > path { opacity: .48; }
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-eu-icon-level],[data-eu-icon-state]):not(:where([data-reduce-motion="true"],[data-eu-glass-reduced="true"]) *) > * {
+    transition: opacity 125ms ease-out, scale 155ms cubic-bezier(.2,.65,.35,1);
+  }
+  [data-eu-icon-state="signal"][data-on="true"]:not(:where([data-reduce-motion="true"],[data-eu-glass-reduced="true"]) *) {
+    > :nth-child(3) { transition-delay: 24ms; }
+    > :nth-child(2) { transition-delay: 48ms; }
+  }
+
+  /* Replay a single stroke on confirmation; wallpaper checks draw only
+     when selected rather than while the hidden swatches are mounted. */
+  :is([data-eu-icon-feedback="confirm"]:not(.eu-swatch-check),[aria-pressed="true"] .eu-swatch-check)
+    :not(:where([data-reduce-motion="true"],[data-eu-glass-reduced="true"]) *):where(path) {
+    stroke-dasharray: 1;
+    animation: eu-show-icon-confirm 190ms cubic-bezier(.32,.16,.38,1) both;
+  }
+  [data-eu-icon-entry]:not(:where([data-reduce-motion="true"],[data-eu-glass-reduced="true"]) *) {
+    /* A panel change or new message should read once, never pulse at idle. */
+    &[data-eu-icon-entry="file"] > :nth-child(n+3),
+    &[data-eu-icon-entry="info"] > path,
+    &[data-eu-icon-entry="warning"] > :not(:first-child),
+    &[data-eu-icon-entry="danger"] > :not(:first-child),
+    &[data-eu-icon-entry="success"] > path,
+    &[data-eu-icon-entry="palette"] > circle,
+    &[data-eu-icon-entry="empty-search"] > :not(:first-child) {
+      animation: eu-icon-ink-in 170ms ease-out both;
+    }
+    &:is([data-eu-icon-entry="layers"],[data-eu-icon-entry="empty-inbox"]) > :first-child {
+      animation: eu-icon-settle-in 185ms cubic-bezier(.18,.72,.36,1) both;
+    }
+    &:is([data-eu-icon-entry="folder"],[data-eu-icon-entry="favorite"],[data-eu-icon-entry="sparkles"]) > * {
+      transform-origin: center;
+      animation: eu-icon-open-in 180ms cubic-bezier(.16,.72,.3,1) both;
+    }
+  }
+}
+@keyframes eu-show-icon-confirm { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes eu-icon-ink-in { from { opacity:.26; } to { opacity:1; } }
+@keyframes eu-icon-settle-in { from { translate:0 -1.75px; opacity:.55; } to { translate:0 0; opacity:1; } }
+@keyframes eu-icon-open-in { from { scale:.88; opacity:.65; } to { scale:1; opacity:1; } }

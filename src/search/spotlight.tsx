@@ -274,7 +274,7 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
       }
     }}>
     <Surface className="eu-spot-bar">
-      <Search className="eu-spot-icon" size={24} aria-hidden="true" />
+      <Search data-eu-icon-action="focus" className="eu-spot-icon" size={24} aria-hidden="true" />
       <div className="eu-spot-field">
         <span ref={mirror} className="eu-spot-measure" aria-hidden="true">{draft ?? query}{'\u200b'}</span>
         <textarea ref={input} rows={1} enterKeyHint="search" value={draft ?? query} placeholder={placeholder}
@@ -287,7 +287,7 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
       </div>
       {(draft ?? query) && <Action className="eu-spot-action" aria-label="清空搜索" onPress={() => {
         composing.current = false; setDraft(null); change(''); input.current?.focus({ preventScroll: true })
-      }}><X size={16} aria-hidden="true" /></Action>}
+      }}><X data-eu-icon-action="dismiss" size={16} aria-hidden="true" /></Action>}
     </Surface>
     <div ref={panel} className="eu-spot-results">
       <Surface className="eu-spot-panel">
@@ -299,7 +299,7 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
               if (event.pointerType === 'mouse' && !event.buttons && (event.movementX || event.movementY)) setChoice(index)
             }}
             onClick={event => { if (!event.detail || isPointerClick(event)) choose(item) }}>
-            <span className="eu-spot-item-icon" aria-hidden="true">{item.icon ?? <Search size={18} />}</span>
+            <span className="eu-spot-item-icon" aria-hidden="true">{item.icon ?? <Search data-eu-icon-action="focus" size={18} aria-hidden="true" />}</span>
             <div><strong>{highlight(item.title, term)}</strong>{item.description && <p>{highlight(item.description, term)}</p>}</div>
           </li>)}
         </ScrollArea>

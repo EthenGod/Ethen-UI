@@ -69,7 +69,7 @@ export function CollectionBrowser({ library, items, query, onQueryChange, onInsp
       {rendered.map(item => <ComponentCard key={item.id} item={item} library={library} onInspect={onInspect}
         exit={visible.includes(item) ? undefined : exits.get(item.id)} />)}
       {!visible.length && <div className="eu-suite-empty">
-        <Search size={28} aria-hidden="true" /><h3>没有找到组件</h3>
+        <Search data-eu-icon-entry="empty-search" size={28} aria-hidden="true" /><h3>没有找到组件</h3>
         <ShellButton variant="secondary" onPress={clearSearch}>清空搜索</ShellButton>
       </div>}
     </div>

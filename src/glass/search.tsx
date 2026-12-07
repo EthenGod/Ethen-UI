@@ -10,11 +10,11 @@ import { GlassSurface, useGlassReducedMotion } from './glass.js'
 
 function Field({ value, label, placeholder, clearLabel, inputRef, inputProps, onChange, suggestions }: SearchFieldSkinProps) {
   return <div className="eu-suite-search eu-suite-glass-search" data-eu-glass-host="field">
-    <Search size={16} aria-hidden="true" />
+    <Search data-eu-icon-action="focus" size={16} aria-hidden="true" />
     <GlassField {...inputProps} type="search" label={label} placeholder={placeholder} ref={inputRef}
       value={value} onChange={event => onChange(event.currentTarget.value)} />
     {value && <GlassButton size="icon" variant="ghost" aria-label={clearLabel}
-      onPress={() => { onChange(''); inputRef.current?.focus({ preventScroll: true }) }}><X size={14} /></GlassButton>}
+      onPress={() => { onChange(''); inputRef.current?.focus({ preventScroll: true }) }}><X data-eu-icon-action="dismiss" size={14} aria-hidden="true" /></GlassButton>}
     {suggestions}
   </div>
 }

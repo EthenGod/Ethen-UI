@@ -1,3 +1,8 @@
+/* Only the middle E stroke returns toward the leading edge of the home link. */
+.eu-suite-mark[data-eu-icon-action="home"] > i:nth-child(2) {
+  translate: calc(-1px * var(--eu-icon-engaged, 0)) 0;
+}
+
 .eu-show-icon-expander > svg {
   rotate: 0deg;
   transform-origin: center;
@@ -8,14 +13,4 @@
   .eu-suite-root:not([data-reduce-motion='true']) .eu-show-icon-expander > svg {
     transition: rotate 175ms cubic-bezier(.3,.05,.3,1);
   }
-  :is(.eu-suite-root,.eu-proof-root):not([data-reduce-motion='true'])
-    .eu-show-icon-success:not(:where([data-eu-glass-reduced='true']) *) > path {
-    stroke-dasharray: 1;
-    animation: eu-show-icon-confirm 190ms cubic-bezier(.32,.16,.38,1) both;
-  }
-}
-
-@keyframes eu-show-icon-confirm {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
 }

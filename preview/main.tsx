@@ -1,7 +1,8 @@
 import { StrictMode, Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { headerPairs } from './shell/glass-gesture-policy.json'
 import { createRoot } from 'react-dom/client'
-import { ArrowRight, BookOpen, Check, Code2, Download, Droplets, Layers2, Moon, Sun } from 'lucide-react'
+import { ConfirmationGlyph } from '../src/components/confirmation-glyph.js'
+import { ArrowRight, BookOpen, Code2, Download, Droplets, Layers2, Moon, Sun } from 'lucide-react'
 import { name as packageName, version as packageVersion } from '../package.json'
 import { ScrollArea } from '../src/components/scroll-area.js'
 import { observeDocumentScrollbar } from './shell/document-scrollbar.js'
@@ -32,7 +33,7 @@ const archiveName = `${packageName.replace(/^@/, '').replace('/', '-')}-${packag
 const order = ['buttons', 'fields', 'selection', 'select', 'tabs', 'slider', 'card', 'popover', 'modal', 'feedback', 'accordion', 'resizable', 'skeleton']
 const defaultItems = order.flatMap(id => foundationDemos.filter(item => item.id === id))
 const libraryNames = { default: '默认风格组件库', glass: '液态玻璃组件库' } as const
-const collectionOptions = [{ value: 'default', label: '默认风格', icon: <Layers2 size={16} aria-hidden="true" /> }, { value: 'glass', label: '液态玻璃', icon: <Droplets size={16} aria-hidden="true" /> }]
+const collectionOptions = [{ value: 'default', label: '默认风格', icon: <Layers2 data-eu-icon-action="layers" size={16} aria-hidden="true" /> }, { value: 'glass', label: '液态玻璃', icon: <Droplets data-eu-icon-action="drops" size={16} aria-hidden="true" /> }]
 const viewOptions = [{ value: 'preview', label: '效果预览' }, { value: 'code', label: '最小用法' }]
 
 // The glass catalog stays in the same lazy chunk as its real component demos.
@@ -216,7 +217,7 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       <div className="eu-suite-header-actions">
         <ShellButton variant="secondary" data-gallery-focus="guide" className="eu-suite-doc-button" aria-haspopup="dialog" onPress={() => setGuideOpen(true)}>接入项目<BookOpen size={16} data-eu-icon-action="book" aria-hidden="true" /></ShellButton>
         <ShellButton isIconOnly data-eu-theme-toggle="" className="eu-suite-icon-button" aria-label={target === 'dark' ? '切换浅色模式' : '切换深色模式'} onPress={() => setMode(target === 'dark' ? 'light' : 'dark')}>{target === 'dark' ? <Sun size={18} data-eu-icon-action="day" aria-hidden="true" /> : <Moon size={18} data-eu-icon-action="night" aria-hidden="true" />}</ShellButton>
-        <a href={repository} target="_blank" rel="noreferrer" className="eu-suite-repository" aria-label="打开 GitHub 仓库"><Code2 size={18} aria-hidden="true" /></a>
+        <a href={repository} target="_blank" rel="noreferrer" className="eu-suite-repository" aria-label="打开 GitHub 仓库"><Code2 data-eu-icon-action="code" size={18} aria-hidden="true" /></a>
       </div>
     </div></header>
     <main className="eu-suite-main" aria-busy={requestedLibrary !== library || undefined}>
@@ -234,7 +235,7 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
           {[{ id: 'ribbon', label: '蓝灰' }, { id: 'blue', label: '海蓝' }, { id: 'neutral', label: '银灰' }].map(item =>
             <ShellButton isIconOnly variant="secondary" key={item.id} className="eu-suite-scene"
               aria-label={item.label + '背景'} title={item.label} aria-pressed={scene === item.id} onPress={() => setScene(item.id)}>
-              <span aria-hidden="true" className={'eu-suite-swatch eu-suite-scene-' + item.id}><Check size={14} strokeWidth={2.5} /></span>
+              <span aria-hidden="true" className={'eu-suite-swatch eu-suite-scene-' + item.id}><ConfirmationGlyph size={14} className="eu-swatch-check" strokeWidth={2.5} /></span>
             </ShellButton>)}
         </div>}
       </section>

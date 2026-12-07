@@ -2,7 +2,7 @@
 
 打开本机展厅，首屏可编辑文档标题、调字号、打开阅读弹窗和版面抽屉。从「交互样板」进入影集封面。[默认展厅](http://127.0.0.1:4184/?mode=light#default) · [液态玻璃展厅](http://127.0.0.1:4184/?mode=dark#glass) · [交接与复验](HANDOFF.md)
 
-两套长期复用的 React 组件库：**默认风格**与**液态玻璃风格**。默认控件基于 HeroUI v3；玻璃控件延续 Desktop-UI-Kit 的材质、选中层与输入反馈。
+两套长期复用的 React 组件库：**默认风格**与**液态玻璃风格**。默认风格提供常用应用控件；液态玻璃风格提供折射材质、移动选中层与触控反馈。
 
 [组件手册](COMPONENTS.md) · [AI 接入](AI_INTEGRATION.md) · [构建和打开离线展厅](#开发与验证)
 
@@ -126,4 +126,4 @@ npm exec -- vite preview --host 127.0.0.1 --port 4184 --strictPort
 
 ## 来源与许可
 
-项目采用 GPL-3.0-only，保留 Desktop-UI-Kit 的来源与许可。HeroUI、shadcn/ui、Motion Primitives、Magic UI 和其他依赖保留各自声明，详见 [THIRD-PARTY.md](THIRD-PARTY.md)。
+项目采用 GPL-3.0-only。依赖及移植代码保留各自的来源、许可和版权声明，详见 [THIRD-PARTY.md](THIRD-PARTY.md)。

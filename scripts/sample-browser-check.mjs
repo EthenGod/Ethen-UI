@@ -109,6 +109,11 @@ export async function checkSamples({ page, baseUrl, offlineUrl, check, screensho
       await expect(preview).toBeFocused()
       await button('查看实现').click()
       const drawer = page.getByRole('dialog', { name: '实现与来源' })
+      await expect(drawer.getByRole('link', {
+        name: library === 'glass' ? '玻璃材质来源（GPL-3.0-only）' : '默认组件来源（Apache-2.0）',
+        exact: true,
+      })).toHaveAttribute('href', /^https:\/\/github\.com\//)
+      await expect(drawer.locator('.eu-proof-sources')).not.toContainText(/Desktop[ -]UI[ -]Kit|HeroUI|Ethen Studio/)
       const readSample = file => readFileSync(new URL('../preview/samples/' + file, import.meta.url), 'utf8')
       const source = sampleSource(readSample(library + '-form.tsx'), readSample('model.ts'), library)
       const displayed = await drawer.getByLabel('封面表单源码', { exact: true }).innerText()

@@ -99,7 +99,7 @@ async function check(page, library, profile) {
   await expect(name).toHaveAttribute('aria-invalid', 'true')
   await expect(card('fields').getByText('请输入项目名称')).toBeVisible()
   compare('validation shown', valid, await positions(inputs))
-  await name.fill('Ethen Studio')
+  await name.fill('Ethen UI')
   await expect(card('fields').getByText('请输入项目名称')).toHaveCount(0)
   compare('validation cleared', valid, await positions(inputs))
 
@@ -125,7 +125,7 @@ async function check(page, library, profile) {
   const reset = buttons.getByRole('button', { name: glass ? '重置' : '重置收藏', exact: true })
   record.favorite = await checkFavorite(favorite, reset, reduced)
   if (glass) {
-    const studioFavorite = card('surface').getByRole('button', { name: '收藏 Ethen Studio', exact: true })
+    const studioFavorite = card('surface').getByRole('button', { name: '收藏 Ethen UI', exact: true })
     record.studioFavorite = await checkFavorite(studioFavorite, studioFavorite, reduced)
   }
 

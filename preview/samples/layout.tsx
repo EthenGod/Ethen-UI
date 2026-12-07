@@ -54,15 +54,15 @@ function Print({ title, format, ref }: { title: string; format: string; ref?: (n
 function Sources({ glass, code }: { glass: boolean; code: string }) {
   return <div className="eu-proof-sources">
     <p>{glass
-      ? 'GlassTheme 内的表单、分段选择、卡片和浮层沿用 Desktop UI Kit 的材质与运行时。按钮和弹窗由 React Aria 处理交互。'
-      : 'Theme 内使用 HeroUI 3.2.8 的 Card、Button、Modal 和 Drawer。Field 与 SelectField 组合该版本的字段和列表控件。'}</p>
+      ? '表单、分段选择、卡片和浮层使用液态玻璃风格。'
+      : '表单、卡片和浮层使用默认风格。'}</p>
     <p>封面排版、画幅选择和样板布局由展厅实现。</p>
     <a href={glass ? 'https://github.com/EthenGod/Desktop-UI-Kit/tree/' + glassRevision : 'https://github.com/heroui-inc/heroui/tree/v3.2.8'}
-      target="_blank" rel="noreferrer">{glass ? 'Desktop UI Kit · 6e2c8a6 · GPL-3.0-only' : 'HeroUI · v3.2.8 · Apache-2.0'}<ArrowUpRight data-eu-icon-action="launch" size={14} aria-hidden="true" /></a>
+      target="_blank" rel="noreferrer">{glass ? '玻璃材质来源（GPL-3.0-only）' : '默认组件来源（Apache-2.0）'}<ArrowUpRight data-eu-icon-action="launch" size={14} aria-hidden="true" /></a>
     <div className="eu-proof-code-head"><h3>封面表单源码</h3><CopyCode code={code} /></div>
     <p>这是样板实际使用的表单，已换成包的公开导入。在 {glass ? 'GlassTheme' : 'Theme'} 内使用，由父组件管理标题、画幅、按钮状态和预览回调。</p>
     <ScrollArea label="封面表单源码" className="eu-scroll-code" viewport={<pre onDragStart={event => event.preventDefault()} />} content={<code />}>{code}</ScrollArea>
-    <a href={photoSource} target="_blank" rel="noreferrer">照片来源 · NASA / Johnson Space Center<ArrowUpRight data-eu-icon-action="launch" size={14} aria-hidden="true" /></a>
+    <a href={photoSource} target="_blank" rel="noreferrer">照片来源：NASA / Johnson Space Center<ArrowUpRight data-eu-icon-action="launch" size={14} aria-hidden="true" /></a>
   </div>
 }
 

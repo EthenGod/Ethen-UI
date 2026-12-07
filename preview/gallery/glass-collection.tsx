@@ -50,7 +50,7 @@ function Buttons() {
   </div></GlassScene>
 }
 function Fields() {
-  const [name, setName] = useState('Ethen Studio')
+  const [name, setName] = useState('Ethen UI')
   return <GlassScene><div className="eu-lg-fields"><GlassField className="eu-lg-validating-field" label="项目名称" value={name} onChange={event => setName(event.target.value)} error={!name.trim() ? '请输入项目名称' : undefined} /><GlassField label="工作空间" value="Design collection" readOnly /></div></GlassScene>
 }
 function SelectDemo() {
@@ -84,10 +84,10 @@ function Surface() {
   const [saved, setSaved] = useState(false)
   return <GlassScene><GlassSurface className="eu-lg-surface-demo">
     <div className="eu-lg-surface-top"><span className="eu-lg-monogram">E</span></div>
-    <div><strong>Ethen Studio</strong><span>灵感随时可得</span></div>
+    <div><strong>Ethen UI</strong><span>灵感随时可得</span></div>
     <div className="eu-lg-surface-bottom">
       <span><i />可协作</span>
-      <FavoriteButton label="收藏 Ethen Studio" selected={saved} onPress={() => setSaved(value => !value)} />
+      <FavoriteButton label="收藏 Ethen UI" selected={saved} onPress={() => setSaved(value => !value)} />
     </div>
   </GlassSurface></GlassScene>
 }
@@ -143,12 +143,12 @@ function LoadingPreview() {
 
 export const glassDemos: ShowcaseItem[] = [
   {id:'glass-buttons',title:'按钮',name:'GlassButton',description:'透明镜片、边缘折射与轻微拖动回弹。',source:'Ethen UI',tags:['button','按钮','操作'],Preview:Buttons,code:codeFor('GlassButton','<GlassButton variant="primary" onPress={() => setSaved(!saved)}>\n  {saved ? "已添加" : "添加到项目"}\n</GlassButton>','const [saved, setSaved] = useState(false)')},
-  {id:'glass-fields',title:'输入框',name:'GlassField',description:'可编辑、只读与错误状态，保持文字清晰。',source:'Ethen UI',tags:['input','field','输入','表单'],Preview:Fields,code:codeFor('GlassField','<GlassField label="项目名称" value={name}\n  onChange={event => setName(event.target.value)}\n  error={!name.trim() ? "请输入项目名称" : undefined} />','const [name, setName] = useState("Ethen Studio")')},
+  {id:'glass-fields',title:'输入框',name:'GlassField',description:'可编辑、只读与错误状态，保持文字清晰。',source:'Ethen UI',tags:['input','field','输入','表单'],Preview:Fields,code:codeFor('GlassField','<GlassField label="项目名称" value={name}\n  onChange={event => setName(event.target.value)}\n  error={!name.trim() ? "请输入项目名称" : undefined} />','const [name, setName] = useState("Ethen UI")')},
   {id:'glass-select',title:'下拉选择',name:'GlassSelect',description:'菜单是一块独立镜片，选中项不添加冗余圆点。',source:'Ethen UI',tags:['select','下拉','菜单','选择'],Preview:SelectDemo,code:codeFor('GlassSelect','<GlassSelect label="导出画质" value={quality} description="选择输出图像的分辨率。"\n  onChange={event => setQuality(event.target.value)}>\n  <option value="original">原始画质</option>\n  <option value="high">高清 · 1080p</option>\n  <option value="compact">轻量 · 720p</option>\n</GlassSelect>','const [quality, setQuality] = useState("original")')},
   {id:'glass-switch',title:'开关',name:'GlassSwitch',description:'清晰的开关状态与带弹性的拨动。',source:'Ethen UI',tags:['switch','开关','设置'],Preview:Switches,code:codeFor('GlassSwitch','<div style={{ display: "flex", gap: 16, alignItems: "center" }}>\n  <label htmlFor={switchId}>自动同步</label>\n  <GlassSwitch id={switchId} label="自动同步" checked={sync} onCheckedChange={setSync} />\n</div>','const switchId = useId()\nconst [sync, setSync] = useState(true)')},
   {id:'glass-slider',title:'滑块',name:'GlassSlider',description:'按住镜片时更清透，拖动时保持一致取样。',source:'Ethen UI',tags:['slider','range','滑块','音量'],Preview:Range,code:codeFor('GlassSlider','<GlassSlider label="音量" value={value} onValueChange={setValue}\n  min={0} max={100} step={1} unit="%" />','const [value, setValue] = useState(64)')},
   {id:'glass-segmented',title:'分段选择',name:'GlassSegmented',description:'一块连续镜片跟随选项移动，方向键可以切换。',source:'Ethen UI',tags:['tabs','segmented','分段','导航','选中层'],Preview:Segmented,code:codeFor('GlassSegmented','<GlassSegmented label="时间范围" value={value} onChange={setValue}\n  options={[\n    { value: "day", label: "日" },\n    { value: "week", label: "周" },\n    { value: "month", label: "月" },\n  ]} />','const [value, setValue] = useState("week")')},
-  {id:'glass-surface',title:'卡片',name:'GlassSurface',description:'保留原库的边缘折射、指针光层和按压形变。',source:'Ethen UI',tags:['card','surface','卡片','材质'],Preview:Surface,code:codeFor('GlassSurface','<GlassSurface style={{ padding: 24, width: 280 }}>\n  <h3>Ethen Studio</h3>\n  <p>灵感随时可得</p>\n</GlassSurface>')},
+  {id:'glass-surface',title:'卡片',name:'GlassSurface',description:'保留原库的边缘折射、指针光层和按压形变。',source:'Ethen UI',tags:['card','surface','卡片','材质'],Preview:Surface,code:codeFor('GlassSurface','<GlassSurface style={{ padding: 24, width: 280 }}>\n  <h3>Ethen UI</h3>\n  <p>灵感随时可得</p>\n</GlassSurface>')},
   {id:'glass-dialog',title:'模态弹窗',name:'GlassDialog',description:'进入与退出时持续显示玻璃材质，支持 Esc 和焦点返回。',source:'Ethen UI',tags:['dialog','modal','弹窗','浮层'],Preview:ModalDemo,code:codeFor('GlassDialog, GlassField','<GlassDialog trigger="新建项目" title="新建项目" closeLabel="完成" closeButtonLabel="关闭新建项目">\n  <GlassField label="项目名称" defaultValue="新的灵感" />\n</GlassDialog>')},
   {id:'glass-sheet',title:'浮动抽屉',name:'GlassDialog · sheet',description:'四边留空、四角圆角，面板内容可以独立滚动。',source:'Ethen UI',tags:['drawer','sheet','抽屉','侧边','面板'],Preview:SheetDemo,code:codeFor('GlassDialog, GlassSlider','<GlassDialog variant="sheet" trigger="打开偏好" title="外观与偏好">\n  <GlassSlider label="强度" value={value} onValueChange={setValue} unit="%" />\n</GlassDialog>','const [value, setValue] = useState(72)')},
   {id:'glass-tooltip',title:'提示',name:'GlassTooltip',description:'轻量玻璃提示，悬停或键盘聚焦时出现。',source:'Ethen UI',tags:['tooltip','提示','悬停'],Preview:TooltipDemo,code:codeFor('GlassTooltip, GlassButton','<GlassTooltip label="查看组件信息">\n  <GlassButton aria-label="组件信息">信息</GlassButton>\n</GlassTooltip>')},

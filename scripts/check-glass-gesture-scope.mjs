@@ -12,7 +12,7 @@ export async function checkGlassGestureScope(browser, base) {
   const page = await browser.newPage({ viewport: { width: 1226, height: 1200 } })
   try {
     await page.goto(base + '?mode=dark#glass')
-    const favorite = page.getByRole('button', { name: '收藏 Ethen Studio', exact: true })
+    const favorite = page.getByRole('button', { name: '收藏 Ethen UI', exact: true })
     const foreground = page.locator('.eu-lg-surface-demo')
     const card = page.locator('[data-component="glass-surface"]')
     await card.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
@@ -52,7 +52,7 @@ export async function checkGlassGestureScope(browser, base) {
     await expect(favorite).not.toHaveAttribute('data-dk-glass-motion', '')
 
     // Directly dragging the inner surface carries the favorite as content, with one active layer.
-    const mark = foreground.getByText('Ethen Studio', { exact: true })
+    const mark = foreground.getByText('Ethen UI', { exact: true })
     const before = await matrix()
     const from = await mark.boundingBox()
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)

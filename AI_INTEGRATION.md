@@ -2,7 +2,7 @@
 
 ## 确认范围和风格
 
-先读目标项目的 `AGENTS.md`、依赖、锁文件和样式入口。确认本次接入的页面、首屏要提供的操作、要保留的状态和目标环境。设置页和工具页优先在首屏放主控件或数据。[首屏设计参考](https://github.com/google-gemini/demolab/blob/main/skills/gemini-frontend-design/SKILL.md)
+先读目标项目的 `AGENTS.md`、依赖、锁文件和样式入口。确认本次接入的页面、首屏要提供的操作、要保留的状态和目标环境。设置页和工具页优先在首屏放主控件或数据。
 
 宿主使用 React 19 和 React DOM 19，支持 ESM、JSX 和 CSS 导入。成品包要求 Node.js `>=22.12.0`。首次接入用展厅提供的私有 tar 包，不要从公共 npm 仓库查找。把 tar 包和更新后的锁文件一起保留。更新后，以 `node_modules/@ethengod/ui/` 里的指南、类型和目录为准。[安装方法](README.md#安装)
 
@@ -56,7 +56,7 @@ UI设计可以参考Apple的风格和设计规范。
 
 页内筛选选用 `FocusSearch` 或 `GlassFocusSearch`，传入调用方筛选后的候选，并把下方稳定的结果容器（含空状态）传给 `resultsRef`。字段、候选和结果共用一个有留白的圆角开口，页面其他模块放在开口之外。全局入口选用 `SpotlightSearch` 或 `GlassSpotlightSearch`，传入项目自己的索引和选择回调。[组件手册](COMPONENTS.md)
 
-- 沿用项目的设计说明。需要补写 `DESIGN.md` 时，从现有主题、组件和真实页面整理颜色、字号、间距与状态用法。具体值引用现有变量。[格式参考](https://github.com/google-labs-code/design.md/blob/main/docs/spec.md) [提取方法](https://github.com/google-labs-code/stitch-skills/blob/main/plugins/stitch-design/skills/extract-design-md/SKILL.md)
+- 沿用项目的设计说明。需要补写 `DESIGN.md` 时，从现有主题、组件和真实页面整理颜色、字号、间距与状态用法。具体值引用现有变量。
 - 优先复用相应风格的公开组件。用 `npx --no-install ethen-ui find 设置 --json` 查已安装版的目录。以组件手册和类型为准。默认组件使用 HeroUI v3 接口，页面组合查包内的 `RECIPES.md`。缺少合适的组件时说明缺口。[库的设计约定](DESIGN.md) [组件手册](COMPONENTS.md)
 - 保留字段名、校验、请求和重置。保存失败时保留输入。浮层跟随触发区主题，细节见包内的 `docs/MAINTENANCE.md`。动效优先用组件自带效果。额外动效和可调分栏分别按需使用 `/motion` 和 `/layout`。采用新的浏览器能力时核对目标环境和降级方案。[浏览器实现指南](https://developer.chrome.com/docs/modern-web-guidance)
 

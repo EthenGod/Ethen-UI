@@ -154,6 +154,13 @@ export async function checkGlassSwitchLens(browser, base) {
       const bounds=await track.boundingBox()
       const box=await lens.boundingBox()
       assert(bounds&&box)
+      if (!reduce) {
+        const wash = label.locator('xpath=ancestor::*[@data-dk-theme][1]')
+          .locator(':scope > .dk-light-overlay > .dk-light-wash')
+        await p.mouse.move(bounds.x - 24, bounds.y + bounds.height / 2)
+        await expect(wash).toHaveCSS('mask-image', /data:image\/svg\+xml/)
+        await p.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
+      }
       const paint=()=>lens.evaluate(node=>{
         const css=getComputedStyle(node), box=node.getBoundingClientRect()
         return { fill:css.backgroundColor, width:box.width, height:box.height,
@@ -185,7 +192,7 @@ export async function checkGlassSwitchLens(browser, base) {
       await expect.poll(() => pigment.evaluate(node => {
         const width = parseFloat(getComputedStyle(node).maskSize.split(',').at(-1))
         return width - node.previousElementSibling.getBoundingClientRect().width
-      })).toBeCloseTo(1.5, 1)
+      })).toBeCloseTo(.5, 1)
       await p.mouse.up()
       await expect(control).toBeChecked()
       await expect(label).not.toHaveAttribute('data-pressed','true')
@@ -232,11 +239,11 @@ export async function checkGlassSwitchLens(browser, base) {
           watch.disconnect()
           const animations = el.querySelector('.dk-thumb').getAnimations()
           const filter = animations.find(a => a.transitionProperty === '--eu-switch-thumb-blur')
-          const size = animations.find(a => a.transitionProperty === 'scale')
+          const size = el.getAnimations().find(a => a.transitionProperty === '--eu-switch-lift')
           el.earlyLens = {
             filterTiming: filter?.effect.getTiming(),
             targetFilter: filter?.effect.getKeyframes().at(-1)['--eu-switch-thumb-blur'],
-            targetScale: size?.effect.getKeyframes().at(-1).scale,
+            targetScale: size?.effect.getKeyframes().at(-1)['--eu-switch-lift'],
           }
         })
         watch.observe(el, { attributes:true, attributeFilter:['data-eu-switch-moving'] })
@@ -328,13 +335,24 @@ export async function checkGlassSwitchLens(browser, base) {
           await control.press('Space')
           await expect(control).toBeChecked()
           const position = await lens.evaluate(el => {
-            const travel = el.getAnimations().find(a => a.transitionProperty === 'translate')
+            const travel = el.parentElement.getAnimations().find(a => a.transitionProperty === '--eu-switch-offset')
             if (!travel) throw Error('No switch travel to interrupt')
             travel.pause()
             travel.currentTime = Number(travel.effect.getTiming().duration) * .31
-            return parseFloat(getComputedStyle(el).translate)
+            const position = parseFloat(getComputedStyle(el).translate)
+            const ink = el.nextElementSibling
+            const current = getComputedStyle(ink)
+            const width = parseFloat(current.maskSize.split(',').at(-1))
+            const [, sign, value] = current.maskPosition.match(/calc\(50% ([+-]) ([\d.]+)px\)/) ?? []
+            const center = value ? Number(value) * (sign === '-' ? -1 : 1) : 0
+            const painted = el.getBoundingClientRect()
+            const frame = ink.getBoundingClientRect()
+            return { position, gap: width - painted.width,
+              centerError: frame.left + frame.width / 2 + center - painted.left - painted.width / 2 }
           })
-          assert(position > 1 && position < 13)
+          assert(position.position > 1 && position.position < 13)
+          assert(Math.abs(position.gap - .5) < .1 && Math.abs(position.centerError) < .1,
+            'The track pigment opening follows the same painted lens during the transition')
           await track.evaluate(el => {
             const changes = new MutationObserver(() => {
               if (!el.hasAttribute('data-eu-switch-dragging')) return
@@ -349,7 +367,7 @@ export async function checkGlassSwitchLens(browser, base) {
           await p.mouse.move(cx + 8, cy)
           await expect(track).toHaveAttribute('data-eu-switch-dragging', '')
           const painted = await track.evaluate(el => parseFloat(el.dataset.firstCatch))
-          assert(Math.abs(painted - position) < .7, 'A new drag starts at the painted capsule')
+          assert(Math.abs(painted - position.position) < .7, 'A new drag starts at the painted capsule')
           await p.clock.runFor(120)
           const heldOffset = (await paint()).offset
           assert(heldOffset > 16 && heldOffset < 18.4)

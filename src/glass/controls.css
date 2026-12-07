@@ -5,6 +5,21 @@
   inherits: true;
   initial-value: 2.2px;
 }
+@property --eu-switch-offset {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --eu-switch-lift {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+@property --eu-switch-elastic-scale {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
 
 @scope (.eu-glass-theme) to ([data-dk-theme]) {
 .dk-button {
@@ -200,6 +215,7 @@
   --eu-switch-travel-ease: linear(0, .27 13%, .67 32%, .94 52%, 1.025 72%, 1);
   --eu-switch-scale-time: 128ms;
   --eu-switch-scale-ease: cubic-bezier(.22, 1.16, .42, 1);
+  --eu-switch-lens-scale: calc(var(--eu-switch-lift, 1) * var(--eu-switch-elastic-scale, 1));
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -211,7 +227,11 @@
   border-radius: 999px;
   background: var(--eu-switch-track-ink);
   cursor: pointer;
-  transition: background-color var(--dk-fast) ease-out, opacity var(--dk-fast) ease-out;
+  transition:
+    --eu-switch-offset var(--eu-switch-travel-time) var(--eu-switch-travel-ease),
+    --eu-switch-lift var(--eu-switch-scale-time) var(--eu-switch-scale-ease),
+    --eu-switch-elastic-scale var(--eu-switch-elastic-time, 105ms) ease-out,
+    background-color var(--dk-fast) ease-out, opacity var(--dk-fast) ease-out;
 }
 .eu-glass-switch { touch-action: pan-y pinch-zoom; }
 .dk-switch[data-eu-switch-dragging] {
@@ -221,7 +241,6 @@
 @media (prefers-reduced-motion: no-preference) {
   :scope:not([data-eu-glass-reduced='true']) .dk-switch {
     --eu-switch-elastic-offset: var(--eu-switch-drag-overpull, 0px);
-    --eu-switch-elastic-scale: calc(1 + .045 * var(--eu-switch-pull-force, 0));
   }
 }
 .dk-switch::before { position: absolute; inset: -4px 0; border-radius: inherit; content: ''; }
@@ -240,8 +259,8 @@
   background: var(--eu-switch-thumb-ink);
   box-shadow: 0 1px 2px #0003;
   translate: var(--eu-switch-offset) 0;
-  scale: var(--dk-thumb-scale, 1);
-  transition: translate var(--eu-switch-travel-time) var(--eu-switch-travel-ease), background-color 190ms ease-out, box-shadow 190ms ease-out;
+  scale: var(--eu-switch-lens-scale);
+  transition: background-color 190ms ease-out, box-shadow 190ms ease-out;
 }
 .dk-switch[data-checked] { --dk-thumb-x: 16px; }
 .dk-switch:dir(rtl)[data-checked] { --dk-thumb-x: -16px; }
@@ -285,13 +304,11 @@
           calc(var(--eu-switch-aperture-start) + var(--eu-switch-offset) + (20px - var(--eu-switch-aperture-width)) / 2)
           center / var(--eu-switch-aperture-width) var(--eu-switch-aperture-height);
         mask-composite: exclude;
-        transition: mask-position var(--eu-switch-travel-time) var(--eu-switch-travel-ease),
-          mask-size 128ms ease-out;
+        transition: mask-size 128ms ease-out;
       }
       /* Paint the state color in front of the optical sample, with a pill
          opening that follows the thumb. Scene colors can still refract. */
       .eu-switch-track-pigment {
-        --eu-switch-pigment-scale: calc(var(--dk-thumb-scale, 1) * var(--eu-switch-elastic-scale, 1));
         display: block;
         position: absolute;
         inset: 0;
@@ -302,11 +319,10 @@
         mask: linear-gradient(black, black),
           url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 16' preserveAspectRatio='none'%3E%3Crect width='22' height='16' rx='8'/%3E%3C/svg%3E") no-repeat
           calc(50% + var(--eu-switch-pigment-origin) + var(--eu-switch-offset)) center /
-          calc(var(--eu-switch-thumb-width) * var(--eu-switch-pigment-scale) + 1.5px)
-          calc(var(--eu-switch-thumb-height) * var(--eu-switch-pigment-scale) + 1.5px);
+          calc(var(--eu-switch-thumb-width) * var(--eu-switch-lens-scale) + .5px)
+          calc(var(--eu-switch-thumb-height) * var(--eu-switch-lens-scale) + .5px);
         mask-composite: exclude;
-        transition: mask-position var(--eu-switch-travel-time) var(--eu-switch-travel-ease),
-          mask-size var(--eu-switch-scale-time) var(--eu-switch-scale-ease), background-color var(--dk-fast) ease-out;
+        transition: background-color var(--dk-fast) ease-out;
       }
       :scope[data-eu-glass-reduced='true'] .dk-switch::after,
       :scope[data-eu-glass-reduced='true'] .eu-switch-track-pigment { transition: none; }
@@ -326,16 +342,13 @@
         var(--dk-glass-optics, blur(0px)) saturate(116%);
       box-shadow: inset 0 0 0 1px var(--eu-switch-thumb-edge, rgb(36 64 83 / .14)), 0 1px 3px rgb(0 0 0 / .20);
       transition:
-        translate var(--eu-switch-travel-time) var(--eu-switch-travel-ease),
-        scale var(--eu-switch-scale-time) var(--eu-switch-scale-ease),
-        transform var(--eu-switch-elastic-time, 105ms) ease-out,
         background-color var(--eu-switch-optical-time, 150ms) ease-out,
         --eu-switch-thumb-blur var(--eu-switch-optical-time, 150ms) ease-out,
         box-shadow var(--eu-switch-optical-time, 150ms) ease-out;
     }
     @media (prefers-reduced-motion: no-preference) {
-      :scope:not([data-eu-glass-reduced='true']) .dk-switch .dk-thumb {
-        transform: scale(var(--eu-switch-elastic-scale));
+      :scope:not([data-eu-glass-reduced='true']) .dk-switch {
+        --eu-switch-elastic-scale: calc(1 + .045 * var(--eu-switch-pull-force, 0));
       }
       :scope:not([data-eu-glass-reduced='true'])
         :is(.eu-glass-switch[data-pressed]:not([data-disabled]) .dk-switch,
@@ -348,7 +361,7 @@
         --eu-switch-aperture-width: 29px;
         --eu-switch-aperture-height: 21px;
         --eu-switch-optical-time: 105ms;
-        --dk-thumb-scale: 1.39;
+        --eu-switch-lift: 1.39;
       }
     }
   }

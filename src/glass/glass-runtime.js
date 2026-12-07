@@ -2,6 +2,7 @@
  * From commit 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. Press targets and edge reflection adapted; see SOURCES.md. */
 
 import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
+import { mountSwitchWash } from './switch-wash.js'
 
 // Mount independent surface maps and input feedback for one theme container.
 let nextFilterId = 0
@@ -971,7 +972,9 @@ export function mountGlass(root, animate = true) {
     if (document.hidden) clearMotion()
   })
   on(reduced, 'change', () => clearMotion())
+  let switchWash
   watch(root, { childList: true, subtree: true }, (changes) => {
+    switchWash?.update(changes)
     if (!changes.some((change) => change.removedNodes.length)) return
     pointer?.prune()
     if (!states.size) return
@@ -992,6 +995,9 @@ export function mountGlass(root, animate = true) {
     glass = host.children[1]
   const sheen = glass.children[0],
     spread = glass.children[1]
+  const washSize = 640
+  switchWash = mountSwitchWash(root, wash, washSize, owns, queue)
+  if (switchWash) cleanup.push(switchWash.dispose)
   let point = null,
     activeTarget = null,
     material = null,
@@ -1052,7 +1058,7 @@ export function mountGlass(root, animate = true) {
     }
     paint(
       base,
-      640,
+      washSize,
       (r) =>
         (dark ? 0.042 : 0.032) *
         Math.exp((-r * r) / (2 * 78 * 78)) *
@@ -1136,6 +1142,7 @@ export function mountGlass(root, animate = true) {
     buildTextures()
     lift(activeTarget)
     if (mouse && fine.matches && point) {
+      switchWash?.paint(point, modal)
       wash.style.transform =
         'translate3d(' + point.x + 'px,' + point.y + 'px,0)'
       host.setAttribute('data-on', '')
@@ -1325,7 +1332,16 @@ export function mountGlass(root, animate = true) {
     },
     true,
   )
-  on(document, 'scroll', queue, { capture: true, passive: true })
+  on(document, 'scroll', () => {
+    switchWash?.invalidate()
+    queue()
+  }, { capture: true, passive: true })
+  function refreshWashAfterLayout(event) {
+    if ((event.propertyName === 'transform' || event.propertyName === 'translate') &&
+      event.target.matches('.dk-dialog,[data-eu-glass-host]')) switchWash?.refresh(event.target)
+  }
+  on(root, 'transitionend', refreshWashAfterLayout)
+  on(root, 'transitioncancel', refreshWashAfterLayout)
   on(
     root,
     'toggle',
@@ -1336,6 +1352,7 @@ export function mountGlass(root, animate = true) {
   )
   on(window, 'resize', () => {
     clear()
+    switchWash?.invalidate()
   })
   for (const preference of [fine, reduced, contrast, forced, opaque])
     on(preference, 'change', () => {
@@ -1346,6 +1363,7 @@ export function mountGlass(root, animate = true) {
       if ((activeTarget && !activeTarget.isConnected) || (pulseTarget && !pulseTarget.isConnected)) clear()
     },
     refresh: (target) => {
+      switchWash?.refresh(target)
       if (target?.contains(activeTarget) || target === contact?.surface) queue()
     },
   }

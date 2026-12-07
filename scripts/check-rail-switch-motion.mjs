@@ -131,7 +131,21 @@ export async function checkGlassSwitchLens(browser, base) {
       const label=control.locator('xpath=ancestor::label')
       const track=label.locator('.dk-switch')
       const lens=track.locator('.dk-thumb')
+      const pigment=track.locator('.eu-switch-track-pigment')
       await label.hover()
+      assert.deepEqual(await pigment.evaluate(node => {
+        const paint = getComputedStyle(node), frost = getComputedStyle(node.parentElement, '::after')
+        return {
+          mask: paint.maskComposite.split(',')[0],
+          inFront: Number(paint.zIndex) > Number(getComputedStyle(node.previousElementSibling).zIndex),
+          interactive: paint.pointerEvents !== 'none',
+          frostColor: frost.backgroundColor,
+          pigmentFilter: paint.backdropFilter,
+        }
+      }), {
+        mask: 'exclude', inFront: true, interactive: false, frostColor: 'rgba(0, 0, 0, 0)', pigmentFilter: 'none',
+      })
+      await expect(pigment).toHaveAttribute('aria-hidden', 'true')
       // Hover reveals the page scrollbar and briefly recenters the gallery.
       // Wait for that unrelated transition before reading fixed track bounds.
       await expect.poll(() => p.locator('html').evaluate(el =>
@@ -168,6 +182,10 @@ export async function checkGlassSwitchLens(browser, base) {
       }
       await expect(p.locator('[data-dk-glass-contact]')).toHaveCount(0)
       assert.deepEqual(await track.boundingBox(),bounds)
+      await expect.poll(() => pigment.evaluate(node => {
+        const width = parseFloat(getComputedStyle(node).maskSize.split(',').at(-1))
+        return width - node.previousElementSibling.getBoundingClientRect().width
+      })).toBeCloseTo(1.5, 1)
       await p.mouse.up()
       await expect(control).toBeChecked()
       await expect(label).not.toHaveAttribute('data-pressed','true')
@@ -352,6 +370,7 @@ export async function checkGlassSwitchLens(browser, base) {
       assert(locked && locked.width>locked.height,'The disabled thumb should also be a resting capsule')
       await p.emulateMedia({forcedColors:'active'})
       await expect(lens).toHaveCSS('backdrop-filter','none')
+      await expect(pigment).toHaveCSS('display','none')
       await handle?.dispose()
       out.push({reduce,before,held,lensPhases,caught,trackFixed:true,keyboardAndCancel:true})
     }finally{await p.close()}

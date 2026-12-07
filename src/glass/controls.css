@@ -193,9 +193,13 @@
 .dk-switch {
   --eu-switch-track-ink: var(--dk-switch-off);
   --eu-switch-thumb-ink: white;
+  --eu-switch-thumb-width: 22px;
+  --eu-switch-thumb-height: 16px;
   --eu-switch-offset: calc(var(--eu-switch-drag-x, var(--dk-thumb-x, 0px)) + var(--eu-switch-elastic-offset, 0px));
   --eu-switch-travel-time: 190ms;
   --eu-switch-travel-ease: linear(0, .27 13%, .67 32%, .94 52%, 1.025 72%, 1);
+  --eu-switch-scale-time: 128ms;
+  --eu-switch-scale-ease: cubic-bezier(.22, 1.16, .42, 1);
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -217,6 +221,7 @@
 @media (prefers-reduced-motion: no-preference) {
   :scope:not([data-eu-glass-reduced='true']) .dk-switch {
     --eu-switch-elastic-offset: var(--eu-switch-drag-overpull, 0px);
+    --eu-switch-elastic-scale: calc(1 + .045 * var(--eu-switch-pull-force, 0));
   }
 }
 .dk-switch::before { position: absolute; inset: -4px 0; border-radius: inherit; content: ''; }
@@ -229,8 +234,8 @@
   display: block;
   position: relative;
   z-index: 1;
-  width: 22px;
-  height: 16px;
+  width: var(--eu-switch-thumb-width);
+  height: var(--eu-switch-thumb-height);
   border-radius: 999px;
   background: var(--eu-switch-thumb-ink);
   box-shadow: 0 1px 2px #0003;
@@ -242,6 +247,7 @@
 .dk-switch:dir(rtl)[data-checked] { --dk-thumb-x: -16px; }
 .dk-switch[data-disabled] { opacity: .45; cursor: default; }
 .dk-switch[aria-busy="true"] { opacity: 1; cursor: progress; }
+.eu-switch-track-pigment { display: none; }
 
 @media (forced-colors: none) and (not (prefers-contrast: more)) {
   @supports (backdrop-filter: blur(1px)) {
@@ -255,21 +261,23 @@
     @supports (mask-composite: exclude) {
       .dk-switch {
         --eu-switch-aperture-start: 4px;
+        --eu-switch-pigment-origin: -8px;
         --eu-switch-aperture-width: 20px;
         --eu-switch-aperture-height: 14px;
         background: transparent;
         backdrop-filter: none;
       }
-      .dk-switch:dir(rtl) { --eu-switch-aperture-start: 20px; }
-      /* The frost and its pigment share one feathered opening inside the
-         travelling thumb. The rest of the track stays frosted. */
+      .dk-switch:dir(rtl) {
+        --eu-switch-aperture-start: 20px;
+        --eu-switch-pigment-origin: 8px;
+      }
+      /* Feather the opening in the frost behind the lens. */
       .dk-switch::after {
         content: '';
         position: absolute;
         inset: 0;
         border-radius: inherit;
         pointer-events: none;
-        background-color: var(--eu-switch-track-paint);
         backdrop-filter: blur(3px) saturate(125%);
         mask:
           linear-gradient(black, black),
@@ -278,11 +286,32 @@
           center / var(--eu-switch-aperture-width) var(--eu-switch-aperture-height);
         mask-composite: exclude;
         transition: mask-position var(--eu-switch-travel-time) var(--eu-switch-travel-ease),
-          mask-size 128ms ease-out, background-color var(--dk-fast) ease-out;
+          mask-size 128ms ease-out;
       }
-      :scope[data-eu-glass-reduced='true'] .dk-switch::after { transition: none; }
+      /* Paint the state color in front of the optical sample, with a pill
+         opening that follows the thumb. Scene colors can still refract. */
+      .eu-switch-track-pigment {
+        --eu-switch-pigment-scale: calc(var(--dk-thumb-scale, 1) * var(--eu-switch-elastic-scale, 1));
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        border-radius: inherit;
+        pointer-events: none;
+        background-color: var(--eu-switch-track-paint);
+        mask: linear-gradient(black, black),
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 16' preserveAspectRatio='none'%3E%3Crect width='22' height='16' rx='8'/%3E%3C/svg%3E") no-repeat
+          calc(50% + var(--eu-switch-pigment-origin) + var(--eu-switch-offset)) center /
+          calc(var(--eu-switch-thumb-width) * var(--eu-switch-pigment-scale) + 1.5px)
+          calc(var(--eu-switch-thumb-height) * var(--eu-switch-pigment-scale) + 1.5px);
+        mask-composite: exclude;
+        transition: mask-position var(--eu-switch-travel-time) var(--eu-switch-travel-ease),
+          mask-size var(--eu-switch-scale-time) var(--eu-switch-scale-ease), background-color var(--dk-fast) ease-out;
+      }
+      :scope[data-eu-glass-reduced='true'] .dk-switch::after,
+      :scope[data-eu-glass-reduced='true'] .eu-switch-track-pigment { transition: none; }
       @media (prefers-reduced-motion: reduce) {
-        .dk-switch::after { transition: none; }
+        .dk-switch::after, .eu-switch-track-pigment { transition: none; }
       }
     }
     .dk-switch[data-checked] { --eu-switch-track-tint: 43%; }
@@ -298,7 +327,7 @@
       box-shadow: inset 0 0 0 1px var(--eu-switch-thumb-edge, rgb(36 64 83 / .14)), 0 1px 3px rgb(0 0 0 / .20);
       transition:
         translate var(--eu-switch-travel-time) var(--eu-switch-travel-ease),
-        scale 128ms cubic-bezier(.22, 1.16, .42, 1),
+        scale var(--eu-switch-scale-time) var(--eu-switch-scale-ease),
         transform var(--eu-switch-elastic-time, 105ms) ease-out,
         background-color var(--eu-switch-optical-time, 150ms) ease-out,
         --eu-switch-thumb-blur var(--eu-switch-optical-time, 150ms) ease-out,
@@ -306,7 +335,7 @@
     }
     @media (prefers-reduced-motion: no-preference) {
       :scope:not([data-eu-glass-reduced='true']) .dk-switch .dk-thumb {
-        transform: scale(calc(1 + .045 * var(--eu-switch-pull-force, 0)));
+        transform: scale(var(--eu-switch-elastic-scale));
       }
       :scope:not([data-eu-glass-reduced='true'])
         :is(.eu-glass-switch[data-pressed]:not([data-disabled]) .dk-switch,
@@ -329,6 +358,7 @@
 @media (prefers-reduced-transparency: reduce) {
   .dk-switch { background: var(--eu-switch-track-ink); border-color: transparent; box-shadow: none; backdrop-filter: none; }
   .dk-switch::after { content: none; }
+  .eu-switch-track-pigment { display: none; }
   .dk-switch .dk-thumb {
     background: var(--eu-switch-thumb-ink);
     backdrop-filter: none;

@@ -3,6 +3,10 @@ import { expect } from '@playwright/test'
 
 async function checkSliderTravel(page, input, lens, plane) {
   await input.press('Home')
+  await page.mouse.move(12, 100)
+  // The pointer reveals the page gutter and can recenter the gallery.
+  await expect.poll(() => page.locator('html').evaluate(el =>
+    Number(getComputedStyle(el).getPropertyValue('--eu-doc-reveal')))).toBe(1)
   const rail = await input.locator('..').locator('.dk-slider-rail').boundingBox()
   const y = rail.y + rail.height / 2
   const x = progress => rail.x + rail.width * progress
@@ -37,7 +41,9 @@ async function checkSliderTravel(page, input, lens, plane) {
   assert(Math.abs(reversedStart.offset - forward.offset) < 1, 'Retarget from the frame already on screen')
   await page.clock.runFor(48)
   const reversed = await frame()
-  assert(reversed.offset < reversedStart.offset - 4 && reversed.offset > rail.width * .12 + 2)
+  assert(reversed.offset < reversedStart.offset - 4 && reversed.offset > rail.width * .12 + 2,
+    'The reversed lens should move between the painted and destination frames: ' +
+      JSON.stringify({ from: reversedStart.offset, sampled: reversed.offset, width: rail.width }))
   await page.clock.runFor(210)
   assert(Math.abs((await frame()).offset - rail.width * .12) < .6)
 
@@ -210,11 +216,34 @@ export async function checkGlassSliderFill(browser, baseUrl) {
     const filter = () => plane.evaluate(el => getComputedStyle(el).backdropFilter)
     await expect.poll(filter).toMatch(/blur\([\d.]+px\).*url\(.*saturate/)
     const originalFilter = await filter()
-    const profile = await plane.evaluate(el => {
-      const id=getComputedStyle(el).backdropFilter.match(/#([^"')]+)/)?.[1]
-      return document.getElementById(id)?.dataset.profile
+    const profile = await plane.evaluate(async el => {
+      const id = getComputedStyle(el).backdropFilter.match(/#([^"')]+)/)?.[1]
+      const filter = document.getElementById(id)
+      const texture = new Image()
+      texture.src = filter.querySelector('feImage').getAttribute('href')
+      await texture.decode()
+      const canvas = document.createElement('canvas')
+      const { width, height } = texture
+      canvas.width = width
+      canvas.height = height
+      const context = canvas.getContext('2d')
+      context.drawImage(texture, 0, 0)
+      const { data } = context.getImageData(0, 0, width, height)
+      const scale = Number(filter.querySelector('feDisplacementMap').getAttribute('scale'))
+      const field = (x, y) => (data[(y * width + x) * 4 + 1] - 128) * scale / 255
+      const cx = width / 2, cy = height / 2
+      const side = cx - Math.floor(el.offsetWidth * .39)
+      const samples = Array.from({ length: el.offsetHeight }, (_, i) => i + cy - el.offsetHeight / 2)
+      return {
+        name: filter.dataset.profile,
+        center: Math.max(...samples.map(y => Math.abs(field(cx + 8, y)))),
+        bend: Math.abs(field(side, cy + 8)),
+        ordered: samples.every((y, i) => i === 0 || y + field(side, y) > y - 1 + field(side, y - 1)),
+      }
     })
-    assert.equal(profile, 'volume-capsule')
+    assert.equal(profile.name, 'volume-capsule')
+    assert(profile.center < .2 && profile.bend > 2 && profile.ordered,
+      'The volume lens should preserve its central rail and bend it locally without folding')
     const tint = () => lens.evaluate(el => getComputedStyle(el).getPropertyValue('--dk-glass-tint').trim())
     const idleTint = await tint()
     assert.equal(idleTint, '31%')

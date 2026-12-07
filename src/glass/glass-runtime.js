@@ -121,13 +121,12 @@ export function mountGlass(root, animate = true) {
       canvas.height = ch
       const ctx = canvas.getContext('2d'),
         pixels = ctx.createImageData(cw, ch)
-      // The volume lens bends a narrow rail across two broad shoulders.
-      // Limit the vertical gradient: even at peak pressure the source
-      // coordinate progresses in one direction from top to bottom.
-      const shoulders = volumeShift && Array.from({ length: cw }, (_, x) => {
+      // Keep the thin rail straight through the flat center. Refraction
+      // rolls in at the sides without folding the vertical source coordinate.
+      const bevel = volumeShift && Array.from({ length: cw }, (_, x) => {
         const px = ((x + 0.5) * mw) / cw - margin - w / 2
-        const u = Math.min(1, Math.abs(px) / (w / 2 - 4))
-        return .33 + .22 * Math.sin(Math.PI * u) ** 2
+        const u = Math.max(0, Math.min(1, Math.abs(px) / (w * .215) - 1))
+        return .42 * u * u * (3 - 2 * u) / volumeShift
       })
       for (let y = 0; y < ch; y++)
         for (let x = 0; x < cw; x++) {
@@ -150,9 +149,9 @@ export function mountGlass(root, animate = true) {
           // Sample inward through the convex bevel. The flat center has no displacement.
           pixels.data[i] = Math.round(128 - 127 * nx * strength)
           let vertical = ny * strength
-          if (shoulders) {
+          if (bevel) {
             const sampleY = Math.max(-h / 2, Math.min(h / 2, py))
-            vertical = sampleY * (shoulders[x] + .14 * Math.abs(sampleY) / (h / 2)) / volumeShift
+            vertical = sampleY * bevel[x]
           }
           pixels.data[i + 1] = Math.round(128 - 127 * vertical)
           // The spare blue channel carries a continuous edge-light mask, not a fixed light.

@@ -316,6 +316,7 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       data-disabled={state.isDisabled || undefined} data-focus-visible={state.isFocusVisible || undefined}
       aria-busy={pending || undefined}>
       <span className="dk-thumb" />
+      <span className="eu-switch-track-pigment" aria-hidden="true" />
     </span>}
   </AriaSwitch>
 }

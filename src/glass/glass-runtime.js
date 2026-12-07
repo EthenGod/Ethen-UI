@@ -99,13 +99,31 @@ export function mountGlass(root, animate = true) {
     })
     const rayPeak = Math.max(...rays)
     for (let i = 0; i < rays.length; i++) rays[i] /= rayPeak
-    // Normal pixels depend only on geometry. Keep independent SVG filters for
-    // per-surface bounds, blur and pressure, and discard the last unused map.
-    const normalMaps = new Map()
+    // Maps contain only encoded geometry, never a sampled backdrop or DOM.
+    // Keep a small idle LRU for returning menus/dialogs. Live maps and
+    // per-surface filters retain their independent bounds, blur and pressure.
+    const normalMaps = new Map(), idleNormals = new Map()
+    const maxIdleMaps = 24, maxIdleBytes = 512 * 1024
+    let idleBytes = 0
+    function takeIdleNormals(key) {
+      const entry = idleNormals.get(key)
+      if (!entry) return undefined
+      idleNormals.delete(key)
+      idleBytes -= entry.bytes
+      return entry
+    }
     function releaseNormals(rec) {
-      if (!rec.normals) return
-      if (--rec.normals.users === 0) normalMaps.delete(rec.normals.key)
+      const entry = rec.normals
+      if (!entry) return
       rec.normals = null
+      if (--entry.users !== 0) return
+      normalMaps.delete(entry.key)
+      if (entry.bytes > maxIdleBytes) return
+      idleNormals.set(entry.key, entry)
+      idleBytes += entry.bytes
+      while (idleNormals.size > maxIdleMaps || idleBytes > maxIdleBytes) {
+        takeIdleNormals(idleNormals.keys().next().value)
+      }
     }
     const easeUnit = (value) => {
       const t = Math.max(0, Math.min(1, value))
@@ -128,36 +146,50 @@ export function mountGlass(root, animate = true) {
         pixels = ctx.createImageData(cw, ch)
       // Preserve the thin rail's flat corridor. Let the surrounding backdrop
       // bend into the round shoulders with a monotonic source coordinate.
-      const shoulders = volumeShift && Array.from({ length: cw }, (_, x) => {
-        const px = ((x + 0.5) * mw) / cw - margin - w / 2
-        return easeUnit(Math.abs(px) / (w * .215) - 1)
-      })
+      const data = pixels.data,
+        halfW = w / 2,
+        halfH = h / 2,
+        innerX = halfW - r,
+        innerY = halfH - r,
+        qxs = new Float64Array(cw),
+        signs = new Int8Array(cw),
+        shoulders = volumeShift ? new Float64Array(cw) : null
+      for (let x = 0; x < cw; x++) {
+        const px = ((x + 0.5) * mw) / cw - margin - halfW
+        const abs = Math.abs(px)
+        qxs[x] = abs - innerX
+        signs[x] = Math.sign(px)
+        if (shoulders) shoulders[x] = easeUnit(abs / (w * .215) - 1)
+      }
+      let i = 0
       for (let y = 0; y < ch; y++) {
-        const py = ((y + 0.5) * mh) / ch - margin - h / 2
-        const beyondRail = shoulders ? Math.max(0, Math.min(h / 2, Math.abs(py)) - 5) : 0
-        const depth = .52 * Math.sign(py) * beyondRail * beyondRail / (beyondRail + 3.5)
-        const sideGain = shoulders ? 1 + .19 * easeUnit((Math.abs(py) - 3) / 7) : 1
-        for (let x = 0; x < cw; x++) {
-          const px = ((x + 0.5) * mw) / cw - margin - w / 2
-          const qx = Math.abs(px) - (w / 2 - r),
-            qy = Math.abs(py) - (h / 2 - r)
-          const ax = Math.max(0, qx),
-            ay = Math.max(0, qy),
-            length = Math.hypot(ax, ay)
+        const py = ((y + 0.5) * mh) / ch - margin - halfH,
+          absY = Math.abs(py),
+          qy = absY - innerY,
+          ay = Math.max(0, qy),
+          signY = Math.sign(py),
+          beyondRail = shoulders ? Math.max(0, Math.min(halfH, absY) - 5) : 0,
+          depth = .52 * signY * beyondRail * beyondRail / (beyondRail + 3.5),
+          sideGain = shoulders ? 1 + .19 * easeUnit((absY - 3) / 7) : 1,
+          sampleY = shoulders ? Math.max(-halfH, Math.min(halfH, py)) : 0
+        for (let x = 0; x < cw; x++, i += 4) {
+          const qx = qxs[x],
+            ax = Math.max(0, qx),
+            // A one-axis hypot is exactly the nonzero leg. Only the rounded
+            // corners need the two-axis calculation.
+            length = ax && ay ? Math.hypot(ax, ay) : ax || ay
           const distance = length + Math.min(Math.max(qx, qy), 0) - r
           const u = Math.max(0, Math.min(1, -distance / band))
           const position = u * 512,
             index = Math.min(511, Math.floor(position))
           const strength =
             rays[index] + (rays[index + 1] - rays[index]) * (position - index)
-          const nx = (length ? ax / length : qx > qy ? 1 : 0) * Math.sign(px)
-          const ny = (length ? ay / length : qy >= qx ? 1 : 0) * Math.sign(py),
-            i = (y * cw + x) * 4
-          pixels.data[i] = Math.round(128 - 127 * nx * strength * sideGain)
+          const nx = (length ? ax / length : qx > qy ? 1 : 0) * signs[x]
+          const ny = (length ? ay / length : qy >= qx ? 1 : 0) * signY
+          data[i] = Math.round(128 - 127 * nx * strength * sideGain)
           let vertical = ny * strength
           let rim = 128
           if (shoulders) {
-            const sampleY = Math.max(-h / 2, Math.min(h / 2, py))
             const shoulder = shoulders[x]
             vertical = (.42 * sampleY * shoulder + depth * (1 - .76 * shoulder)) / volumeShift
             // Taper the reflection at both ends of the bevel. Its color still
@@ -169,9 +201,9 @@ export function mountGlass(root, animate = true) {
             const edge = edgeResponse[index] + (edgeResponse[index + 1] - edgeResponse[index]) * (position - index)
             rim = Math.round(255 * edge)
           }
-          pixels.data[i + 1] = Math.round(128 - 127 * vertical)
-          pixels.data[i + 2] = rim
-          pixels.data[i + 3] = 255
+          data[i + 1] = Math.round(128 - 127 * vertical)
+          data[i + 2] = rim
+          data[i + 3] = 255
         }
       }
       ctx.putImageData(pixels, 0, 0)
@@ -317,11 +349,14 @@ export function mountGlass(root, animate = true) {
         .setAttribute('stdDeviation', blur)
       if (rec.normals?.key !== geometry) {
         releaseNormals(rec)
-        let normals = normalMaps.get(geometry)
+        let normals = normalMaps.get(geometry) ?? takeIdleNormals(geometry)
         if (!normals) {
-          normals = { key: geometry, users: 0, images: renderNormals(w, h, r, cap, margin, band, sliced, slider ? shift : 0) }
-          normalMaps.set(geometry, normals)
+          const images = renderNormals(w, h, r, cap, margin, band, sliced, slider ? shift : 0)
+          // Budget conservatively using up to two bytes per JS string code unit.
+          const bytes = images.reduce((sum, value) => sum + value.length * 2, 0)
+          normals = { key: geometry, users: 0, images, bytes }
         }
+        normalMaps.set(geometry, normals)
         rec.normals = normals
         normals.users++
         rec.images.forEach((image, i) => image.setAttribute('href', normals.images[i]))
@@ -487,6 +522,8 @@ export function mountGlass(root, animate = true) {
       }
       records.clear()
       normalMaps.clear()
+      idleNormals.clear()
+      idleBytes = 0
       pressureTransitions.clear()
     })
     for (const preference of [opaque, forced, contrast])
@@ -1063,20 +1100,39 @@ export function mountGlass(root, animate = true) {
       canvas.width = canvas.height = size
       const ctx = canvas.getContext('2d'),
         image = ctx.createImageData(size, size)
-      for (let y = 0; y < size; y++)
-        for (let x = 0; x < size; x++) {
-          const dx = (x + 0.5 - half) / dpr,
-            dy = (y + 0.5 - half) / dpr,
-            r = Math.hypot(dx, dy)
-          const shift = ((x >> 3) * 13 + (y >> 3) * 7) & 7
-          const noise =
-            thresholds[((y + shift) & 7) * 8 + ((x + shift * 3) & 7)]
-          const i = (y * size + x) * 4
-          image.data[i] = color[0]
-          image.data[i + 1] = color[1]
-          image.data[i + 2] = color[2]
-          image.data[i + 3] = Math.floor(255 * profile(r) + noise)
+      // The radial profile is symmetric across both axes and the diagonal.
+      // Only evaluate each radius once; dithering still uses the exact pixel.
+      const foldedSize = Math.ceil(size / 2)
+      const alpha = new Float64Array(foldedSize * (foldedSize + 1) / 2)
+      const fold = new Uint16Array(size), triangle = new Uint32Array(size)
+      for (let y = 0; y < foldedSize; y++) {
+        const dy = (y + .5 - half) / dpr, row = y * (y + 1) / 2
+        for (let x = 0; x <= y; x++) {
+          const dx = (x + .5 - half) / dpr
+          alpha[row + x] = 255 * profile(Math.hypot(dx, dy))
         }
+      }
+      for (let x = 0; x < size; x++) {
+        fold[x] = Math.min(x, size - 1 - x)
+        triangle[x] = fold[x] * (fold[x] + 1) / 2
+      }
+      const rgba = new Uint32Array(image.data.buffer, image.data.byteOffset, size * size)
+      const littleEndian = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1
+      const rgb = littleEndian
+        ? color[0] | color[1] << 8 | color[2] << 16
+        : color[0] << 24 | color[1] << 16 | color[2] << 8
+      const alphaShift = littleEndian ? 24 : 0
+      let i = 0
+      for (let y = 0; y < size; y++) {
+        const fy = fold[y], row = triangle[y], yShift = (y >> 3) * 7
+        for (let x = 0; x < size; x++, i++) {
+          const fx = fold[x]
+          const opacity = alpha[fx <= fy ? row + fx : triangle[x] + fy]
+          const shift = ((x >> 3) * 13 + yShift) & 7
+          const noise = thresholds[((y + shift) & 7) * 8 + ((x + shift * 3) & 7)]
+          rgba[i] = rgb | Math.floor(opacity + noise) << alphaShift
+        }
+      }
       ctx.putImageData(image, 0, 0)
     }
     paint(

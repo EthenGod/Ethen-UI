@@ -718,7 +718,7 @@
         box-shadow: none;
       }
       .dk-slider-fill {
-        background: color-mix(in srgb, var(--dk-accent) 68%, transparent);
+        background: color-mix(in srgb, var(--dk-accent) 55%, transparent);
       }
       .dk-slider-thumb,
       .dk-slider-control:is(:hover, .is-scrubbing) .dk-slider-thumb {

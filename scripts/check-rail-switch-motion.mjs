@@ -124,6 +124,7 @@ export async function checkGlassSwitchLens(browser, base) {
   for(const reduce of [false,true]) {
     const p=await browser.newPage({ viewport:{width:1019,height:1200},reducedMotion:reduce?'reduce':'no-preference' })
     try{
+      await p.clock.install()
       await p.goto(base+'?mode=light&scene=blue#glass')
       const card=p.locator('[data-component=glass-switch]')
       const control=card.getByRole('switch',{name:'自动同步',exact:true})
@@ -131,6 +132,10 @@ export async function checkGlassSwitchLens(browser, base) {
       const track=label.locator('.dk-switch')
       const lens=track.locator('.dk-thumb')
       await label.hover()
+      // Hover reveals the page scrollbar and briefly recenters the gallery.
+      // Wait for that unrelated transition before reading fixed track bounds.
+      await expect.poll(() => p.locator('html').evaluate(el =>
+        Number(getComputedStyle(el).getPropertyValue('--eu-doc-reveal')))).toBe(1)
       const handle=await lens.elementHandle()
       const bounds=await track.boundingBox()
       const box=await lens.boundingBox()
@@ -285,6 +290,53 @@ export async function checkGlassSwitchLens(browser, base) {
       await drag(-23)
       await expect(control).not.toBeChecked()
       await expect(track).toHaveAttribute('data-changes','6')
+      let caught
+      if (!reduce) {
+        await expect.poll(async () => (await paint()).offset).toBeCloseTo(0, 1)
+        await p.clock.pauseAt(await p.evaluate(() => Date.now() + 160))
+        const clock = await p.context().newCDPSession(p)
+        await clock.send('Animation.enable')
+        await clock.send('Animation.setPlaybackRate', { playbackRate: .04 })
+        try {
+          await control.press('Space')
+          await expect(control).toBeChecked()
+          const position = await lens.evaluate(el => {
+            const travel = el.getAnimations().find(a => a.transitionProperty === 'translate')
+            if (!travel) throw Error('No switch travel to interrupt')
+            travel.pause()
+            travel.currentTime = Number(travel.effect.getTiming().duration) * .31
+            return parseFloat(getComputedStyle(el).translate)
+          })
+          assert(position > 1 && position < 13)
+          await track.evaluate(el => {
+            const changes = new MutationObserver(() => {
+              if (!el.hasAttribute('data-eu-switch-dragging')) return
+              el.dataset.firstCatch = el.style.getPropertyValue('--eu-switch-drag-x')
+              changes.disconnect()
+            })
+            changes.observe(el, { attributes: true, attributeFilter: ['style'] })
+          })
+          const cx = hit.x + hit.width / 2, cy = hit.y + hit.height / 2
+          await p.mouse.move(cx, cy)
+          await p.mouse.down()
+          await p.mouse.move(cx + 8, cy)
+          await expect(track).toHaveAttribute('data-eu-switch-dragging', '')
+          const painted = await track.evaluate(el => parseFloat(el.dataset.firstCatch))
+          assert(Math.abs(painted - position) < .7, 'A new drag starts at the painted capsule')
+          await p.clock.runFor(120)
+          const heldOffset = (await paint()).offset
+          assert(heldOffset > 16 && heldOffset < 18.4)
+          await p.mouse.move(cx, cy)
+          await p.mouse.up()
+          await expect(control).toBeChecked()
+          await expect(track).toHaveAttribute('data-changes', '7')
+          caught = { position, painted, heldOffset }
+        } finally {
+          await clock.send('Animation.setPlaybackRate', { playbackRate: 1 })
+          await clock.detach()
+          await p.clock.resume()
+        }
+      }
       const disabled=card.getByRole('switch',{name:'锁定设置'})
       await expect(disabled).toBeDisabled()
       const locked=await disabled.locator('xpath=ancestor::label').locator('.dk-thumb').boundingBox()
@@ -292,7 +344,7 @@ export async function checkGlassSwitchLens(browser, base) {
       await p.emulateMedia({forcedColors:'active'})
       await expect(lens).toHaveCSS('backdrop-filter','none')
       await handle?.dispose()
-      out.push({reduce,before,held,lensPhases,trackFixed:true,keyboardAndCancel:true})
+      out.push({reduce,before,held,lensPhases,caught,trackFixed:true,keyboardAndCancel:true})
     }finally{await p.close()}
   }
   return out

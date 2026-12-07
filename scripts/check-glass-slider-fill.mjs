@@ -9,13 +9,15 @@ async function checkSliderTravel(page, input, lens, plane) {
   const frame = () => lens.evaluate(el => {
     const r = el.getBoundingClientRect(), cs = getComputedStyle(el)
     const filter = getComputedStyle(el.firstElementChild).backdropFilter
+    const track = el.parentElement
+    const fill = track.querySelector('.dk-slider-fill').getBoundingClientRect()
     const id = filter.match(/#([^"')]+)/)?.[1]
     const optics = document.getElementById(id)
     const red = optics?.querySelector('[data-dk-red-wave]')
     const mean = optics?.querySelector('feDisplacementMap')
     return {
       x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height,
-      offset: parseFloat(cs.translate), shapeX: parseFloat(cs.getPropertyValue('--eu-slider-strain-x')) || 0,
+      offset: parseFloat(cs.translate), fill: fill.right - track.getBoundingClientRect().left, shapeX: parseFloat(cs.getPropertyValue('--eu-slider-strain-x')) || 0,
       filter, id, shift: red && Number(mean.getAttribute('scale')) - Number(red.getAttribute('scale')),
     }
   })
@@ -25,7 +27,8 @@ async function checkSliderTravel(page, input, lens, plane) {
   await expect(input).toHaveValue('68')
   const first = await frame()
   assert(Math.abs(first.offset - start.offset) < 1, 'The click should start at the painted position')
-  await page.clock.runFor(48)
+  // Start the reversal once the next click is outside the painted lens.
+  await page.clock.runFor(96)
   const forward = await frame()
   assert(forward.offset > first.offset + 4 && forward.offset < rail.width * .68 - 4)
   await page.mouse.click(x(.12), y)
@@ -37,6 +40,38 @@ async function checkSliderTravel(page, input, lens, plane) {
   assert(reversed.offset < reversedStart.offset - 4 && reversed.offset > rail.width * .12 + 2)
   await page.clock.runFor(210)
   assert(Math.abs((await frame()).offset - rail.width * .12) < .6)
+
+  await page.mouse.move(x(.67), y)
+  await page.mouse.down()
+  await page.clock.runFor(48)
+  const heldTrack = await frame()
+  assert(heldTrack.offset > rail.width * .12 + 5 && heldTrack.offset < rail.width * .67 - 5,
+    'An empty-track press must move before pointerup')
+  assert(Math.abs(heldTrack.fill - heldTrack.offset) < 1, 'The fill should follow the held preview')
+  await expect(input).toHaveValue('12')
+  await page.mouse.move(x(.78), y)
+  await page.clock.runFor(16)
+  const takeover = await frame()
+  await expect(input).toHaveValue('78')
+  assert(takeover.offset >= heldTrack.offset - 1 && takeover.offset < rail.width * .78 - 8,
+    'Early motion must take over from the painted frame')
+  await page.clock.runFor(165)
+  const tracked = await frame()
+  assert(Math.abs(tracked.offset - rail.width * .78) < .7)
+  await page.mouse.up()
+
+  await page.mouse.move(x(.25), y)
+  await page.mouse.down()
+  await page.clock.runFor(245)
+  const arrivedHeld = await frame()
+  assert(Math.abs(arrivedHeld.offset - rail.width * .25) < .7)
+  await expect(input).toHaveValue('78')
+  await page.mouse.move(x(.29), y)
+  await page.clock.runFor(16)
+  const lateDrag = await frame()
+  assert(Math.abs(lateDrag.offset - rail.width * .29) < .7, 'After arrival the thumb should directly follow the pointer')
+  await page.mouse.up()
+  await expect(input).toHaveValue('29')
 
   await page.mouse.click(x(.6), y)
   await expect(input).toHaveValue('60')
@@ -78,7 +113,8 @@ async function checkSliderTravel(page, input, lens, plane) {
   await page.clock.runFor(350)
   await page.clock.resume()
   await expect.poll(async () => (await frame()).w).toBeCloseTo(42, 1)
-  return { start, first, forward, reversedStart, reversed, held, raised, lowered, high, turning, low }
+  return { start, first, forward, reversedStart, reversed, heldTrack, takeover, tracked, arrivedHeld, lateDrag,
+    held, raised, lowered, high, turning, low }
 }
 
 async function checkTouchTrack(browser, baseUrl) {
@@ -92,12 +128,17 @@ async function checkTouchTrack(browser, baseUrl) {
     const box = await rail.boundingBox(), x = box.x + box.width * .24, y = box.y + box.height / 2
     const read = () => rail.locator('.dk-slider-thumb').evaluate(el => parseFloat(el.style.translate))
     const cdp = await p.context().newCDPSession(p)
+    await p.clock.pauseAt(await p.evaluate(() => Date.now() + 180))
+    const initial = await read()
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+    await p.clock.runFor(48)
+    assert((await read()) < initial - 4, 'A touch hold can preview the track position')
     await expect(input).toHaveValue('64')
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
+    await p.clock.runFor(145)
     await expect(input).toHaveValue('64')
+    assert(Math.abs((await read()) - initial) < 1, 'A cancelled preview must restore the painted value')
 
-    await p.clock.pauseAt(await p.evaluate(() => Date.now() + 180))
     const start = await read()
     await p.touchscreen.tap(x, y)
     await expect(input).toHaveValue('24')

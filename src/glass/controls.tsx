@@ -139,11 +139,17 @@ export interface GlassSwitchProps {
 export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChange, disabled = false,
   pending = false, className, name, value }: GlassSwitchProps) {
   const control = useRef<HTMLLabelElement>(null)
+  const reduced = useGlassReducedMotion()
+  const motionReduced = useRef(reduced)
+  motionReduced.current = reduced
   useEffect(() => {
     const target = control.current!
     const doc = target.ownerDocument
     const win = doc.defaultView!
     const track = target.querySelector<HTMLElement>('.dk-switch')!
+    const thumb = track.querySelector<HTMLElement>('.dk-thumb')!
+    const systemReduced = win.matchMedia('(prefers-reduced-motion: reduce)')
+    const canAnimate = () => !systemReduced.matches && !motionReduced.current
     let moving = 0
     let press: AbortController | undefined
     let cancelled = false
@@ -177,11 +183,14 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       const options = { capture: true, passive: true, signal: press.signal }
       const mayDrag = track.contains(event.target as Node)
       const rtl = mayDrag && win.getComputedStyle(track).direction === 'rtl'
-      const travel = mayDrag ? track.clientWidth - 4 - track.firstElementChild!.clientWidth : 0
+      const travel = mayDrag ? track.clientWidth - 4 - thumb.clientWidth : 0
       const initial = input.checked ? travel : 0
       let dragging = false
+      let frame = 0, dragX = clientX
+      let handoff: { offset: number; lastFrame: number; elapsed: number } | undefined
 
       function clear() {
+        win.cancelAnimationFrame(frame)
         press?.abort()
         press = undefined
         cancelGesture = undefined
@@ -207,6 +216,24 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       const direction = rtl ? -1 : 1
       const proposed = (x: number) => initial + (x - clientX) * direction
       const position = (x: number) => Math.max(0, Math.min(travel, proposed(x)))
+      function paintDrag(now: number) {
+        const offset = position(dragX)
+        let remaining = 0
+        if (handoff && canAnimate()) {
+          handoff.elapsed += Math.max(0, Math.min(32, now - handoff.lastFrame))
+          handoff.lastFrame = now
+          remaining = Math.max(0, 1 - handoff.elapsed / 105)
+        }
+        const compensation = (handoff?.offset ?? 0) * remaining * remaining * (3 - 2 * remaining)
+        const visible = Math.max(0, Math.min(travel, offset + compensation))
+        // The grip can stretch beyond either end. Selection still uses
+        // the clamped track coordinate and the native checkbox.
+        const strain = 2.4 * Math.tanh((proposed(dragX) - offset) / 18)
+        track.style.setProperty('--eu-switch-drag-x', visible * direction + 'px')
+        track.style.setProperty('--eu-switch-drag-overpull', strain * direction + 'px')
+        frame = remaining ? win.requestAnimationFrame(paintDrag) : 0
+        if (!frame) handoff = undefined
+      }
       win.addEventListener('pointerup', event => {
         if (event.pointerId !== pointerId) return
         if (disabled() || pointerBeyondViewport(event, win)) { cancel(); return }
@@ -237,18 +264,22 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
           const threshold = pointerType === 'touch' ? 9 : 6
           if (dy >= threshold && dy >= dx) { cancel(); return }
           if (dx < threshold || dx < dy * 1.25) return
+          if (canAnimate() && track.hasAttribute('data-eu-switch-moving')) {
+            const painted = parseFloat(win.getComputedStyle(thumb).translate) * direction
+            if (Number.isFinite(painted) && Math.abs(painted - initial) > .6) {
+              // A new drag can catch the capsule during a click, keyboard
+              // change, or elastic return. Continue from its painted frame.
+              handoff = { offset: painted - position(event.clientX), lastFrame: win.performance.now(), elapsed: 0 }
+            }
+          }
           dragging = true
           cancelled = true
           cancelPress()
           target.setPointerCapture(pointerId)
           track.setAttribute('data-eu-switch-dragging', '')
         }
-        const offset = position(event.clientX)
-        // A small resisted overpull is visual only. Selection still uses
-        // the clamped track coordinate and the native checkbox.
-        const strain = 2.4 * Math.tanh((proposed(event.clientX) - offset) / 18)
-        track.style.setProperty('--eu-switch-drag-x', offset * direction + 'px')
-        track.style.setProperty('--eu-switch-drag-overpull', strain * direction + 'px')
+        dragX = event.clientX
+        if (!frame) paintDrag(handoff?.lastFrame ?? win.performance.now())
       }, options)
       doc.addEventListener('visibilitychange', () => { if (doc.hidden) cancel() }, options)
     }
@@ -265,8 +296,8 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       target.removeEventListener('pointerdown', watchPress)
       target.removeEventListener('click', preventCancelledClick, true)
       selection.disconnect()
+      cancelGesture?.()
       stopMoving()
-      press?.abort()
     }
   }, [])
   return <AriaSwitch ref={control} id={id} aria-label={label} isSelected={checked} defaultSelected={defaultChecked}

@@ -232,7 +232,7 @@ export function mountGlass(root, animate = true) {
       const band = header
         ? cap
         : Math.min(36, Math.min(w, h) * 0.48, Math.max(12, r || 24))
-      const shift = rayPeak * band * (slider ? .79 : switchLens ? .64 : 1)
+      const shift = rayPeak * band * (slider ? .79 : switchLens ? .39 : 1)
       if (!rec.filter) {
         const filter = document.createElementNS(ns, 'filter')
         filter.id = 'dk-rim-' + ++nextFilterId
@@ -244,6 +244,10 @@ export function mountGlass(root, animate = true) {
         // The volume lens uses one extra sample of the same scene for red.
         // This is local dispersion from the same normals, including at rest,
         // so holding, starting, and stopping never swap an optical layer.
+        // A thin rail can fold back into a separate stripe near the top or
+        // bottom of this aperture. Keep lateral refraction and chromatic
+        // separation, but attenuate the vertical component about its neutral.
+        const verticalNormal = slider ? 'slope=".62244" intercept=".18756"' : 'slope="1.003937" intercept="-.003937"'
         const spectrum = slider ? `
           <feDisplacementMap data-dk-red-wave="" in="frosted" in2="normalField" xChannelSelector="R" yChannelSelector="G" result="redWave"/>
           <feColorMatrix in="redWave" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="warmChannel"/>
@@ -252,7 +256,7 @@ export function mountGlass(root, animate = true) {
           <feComposite in="spectral" in2="glassBody" operator="in" result="lensBody"/>` : ''
         const lightResponse = `<feFuncR type="gamma" exponent="2"/><feFuncG type="gamma" exponent="2"/><feFuncB type="gamma" exponent="2"/><feFuncA type="linear" slope=".07"${header ? ' data-rim-light=""' : ''}/>`
         filter.innerHTML = `${sliced ? Array.from({ length: 9 }, (_, i) => '<feImage result="normal' + i + '" preserveAspectRatio="none"/>').join('') + '<feMerge result="normal">' + Array.from({ length: 9 }, (_, i) => '<feMergeNode in="normal' + i + '"/>').join('') + '</feMerge>' : '<feImage result="normal" preserveAspectRatio="none"/>'}
-          <feComponentTransfer in="normal" result="normalField"><feFuncR type="linear" slope="1.003937" intercept="-.003937"/><feFuncG type="linear" slope="1.003937" intercept="-.003937"/></feComponentTransfer>
+          <feComponentTransfer in="normal" result="normalField"><feFuncR type="linear" slope="1.003937" intercept="-.003937"/><feFuncG type="linear" ${verticalNormal}/></feComponentTransfer>
           <feGaussianBlur in="SourceGraphic" stdDeviation="${blur}" data-dk-blur="" result="frosted"/>
           <feDisplacementMap in="frosted" in2="normalField" scale="${shift * 2}" xChannelSelector="R" yChannelSelector="G" result="glassBody"/>
           ${spectrum}

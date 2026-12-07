@@ -270,7 +270,7 @@
         backdrop-filter: blur(3px) saturate(125%);
         mask:
           linear-gradient(black, black),
-          radial-gradient(ellipse closest-side, black 59%, transparent) no-repeat
+          radial-gradient(ellipse closest-side, black 56%, transparent) no-repeat
           calc(var(--eu-switch-aperture-start) + var(--eu-switch-offset) + (20px - var(--eu-switch-aperture-width)) / 2)
           center / var(--eu-switch-aperture-width) var(--eu-switch-aperture-height);
         mask-composite: exclude;

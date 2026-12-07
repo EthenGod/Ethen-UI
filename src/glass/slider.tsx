@@ -26,10 +26,12 @@ type Drag = {
   startX: number; startY: number; x: number; y: number; time: number
   sampleX: number; sampleY: number; sampleTime: number
   edge: number; lift: number; horizontalTouch?: boolean; sent?: number
+  handoff?: { offset: number; lastFrame: number; elapsed: number }
 }
 type Axis = { strain: number; velocity: number }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+const ease = (progress: number) => progress * progress * (3 - 2 * progress)
 
 // Integrate a damped spring in small steps. Its velocity survives a reversal
 // and falls to zero on release, without a new transform or optical state.
@@ -84,10 +86,14 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       rtl = win.getComputedStyle(input).direction === 'rtl'
       destination = n
       if (instant || n === displayed) { paint(n); return }
-      const from = displayed, start = win.performance.now()
+      const from = displayed
+      let elapsed = 0, lastFrame = win.performance.now()
       const tick = (now: number) => {
-        const t = clamp((now - start) / duration, 0, 1)
-        paint(from + (n - from) * (1 - Math.pow(1 - t, 3)))
+        // A slow optical frame must not spend the whole position transition.
+        elapsed += clamp(now - lastFrame, 0, 32)
+        lastFrame = now
+        const t = Math.min(1, elapsed / duration)
+        paint(from + (n - from) * ease(t))
         frame = t < 1 ? win.requestAnimationFrame(tick) : 0
       }
       frame = win.requestAnimationFrame(tick)
@@ -162,7 +168,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       const dx = Math.abs(x - g.startX), dy = Math.abs(y - g.startY)
       return dx > 2 && dx > dy * 1.25
     }
-    function paintDrag() {
+    function paintDrag(now = win.performance.now()) {
       dragFrame = 0
       if (!drag) return
       const g = drag, offset = g.x - g.left - g.grab
@@ -170,16 +176,30 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
         if (!horizontalIntent(g, g.x, g.y)) return
         g.horizontalTouch = true
       }
+      const target = valueAt(g, offset)
       if (g.kind !== 'drag') {
         const dx = Math.abs(g.x - g.startX), dy = Math.abs(g.y - g.startY)
         if (g.kind === 'track' ? dx < 4 : dx + dy < 1) return
+        if (g.kind === 'track' && frame) {
+          // Keep the exact painted position when the pointer takes over a
+          // track seek. Follow its movement while the remaining gap eases out.
+          stopMove()
+          g.handoff = { offset: displayed - target, lastFrame: now, elapsed: 0 }
+        }
         g.kind = 'drag'
         fill.setAttribute('data-follow', '')
       }
-      const target = valueAt(g, offset)
       choose(g, target)
-      paint(target)
+      let progress = 1
+      if (g.handoff && canAnimate()) {
+        g.handoff.elapsed += clamp(now - g.handoff.lastFrame, 0, 32)
+        g.handoff.lastFrame = now
+        progress = Math.min(1, g.handoff.elapsed / 135)
+      }
+      paint(target + (g.handoff?.offset ?? 0) * (1 - ease(progress)))
       deformLens(g, offset)
+      if (progress < 1) dragFrame = win.requestAnimationFrame(paintDrag)
+      else g.handoff = undefined
     }
     function finish(event?: PointerEvent, cancelled = false) {
       if (!drag || event && event.pointerId !== drag.id) return
@@ -193,6 +213,8 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
         if (g.kind === 'track' && Math.abs(g.y - g.startY) < 9) choose(g, valueAt(g, g.x - g.left))
         else if (g.kind === 'drag') paintDrag()
       }
+      win.cancelAnimationFrame(dragFrame)
+      dragFrame = 0
       drag = null
       impulseUntil = 0
       if (cancelled) clearLens()
@@ -203,9 +225,9 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       control.classList.remove('is-scrubbing')
       if (cancelled || g.kind === 'track') fill.removeAttribute('data-follow')
       if (input.hasPointerCapture(g.id)) input.releasePointerCapture(g.id)
-      // A track click commits the controlled value once. The same cancellable
-      // position tween handles the click and a subsequent controlled update.
-      move(state.current.value, g.kind === 'drag' ? 120 : 190, cancelled)
+      // A valid release commits the value; a cancelled track preview returns
+      // to the controlled value without a change event.
+      move(state.current.value, g.kind === 'drag' || cancelled ? 120 : 190, cancelled && g.kind !== 'track')
     }
     // Native ranges may still commit from touchstart after a cancelled
     // pointerdown. Hit the pointer layer and retain the range for focus,
@@ -233,6 +255,10 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       input.focus({ preventScroll: true })
       input.setPointerCapture(event.pointerId)
       control.classList.add('is-scrubbing')
+      if (!grab) {
+        fill.removeAttribute('data-follow')
+        move(valueAt(drag, x - r.left))
+      }
     }, options)
     hit.addEventListener('touchmove', event => {
       const g = drag, touch = event.touches[0]
@@ -277,7 +303,14 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     reflect.current = () => {
       if (drag && (input.disabled || drag.min !== Number(input.min) || drag.max !== Number(input.max) ||
         drag.step !== (Number(input.step) || 1))) finish(undefined, true)
-      if (!canAnimate()) clearLens()
+      if (!canAnimate()) {
+        clearLens()
+        if (drag && (frame || drag.handoff)) {
+          stopMove()
+          drag.handoff = undefined
+          paint(valueAt(drag, drag.x - drag.left - drag.grab))
+        }
+      }
       if (!drag) {
         const next = state.current.value, direct = next === nativeValue
         if (direct || next !== pointerValue) fill.removeAttribute('data-follow')

@@ -47,7 +47,11 @@ const bareGlassGutter = () => page.screenshot({
 // even across a single row, so compare the painted gutter to its own backdrop.
 async function documentRail(png, backdrop) {
   return page.evaluate(async ({ data, backdrop }) => {
-    const width = innerWidth - document.body.clientWidth
+    const rail = document.querySelector('.eu-document-scrollbar')
+    const enhanced = document.documentElement.hasAttribute('data-eu-document-rail')
+    const overflow = document.scrollingElement.scrollHeight > innerHeight
+    const width = enhanced ? (overflow ? Math.round(rail.getBoundingClientRect().width) : 0) : innerWidth - document.body.clientWidth
+    if (!width) return { width: 0, overflow, runs: [] }
     async function readGutter(base64) {
       const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,' + base64)).blob())
       const canvas = document.createElement('canvas')
@@ -60,7 +64,6 @@ async function documentRail(png, backdrop) {
     }
     const pixels = await readGutter(data)
     const bare = backdrop ? await readGutter(backdrop) : undefined
-    const rail = document.querySelector('.eu-document-scrollbar')
     const box = rail?.getBoundingClientRect()
     const top = box ? Math.max(0, Math.ceil(box.top)) : 0
     const bottom = box ? Math.min(innerHeight, Math.floor(box.bottom)) : innerHeight
@@ -146,7 +149,7 @@ async function outer(url, phase, library, route, mode, scene, viewport = options
   if (phase === 'before') return
   const rail = library === 'glass' ? 10 : 12
   const inset = library === 'glass' ? 6 : 8
-  assert.equal(data.width, rail, name + ' themed gutter')
+  assert.equal(data.width, data.overflow ? rail : 0, name + ' themed gutter only where needed')
   if (bare && data.overflow) {
     assert(data.uncoveredPixels > 0, name + ' sampled the track away from the thumb')
     assert.equal(data.changedPixels, 0, name + ' wallpaper is unchanged across the entire uncovered track')
@@ -446,14 +449,22 @@ async function accessibility(library) {
   const t = await browser.newPage({ ...options, hasTouch: true, isMobile: true })
   await enter(base, library, 'sample', 'dark', t)
   const rootThumb = t.locator('.eu-document-scrollbar > .eu-scroll-thumb')
-  const grip = await rootThumb.boundingBox()
   const cdp = await t.context().newCDPSession(t)
+  // Touch has no hover presence. Scroll the document once to reveal its rail,
+  // then grab it before the native scroll gesture's visibility expires.
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 25, y: 630 }] })
+  for (const y of [602, 567, 531, 506]) await cdp.send('Input.dispatchTouchEvent',
+    { type: 'touchMove', touchPoints: [{ x: 25, y }] })
+  await expect(t.locator('.eu-document-scrollbar')).toHaveAttribute('data-has-overflow-y', '')
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  const grip = await rootThumb.boundingBox()
+  const beforeGrab = await t.evaluate(() => scrollY)
   const start = { x: Math.round(grip.x + grip.width/2), y: Math.round(grip.y + grip.height/2) }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] })
   for (let dy=10; dy<=60; dy+=10) await cdp.send('Input.dispatchTouchEvent',
     { type: 'touchMove', touchPoints: [{ x: start.x-20, y: start.y+dy }] })
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-  await expect.poll(() => t.evaluate(() => scrollY)).toBeGreaterThan(20)
+  await expect.poll(() => t.evaluate(() => scrollY)).toBeGreaterThan(beforeGrab + 20)
   const rootTouchDrag = await t.evaluate(() => scrollY)
   await t.evaluate(() => window.scrollTo({top:0, behavior:'instant'}))
   const trigger = t.getByRole('button', { name: '查看实现' })
@@ -522,6 +533,7 @@ async function longNativeMenu() {
 async function documentMotion(library, route) {
   await freshPage({ width: 420, height: 340 })
   await enter(base, library, route, 'dark')
+  await page.mouse.move(100, 160)
   const rail = page.getByRole('scrollbar', { name: '页面滚动' })
   const snapshot = () => page.evaluate(() => {
     const r = document.querySelector('.eu-document-scrollbar'), t = r.firstElementChild
@@ -536,7 +548,6 @@ async function documentMotion(library, route) {
   assert(Math.abs(before.top - Math.ceil(Math.max(0, before.header)) - inset) < 1)
   const above = await page.evaluate(() => Boolean(document.elementFromPoint(innerWidth-4, 4)?.closest('.eu-document-scrollbar')))
   assert.equal(above, false, 'no invisible track over the title')
-  await page.mouse.move(100, 160)
   await page.mouse.wheel(0, 95)
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(20)
   await expect.poll(async () => (await snapshot()).ink).toBe(1)
@@ -555,8 +566,11 @@ async function documentMotion(library, route) {
   const pageDown = (await snapshot()).y
   await page.keyboard.press('End')
   await expect.poll(async () => { const s=await snapshot(); return Math.abs(s.extent-s.y) }).toBeLessThanOrEqual(1)
+  await expect.poll(async () => {
+    const end = await snapshot()
+    return Math.max(Math.abs(end.thumbBottom-end.bottom), Math.abs(end.top-Math.ceil(Math.max(0, end.header))-inset))
+  }).toBeLessThan(1)
   const end = await snapshot()
-  assert(Math.abs(end.thumbBottom-end.bottom) < 1 && Math.abs(end.top-Math.ceil(Math.max(0, end.header))-inset)<1)
   await page.keyboard.press('Home')
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
   await expect(rail).toBeFocused()

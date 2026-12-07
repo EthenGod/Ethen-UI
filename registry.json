@@ -15,7 +15,7 @@
           "target": "docs/ethen-ui.md"
         }
       ],
-      "docs": "先安装私有 @ethengod/ui tar 包，并让项目的代理规则引用 docs/ethen-ui.md。"
+      "docs": "先安装私有 @ethengod/ui tar 包。按包内 AI_INTEGRATION.md 更新 AGENTS.md 的接入小节，并独立原样追加基础界面规范。"
     },
     {
       "name": "ethen-ui-settings",

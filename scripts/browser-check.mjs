@@ -20,9 +20,13 @@ import { checkGlassPhysicalAudit } from './check-glass-physical-audit.mjs'
 import { checkGlassGestureInventory } from './check-glass-gesture-inventory.mjs'
 import { checkGlassGestureScope, checkReadingPreviewEdge } from './check-glass-gesture-scope.mjs'
 import { checkInterruptedDrags } from './check-interrupted-drags.mjs'
+import { checkIconVocabulary } from './check-icon-vocabulary.mjs'
 import { checkSemanticIconMotion } from './check-semantic-icon-motion.mjs'
 import { checkGlassRailMaterial } from './check-glass-rail-material.mjs'
 import { checkGlassSwitchLens, checkRailBrightness } from './check-rail-switch-motion.mjs'
+import { checkNestedRailMotion } from './check-nested-rail-motion.mjs'
+import { checkDocumentRailMotion } from './check-document-rail-motion.mjs'
+import { checkDocumentRailControl } from './check-document-rail-control.mjs'
 import { checkGuideTextBoundary } from './check-guide-text-boundary.mjs'
 import { checkNarrowControls } from './check-narrow-controls.mjs'
 import { checkGlassSelectionTravel } from './check-glass-selection-travel.mjs'
@@ -522,6 +526,7 @@ try {
   await check('responsive-gallery-breakpoints-and-native-code', () => checkResponsiveGallery(browser, baseUrl))
   await check('gallery-icons-favorite-and-expand-states', () => checkGalleryIconStates(browser, baseUrl))
   await checkGalleryIcons({ browser, baseUrl, check })
+  await check('gallery-contextual-icon-motion', () => checkIconVocabulary(browser, baseUrl))
   await check('gallery-semantic-icon-part-motion', () => checkSemanticIconMotion(browser, baseUrl))
   await check('gallery-intro-and-guide-text-boundary', () => checkGuideTextBoundary(browser, baseUrl))
   await check('glass-physical-scope-matrix', () => checkGlassPhysicalAudit(browser, baseUrl))
@@ -531,6 +536,9 @@ try {
   await check('glass-search-and-window-drag-interruption', () => checkInterruptedDrags(browser, baseUrl))
   await check('glass-rails-material-and-short-gesture-threshold', () => checkGlassRailMaterial(browser, baseUrl))
   await check('rail-brightness-independent-of-scroll-geometry', () => checkRailBrightness(browser, baseUrl))
+  await check('document-rail-controls-and-gutter', () => checkDocumentRailControl(browser, baseUrl))
+  await check('document-rail-damped-position-and-adaptive-tone', () => checkDocumentRailMotion(browser, baseUrl))
+  await check('nested-track-click-and-thumb-length-motion', () => checkNestedRailMotion(browser, baseUrl))
   await check('glass-switch-local-lens-and-cancellation', () => checkGlassSwitchLens(browser, baseUrl))
   await check('spotlight-wrapping-results-and-touch', () => checkSpotlightInput(browser, baseUrl))
   await check('spotlight-native-modal-presence', () => checkSpotlightPresence(browser, baseUrl))

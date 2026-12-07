@@ -9,6 +9,7 @@ async function sampleIcon(control, action) {
     const button = icon.closest('a,button').getBoundingClientRect()
     return { size: [box.width, box.height], stroke: getComputedStyle(icon).strokeWidth,
       button: [button.x, button.y, button.width, button.height],
+      curve: getComputedStyle(icon.firstElementChild).transitionTimingFunction,
       parts: Array.from(icon.children, part => {
         const style = getComputedStyle(part)
         return [style.translate, style.scale, style.rotate]
@@ -36,6 +37,7 @@ async function sampleIcon(control, action) {
   const middle = await take()
   await svg.evaluate(el => { for (const anim of el.engagedAnimations) anim.finish() })
   const after = await take()
+  assert(!middle.curve.split(/, (?=[a-z])/).includes('linear'), 'An action glyph should ease into its feedback')
   assert.notDeepEqual(before.parts, middle.parts)
   assert.notDeepEqual(middle.parts, after.parts)
   after.size.forEach((n, i) => assert(Math.abs(n - before.size[i]) < .05))
@@ -44,12 +46,51 @@ async function sampleIcon(control, action) {
   return { before, middle, after }
 }
 
+
+async function checkSuccessStroke(page, skin, reduced = false) {
+  // Exercise the real button state, not a detached SVG fixture.
+  await page.getByRole('button', { name: skin === 'glass' ? '添加到项目' : '试试点击', exact: true }).click()
+  const done = page.getByRole('button', { name: skin === 'glass' ? '已添加' : '完成，再试一次', exact: true })
+  const icon = done.locator('.eu-show-icon-success')
+  await expect(icon).toHaveAttribute('aria-hidden', 'true')
+  const result = await icon.locator('path').evaluate(path => {
+    const total = path.getTotalLength()
+    const vertices = [0, Math.hypot(5, 5), total].map(distance => {
+      const {x, y} = path.getPointAtLength(distance)
+      return [Math.round(x), Math.round(y)]
+    })
+    const stroke = path.getAnimations().find(animation => animation.animationName === 'eu-show-icon-confirm')
+    if (!stroke) return {vertices, offsets: [], dash: getComputedStyle(path).strokeDasharray}
+    const duration = stroke.effect.getTiming().duration
+    stroke.pause()
+    const offsets = [0, .25, .5, .75, 1].map(portion => {
+      stroke.currentTime = portion * duration
+      return Number.parseFloat(getComputedStyle(path).strokeDashoffset)
+    })
+    stroke.finish()
+    return {vertices, offsets, curve: getComputedStyle(path).animationTimingFunction}
+  })
+  assert.deepEqual(result.vertices, [[4, 12], [9, 17], [20, 6]], 'The short downstroke should be drawn before the long upstroke')
+  if (reduced) {
+    assert.deepEqual(result.offsets, [])
+    assert.equal(result.dash, 'none')
+  } else {
+    assert.equal(result.offsets.length, 5, 'Completion should play one real stroke animation')
+    assert.equal(result.offsets[0], 1)
+    assert.equal(result.offsets[4], 0)
+    assert(result.offsets.slice(1).every((value, i) => value < result.offsets[i]))
+    assert(Math.abs(result.offsets[2] - .5) > .05, 'The confirmation stroke should not run at a constant speed')
+  }
+  return result
+}
+
 export async function checkSemanticIconMotion(browser, base) {
   const rows = []
   for (const [skin, mode] of [['default', 'light'], ['glass', 'dark']]) {
     const p = await browser.newPage({ viewport: {width:1226,height:1200}, reducedMotion:'no-preference' })
     try {
       await p.goto(base + '?mode=' + mode + '#' + skin)
+      const confirmation = await checkSuccessStroke(p, skin)
       const search = p.getByRole('button', {name:'全局搜索',exact:true})
       const searchMotion = await sampleIcon(search, () => search.hover())
       await p.mouse.move(0, 0)
@@ -79,7 +120,7 @@ export async function checkSemanticIconMotion(browser, base) {
         await p.keyboard.press('Tab')
         await expect(copy).toBeFocused()
       })
-      rows.push({skin,mode,search:searchMotion,expand:expanded,download:downloading,reveal:revealed,reset:resetting,copy:copying})
+      rows.push({skin,mode,confirmation,search:searchMotion,expand:expanded,download:downloading,reveal:revealed,reset:resetting,copy:copying})
     } finally { await p.close() }
   }
   for (const preference of ['system', 'app', 'touch']) {
@@ -87,6 +128,7 @@ export async function checkSemanticIconMotion(browser, base) {
       isMobile:preference==='touch', reducedMotion:preference==='system'?'reduce':'no-preference'})
     try {
       await page.goto(base + '?mode=light' + (preference==='app'?'&motion=reduced':'') + '#glass')
+      if (preference !== 'touch') await checkSuccessStroke(page, 'glass', true)
       const search = page.getByRole('button',{name:'全局搜索',exact:true})
       if (preference==='touch') {
         await search.tap()

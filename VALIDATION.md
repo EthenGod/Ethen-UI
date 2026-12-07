@@ -1,5 +1,11 @@
 # 验证状态与证据
 
+## 当前基线
+
+私有展厅 v36 对应 GitHub 源提交 [`4cb7e52`](https://github.com/EthenGod/Ethen-UI/commit/4cb7e52e4dd29a96a3688bce1a2c0c97a30ff805)。[同提交 CI](https://github.com/EthenGod/Ethen-UI/actions/runs/47811668363/job/146617234349) 通过 50 项单测、99 项 Chromium 回归、恢复路径、抽屉手势和两套 HTTP／离线入口。图标复验与复现命令见 [v36 记录](docs/verification/icon-motion-v36.md)。该轮未测试 Windows 实机、Safari 和真实触屏。
+
+## 历史验证
+
 工作分支的两套展厅搜索、玻璃卡片拖动与场景照明按同一基线复验。见[交互与光学测量](docs/verification/gallery-v15.md)。
 
 主题、滑块、阅读展示框、浮层及光学缓存的实测见 [v14 全库复查](docs/verification/gallery-v14.md)。
@@ -100,6 +106,6 @@ Ethen 已验收本机 `dcb049c` 的默认与液态玻璃“影集封面”。两
 
 `check:examples` 从当前展厅和 README 自动提取代码，使用公开 dist 声明与严格配置，不借用 src 路径或任意 CSS 声明。产物在 `artifacts/examples-check.json` 与同名目录。
 
-`check:consumer` 打真实 tar 并在库外临时项目安装；结果写入 `artifacts/consumer-check.json`。需要 npm 缓存/网络，临时绝对路径不是交接依赖。
+先运行 `npm run build`。再运行 `npm run check:consumer`，核对展厅下载的 tar 与本次源码构建相同，并从库外临时项目的 `vendor/` 安装。结果写入 `artifacts/consumer-check.json`。安装依赖需要 npm 缓存或网络。
 
 普通开发环境在生产构建后运行 `npm run test:browser`；受管理 Sites 环境使用受支持的 preview 与 CUA。任何新验证都应记录来源提交、执行环境和未完成项。

@@ -1,0 +1,192 @@
+import assert from 'node:assert/strict'
+import { expect } from '@playwright/test'
+
+function pageRailState() {
+  const root = document.documentElement
+  const rail = document.querySelector('.eu-document-scrollbar')
+  const header = document.querySelector('.eu-suite-header-inner')
+  const body = document.querySelector('.eu-suite-main')
+  const center = node => {
+    const { x, width } = node.getBoundingClientRect()
+    return x + width / 2
+  }
+  const style = getComputedStyle(root)
+  return {
+    width: innerWidth, gap: parseFloat(style.getPropertyValue('--eu-doc-reveal')) * parseFloat(style.getPropertyValue('--eu-doc-rail')),
+    alpha: Number(getComputedStyle(rail).opacity), hit: !rail.inert,
+    body: center(body), header: center(header), headerWidth: header.getBoundingClientRect().width,
+    rootWidth: root.getBoundingClientRect().width, scroll: scrollY,
+    overflowX: document.body.scrollWidth > root.clientWidth + 1,
+  }
+}
+
+export async function checkDocumentRailControl(browser, base) {
+  const checks = []
+  for (const skin of ['default', 'glass']) {
+    const p = await browser.newPage({ viewport: { width: 1019, height: 700 } })
+    try {
+      await p.goto(base + '?mode=dark#' + skin)
+      const shell = p.locator('.eu-suite-root')
+      await expect(shell).toHaveAttribute('data-library', skin)
+      const rail = p.locator('body > .eu-document-scrollbar')
+      await expect(rail).toHaveCount(1)
+      const state = () => p.evaluate(pageRailState)
+      const fullGap = skin === 'glass' ? 10 : 12
+      await p.mouse.move(160, 150)
+      await expect.poll(async () => (await state()).gap).toBe(fullGap)
+      const visible = await state()
+      const cdp = await p.context().newCDPSession(p)
+      await cdp.send('Animation.enable')
+      // Seek a real gutter transition so this test stays independent of scheduler load.
+      await cdp.send('Animation.setPlaybackRate', { playbackRate: .01 })
+      await p.mouse.move(-12, 180)
+      await expect.poll(async () => (await state()).hit).toBe(false)
+      const exit = await p.evaluate(() => {
+        const animation = document.documentElement.getAnimations().find(a => a.transitionProperty === '--eu-doc-reveal')
+        if (!animation) throw new Error('No document gutter exit')
+        animation.pause()
+        animation.currentTime = animation.effect.getTiming().duration / 2
+        return Number(getComputedStyle(document.documentElement).getPropertyValue('--eu-doc-reveal'))
+      })
+      const middle = await state()
+      assert(exit > 0 && exit < 1)
+      assert(Math.abs(middle.alpha - middle.gap / fullGap) < .001, 'handle and layout share the same progress')
+      assert(Math.abs(middle.body - (middle.width - middle.gap) / 2) < 1, 'content recenters in the actual resized rectangle')
+      assert.equal(middle.rootWidth, visible.rootWidth, 'only content reserves space')
+      assert.equal(middle.headerWidth, visible.headerWidth, 'the full heading preserves its width')
+      assert(Math.abs(middle.header - middle.width / 2) < 1, 'the heading stays centered independently')
+      await p.mouse.move(160, 150)
+      await expect.poll(async () => (await state()).hit).toBe(true)
+      const returning = await state()
+      assert(Math.abs(returning.gap - middle.gap) < .75, 'mid-exit reentry must resume from the painted gutter')
+      await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 })
+      await expect.poll(async () => (await state()).gap).toBe(fullGap)
+      await cdp.detach()
+
+      await p.mouse.move(170, 150) // cross child boundaries without ending viewport control
+      await p.waitForTimeout(750)
+      await expect.poll(async () => (await state()).gap).toBe(fullGap)
+      await rail.focus()
+      await p.mouse.move(-12, 180)
+      await expect(rail).toBeFocused()
+      assert.equal((await state()).gap, fullGap)
+      await p.keyboard.press('PageDown')
+      await expect.poll(async () => (await state()).scroll).toBeGreaterThan(50)
+      // Dispatch only the focus boundary here. Pointer/wheel events above and
+      // the touch gesture below use Chromium's actual input pipeline.
+      await p.evaluate(() => dispatchEvent(new Event('blur')))
+      await expect.poll(async () => (await state()).gap).toBe(0)
+      await p.evaluate(() => { document.activeElement?.blur(); scrollBy({ top: 70, behavior: 'instant' }) })
+      assert.equal((await state()).gap, 0, 'inactive programmatic scroll leaves the rail hidden')
+      const beforeWheel = (await state()).scroll
+      // Input.dispatchMouseEvent sends a trusted wheel to the rendered page
+      // without making it the keyboard owner or moving the pointer in.
+      const inactiveInput = await p.context().newCDPSession(p)
+      await inactiveInput.send('Input.dispatchMouseEvent', {
+        type: 'mouseWheel', x: 160, y: 150, deltaX: 0, deltaY: 120,
+      })
+      await expect.poll(async () => (await state()).scroll).toBeGreaterThan(beforeWheel + 50)
+      await expect.poll(async () => (await state()).gap).toBe(fullGap)
+      const inactiveWheel = await state()
+      await expect.poll(async () => (await state()).gap).toBe(0)
+      await inactiveInput.detach()
+      await p.evaluate(() => dispatchEvent(new Event('focus')))
+      await p.mouse.move(160, 150)
+      await expect.poll(async () => (await state()).gap).toBe(fullGap)
+      const beforeExit = (await state()).scroll
+      await p.mouse.wheel(0, 120)
+      await expect.poll(async () => (await state()).scroll).toBeGreaterThan(beforeExit + 50)
+      await p.mouse.move(-12, 180)
+      await expect.poll(async () => (await state()).hit).toBe(false)
+      await expect.poll(async () => (await state()).gap).toBe(0)
+      await p.mouse.move(160, 150)
+      await expect.poll(async () => (await state()).gap).toBe(fullGap)
+
+      const guide = p.getByRole('button', { name: '接入项目', exact: true })
+      await guide.click()
+      const dialog = p.getByRole('dialog')
+      await expect(dialog).toBeVisible()
+      await dialog.hover()
+      assert.equal((await state()).gap, fullGap, 'opening and entering a portal must not collapse the document gutter')
+      await p.keyboard.press('Escape')
+      await expect(dialog).toHaveCount(0)
+      await p.mouse.wheel(0, 120)
+      await expect.poll(async () => (await state()).gap).toBe(fullGap)
+
+      const widths = []
+      for (const width of [1101, 1100, 941, 721, 720, 719, 320, 1019]) {
+        await p.setViewportSize({ width, height: 700 })
+        await p.mouse.move(150, 155)
+        await expect.poll(async () => (await state()).gap).toBe(fullGap)
+        const current = await state()
+        assert.equal(current.overflowX, false)
+        assert(Math.abs(current.body - (width - fullGap) / 2) < 1)
+        assert(Math.abs(current.header - width / 2) < 1)
+        widths.push(width)
+      }
+      await p.emulateMedia({ reducedMotion: 'reduce' })
+      await p.mouse.move(-12, 180)
+      await expect.poll(async () => (await state()).gap).toBe(0)
+      assert.equal(await p.locator('html').evaluate(el => getComputedStyle(el).transitionDuration), '0s')
+      checks.push({ skin, visible, middle, returning, inactiveWheel, widths })
+    } finally {
+      await p.close()
+    }
+  }
+
+  const p = await browser.newPage({ viewport: { width: 320, height: 700 }, hasTouch: true, isMobile: true })
+  try {
+    await p.goto(base + '?mode=dark#glass')
+    await expect(p.locator('.eu-suite-root')).toHaveAttribute('data-library', 'glass')
+    await expect(p.locator('body > .eu-document-scrollbar')).toHaveCount(1)
+    const state = () => p.evaluate(pageRailState)
+    assert.equal((await state()).gap, 0, 'a coarse pointer does not reserve space before a gesture')
+    await p.evaluate(() => scrollTo({ top: 100, behavior: 'instant' }))
+    await p.waitForFunction(() => scrollY >= 100)
+    await p.evaluate(() => new Promise(requestAnimationFrame))
+    assert.equal((await state()).gap, 0, 'programmatic focus/positioning does not claim the coarse viewport')
+    await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+    const cdp = await p.context().newCDPSession(p)
+    const contact = (type, y) => cdp.send('Input.dispatchTouchEvent', {
+      type, touchPoints: type === 'touchEnd' ? [] : [{ x: 38, y }],
+    })
+    async function swipe() {
+      await contact('touchStart', 610)
+      for (const y of [580, 520, 455, 400, 345]) await contact('touchMove', y)
+      await contact('touchEnd')
+      await expect.poll(async () => (await state()).scroll).toBeGreaterThan(50)
+      await expect.poll(async () => (await state()).gap).toBe(10)
+      return state()
+    }
+    const initialTouch = await swipe()
+    await expect.poll(async () => (await state()).gap).toBe(0)
+
+    // Space establishes keyboard presence while focus remains on a page
+    // control. The same real touch sequence should release that ownership.
+    const control = p.getByRole('switch', { name: '无线连接', exact: true })
+    await control.focus()
+    const before = await control.isChecked()
+    await p.keyboard.press('Space')
+    assert.notEqual(await control.isChecked(), before)
+    await expect.poll(async () => (await state()).gap).toBe(10)
+    await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+    const afterKeyboard = await swipe()
+    await expect.poll(async () => (await state()).gap).toBe(0)
+    await expect(control).toBeFocused()
+    const returnedCenter = (await state()).body
+    assert(Math.abs(returnedCenter - 160) < 1)
+
+    // An actively focused rail is a separate reason to reserve its gutter.
+    await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+    await swipe()
+    const rail = p.getByRole('scrollbar', { name: '页面滚动' })
+    await rail.focus()
+    await p.waitForTimeout(750)
+    await expect(rail).toBeFocused()
+    assert.equal((await state()).gap, 10)
+    checks.push({ coarseTouch: true, initialTouch, afterKeyboard, returnedCenter, focusedRailHolds: true })
+  } finally {
+    await p.close()
+  }
+  return checks
+}

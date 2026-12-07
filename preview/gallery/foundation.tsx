@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { RotateCcw, ArrowRight, Check, ChevronDown, FileText, Folder, Heart, Info, Layers, Palette, Plus, Sparkles, Sun, Volume2 } from 'lucide-react'
+import { LevelIcon } from './level-icon.js'
+import { SuccessIcon } from './success-icon.js'
+import { RotateCcw, ChevronDown, FileText, Folder, Heart, Info, Layers, Palette, Plus, Sparkles } from 'lucide-react'
 import { Accordion, Avatar, Button, Card, Checkbox, Field, FieldGroup, Label, Modal, Notice, Popover, SelectField, Slider, Skeleton, Spinner, StatusBadge, Tabs, ToggleField, TooltipGroup } from '../../src/components/index.js'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '../../src/layout/index.js'
 import type { ShowcaseItem } from './types.js'
@@ -19,10 +21,10 @@ function ButtonsPreview() {
   }
   return <div className="eu-show-foundation eu-show-buttons-demo">
     <div className="eu-show-button-line">
-      <Button onPress={tryAction} isPending={status === 'pending'}>{status === 'pending' ? <Spinner size="sm" color="current" aria-hidden="true" /> : status === 'done' ? <Check size={16} className="eu-show-icon-success" aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}{status === 'pending' ? '处理中' : status === 'done' ? '完成，再试一次' : '试试点击'}</Button>
-      <Button variant="secondary" onPress={() => setLiked(value => !value)} aria-pressed={liked}><Heart size={16} className="eu-show-favorite-icon" aria-hidden="true" fill={liked ? 'currentColor' : 'transparent'} />收藏</Button>
+      <Button onPress={tryAction} isPending={status === 'pending'}>{status === 'pending' ? <Spinner size="sm" color="current" aria-hidden="true" /> : status === 'done' ? <SuccessIcon size={16} /> : <Plus data-eu-icon-action="add" size={16} aria-hidden="true" />}{status === 'pending' ? '处理中' : status === 'done' ? '完成，再试一次' : '试试点击'}</Button>
+      <Button variant="secondary" onPress={() => setLiked(value => !value)} aria-pressed={liked}><Heart data-eu-icon-action="favorite" size={16} className="eu-show-favorite-icon" aria-hidden="true" fill={liked ? 'currentColor' : 'transparent'} />收藏</Button>
     </div>
-    <div className="eu-show-button-line"><Button variant="outline" size="sm" onPress={tryAction} isDisabled={status === 'pending'}>描边</Button><Button variant="ghost" size="sm" onPress={tryAction} isDisabled={status === 'pending'}>轻量<ArrowRight size={16} data-eu-icon-direction="forward" aria-hidden="true" /></Button><Button variant="danger-soft" size="sm" onPress={() => setLiked(false)}>重置收藏<RotateCcw size={14} data-eu-icon-action="reset" aria-hidden="true" /></Button></div>
+    <div className="eu-show-button-line"><Button variant="outline" size="sm" onPress={tryAction} isDisabled={status === 'pending'}>描边</Button><Button variant="ghost" size="sm" onPress={tryAction} isDisabled={status === 'pending'}>轻量</Button><Button variant="danger-soft" size="sm" onPress={() => setLiked(false)}>重置收藏<RotateCcw size={14} data-eu-icon-action="reset" aria-hidden="true" /></Button></div>
     <div className="eu-show-button-line eu-show-button-states"><Button size="sm" isDisabled>禁用状态</Button><span className="eu-show-foundation-note" role="status">{status === 'done' ? '操作完成' : ''}</span></div>
   </div>
 }
@@ -55,16 +57,16 @@ function SelectPreview() {
 }
 
 const tabFiles = {
-  create: [{ title: '组件规范', meta: '今天编辑', icon: FileText }, { title: '界面探索', meta: '昨天编辑', icon: Folder }],
-  explore: [{ title: '颜色与间距', meta: '12 条规则', icon: Palette }, { title: '布局与层级', meta: '6 个示例', icon: Layers }],
-  collect: [{ title: '交互细节', meta: '8 个收藏', icon: Heart }, { title: '设计灵感', meta: '3 个收藏', icon: Sparkles }],
+  create: [{ title: '组件规范', meta: '今天编辑', icon: FileText, motion: 'file' }, { title: '界面探索', meta: '昨天编辑', icon: Folder, motion: 'folder' }],
+  explore: [{ title: '颜色与间距', meta: '12 条规则', icon: Palette, motion: 'palette' }, { title: '布局与层级', meta: '6 个示例', icon: Layers, motion: 'layers' }],
+  collect: [{ title: '交互细节', meta: '8 个收藏', icon: Heart, motion: 'favorite' }, { title: '设计灵感', meta: '3 个收藏', icon: Sparkles, motion: 'sparkles' }],
 }
 function TabsPreview() {
   return <Tabs className="eu-show-foundation eu-show-tabs-demo" defaultSelectedKey="create">
     <Tabs.ListContainer><Tabs.List aria-label="创作方式"><Tabs.Tab id="create">最近<Tabs.Indicator /></Tabs.Tab><Tabs.Tab id="explore">浏览<Tabs.Indicator /></Tabs.Tab><Tabs.Tab id="collect">收藏<Tabs.Indicator /></Tabs.Tab></Tabs.List></Tabs.ListContainer>
     {(Object.keys(tabFiles) as (keyof typeof tabFiles)[]).map(key => <Tabs.Panel key={key} id={key}>
       <div className="eu-show-tab-files">{tabFiles[key].map(file => <div className="eu-show-tab-file" key={file.title}>
-        <span aria-hidden="true"><file.icon size={file.icon === FileText ? 21 : 17} absoluteStrokeWidth strokeWidth={1.5} /></span>
+        <span aria-hidden="true"><file.icon data-eu-icon-entry={file.motion} size={file.icon === FileText ? 21 : 17} absoluteStrokeWidth strokeWidth={1.5} /></span>
         <strong>{file.title}</strong><small>{file.meta}</small>
       </div>)}</div>
     </Tabs.Panel>)}
@@ -81,7 +83,7 @@ function ModalPreview() {
   const [confirmed, setConfirmed] = useState(false)
   const [name, setName] = useState('未命名项目')
   return <div className="eu-show-foundation eu-show-modal-demo">
-    <Modal><Button variant="secondary"><Layers size={16} aria-hidden="true" />打开弹窗</Button><Modal.Backdrop><Modal.Container size="sm"><Modal.Dialog className="eu-show-foundation-modal"><Modal.Header className="eu-dialog-header"><Modal.Heading>新建项目</Modal.Heading><Modal.CloseTrigger aria-label="关闭演示弹窗" /></Modal.Header><Modal.Body><Field label="项目名称" value={name} onValueChange={setName} /></Modal.Body><Modal.Footer><Button slot="close" variant="secondary">取消</Button><Button slot="close" isDisabled={!name.trim()} onPress={() => setConfirmed(true)}>创建项目</Button></Modal.Footer></Modal.Dialog></Modal.Container></Modal.Backdrop></Modal>
+    <Modal><Button variant="secondary"><Layers data-eu-icon-action="layers" size={16} aria-hidden="true" />打开弹窗</Button><Modal.Backdrop><Modal.Container size="sm"><Modal.Dialog className="eu-show-foundation-modal"><Modal.Header className="eu-dialog-header"><Modal.Heading>新建项目</Modal.Heading><Modal.CloseTrigger aria-label="关闭演示弹窗" /></Modal.Header><Modal.Body><Field label="项目名称" value={name} onValueChange={setName} /></Modal.Body><Modal.Footer><Button slot="close" variant="secondary">取消</Button><Button slot="close" isDisabled={!name.trim()} onPress={() => setConfirmed(true)}>创建项目</Button></Modal.Footer></Modal.Dialog></Modal.Container></Modal.Backdrop></Modal>
     <span className="eu-show-foundation-note" role="status">{confirmed ? '项目已创建' : 'Esc 关闭，焦点返回触发按钮'}</span>
   </div>
 }
@@ -91,7 +93,7 @@ function PopoverPreview() {
   return <div className="eu-show-foundation eu-show-popover-demo">
     <div className="eu-show-button-line"><TooltipGroup>
       <TooltipGroup.Item label="也支持键盘聚焦">
-        <Button variant="outline"><Info size={16} aria-hidden="true" />悬停提示</Button>
+        <Button variant="outline"><Info data-eu-icon-action="info" size={16} aria-hidden="true" />悬停提示</Button>
       </TooltipGroup.Item>
       <Popover>
         <TooltipGroup.Item label="选择强调色">
@@ -118,17 +120,17 @@ function FeedbackPreview() {
 
 function CardPreview() {
   const [following, setFollowing] = useState(false)
-  return <Card className="eu-show-foundation eu-show-profile-card"><Card.Header><Avatar size="lg" className="eu-show-profile-avatar"><Avatar.Fallback>E</Avatar.Fallback></Avatar><div><Card.Title>Ethen</Card.Title><Card.Description>产品设计师</Card.Description></div><span className="eu-show-profile-online" aria-label="在线" /></Card.Header><Card.Content><p>设计清晰、自然的界面。</p><div className="eu-show-profile-tags"><span>界面设计</span><span>交互设计</span></div></Card.Content><Card.Footer><span className="eu-show-profile-tag">Ethen Studio</span><Button size="sm" variant={following ? 'secondary' : 'primary'} aria-pressed={following} onPress={() => setFollowing(value => !value)}>{following ? <Check size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}关注</Button></Card.Footer></Card>
+  return <Card className="eu-show-foundation eu-show-profile-card"><Card.Header><Avatar size="lg" className="eu-show-profile-avatar"><Avatar.Fallback>E</Avatar.Fallback></Avatar><div><Card.Title>Ethen</Card.Title><Card.Description>产品设计师</Card.Description></div><span className="eu-show-profile-online" aria-label="在线" /></Card.Header><Card.Content><p>设计清晰、自然的界面。</p><div className="eu-show-profile-tags"><span>界面设计</span><span>交互设计</span></div></Card.Content><Card.Footer><span className="eu-show-profile-tag">Ethen Studio</span><Button size="sm" variant={following ? 'secondary' : 'primary'} aria-pressed={following} onPress={() => setFollowing(value => !value)}>{following ? <SuccessIcon size={14} /> : <Plus data-eu-icon-action="add" size={14} aria-hidden="true" />}关注</Button></Card.Footer></Card>
 }
 
 function SliderPreview() {
   const [value, setValue] = useState(64)
   const [brightness, setBrightness] = useState(80)
-  return <div className="eu-show-foundation eu-show-slider-demo"><Slider value={value} onChange={next => setValue(typeof next === 'number' ? next : next[0])} minValue={0} maxValue={100} step={1}><Label><Volume2 size={16} aria-hidden="true" />音量</Label><Slider.Output /><Slider.Track><Slider.Fill /><Slider.Thumb /></Slider.Track></Slider><Slider value={brightness} onChange={next => setBrightness(typeof next === 'number' ? next : next[0])} minValue={0} maxValue={100} step={1}><Label><Sun size={16} aria-hidden="true" />亮度</Label><Slider.Output /><Slider.Track><Slider.Fill /><Slider.Thumb /></Slider.Track></Slider></div>
+  return <div className="eu-show-foundation eu-show-slider-demo"><Slider value={value} onChange={next => setValue(typeof next === 'number' ? next : next[0])} minValue={0} maxValue={100} step={1}><Label><LevelIcon kind="volume" value={value} />音量</Label><Slider.Output /><Slider.Track><Slider.Fill /><Slider.Thumb /></Slider.Track></Slider><Slider value={brightness} onChange={next => setBrightness(typeof next === 'number' ? next : next[0])} minValue={0} maxValue={100} step={1}><Label><LevelIcon kind="brightness" value={brightness} />亮度</Label><Slider.Output /><Slider.Track><Slider.Fill /><Slider.Thumb /></Slider.Track></Slider></div>
 }
 
 function ResizablePreview() {
-  return <div className="eu-show-foundation eu-show-resizable-demo"><ResizablePanelGroup orientation="horizontal"><ResizablePanel defaultSize="45%" minSize="25%"><div className="eu-show-resize-pane eu-show-resize-pane-first"><Layers size={21} strokeWidth={1.5} /><span>导航</span></div></ResizablePanel><ResizableHandle aria-label="调整演示分栏宽度" /><ResizablePanel minSize="25%"><div className="eu-show-resize-pane"><FileText size={21} strokeWidth={1.5} /><span>内容</span></div></ResizablePanel></ResizablePanelGroup><span className="eu-show-foundation-note">拖动分隔线，或使用方向键</span></div>
+  return <div className="eu-show-foundation eu-show-resizable-demo"><ResizablePanelGroup orientation="horizontal"><ResizablePanel defaultSize="45%" minSize="25%"><div className="eu-show-resize-pane eu-show-resize-pane-first"><Layers data-eu-icon-passive="pane" size={21} strokeWidth={1.5} /><span>导航</span></div></ResizablePanel><ResizableHandle aria-label="调整演示分栏宽度" /><ResizablePanel minSize="25%"><div className="eu-show-resize-pane"><FileText data-eu-icon-passive="document" size={21} strokeWidth={1.5} /><span>内容</span></div></ResizablePanel></ResizablePanelGroup><span className="eu-show-foundation-note">拖动分隔线，或使用方向键</span></div>
 }
 
 function LoadingPreview() {

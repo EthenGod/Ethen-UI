@@ -31,12 +31,17 @@ function Scrollbar({ orientation, viewport }: {
     function remember() {
       const visible = rail.hasAttribute(overflow)
       if (visible) {
-        const nextSize = rail.style.getPropertyValue(sizeProperty)
+        const nextSize = handle.style.getPropertyValue(sizeProperty) || rail.style.getPropertyValue(sizeProperty)
         // A native clamp can reset the offset before Base UI commits overflow
         // loss. Check geometry only on this boundary, away from ordinary motion.
         const atStart = (vertical ? view.scrollTop : view.scrollLeft) === 0
         const fits = atStart && (vertical ? view.scrollHeight <= view.clientHeight : view.scrollWidth <= view.clientWidth)
         if (parseFloat(nextSize) > 0 && !fits) {
+          if (nextSize !== size) {
+            const range = vertical ? view.scrollHeight - view.clientHeight : view.scrollWidth - view.clientWidth
+            const position = vertical ? view.scrollTop : Math.abs(view.scrollLeft)
+            rail.style.setProperty('--eu-thumb-anchor', String(Math.min(1, Math.max(0, position / Math.max(1, range)))))
+          }
           size = nextSize
           offset = handle.style.transform || 'none'
         }
@@ -91,7 +96,7 @@ function Scrollbar({ orientation, viewport }: {
       listening = undefined
     }
     function grab(event: PointerEvent) {
-      if (event.button !== 0 || !event.isPrimary || activePointer !== null) return
+      if (event.button !== 0 || !event.isPrimary || activePointer !== null || !handle.contains(event.target as Node)) return
       activePointer = event.pointerId
       rail.setAttribute('data-eu-scroll-grabbed', '')
       listening = new win.AbortController()
@@ -152,7 +157,42 @@ function Scrollbar({ orientation, viewport }: {
   const end = vertical ? 'calc(var(--scroll-area-corner-height, 0px) + var(--dk-rail-inset))'
     : 'calc(var(--scroll-area-corner-width, 0px) + var(--dk-rail-inset))'
   return <BaseScrollArea.Scrollbar ref={track} keepMounted orientation={orientation}
-    onPointerDown={event => event.stopPropagation()} className="eu-scrollbar"
+    onPointerDown={event => {
+      event.stopPropagation()
+      if (event.button !== 0 || !event.isPrimary) return
+      const rail = event.currentTarget, view = viewport.current, handle = thumb.current
+      if (!view || !handle) return
+      if (handle.contains(event.target as Node)) {
+        // A real grab takes over any click animation at its current position.
+        view.scrollTo({ top: view.scrollTop, left: view.scrollLeft, behavior: 'instant' })
+        return
+      }
+      event.preventBaseUIHandler()
+      event.preventDefault()
+      const win = rail.ownerDocument.defaultView!
+      const rect = rail.getBoundingClientRect()
+      const span = vertical ? rect.height : rect.width
+      const length = vertical ? rail.clientHeight : rail.clientWidth
+      const thumbLength = vertical ? handle.offsetHeight : handle.offsetWidth
+      const max = vertical ? view.scrollHeight - view.clientHeight : view.scrollWidth - view.clientWidth
+      if (span <= 0 || max <= 0) return
+      const rtl = !vertical && win.getComputedStyle(view).direction === 'rtl'
+      const point = vertical ? event.clientY - rect.top : rtl ? rect.right - event.clientX : event.clientX - rect.left
+      const style = win.getComputedStyle(rail), handleStyle = win.getComputedStyle(handle)
+      const lengthValue = (v: string) => parseFloat(v) || 0
+      const start = lengthValue(vertical ? style.paddingBlockStart : style.paddingInlineStart) +
+        lengthValue(vertical ? handleStyle.marginBlockStart : handleStyle.marginInlineStart)
+      const end = lengthValue(vertical ? style.paddingBlockEnd : style.paddingInlineEnd) +
+        lengthValue(vertical ? handleStyle.marginBlockEnd : handleStyle.marginInlineEnd)
+      const travel = length - thumbLength - start - end
+      if (travel <= 0) return
+      const fraction = Math.max(0, Math.min(1, (point * length / span - start - thumbLength / 2) / travel))
+      const reduced = win.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        rail.closest('[data-reduce-motion="true"],[data-eu-glass-reduced="true"]')
+      const behavior = reduced ? 'instant' : 'smooth'
+      if (vertical) view.scrollTo({ top: fraction * max, behavior })
+      else view.scrollTo({ left: (rtl ? -1 : 1) * fraction * max, behavior })
+    }} className="eu-scrollbar"
     style={vertical ? { top: start, bottom: end } : { insetInlineStart: start, insetInlineEnd: end }}>
     <BaseScrollArea.Thumb ref={thumb} className="eu-scroll-thumb" />
   </BaseScrollArea.Scrollbar>

@@ -52,6 +52,17 @@ describe('SettingsPage', () => {
 const items = [{ id: 'alpha', title: 'Alpha 面板', status: 'ready' }, { id: 'beta', title: 'Beta 草稿', status: 'draft' }]
 
 describe('DataListPage', () => {
+  it('distinguishes an empty collection from a search without matches', () => {
+    const props = { title: '资源', items: [] as typeof items, getKey: (item: typeof items[number]) => item.id,
+      getSearchText: (item: typeof items[number]) => item.title, renderItem: (item: typeof items[number]) => item.title,
+      onSearchChange: vi.fn(), onSelect: vi.fn() }
+    const { container, rerender } = render(<DataListPage {...props} search="" />)
+    const glyph = () => container.querySelector('.eu-empty-state__icon svg')
+    expect(glyph()).toHaveAttribute('data-eu-icon-entry', 'empty-inbox')
+    rerender(<DataListPage {...props} search="不存在" />)
+    expect(glyph()).toHaveAttribute('data-eu-icon-entry', 'empty-search')
+  })
+
   it('combines controlled search and filtering, then clears both from the empty state', async () => {
     const user = userEvent.setup()
     const selected = vi.fn()

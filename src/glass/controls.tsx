@@ -15,6 +15,7 @@ import { observePickerScroll } from './picker-scroll.js'
 import { ScrollArea } from '../components/scroll-area.js'
 import { GlassSelection, useGlassReducedMotion } from './glass.js'
 import { GlassOverlayScrollLock, useGlassOverlayAnimations } from './overlay-lifecycle.js'
+import { bendLens, type LensAxis } from './lens-spring.js'
 
 const classes = (...values: (string | undefined | false)[]) => values.filter(Boolean).join(' ')
 
@@ -139,11 +140,17 @@ export interface GlassSwitchProps {
 export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChange, disabled = false,
   pending = false, className, name, value }: GlassSwitchProps) {
   const control = useRef<HTMLLabelElement>(null)
+  const reduced = useGlassReducedMotion()
+  const motionReduced = useRef(reduced)
+  motionReduced.current = reduced
   useEffect(() => {
     const target = control.current!
     const doc = target.ownerDocument
     const win = doc.defaultView!
     const track = target.querySelector<HTMLElement>('.dk-switch')!
+    const thumb = track.querySelector<HTMLElement>('.dk-thumb')!
+    const systemReduced = win.matchMedia('(prefers-reduced-motion: reduce)')
+    const canAnimate = () => !systemReduced.matches && !motionReduced.current
     let moving = 0
     let press: AbortController | undefined
     let cancelled = false
@@ -152,14 +159,20 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       win.clearTimeout(moving)
       track.removeAttribute('data-eu-switch-moving')
     }
-    // Only a committed change moves the lens to the other end. This covers
+    function startMoving() {
+      win.clearTimeout(moving)
+      track.toggleAttribute('data-eu-switch-moving', true)
+      moving = win.setTimeout(stopMoving, 200)
+    }
+    // Committed changes move the lens even without a pointer. This covers
     // keyboard presses and external updates without simulating any input.
     const selection = new win.MutationObserver(records => {
-      stopMoving()
-      if (track.hasAttribute('data-disabled')) { cancelGesture?.(); return }
-      if (!records.some(record => record.attributeName === 'data-checked')) return
-      track.setAttribute('data-eu-switch-moving', '')
-      moving = win.setTimeout(stopMoving, 200)
+      if (track.hasAttribute('data-disabled')) {
+        stopMoving()
+        cancelGesture?.()
+        return
+      }
+      if (records.some(record => record.attributeName === 'data-checked')) startMoving()
     })
     selection.observe(track, { attributes: true, attributeFilter: ['data-checked', 'data-disabled'] })
     const input = target.querySelector<HTMLInputElement>('input')!
@@ -171,17 +184,28 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       const options = { capture: true, passive: true, signal: press.signal }
       const mayDrag = track.contains(event.target as Node)
       const rtl = mayDrag && win.getComputedStyle(track).direction === 'rtl'
-      const travel = mayDrag ? track.clientWidth - 4 - track.firstElementChild!.clientWidth : 0
+      const travel = mayDrag ? track.clientWidth - 4 - thumb.clientWidth : 0
       const initial = input.checked ? travel : 0
       let dragging = false
+      let frame = 0, dragX = clientX
+      let overpull = 0, lastPullFrame: number | undefined
+      const lens: LensAxis = { strain: 0, velocity: 0 }
+      let impulse = 0, impulseUntil = 0, lastEvent = event.timeStamp
+      let handoff: { offset: number; lastFrame: number; elapsed: number } | undefined
 
       function clear() {
+        win.cancelAnimationFrame(frame)
         press?.abort()
         press = undefined
         cancelGesture = undefined
         if (!dragging) return
+        // Keep the same clear lens through the release or the cancelled return.
+        if (!input.matches(':disabled') && !target.closest('[inert]')) startMoving()
         track.removeAttribute('data-eu-switch-dragging')
         track.style.removeProperty('--eu-switch-drag-x')
+        track.style.removeProperty('--eu-switch-drag-overpull')
+        track.style.removeProperty('--eu-switch-pull-force')
+        track.style.removeProperty('--eu-switch-strain')
         if (target.hasPointerCapture(pointerId)) target.releasePointerCapture(pointerId)
       }
       function cancelPress() {
@@ -195,7 +219,44 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       }
       cancelGesture = cancel
       const disabled = () => input.matches(':disabled') || Boolean(target.closest('[inert]'))
-      const position = (x: number) => Math.max(0, Math.min(travel, initial + (x - clientX) * (rtl ? -1 : 1)))
+      const direction = rtl ? -1 : 1
+      const proposed = (x: number) => initial + (x - clientX) * direction
+      const position = (x: number) => Math.max(0, Math.min(travel, proposed(x)))
+      function paintDrag(now: number) {
+        const offset = position(dragX)
+        const motion = canAnimate()
+        let remaining = 0
+        if (handoff && motion) {
+          handoff.elapsed += Math.max(0, Math.min(32, now - handoff.lastFrame))
+          handoff.lastFrame = now
+          remaining = Math.max(0, 1 - handoff.elapsed / 105)
+        }
+        const compensation = (handoff?.offset ?? 0) * remaining * remaining * (3 - 2 * remaining)
+        const visible = Math.max(0, Math.min(travel, offset + compensation))
+        // The center follows the pointer. Ease only the resisted extension
+        // at either end, and use the same force to expand the single lens.
+        const desired = motion ? 2.4 * Math.tanh((proposed(dragX) - offset) / 18) : 0
+        const step = Math.max(0, Math.min(32, now - (lastPullFrame ?? now - 16)))
+        overpull = motion ? desired + (overpull - desired) * Math.exp(-step / 34) : 0
+        const pulling = Math.abs(desired - overpull) > .02
+        if (!pulling) overpull = desired
+        track.style.setProperty('--eu-switch-drag-x', visible * direction + 'px')
+        track.style.setProperty('--eu-switch-drag-overpull', overpull * direction + 'px')
+        const force = Math.abs(overpull) / 2.4
+        track.style.setProperty('--eu-switch-pull-force', String(force))
+        let springMoving = false
+        if (motion) {
+          const push = now < impulseUntil ? impulse : 0
+          const steps = Math.max(1, Math.ceil(step / 8))
+          for (let i = 0; i < steps; i++) bendLens(lens, push, step / steps / 1000)
+          springMoving = Boolean(push) || Math.abs(lens.strain) > .005 || Math.abs(lens.velocity) > .08
+          const strain = springMoving ? Math.max(-1, Math.min(1, lens.strain)) * (1 - .72 * force) : 0
+          track.style.setProperty('--eu-switch-strain', String(strain))
+        }
+        frame = remaining || pulling || springMoving ? win.requestAnimationFrame(paintDrag) : 0
+        lastPullFrame = frame ? now : undefined
+        if (!remaining) handoff = undefined
+      }
       win.addEventListener('pointerup', event => {
         if (event.pointerId !== pointerId) return
         if (disabled() || pointerBeyondViewport(event, win)) { cancel(); return }
@@ -226,13 +287,29 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
           const threshold = pointerType === 'touch' ? 9 : 6
           if (dy >= threshold && dy >= dx) { cancel(); return }
           if (dx < threshold || dx < dy * 1.25) return
+          if (canAnimate() && track.hasAttribute('data-eu-switch-moving')) {
+            const painted = parseFloat(win.getComputedStyle(thumb).translate) * direction
+            if (Number.isFinite(painted) && Math.abs(painted - initial) > .6) {
+              // A new drag can catch the capsule during a click, keyboard
+              // change, or elastic return. Continue from its painted frame.
+              handoff = { offset: painted - position(event.clientX), lastFrame: win.performance.now(), elapsed: 0 }
+            }
+          }
           dragging = true
           cancelled = true
           cancelPress()
           target.setPointerCapture(pointerId)
           track.setAttribute('data-eu-switch-dragging', '')
         }
-        track.style.setProperty('--eu-switch-drag-x', position(event.clientX) * (rtl ? -1 : 1) + 'px')
+        const dx = event.clientX - dragX
+        if (canAnimate() && dx) {
+          const elapsed = Math.max(8, Math.min(56, event.timeStamp - lastEvent))
+          impulse = Math.tanh(dx / elapsed * 1.6)
+          impulseUntil = win.performance.now() + 58
+        }
+        lastEvent = event.timeStamp
+        dragX = event.clientX
+        if (!frame) paintDrag(handoff?.lastFrame ?? win.performance.now())
       }, options)
       doc.addEventListener('visibilitychange', () => { if (doc.hidden) cancel() }, options)
     }
@@ -249,8 +326,8 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       target.removeEventListener('pointerdown', watchPress)
       target.removeEventListener('click', preventCancelledClick, true)
       selection.disconnect()
+      cancelGesture?.()
       stopMoving()
-      press?.abort()
     }
   }, [])
   return <AriaSwitch ref={control} id={id} aria-label={label} isSelected={checked} defaultSelected={defaultChecked}
@@ -260,6 +337,7 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       data-disabled={state.isDisabled || undefined} data-focus-visible={state.isFocusVisible || undefined}
       aria-busy={pending || undefined}>
       <span className="dk-thumb" />
+      <span className="eu-switch-track-pigment" aria-hidden="true" />
     </span>}
   </AriaSwitch>
 }
@@ -346,7 +424,7 @@ export function GlassDialog({ trigger, title, description, children, actions, va
             <header className="dk-dialog-header">
               <div><Heading slot="title" tabIndex={-1}>{title}</Heading>{description && <p id={descriptionId}>{description}</p>}</div>
               <GlassButton size="icon" variant="ghost" aria-label={closeButtonLabel ?? `${closeLabel}${title}`} onPress={close}>
-                <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" aria-hidden="true"><path d="m9 9 10 10m0-10L9 19" /></svg>
+                <svg data-eu-icon-action="dismiss" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" aria-hidden="true"><path d="m9 9 10 10m0-10L9 19" /></svg>
               </GlassButton>
             </header>
             {children != null && <ScrollArea label={title + "内容"} className="eu-scroll-body" viewport={<div className="dk-dialog-body" />}>{children}</ScrollArea>}

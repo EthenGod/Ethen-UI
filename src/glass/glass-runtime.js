@@ -2,6 +2,7 @@
  * From commit 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. Press targets and edge reflection adapted; see SOURCES.md. */
 
 import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
+import { mountSwitchWash } from './switch-wash.js'
 
 // Mount independent surface maps and input feedback for one theme container.
 let nextFilterId = 0
@@ -58,7 +59,7 @@ export function mountGlass(root, animate = true) {
   const forced = matchMedia('(forced-colors:active)')
   const opaque = matchMedia('(prefers-reduced-transparency:reduce)')
   const glassSelector =
-    '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-button:not([data-variant=ghost]),.dk-dialog,.dk-tooltip,.dk-slider-thumb,.dk-field select'
+    '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-button:not([data-variant=ghost]),.dk-dialog,.dk-tooltip,.eu-slider-optical-plane,.dk-switch .dk-thumb,.dk-field select'
   // A cached curved surface refracts only the backdrop; foreground content stays exact.
   // It is rebuilt only after a real size change, never on pointer motion or scrolling.
   // The material stylesheet chooses an opaque surface when the browser cannot
@@ -106,7 +107,11 @@ export function mountGlass(root, animate = true) {
       if (--rec.normals.users === 0) normalMaps.delete(rec.normals.key)
       rec.normals = null
     }
-    function renderNormals(w, h, r, cap, margin, band, sliced) {
+    const easeUnit = (value) => {
+      const t = Math.max(0, Math.min(1, value))
+      return t * t * (3 - 2 * t)
+    }
+    function renderNormals(w, h, r, cap, margin, band, sliced, volumeShift) {
       const mw = w + 2 * margin,
         mh = h + 2 * margin
       const ratio = Math.min(
@@ -121,10 +126,19 @@ export function mountGlass(root, animate = true) {
       canvas.height = ch
       const ctx = canvas.getContext('2d'),
         pixels = ctx.createImageData(cw, ch)
-      for (let y = 0; y < ch; y++)
+      // Preserve the thin rail's flat corridor. Let the surrounding backdrop
+      // bend into the round shoulders with a monotonic source coordinate.
+      const shoulders = volumeShift && Array.from({ length: cw }, (_, x) => {
+        const px = ((x + 0.5) * mw) / cw - margin - w / 2
+        return easeUnit(Math.abs(px) / (w * .215) - 1)
+      })
+      for (let y = 0; y < ch; y++) {
+        const py = ((y + 0.5) * mh) / ch - margin - h / 2
+        const beyondRail = shoulders ? Math.max(0, Math.min(h / 2, Math.abs(py)) - 5) : 0
+        const depth = .52 * Math.sign(py) * beyondRail * beyondRail / (beyondRail + 3.5)
+        const sideGain = shoulders ? 1 + .19 * easeUnit((Math.abs(py) - 3) / 7) : 1
         for (let x = 0; x < cw; x++) {
-          const px = ((x + 0.5) * mw) / cw - margin - w / 2,
-            py = ((y + 0.5) * mh) / ch - margin - h / 2
+          const px = ((x + 0.5) * mw) / cw - margin - w / 2
           const qx = Math.abs(px) - (w / 2 - r),
             qy = Math.abs(py) - (h / 2 - r)
           const ax = Math.max(0, qx),
@@ -139,16 +153,27 @@ export function mountGlass(root, animate = true) {
           const nx = (length ? ax / length : qx > qy ? 1 : 0) * Math.sign(px)
           const ny = (length ? ay / length : qy >= qx ? 1 : 0) * Math.sign(py),
             i = (y * cw + x) * 4
-          // Sample inward through the convex bevel. The flat center has no displacement.
-          pixels.data[i] = Math.round(128 - 127 * nx * strength)
-          pixels.data[i + 1] = Math.round(128 - 127 * ny * strength)
-          // The spare blue channel carries a continuous edge-light mask, not a fixed light.
-          const edge =
-            edgeResponse[index] +
-            (edgeResponse[index + 1] - edgeResponse[index]) * (position - index)
-          pixels.data[i + 2] = sliced ? Math.round(255 * edge) : 128
+          pixels.data[i] = Math.round(128 - 127 * nx * strength * sideGain)
+          let vertical = ny * strength
+          let rim = 128
+          if (shoulders) {
+            const sampleY = Math.max(-h / 2, Math.min(h / 2, py))
+            const shoulder = shoulders[x]
+            vertical = (.42 * sampleY * shoulder + depth * (1 - .76 * shoulder)) / volumeShift
+            // Taper the reflection at both ends of the bevel. Its color still
+            // comes from the backdrop. Opposite sides reflect at a lower gain.
+            const rimWidth = easeUnit((-distance - .6) / 3.6) * easeUnit((13 + distance) / 7)
+            const reflection = Math.max(0, -.78 * nx - .62 * ny) + .31 * Math.max(0, .73 * nx + .68 * ny)
+            rim = Math.round(255 * rimWidth * (.10 + .90 * reflection))
+          } else if (sliced) {
+            const edge = edgeResponse[index] + (edgeResponse[index + 1] - edgeResponse[index]) * (position - index)
+            rim = Math.round(255 * edge)
+          }
+          pixels.data[i + 1] = Math.round(128 - 127 * vertical)
+          pixels.data[i + 2] = rim
           pixels.data[i + 3] = 255
         }
+      }
       ctx.putImageData(pixels, 0, 0)
       if (sliced) {
         // Nine fixed texture pieces keep corners exact as the lens stretches.
@@ -216,7 +241,10 @@ export function mountGlass(root, animate = true) {
       const blur =
         parseFloat(style.getPropertyValue('--dk-glass-blur')) ||
         6
-      const geometry = [sliced ? 'sliced' : 'full', w, h, r].join(':')
+      const slider = el.matches('.eu-slider-optical-plane'),
+        switchLens = el.matches('.dk-switch .dk-thumb'),
+        margin = header ? 16 : slider ? 24 : 48
+      const geometry = [sliced ? 'sliced' : slider ? 'volume' : 'full', w, h, r, margin].join(':')
       const key = geometry + ':' + blur
       if (rec.key === key) {
         sizeOptics(rec, liveW, liveH)
@@ -225,12 +253,11 @@ export function mountGlass(root, animate = true) {
       rec.key = key
       rec.sliced = sliced
       rec.cap = cap
-      rec.margin = header ? 16 : 48
+      rec.margin = margin
       const band = header
         ? cap
         : Math.min(36, Math.min(w, h) * 0.48, Math.max(12, r || 24))
-      const shift = rayPeak * band,
-        margin = rec.margin
+      const shift = rayPeak * band * (slider ? .79 : switchLens ? .39 : 1)
       if (!rec.filter) {
         const filter = document.createElementNS(ns, 'filter')
         filter.id = 'dk-rim-' + ++nextFilterId
@@ -239,31 +266,51 @@ export function mountGlass(root, animate = true) {
         filter.setAttribute('color-interpolation-filters', 'sRGB')
         // Use the original controls' light response on large lenses too. Their
         // nine-slice normal still bends the backdrop and masks light to the rim.
+        // The volume lens uses one extra sample of the same scene for red.
+        // This is local dispersion from the same normals, including at rest,
+        // so holding, starting, and stopping never swap an optical layer.
+        const spectrum = slider ? `
+          <feDisplacementMap data-dk-red-wave="" in="frosted" in2="normalField" xChannelSelector="R" yChannelSelector="G" result="redWave"/>
+          <feColorMatrix in="redWave" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="warmChannel"/>
+          <feColorMatrix in="glassBody" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="coolChannels"/>
+          <feBlend in="warmChannel" in2="coolChannels" mode="screen" result="spectral"/>
+          <feComposite in="spectral" in2="glassBody" operator="in" result="lensBody"/>` : ''
         const lightResponse = `<feFuncR type="gamma" exponent="2"/><feFuncG type="gamma" exponent="2"/><feFuncB type="gamma" exponent="2"/><feFuncA type="linear" slope=".07"${header ? ' data-rim-light=""' : ''}/>`
+        const volumeReflection = slider ? `
+          <feColorMatrix in="normal" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 1 0 0" result="volumeRim"/>
+          <feGaussianBlur in="SourceGraphic" stdDeviation="2.8" result="ambient"/>
+          <feComponentTransfer in="ambient" result="rimReflection">
+            <feFuncR type="gamma" exponent=".75"/><feFuncG type="gamma" exponent=".75"/><feFuncB type="gamma" exponent=".75"/>
+            <feFuncA type="linear" slope=".10" data-dk-volume-rim=""/>
+          </feComponentTransfer>
+          <feComposite in="rimReflection" in2="volumeRim" operator="in" result="lightScatter"/>` : ''
         filter.innerHTML = `${sliced ? Array.from({ length: 9 }, (_, i) => '<feImage result="normal' + i + '" preserveAspectRatio="none"/>').join('') + '<feMerge result="normal">' + Array.from({ length: 9 }, (_, i) => '<feMergeNode in="normal' + i + '"/>').join('') + '</feMerge>' : '<feImage result="normal" preserveAspectRatio="none"/>'}
           <feComponentTransfer in="normal" result="normalField"><feFuncR type="linear" slope="1.003937" intercept="-.003937"/><feFuncG type="linear" slope="1.003937" intercept="-.003937"/></feComponentTransfer>
           <feGaussianBlur in="SourceGraphic" stdDeviation="${blur}" data-dk-blur="" result="frosted"/>
           <feDisplacementMap in="frosted" in2="normalField" scale="${shift * 2}" xChannelSelector="R" yChannelSelector="G" result="glassBody"/>
+          ${spectrum}
           ${
             header
               ? `<feColorMatrix in="normal" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 1 0 0" result="rimMask"/>
           <feGaussianBlur in="glassBody" stdDeviation="2.5" result="nearbyLight"/>
           <feComponentTransfer in="nearbyLight" result="environmentLight">${lightResponse}</feComponentTransfer>
           <feComposite in="environmentLight" in2="rimMask" operator="in" result="lightScatter"/>`
-              : `<feComponentTransfer in="glassBody" result="lightScatter">${lightResponse}</feComponentTransfer>`
+              : volumeReflection || `<feComponentTransfer in="glassBody" result="lightScatter">${lightResponse}</feComponentTransfer>`
           }
-          <feBlend in="glassBody" in2="lightScatter" mode="screen"/>`
+          <feBlend in="${slider ? 'lensBody' : 'glassBody'}" in2="lightScatter" mode="screen"/>`
         defs.append(filter)
         rec.filter = filter
+        rec.displacement = filter.querySelector('feDisplacementMap')
+        rec.redWave = filter.querySelector('[data-dk-red-wave]')
+        rec.volumeRim = filter.querySelector('[data-dk-volume-rim]')
         rec.images = [...filter.querySelectorAll('feImage')]
         rec.surface.style.setProperty('--dk-glass-optics', 'url(#' + filter.id + ')')
       }
       sizeOptics(rec, liveW, liveH)
       rec.filter.dataset.bezel = band.toFixed(2)
       rec.filter.dataset.refraction = shift.toFixed(3)
-      rec.filter.dataset.profile = 'convex-squircle'
+      rec.filter.dataset.profile = slider ? 'volume-capsule' : 'convex-squircle'
       rec.baseScale = shift * 2
-      rec.displacement = rec.filter.querySelector('feDisplacementMap')
       paintPressure(rec)
       rec.filter
         .querySelector('[data-dk-blur]')
@@ -272,7 +319,7 @@ export function mountGlass(root, animate = true) {
         releaseNormals(rec)
         let normals = normalMaps.get(geometry)
         if (!normals) {
-          normals = { key: geometry, users: 0, images: renderNormals(w, h, r, cap, margin, band, sliced) }
+          normals = { key: geometry, users: 0, images: renderNormals(w, h, r, cap, margin, band, sliced, slider ? shift : 0) }
           normalMaps.set(geometry, normals)
         }
         rec.normals = normals
@@ -281,10 +328,11 @@ export function mountGlass(root, animate = true) {
       }
     }
     function paintPressure(rec) {
-      rec.displacement?.setAttribute(
-        'scale',
-        rec.baseScale * (1 + 0.04 * (rec.pressure || 0)),
-      )
+      const pressure = rec.pressure || 0
+      const scale = rec.baseScale * (1 + 0.04 * pressure)
+      rec.displacement?.setAttribute('scale', scale)
+      rec.redWave?.setAttribute('scale', Math.max(0, scale - 7.1))
+      rec.volumeRim?.setAttribute('slope', (.10 + .41 * pressure).toFixed(3))
     }
     function tickPressure(now) {
       pressureFrame = 0
@@ -381,7 +429,7 @@ export function mountGlass(root, animate = true) {
       // Small transient surfaces should not spend their first visible frame in an old blur.
       if (
         !rec.filter &&
-        el.matches('.dk-glass-surface,.dk-tooltip,.dk-dialog')
+        el.matches('.dk-glass-surface,.dk-tooltip,.dk-dialog,.eu-slider-optical-plane,.dk-switch .dk-thumb')
       ) {
         updateOptics(el)
         return
@@ -482,8 +530,12 @@ export function mountGlass(root, animate = true) {
   function interactionTarget(target) {
     if (!owns(target) || isStaticGestureTarget(target) ||
       target.closest('[inert],[hidden],:disabled,[aria-disabled=true],.eu-glass-switch[data-disabled]')) return null
-    // Hidden icon contents may be the hit node even though their control is visible.
-    const hit = target.closest(targetSelector)
+    // Use the native range for optical ownership even when its pointer-only
+    // surface receives the hit. The slider never delegates to the card.
+    const slider = target.closest('.eu-slider-hit')
+    const hit = slider
+      ? slider.parentElement.querySelector('.dk-slider-input:not(:disabled)')
+      : target.closest(targetSelector)
     return hit && !hit.closest('[aria-hidden=true]') ? hit : null
   }
   function pairedFrame(front) {
@@ -943,7 +995,9 @@ export function mountGlass(root, animate = true) {
     if (document.hidden) clearMotion()
   })
   on(reduced, 'change', () => clearMotion())
+  let switchWash
   watch(root, { childList: true, subtree: true }, (changes) => {
+    switchWash?.update(changes)
     if (!changes.some((change) => change.removedNodes.length)) return
     pointer?.prune()
     if (!states.size) return
@@ -964,6 +1018,9 @@ export function mountGlass(root, animate = true) {
     glass = host.children[1]
   const sheen = glass.children[0],
     spread = glass.children[1]
+  const washSize = 640
+  switchWash = mountSwitchWash(root, wash, washSize, owns, queue)
+  if (switchWash) cleanup.push(switchWash.dispose)
   let point = null,
     activeTarget = null,
     material = null,
@@ -1024,7 +1081,7 @@ export function mountGlass(root, animate = true) {
     }
     paint(
       base,
-      640,
+      washSize,
       (r) =>
         (dark ? 0.042 : 0.032) *
         Math.exp((-r * r) / (2 * 78 * 78)) *
@@ -1079,6 +1136,9 @@ export function mountGlass(root, animate = true) {
   function locateSpread(r, x, y) {
     spread.style.translate = (x - r.left) + 'px ' + (y - r.top) + 'px'
   }
+  function opticalPlane(surface) {
+    return surface?.matches('.dk-slider-thumb') ? surface.firstElementChild : surface
+  }
   function lightSurface(target) {
     const front = interactionTarget(target)
     if (!front || target.closest('option, optgroup, .eu-glass-switch')) return null
@@ -1105,6 +1165,7 @@ export function mountGlass(root, animate = true) {
     buildTextures()
     lift(activeTarget)
     if (mouse && fine.matches && point) {
+      switchWash?.paint(point, modal)
       wash.style.transform =
         'translate3d(' + point.x + 'px,' + point.y + 'px,0)'
       host.setAttribute('data-on', '')
@@ -1130,7 +1191,7 @@ export function mountGlass(root, animate = true) {
       frame = requestAnimationFrame(drawLight)
   }
   function clear() {
-    optics?.pressure(contact?.surface || pulseTarget, 0, true)
+    optics?.pressure(opticalPlane(contact?.surface || pulseTarget), 0, true)
     cancelAnimationFrame(frame)
     frame = 0
     point = null
@@ -1163,8 +1224,8 @@ export function mountGlass(root, animate = true) {
     const next = prepare(target, x, y)
     if (!next) return
     if (contact?.surface !== next.surface)
-      optics?.pressure(contact?.surface || pulseTarget, 0)
-    optics?.pressure(next.surface, 1)
+      optics?.pressure(opticalPlane(contact?.surface || pulseTarget), 0)
+    optics?.pressure(opticalPlane(next.surface), 1)
     const state = getComputedStyle(spread),
       opacity = Number(state.opacity),
       transform = state.transform
@@ -1187,7 +1248,7 @@ export function mountGlass(root, animate = true) {
   }
   function release(event) {
     if (!contact || (event && contact.id !== event.pointerId)) return
-    optics?.pressure(contact.surface, 0)
+    optics?.pressure(opticalPlane(contact.surface), 0)
     const state = getComputedStyle(spread),
       from = { transform: state.transform, opacity: state.opacity }
     contact = null
@@ -1294,7 +1355,16 @@ export function mountGlass(root, animate = true) {
     },
     true,
   )
-  on(document, 'scroll', queue, { capture: true, passive: true })
+  on(document, 'scroll', () => {
+    switchWash?.invalidate()
+    queue()
+  }, { capture: true, passive: true })
+  function refreshWashAfterLayout(event) {
+    if ((event.propertyName === 'transform' || event.propertyName === 'translate') &&
+      event.target.matches('.dk-dialog,[data-eu-glass-host]')) switchWash?.refresh(event.target)
+  }
+  on(root, 'transitionend', refreshWashAfterLayout)
+  on(root, 'transitioncancel', refreshWashAfterLayout)
   on(
     root,
     'toggle',
@@ -1305,6 +1375,7 @@ export function mountGlass(root, animate = true) {
   )
   on(window, 'resize', () => {
     clear()
+    switchWash?.invalidate()
   })
   for (const preference of [fine, reduced, contrast, forced, opaque])
     on(preference, 'change', () => {
@@ -1315,6 +1386,7 @@ export function mountGlass(root, animate = true) {
       if ((activeTarget && !activeTarget.isConnected) || (pulseTarget && !pulseTarget.isConnected)) clear()
     },
     refresh: (target) => {
+      switchWash?.refresh(target)
       if (target?.contains(activeTarget) || target === contact?.surface) queue()
     },
   }

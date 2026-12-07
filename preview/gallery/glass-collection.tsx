@@ -1,6 +1,8 @@
 import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { LevelIcon } from './level-icon.js'
+import { SuccessIcon } from './success-icon.js'
 import { UNSAFE_PortalProvider } from 'react-aria'
-import { Check, Cloud, Copy, Download, Heart, Info, Lock, Plus, RotateCcw, Save, PanelRightOpen, Volume2, Wifi } from 'lucide-react'
+import { Cloud, Copy, Download, Heart, Info, Lock, Plus, RotateCcw, Save, PanelRightOpen, Wifi } from 'lucide-react'
 import { GlassTheme, GlassSurface, GlassButton, GlassField, GlassSelect, GlassSwitch, GlassSlider, GlassSegmented, GlassDialog, GlassTooltip, GlassTooltipGroup, GlassSkeleton } from '../../src/glass/index.js'
 import { useTheme } from '../../src/theme.js'
 import { CollectionBrowser, type CollectionControls } from './cards.js'
@@ -33,7 +35,7 @@ function GlassScene({ children, className = '' }: { children: ReactNode; classNa
 }
 function FavoriteButton({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return <GlassButton size="icon" aria-label={label} aria-pressed={selected} onPress={onPress}>
-    <Heart size={16} className="eu-show-favorite-icon" aria-hidden="true" fill={selected ? 'currentColor' : 'transparent'} />
+    <Heart data-eu-icon-action="favorite" size={16} className="eu-show-favorite-icon" aria-hidden="true" fill={selected ? 'currentColor' : 'transparent'} />
   </GlassButton>
 }
 
@@ -42,9 +44,9 @@ function Buttons() {
   const [saved, setSaved] = useState(false)
   const [favorite, setFavorite] = useState(false)
   return <GlassScene><div className="eu-lg-button-stack">
-    <div><GlassButton onPress={() => setAdded(!added)}>{added ? <Check size={16} className="eu-show-icon-success" aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}{added ? '已添加' : '添加到项目'}</GlassButton><FavoriteButton label="收藏玻璃样式" selected={favorite} onPress={() => setFavorite(value => !value)} /></div>
-    <div><GlassButton variant="primary" onPress={() => setSaved(true)}>{saved ? <Check size={16} className="eu-show-icon-success" aria-hidden="true" /> : <Save size={16} aria-hidden="true" />}<span className="eu-lg-save-label">{saved ? '已保存' : '保存更改'}</span></GlassButton><GlassButton variant="ghost" onPress={() => { setAdded(false); setSaved(false); setFavorite(false) }}>重置<RotateCcw size={14} data-eu-icon-action="reset" aria-hidden="true" /></GlassButton></div>
-    <div><GlassButton size="small" isDisabled><Lock size={13} />不可用</GlassButton><span className="eu-lg-state" role="status">{favorite ? '已收藏这个样式' : saved ? '更改已保存' : '按下并轻轻拖动'}</span></div>
+    <div><GlassButton onPress={() => setAdded(!added)}>{added ? <SuccessIcon size={16} /> : <Plus data-eu-icon-action="add" size={16} aria-hidden="true" />}{added ? '已添加' : '添加到项目'}</GlassButton><FavoriteButton label="收藏玻璃样式" selected={favorite} onPress={() => setFavorite(value => !value)} /></div>
+    <div><GlassButton variant="primary" onPress={() => setSaved(true)}>{saved ? <SuccessIcon size={16} /> : <Save data-eu-icon-action="save" size={16} aria-hidden="true" />}<span className="eu-lg-save-label">{saved ? '已保存' : '保存更改'}</span></GlassButton><GlassButton variant="ghost" onPress={() => { setAdded(false); setSaved(false); setFavorite(false) }}>重置<RotateCcw size={14} data-eu-icon-action="reset" aria-hidden="true" /></GlassButton></div>
+    <div><GlassButton size="small" isDisabled><Lock data-eu-icon-passive="locked" aria-hidden="true" size={13} />不可用</GlassButton><span className="eu-lg-state" role="status">{favorite ? '已收藏这个样式' : saved ? '更改已保存' : '按下并轻轻拖动'}</span></div>
   </div></GlassScene>
 }
 function Fields() {
@@ -64,14 +66,14 @@ function Switches() {
   const [wifi, setWifi] = useState(true)
   const [sync, setSync] = useState(false)
   return <GlassScene><div className="eu-lg-settings">
-    <div><label htmlFor={id + '-wifi'}><Wifi size={17} />无线连接</label><GlassSwitch id={id + '-wifi'} label="无线连接" checked={wifi} onCheckedChange={setWifi} /></div>
-    <div><label htmlFor={id + '-sync'}><Cloud size={17} />自动同步</label><GlassSwitch id={id + '-sync'} label="自动同步" checked={sync} onCheckedChange={setSync} /></div>
-    <div><label htmlFor={id + '-lock'}><Lock size={17} />锁定设置</label><GlassSwitch id={id + '-lock'} label="锁定设置" checked disabled /></div>
+    <div><label htmlFor={id + '-wifi'}><Wifi data-eu-icon-state="signal" data-on={wifi} aria-hidden="true" size={17} />无线连接</label><GlassSwitch id={id + '-wifi'} label="无线连接" checked={wifi} onCheckedChange={setWifi} /></div>
+    <div><label htmlFor={id + '-sync'}><Cloud data-eu-icon-state="sync" data-on={sync} aria-hidden="true" size={17} />自动同步</label><GlassSwitch id={id + '-sync'} label="自动同步" checked={sync} onCheckedChange={setSync} /></div>
+    <div><label htmlFor={id + '-lock'}><Lock data-eu-icon-passive="locked" aria-hidden="true" size={17} />锁定设置</label><GlassSwitch id={id + '-lock'} label="锁定设置" checked disabled /></div>
   </div></GlassScene>
 }
 function Range() {
   const [value,setValue] = useState(64)
-  return <GlassScene><div className="eu-lg-range"><div className="eu-lg-range-heading"><Volume2 size={23} /><span>声音</span></div><GlassSlider label="音量" value={value} onValueChange={setValue} unit="%" /><div className="eu-lg-range-presets"><GlassButton size="small" variant="ghost" onPress={() => setValue(20)}>轻声</GlassButton><GlassButton size="small" variant="ghost" onPress={() => setValue(64)}>日常</GlassButton><GlassButton size="small" variant="ghost" onPress={() => setValue(90)}>沉浸</GlassButton></div></div></GlassScene>
+  return <GlassScene><div className="eu-lg-range"><div className="eu-lg-range-heading"><LevelIcon kind="volume" size={23} value={value} /><span>声音</span></div><GlassSlider label="音量" value={value} onValueChange={setValue} unit="%" /><div className="eu-lg-range-presets"><GlassButton size="small" variant="ghost" onPress={() => setValue(20)}>轻声</GlassButton><GlassButton size="small" variant="ghost" onPress={() => setValue(64)}>日常</GlassButton><GlassButton size="small" variant="ghost" onPress={() => setValue(90)}>沉浸</GlassButton></div></div></GlassScene>
 }
 function Segmented() {
   const [value,setValue] = useState('week')
@@ -91,7 +93,7 @@ function Surface() {
 }
 function ModalDemo() {
   const [name,setName] = useState('新的灵感')
-  return <GlassScene><GlassDialog trigger={<><Plus size={16} aria-hidden="true" />新建项目</>} title="新建项目" description="从一个简单的想法开始。" closeLabel="完成" closeButtonLabel="关闭新建项目"><div className="eu-lg-dialog-form"><GlassField label="项目名称" value={name} onChange={event=>setName(event.target.value)} /><GlassSelect label="可见范围" defaultValue="private"><option value="private">仅自己可见</option><option value="team">团队可见</option></GlassSelect></div></GlassDialog></GlassScene>
+  return <GlassScene><GlassDialog trigger={<><Plus data-eu-icon-action="add" size={16} aria-hidden="true" />新建项目</>} title="新建项目" description="从一个简单的想法开始。" closeLabel="完成" closeButtonLabel="关闭新建项目"><div className="eu-lg-dialog-form"><GlassField label="项目名称" value={name} onChange={event=>setName(event.target.value)} /><GlassSelect label="可见范围" defaultValue="private"><option value="private">仅自己可见</option><option value="team">团队可见</option></GlassSelect></div></GlassDialog></GlassScene>
 }
 function SheetDemo() {
   const switchId = useId()
@@ -116,13 +118,13 @@ function TooltipDemo() {
   return <GlassScene><div className="eu-lg-tooltip-demo">
     <div className="eu-lg-tooltips"><GlassTooltipGroup>
       <GlassTooltip label="复制示例代码到剪贴板">
-        <GlassButton size="icon" aria-label="复制" onPress={copy}>{message === '示例代码已复制' ? <Check size={18} className="eu-show-icon-success" aria-hidden="true" /> : <Copy size={18} data-eu-icon-action="copy" aria-hidden="true" />}</GlassButton>
+        <GlassButton size="icon" aria-label="复制" onPress={copy}>{message === '示例代码已复制' ? <SuccessIcon size={18} /> : <Copy size={18} data-eu-icon-action="copy" aria-hidden="true" />}</GlassButton>
       </GlassTooltip>
       <GlassTooltip label="下载组件示例">
         <GlassButton size="icon" aria-label="下载" onPress={download}><Download size={18} data-eu-icon-action="download" aria-hidden="true" /></GlassButton>
       </GlassTooltip>
       <GlassTooltip label="查看组件信息">
-        <GlassButton size="icon" aria-label="组件信息" onPress={() => setMessage('提示支持鼠标悬停与键盘焦点')}><Info size={18} aria-hidden="true" /></GlassButton>
+        <GlassButton size="icon" aria-label="组件信息" onPress={() => setMessage('提示支持鼠标悬停与键盘焦点')}><Info data-eu-icon-action="info" size={18} aria-hidden="true" /></GlassButton>
       </GlassTooltip>
     </GlassTooltipGroup></div>
     <span className="eu-lg-state" role="status">{message}</span>

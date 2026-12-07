@@ -17,6 +17,8 @@ npm pack
 
 把产物放到目标 React 19 项目的 `vendor/`。在该项目根目录运行展厅「接入项目」显示的安装命令。自行打包时，安装路径使用 `npm pack` 输出的文件名。
 
+在目标项目中保留 tar 包和更新后的锁文件，确保其他开发机与 CI 能执行 `npm ci`。更新到另一个同版本的私有构建时，替换 tar 包并显式重新运行同一条安装命令，不要只复制文件。使用说明、源文件和规范可从实际安装的 `node_modules/@ethengod/ui/` 读取。
+
 样式已编译。目标项目支持 ESM、JSX 与 CSS 导入即可，不需要为组件库再配置 Tailwind 插件。
 
 ## 默认风格
@@ -95,7 +97,7 @@ export function GlassPreferences({ mode }: { mode?: 'light' | 'dark' | 'system' 
 
 ## 让 AI 使用
 
-先让 AI 读取 [AI_INTEGRATION.md](AI_INTEGRATION.md) 与 [catalog.json](catalog.json)，确认 `default` 或 `glass`。目录中的 `library` 表示风格归属，`category` 仅表示组件、主题、动效等技术类型。
+先让 AI 读取 [AI_INTEGRATION.md](AI_INTEGRATION.md) 与 [catalog.json](catalog.json)，确认 `default` 或 `glass`。按指南更新目标项目的 `AGENTS.md` 接入小节，并独立原样加入基础界面规范。目录中的 `library` 表示风格归属，`category` 仅表示组件、主题、动效等技术类型。
 
 ```sh
 npx --no-install ethen-ui find Glass
@@ -116,7 +118,7 @@ npm run review:build
 npm exec -- vite preview --host 127.0.0.1 --port 4184 --strictPort
 ```
 
-完整构建生成 `dist/`、`out/` 和 `out/downloads/`。双击 `out/Ethen-UI-Preview.html` 可离线体验展厅与影集。独立示例使用 `/review/` 路径。[独立示例](http://127.0.0.1:4184/review/)
+完整构建生成 `dist/`、`out/` 和 `out/downloads/`。双击 `out/Ethen-UI-Preview.html` 可离线体验展厅与影集。单独复制此 HTML 可查看接入示例并下载两份指南；需要离线取得安装包时，同时保留旁边的 `downloads/` 目录。独立示例使用 `/review/` 路径。[独立示例](http://127.0.0.1:4184/review/)
 
 `npm run verify` 运行类型检查、单测、构建、目录校验、示例编译和真实安装测试。示例从展厅、影集表单和本 README 提取，对照包的公开声明编译。
 

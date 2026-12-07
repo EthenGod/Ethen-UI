@@ -9,10 +9,15 @@
   inherits: false;
   initial-value: -100%;
 }
+@property --eu-slider-press-scale {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
 @property --eu-glass-slider-softness {
   syntax: '<length>';
   inherits: false;
-  initial-value: 2px;
+  initial-value: 2.35px;
 }
 :where(.eu-glass-theme) .dk-glass-surface {
   position: relative;
@@ -358,7 +363,17 @@
     z-index: 1;
     opacity: 0;
     height: 44px;
+    pointer-events: none;
   }
+  .eu-slider-hit {
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 auto;
+    height: 44px;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+  .dk-slider-control:has(.dk-slider-input:disabled) .eu-slider-hit { cursor: default; }
   .dk-slider-rail {
     position: absolute;
     left: 18px;
@@ -385,10 +400,11 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     :scope:not([data-eu-glass-reduced]) .dk-slider-fill[data-follow] {
-      /* Keep the refracted fill boundary almost fixed relative to the lens. */
-      transform: translateX(clamp(calc(var(--dk-slider-shift) - 1px),
-        var(--eu-glass-slider-follow), calc(var(--dk-slider-shift) + 1px)));
-      transition: --eu-glass-slider-follow 55ms ease-out;
+      /* Let only the rounded light cap trail. Keep it inside the lens on
+         larger jumps and let a restarted transition continue from its frame. */
+      transform: translateX(clamp(calc(var(--dk-slider-shift) - 3.4px),
+        var(--eu-glass-slider-follow), calc(var(--dk-slider-shift) + 3.4px)));
+      transition: --eu-glass-slider-follow 80ms cubic-bezier(.18, .7, .25, 1);
     }
   }
   .dk-slider-thumb {
@@ -415,7 +431,6 @@
     );
   }
   .dk-slider-control.is-scrubbing .dk-slider-thumb {
-    scale: 1.08 1.14;
     border-color: color-mix(
       in srgb,
       var(--dk-accent) 72%,
@@ -425,7 +440,7 @@
       inset 0 0 0 1px var(--dk-glass-edge),
       0 3px 9px #0003;
   }
-  .dk-slider-control:has(.dk-slider-input:focus-visible) .dk-slider-thumb {
+  .dk-slider-control:has(.dk-slider-input:focus-visible:not([data-eu-slider-pointer-focus])) .dk-slider-thumb {
     outline: 2px solid var(--dk-accent);
     outline-offset: 3px;
   }
@@ -434,22 +449,34 @@
     right: 21px;
   }
   .dk-slider-thumb {
-    left: -21px;
-    top: calc(50% - 14px);
-    width: 42px;
-    height: 28px;
-    border-radius: 14px;
-    transition:
-      scale 120ms ease-out,
-      box-shadow var(--eu-glass-slider-optical-timing, 200ms ease-in),
-      border-color 160ms ease-out,
-      --eu-glass-slider-softness var(--eu-glass-slider-optical-timing, 200ms ease-in);
-  }
-  .dk-slider-control.is-scrubbing .dk-slider-thumb {
-    scale: 1.08;
-  }
-  .dk-slider-thumb {
+    --eu-slider-width: 42px;
+    --eu-slider-height: 28px;
+    left: calc(var(--eu-slider-width) / -2);
+    top: calc(50% - var(--eu-slider-height) / 2);
+    width: var(--eu-slider-width);
+    height: var(--eu-slider-height);
     box-sizing: border-box;
+    border-radius: 999px;
+    transition:
+      --eu-slider-press-scale 120ms var(--dk-spring, ease-out),
+      box-shadow var(--eu-glass-slider-optical-timing, 200ms ease-in),
+      border-color 160ms ease-out;
+  }
+  .eu-slider-optical-plane { display: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    :scope:not([data-eu-glass-reduced]) .dk-slider-thumb {
+      --eu-slider-x: var(--eu-slider-strain-x, 0);
+      --eu-slider-y: var(--eu-slider-strain-y, 0);
+      --eu-slider-pull-x: max(var(--eu-slider-x), calc(-1 * var(--eu-slider-x)));
+      --eu-slider-pull-y: max(var(--eu-slider-y), calc(-1 * var(--eu-slider-y)));
+      --eu-slider-width: calc(42px * (var(--eu-slider-press-scale, 1) + .145 * var(--eu-slider-pull-x) - .047 * var(--eu-slider-pull-y)));
+      --eu-slider-height: calc(28px * (var(--eu-slider-press-scale, 1) + .115 * var(--eu-slider-pull-y) - .052 * var(--eu-slider-pull-x)));
+      left: calc(var(--eu-slider-width) / -2 + 1.8px * var(--eu-slider-x));
+      top: calc(50% - var(--eu-slider-height) / 2 + 3.8px * var(--eu-slider-y));
+    }
+    :scope:not([data-eu-glass-reduced]) .dk-slider-control.is-scrubbing .dk-slider-thumb {
+      --eu-slider-press-scale: 1.16;
+    }
   }
   .dk-slider-control:has(input:disabled) {
     opacity: 0.55;
@@ -480,7 +507,6 @@
       .dk-button:not([data-variant='ghost']),
       .dk-dialog,
       .dk-tooltip,
-      .dk-slider-thumb,
       .dk-field select {
         --dk-glass-blur: var(--dk-glass-control-blur);
         background: color-mix(
@@ -691,32 +717,58 @@
         border-color: transparent;
         box-shadow: none;
       }
-      .dk-slider-thumb {
-        --dk-glass-blur: var(--eu-thumb-lens-blur);
-        --dk-glass-tint: 34%;
-        /* The spreading inset tints the lens without painting a background
-           into the moving backdrop-filter layer. */
-        background-color: transparent;
-        /* Soften the sampled scene before it reaches the cached refracting
-           rim. Interpolate the length, keeping the SVG filter unchanged. */
-        backdrop-filter: blur(var(--eu-glass-slider-softness))
-          var(--dk-glass-optics, blur(var(--dk-glass-blur)))
-          saturate(var(--eu-thumb-lens-saturation, 145%));
-        border: 1px solid
-          color-mix(in srgb, var(--dk-accent) 36%, var(--dk-hover-border));
+      .dk-slider-fill {
+        background: color-mix(in srgb, var(--dk-accent) 55%, transparent);
       }
       .dk-slider-thumb,
-      .dk-slider-control.is-scrubbing .dk-slider-thumb {
-        box-shadow:
-          inset 0 0 0 1px var(--dk-glass-edge),
-          inset 0 0 0 14px color-mix(in srgb, var(--dk-surface) var(--dk-glass-tint), transparent),
-          var(--eu-glass-slider-cast, 0 2px 6px #0002);
+      .dk-slider-control:is(:hover, .is-scrubbing) .dk-slider-thumb {
+        --dk-glass-tint: 31%;
+        --eu-slider-ambient: var(--eu-glass-environment, var(--dk-surface));
+        --eu-slider-coating: color-mix(in oklab,
+          var(--eu-slider-ambient) 56%,
+          light-dark(var(--dk-surface), var(--dk-text)));
+        overflow: clip;
+        background: transparent;
+        border: 0 solid transparent;
+        box-shadow: 0 1px 4px #0002;
+      }
+      .eu-slider-optical-plane {
+        /* Only the surrounding aperture stretches. Keep the same sampling
+           grid and refraction map through a pull, a reversal and a pause. */
+        position: absolute;
+        display: block;
+        width: 56px;
+        height: 36px;
+        left: calc(50% - 28px);
+        top: calc(50% - 18px);
+        border-radius: 18px;
+        pointer-events: none;
+        --dk-glass-blur: var(--eu-thumb-lens-blur);
+        backdrop-filter: blur(var(--eu-glass-slider-softness))
+          var(--dk-glass-optics, blur(var(--dk-glass-blur)))
+          saturate(125%);
+        transition: --eu-glass-slider-softness var(--eu-glass-slider-optical-timing, 200ms ease-in);
+      }
+      .dk-slider-thumb::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        background-color: color-mix(in srgb, var(--eu-slider-coating) var(--dk-glass-tint), transparent);
+        box-shadow: inset 0 0 5px 2px color-mix(in srgb,
+          var(--eu-slider-ambient) var(--eu-slider-edge-tint, 58%), transparent);
+        transition:
+          background-color var(--eu-glass-slider-optical-timing, 200ms ease-in),
+          box-shadow var(--eu-glass-slider-optical-timing, 200ms ease-in);
       }
       .dk-slider-control.is-scrubbing .dk-slider-thumb {
-        --eu-glass-slider-softness: 1px;
-        --dk-glass-tint: 7%;
-        --eu-glass-slider-cast: 0 3px 9px #0003;
+        --dk-glass-tint: 4%;
+        --eu-slider-edge-tint: 0%;
         --eu-glass-slider-optical-timing: 180ms ease-out;
+      }
+      .dk-slider-control.is-scrubbing .eu-slider-optical-plane {
+        --eu-glass-slider-softness: .62px;
       }
       :scope {
         --dk-glass-blue: #0090ff;
@@ -793,6 +845,8 @@
 
   @media (prefers-reduced-motion: reduce) {
     .dk-slider-thumb,
+    .dk-slider-thumb::after,
+    .eu-slider-optical-plane,
     [data-dk-selection-ready] > .dk-selection-pane {
       transition: none !important;
     }

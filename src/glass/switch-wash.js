@@ -1,0 +1,145 @@
+// The wash paints above the scene. Exclude only the painted lens, not the
+// empty space its knob could travel through. The hole has no outer feather.
+const trackSelector = '.dk-switch'
+const boundarySelector = 'dialog[open],[role=dialog]'
+const capsule = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 16" preserveAspectRatio="none"><rect width="22" height="16" rx="8"/></svg>')}")`
+const poseTransition = /^--eu-switch-(?:offset|lift|elastic-scale|strain)$/
+
+export function mountSwitchWash(root, wash, size, owns, queue) {
+  const { CSS, Element, IntersectionObserver, ResizeObserver, MutationObserver } = root.ownerDocument.defaultView
+  if (!CSS?.supports('mask-composite: exclude') || !IntersectionObserver || !ResizeObserver) return
+  const tracks = new Map()
+  const visible = new Set()
+  let bounds = [], dirty = true, maskCount = 0, sizes = '', positions = ''
+  let paintedBoundary = null
+
+  function invalidate() {
+    dirty = true
+    if (tracks.size || maskCount) queue()
+  }
+  const layout = new ResizeObserver(invalidate)
+  const intersection = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!tracks.has(entry.target)) continue
+      if (entry.isIntersecting && entry.intersectionRatio >= .98) visible.add(entry.target)
+      else visible.delete(entry.target)
+    }
+    invalidate()
+  }, { threshold: [.98] })
+
+  function remove(track) {
+    const entry = tracks.get(track)
+    if (!entry) return
+    entry.motion.disconnect()
+    tracks.delete(track)
+    visible.delete(track)
+    intersection.unobserve(track)
+    if (entry.host !== root && ![...tracks.values()].some(other => other.host === entry.host)) layout.unobserve(entry.host)
+    if (!tracks.size) layout.unobserve(root)
+  }
+  function add(track) {
+    if (!owns(track)) return
+    const host = track.closest('[data-eu-glass-host],.dk-dialog') ?? root
+    const lens = track.querySelector('.dk-thumb')
+    const existing = tracks.get(track)
+    if (!lens) { remove(track); return }
+    if (existing?.host === host && existing.lens === lens) return
+    remove(track)
+    // These attributes change for one interacting switch. Transitions do not
+    // mutate style every frame; the events below keep just that lens sampled.
+    const entry = { host, lens, rect: null, running: new Set(), motion: new MutationObserver(() => {
+      entry.rect = null
+      if (visible.has(track)) queue()
+    }) }
+    entry.motion.observe(track, { attributes: true, attributeFilter: ['style','data-checked','data-eu-switch-moving','data-eu-switch-dragging'] })
+    if (track.parentElement) entry.motion.observe(track.parentElement, { attributes: true, attributeFilter: ['data-pressed'] })
+    if (!tracks.size) layout.observe(root)
+    tracks.set(track, entry)
+    layout.observe(host)
+    intersection.observe(track)
+  }
+  function transition(event) {
+    const entry = tracks.get(event.target)
+    if (!entry || !poseTransition.test(event.propertyName)) return
+    if (event.type === 'transitionrun') entry.running.add(event.propertyName)
+    else entry.running.delete(event.propertyName)
+    entry.rect = null
+    if (visible.has(event.target)) queue()
+  }
+  const events = ['transitionrun','transitionend','transitioncancel']
+  for (const type of events) root.addEventListener(type, transition)
+  function visit(node, callback) {
+    if (!(node instanceof Element)) return
+    if (node.matches(trackSelector)) callback(node)
+    node.querySelectorAll(trackSelector).forEach(callback)
+  }
+  visit(root, add)
+  function update(records) {
+    for (const record of records) {
+      if (record.target instanceof Element && record.target.matches(trackSelector)) add(record.target)
+      for (const node of record.addedNodes) visit(node, add)
+      for (const node of record.removedNodes) visit(node, track => {
+        if (!owns(track) || !track.isConnected) remove(track)
+      })
+    }
+    if (tracks.size || bounds.length) invalidate()
+  }
+
+  function measure(boundary) {
+    dirty = false
+    paintedBoundary = boundary
+    bounds = []
+    for (const track of visible) {
+      if (track.closest(boundarySelector) !== boundary || track.closest('[inert],[hidden],[aria-hidden=true]')) continue
+      const rect = track.getBoundingClientRect()
+      if (!rect.width || !rect.height) continue
+      const entry = tracks.get(track)
+      entry.rect = null
+      bounds.push({ entry, x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, radius: rect.width })
+    }
+  }
+
+  function paint(point, boundary) {
+    if (dirty || paintedBoundary !== boundary) measure(boundary)
+    const half = size / 2
+    const nearby = []
+    for (const { entry, x, y, radius } of bounds) {
+      if (Math.hypot(x - point.x, y - point.y) > half + radius) continue
+      if (!entry.rect || entry.running.size) entry.rect = entry.lens.getBoundingClientRect()
+      nearby.push(entry.rect)
+      if (entry.running.size) queue()
+    }
+    if (nearby.length !== maskCount) {
+      maskCount = nearby.length
+      wash.style.maskImage = maskCount ? ['linear-gradient(#000, #000)', ...nearby.map(() => capsule)].join(', ') : ''
+      wash.style.maskComposite = maskCount ? ['exclude', ...nearby.map(() => 'add')].join(', ') : ''
+      wash.style.maskRepeat = maskCount ? 'no-repeat' : ''
+    }
+    const nextSizes = maskCount ? ['auto', ...nearby.map(box => box.width + 'px ' + box.height + 'px')].join(', ') : ''
+    const nextPositions = maskCount ? ['0 0', ...nearby.map(box =>
+      (half + box.left - point.x) + 'px ' + (half + box.top - point.y) + 'px')].join(', ') : ''
+    if (nextSizes !== sizes) {
+      sizes = nextSizes
+      wash.style.maskSize = sizes
+    }
+    if (nextPositions !== positions) {
+      positions = nextPositions
+      wash.style.maskPosition = positions
+    }
+  }
+
+  return {
+    paint,
+    update,
+    invalidate,
+    refresh: target => {
+      if ([...visible].some(track => target?.contains(track))) invalidate()
+    },
+    dispose: () => {
+      for (const type of events) root.removeEventListener(type, transition)
+      for (const entry of tracks.values()) entry.motion.disconnect()
+      intersection.disconnect()
+      layout.disconnect()
+    },
+  }
+}

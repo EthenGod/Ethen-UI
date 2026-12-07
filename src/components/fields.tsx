@@ -16,6 +16,7 @@ import {
   type SwitchProps,
   type TextFieldProps,
 } from "@heroui/react";
+import { Search, X } from "lucide-react";
 import { useState, type ReactNode, type Ref } from "react";
 import type { PressEvent } from "react-aria";
 import { ScrollArea } from "./scroll-area.js";
@@ -242,10 +243,10 @@ export function SearchInput({
       <SearchField.Group>
         <Label className="eu-search-input__label">
           <span className="eu-visually-hidden">{label}</span>
-          <SearchField.SearchIcon aria-hidden="true" />
+          <SearchField.SearchIcon aria-hidden="true"><Search size={16} data-eu-icon-action="focus" /></SearchField.SearchIcon>
         </Label>
         <SearchField.Input {...inputProps} ref={ref} placeholder={placeholder} />
-        <SearchField.ClearButton aria-label={clearLabel} />
+        <SearchField.ClearButton aria-label={clearLabel}><X aria-hidden="true" size={14} data-eu-icon-action="dismiss" /></SearchField.ClearButton>
       </SearchField.Group>
     </SearchField>
   );

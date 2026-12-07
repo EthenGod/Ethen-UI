@@ -125,7 +125,7 @@ export function Notice({
       data-tone={tone}
       className={cn("eu-notice", className)}
     >
-      <Icon className="eu-notice__icon" size={18} aria-hidden="true" />
+      <Icon key={tone} data-eu-icon-entry={tone} className="eu-notice__icon" size={18} aria-hidden="true" />
       <div className="eu-notice__copy">
         {title ? <p className="eu-notice__title">{title}</p> : null}
         {children ? <div className="eu-notice__description">{children}</div> : null}
@@ -145,7 +145,7 @@ export interface EmptyStateProps extends Omit<ComponentPropsWithRef<"div">, "tit
 export function EmptyState({ title, description, icon, action, className, ...props }: EmptyStateProps) {
   return (
     <div {...props} className={cn("eu-empty-state", className)}>
-      <div className="eu-empty-state__icon" aria-hidden="true">{icon ?? <Inbox size={24} />}</div>
+      <div className="eu-empty-state__icon" aria-hidden="true">{icon ?? <Inbox data-eu-icon-entry="empty-inbox" size={24} />}</div>
       <p className="eu-empty-state__title">{title}</p>
       {description ? <p className="eu-empty-state__description">{description}</p> : null}
       {action ? <div className="eu-empty-state__action">{action}</div> : null}

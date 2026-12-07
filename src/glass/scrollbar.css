@@ -14,7 +14,7 @@
 
 @supports (backdrop-filter: blur(1px)) and (color: color-mix(in oklab, black, white)) {
   @media (forced-colors: none) and (not (prefers-contrast: more)) {
-    :is(.eu-glass-theme .eu-scrollbar, .eu-document-scrollbar[data-eu-glass-rail]) > .eu-scroll-thumb::before {
+    .eu-glass-theme .eu-scrollbar > .eu-scroll-thumb::before {
       --eu-rail-rest-edge: transparent;
       --eu-rail-shoulder: light-dark(rgb(25 38 53 / .49), rgb(180 205 234 / .54));
       --eu-rail-paint: color-mix(in srgb, var(--dk-scroll-ink) 28%, transparent);
@@ -24,7 +24,7 @@
         var(--eu-rail-shoulder) 74%, var(--eu-rail-shoulder));
       backdrop-filter: blur(1px);
     }
-    :is(.eu-glass-theme .eu-scrollbar, .eu-document-scrollbar[data-eu-glass-rail]) > .eu-scroll-thumb::after {
+    .eu-glass-theme .eu-scrollbar > .eu-scroll-thumb::after {
       --eu-rail-active-edge: transparent;
       background: linear-gradient(var(--eu-rail-sheen-direction, to right),
         color-mix(in srgb, light-dark(var(--eu-rail-sheen), var(--dk-scroll-active)) 54%, transparent),
@@ -38,12 +38,12 @@
 
 /* An unknown media feature cannot be tested with a negated query. */
 @media (prefers-reduced-transparency: reduce) {
-  :is(.eu-glass-theme .eu-scrollbar, .eu-document-scrollbar[data-eu-glass-rail]) > .eu-scroll-thumb::before {
+  .eu-glass-theme .eu-scrollbar > .eu-scroll-thumb::before {
     --eu-rail-rest-edge: transparent;
     background: var(--dk-scroll-ink);
     backdrop-filter: none;
   }
-  :is(.eu-glass-theme .eu-scrollbar, .eu-document-scrollbar[data-eu-glass-rail]) > .eu-scroll-thumb::after {
+  .eu-glass-theme .eu-scrollbar > .eu-scroll-thumb::after {
     --eu-rail-active-edge: transparent;
     background: var(--dk-scroll-active);
   }

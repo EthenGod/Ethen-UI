@@ -187,6 +187,7 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       const initial = input.checked ? travel : 0
       let dragging = false
       let frame = 0, dragX = clientX
+      let overpull = 0, lastPullFrame: number | undefined
       let handoff: { offset: number; lastFrame: number; elapsed: number } | undefined
 
       function clear() {
@@ -200,6 +201,7 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
         track.removeAttribute('data-eu-switch-dragging')
         track.style.removeProperty('--eu-switch-drag-x')
         track.style.removeProperty('--eu-switch-drag-overpull')
+        track.style.removeProperty('--eu-switch-pull-force')
         if (target.hasPointerCapture(pointerId)) target.releasePointerCapture(pointerId)
       }
       function cancelPress() {
@@ -218,21 +220,28 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       const position = (x: number) => Math.max(0, Math.min(travel, proposed(x)))
       function paintDrag(now: number) {
         const offset = position(dragX)
+        const motion = canAnimate()
         let remaining = 0
-        if (handoff && canAnimate()) {
+        if (handoff && motion) {
           handoff.elapsed += Math.max(0, Math.min(32, now - handoff.lastFrame))
           handoff.lastFrame = now
           remaining = Math.max(0, 1 - handoff.elapsed / 105)
         }
         const compensation = (handoff?.offset ?? 0) * remaining * remaining * (3 - 2 * remaining)
         const visible = Math.max(0, Math.min(travel, offset + compensation))
-        // The grip can stretch beyond either end. Selection still uses
-        // the clamped track coordinate and the native checkbox.
-        const strain = 2.4 * Math.tanh((proposed(dragX) - offset) / 18)
+        // The center follows the pointer. Ease only the resisted extension
+        // at either end, and use the same force to expand the single lens.
+        const desired = motion ? 2.4 * Math.tanh((proposed(dragX) - offset) / 18) : 0
+        const step = Math.max(0, Math.min(32, now - (lastPullFrame ?? now - 16)))
+        overpull = motion ? desired + (overpull - desired) * Math.exp(-step / 34) : 0
+        const pulling = Math.abs(desired - overpull) > .02
+        if (!pulling) overpull = desired
         track.style.setProperty('--eu-switch-drag-x', visible * direction + 'px')
-        track.style.setProperty('--eu-switch-drag-overpull', strain * direction + 'px')
-        frame = remaining ? win.requestAnimationFrame(paintDrag) : 0
-        if (!frame) handoff = undefined
+        track.style.setProperty('--eu-switch-drag-overpull', overpull * direction + 'px')
+        track.style.setProperty('--eu-switch-pull-force', String(Math.abs(overpull) / 2.4))
+        frame = remaining || pulling ? win.requestAnimationFrame(paintDrag) : 0
+        lastPullFrame = frame ? now : undefined
+        if (!remaining) handoff = undefined
       }
       win.addEventListener('pointerup', event => {
         if (event.pointerId !== pointerId) return

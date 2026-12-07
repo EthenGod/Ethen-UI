@@ -210,7 +210,10 @@
   transition: background-color var(--dk-fast) ease-out, opacity var(--dk-fast) ease-out;
 }
 .eu-glass-switch { touch-action: pan-y pinch-zoom; }
-.dk-switch[data-eu-switch-dragging] { --eu-switch-travel-time: 0ms; }
+.dk-switch[data-eu-switch-dragging] {
+  --eu-switch-travel-time: 0ms;
+  --eu-switch-elastic-time: 0ms;
+}
 @media (prefers-reduced-motion: no-preference) {
   :scope:not([data-eu-glass-reduced='true']) .dk-switch {
     --eu-switch-elastic-offset: var(--eu-switch-drag-overpull, 0px);
@@ -291,26 +294,30 @@
       --dk-glass-blur: .25px;
       background: color-mix(in srgb, light-dark(#eff2f5, #dce6ed) var(--eu-switch-thumb-tint, 94%), transparent);
       backdrop-filter: blur(var(--eu-switch-thumb-blur, 2.2px))
-        var(--dk-glass-optics, blur(0px)) saturate(125%);
+        var(--dk-glass-optics, blur(0px)) saturate(116%);
       box-shadow: inset 0 0 0 1px var(--eu-switch-thumb-edge, rgb(36 64 83 / .14)), 0 1px 3px rgb(0 0 0 / .20);
       transition:
         translate var(--eu-switch-travel-time) var(--eu-switch-travel-ease),
         scale 128ms cubic-bezier(.22, 1.16, .42, 1),
+        transform var(--eu-switch-elastic-time, 105ms) ease-out,
         background-color var(--eu-switch-optical-time, 150ms) ease-out,
         --eu-switch-thumb-blur var(--eu-switch-optical-time, 150ms) ease-out,
         box-shadow var(--eu-switch-optical-time, 150ms) ease-out;
     }
     @media (prefers-reduced-motion: no-preference) {
+      :scope:not([data-eu-glass-reduced='true']) .dk-switch .dk-thumb {
+        transform: scale(calc(1 + .045 * var(--eu-switch-pull-force, 0)));
+      }
       :scope:not([data-eu-glass-reduced='true'])
         :is(.eu-glass-switch[data-pressed]:not([data-disabled]) .dk-switch,
           .dk-switch:is([data-eu-switch-moving], [data-eu-switch-dragging]):not([data-disabled])) {
-        /* The capsule keeps one center and one shape across hold, travel
-           and a pause during the same drag. Release restores the same lens. */
+        /* Preserve a clear aperture and a single optical path through hold,
+           travel and release. The track stays frosted around the lens. */
         --eu-switch-thumb-tint: 8%;
         --eu-switch-thumb-blur: .42px;
         --eu-switch-thumb-edge: transparent;
-        --eu-switch-aperture-width: 28px;
-        --eu-switch-aperture-height: 20px;
+        --eu-switch-aperture-width: 29px;
+        --eu-switch-aperture-height: 21px;
         --eu-switch-optical-time: 105ms;
         --dk-thumb-scale: 1.39;
       }

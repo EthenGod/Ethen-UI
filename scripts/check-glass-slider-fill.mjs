@@ -210,11 +210,16 @@ export async function checkGlassSliderFill(browser, baseUrl) {
     const filter = () => plane.evaluate(el => getComputedStyle(el).backdropFilter)
     await expect.poll(filter).toMatch(/blur\([\d.]+px\).*url\(.*saturate/)
     const originalFilter = await filter()
+    const profile = await plane.evaluate(el => {
+      const id=getComputedStyle(el).backdropFilter.match(/#([^"')]+)/)?.[1]
+      return document.getElementById(id)?.dataset.profile
+    })
+    assert.equal(profile, 'volume-capsule')
     const tint = () => lens.evaluate(el => getComputedStyle(el).getPropertyValue('--dk-glass-tint').trim())
     const idleTint = await tint()
     assert.equal(idleTint, '31%')
-    const coating = () => lens.evaluate(el => getComputedStyle(el, '::after').boxShadow)
-    await expect.poll(coating).toMatch(/0\.31\).*14px inset/)
+    const coating = () => lens.evaluate(el => getComputedStyle(el, '::after').backgroundColor)
+    await expect.poll(coating).toMatch(/[,/] 0\.31\)$/)
     // Inspect an actual intermediate CSS frame, including the capped distance on a large jump.
     const clock = await page.context().newCDPSession(page)
     let follow, opticalFrame
@@ -312,7 +317,7 @@ export async function checkGlassSliderFill(browser, baseUrl) {
     await expect.poll(async () => (await geometry()).endError).toBeLessThan(.6)
     await expect.poll(softness).toBeCloseTo(restingSoftness,2)
     assert.equal(await tint(),idleTint)
-    await expect.poll(coating).toMatch(/0\.31\).*14px inset/)
+    await expect.poll(coating).toMatch(/[,/] 0\.31\)$/)
     assert.equal(await filter(),originalFilter,'Release should restore the same underlying lens filter')
     assert.equal(await lens.evaluate(el => getComputedStyle(el).outlineStyle), 'none')
     await input.press('ArrowRight')

@@ -143,7 +143,8 @@ export async function checkGlassSwitchLens(browser, base) {
       const paint=()=>lens.evaluate(node=>{
         const css=getComputedStyle(node), box=node.getBoundingClientRect()
         return { fill:css.backgroundColor, width:box.width, height:box.height,
-          opticalDelay:css.transitionDelay, filter:css.backdropFilter, offset:parseFloat(css.translate) }
+          opticalDelay:css.transitionDelay, filter:css.backdropFilter, offset:parseFloat(css.translate),
+          pull:Number(css.getPropertyValue('--eu-switch-pull-force')) }
       })
       const before=await paint()
       assert(before.width>before.height,'The resting thumb should already be a short capsule')
@@ -259,26 +260,34 @@ export async function checkGlassSwitchLens(browser, base) {
         await p.mouse.move(x+dx,y,{steps:3})
         await expect(track).toHaveAttribute('data-eu-switch-dragging','')
         const limit = await track.evaluate(el => el.clientWidth - 4 - el.firstElementChild.clientWidth)
-        const offset = (await paint()).offset
-        const overpull = Math.max(0, -offset, offset - limit)
-        if (reduce) assert(overpull < .01)
-        else assert(overpull > .5 && overpull <= 2.4, 'Endpoint pressure is small, visible and bounded')
+        const displacement = async () => {
+          const offset = (await paint()).offset
+          return Math.max(0, -offset, offset - limit)
+        }
+        if (!reduce) await expect.poll(displacement).toBeGreaterThan(.5)
+        const overpull = await displacement()
+        if (reduce) assert(overpull < .01 && (await paint()).pull === 0)
+        else assert(overpull <= 2.4, 'Endpoint pressure is visible and bounded')
         if (heldStill) {
           const moving = await paint()
           await p.waitForTimeout(150)
           const paused = await paint()
           for (const phase of [moving, paused]) {
-            assert(Math.abs(phase.width-heldStill.width)<.5)
+            assert(phase.pull > 0 && phase.width > heldStill.width + .05 && phase.width <= heldStill.width * 1.046 + .2)
             assert(Math.abs(phase.width/phase.height-before.width/before.height)<.015)
             assert.equal(phase.filter,heldStill.filter)
           }
           lensPhases.push({heldStill,moving,paused,overpull})
         }
-        if (reverse) await p.mouse.move(x,y)
+        if (reverse) {
+          await p.mouse.move(x,y)
+          if (!reduce) await expect.poll(async () => (await paint()).pull).toBeLessThan(.035)
+        }
         if (cancel) await p.evaluate(() => window.dispatchEvent(new Event('blur')))
         await p.mouse.up()
         await expect(track).not.toHaveAttribute('data-eu-switch-dragging','')
-        assert.equal(await track.evaluate(el => el.style.getPropertyValue('--eu-switch-drag-overpull')), '')
+        assert.deepEqual(await track.evaluate(el =>
+          ['--eu-switch-drag-overpull', '--eu-switch-pull-force'].map(key => el.style.getPropertyValue(key))), ['', ''])
       }
       await drag(23,{ reverse:true })
       await drag(23,{ cancel:true })

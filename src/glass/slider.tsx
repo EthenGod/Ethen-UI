@@ -53,6 +53,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
   useLayoutEffect(() => {
     const input = ref.current!, control = input.parentElement!, rail = control.firstElementChild as HTMLElement
     const fill = rail.querySelector<HTMLElement>('.dk-slider-fill')!, thumb = rail.lastElementChild as HTMLElement
+    const hit = control.querySelector<HTMLElement>('.eu-slider-hit')!
     const win = input.ownerDocument.defaultView!
     const reduced = win.matchMedia?.('(prefers-reduced-motion:reduce)')
     const events = new win.AbortController(), options = { signal: events.signal }
@@ -198,7 +199,10 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       // position tween handles the click and a subsequent controlled update.
       move(state.current.value, g.kind === 'drag' ? 120 : 190, cancelled)
     }
-    input.addEventListener('pointerdown', event => {
+    // Native ranges may still commit from touchstart after a cancelled
+    // pointerdown. Hit the pointer layer and retain the range for focus,
+    // keyboard, forms and the subsequent pointer capture.
+    hit.addEventListener('pointerdown', event => {
       if (!event.isPrimary || event.button !== 0 || input.disabled) return
       finish(undefined, true)
       stopMove()
@@ -278,6 +282,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       <input ref={ref} id={id} className="dk-slider-input" type="range" min={min} max={max} step={step}
         disabled={disabled} name={name} value={value} aria-valuetext={unit ? value + ' ' + unit : undefined}
         onChange={event => onValueChange(event.currentTarget.valueAsNumber)} />
+      <span className="eu-slider-hit" aria-hidden="true" />
       <div className="dk-slider-endpoints" aria-hidden="true"><span>{min}</span><span>{max}</span></div>
     </div>
   </div>

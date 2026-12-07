@@ -81,6 +81,40 @@ async function checkSliderTravel(page, input, lens, plane) {
   return { start, first, forward, reversedStart, reversed, held, raised, lowered, high, turning, low }
 }
 
+async function checkTouchTrack(browser, baseUrl) {
+  const p = await browser.newPage({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true })
+  try {
+    await p.clock.install()
+    await p.goto(baseUrl + '?mode=dark#glass')
+    const input = p.locator('[data-component="glass-slider"]').getByRole('slider', { name: '音量' })
+    const rail = input.locator('..').locator('.dk-slider-rail')
+    await rail.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const box = await rail.boundingBox(), x = box.x + box.width * .24, y = box.y + box.height / 2
+    const read = () => rail.locator('.dk-slider-thumb').evaluate(el => parseFloat(el.style.translate))
+    const cdp = await p.context().newCDPSession(p)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+    await expect(input).toHaveValue('64')
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
+    await expect(input).toHaveValue('64')
+
+    await p.clock.pauseAt(await p.evaluate(() => Date.now() + 180))
+    const start = await read()
+    await p.touchscreen.tap(x, y)
+    await expect(input).toHaveValue('24')
+    assert(Math.abs((await read()) - start) < 1, 'A touch tap should also use the track motion')
+    await p.clock.runFor(64)
+    const middle = await read()
+    assert(middle < start - 4 && middle > box.width * .24 + 4)
+    await p.clock.runFor(220)
+    const end = await read()
+    assert(Math.abs(end - box.width * .24) < 1)
+    await p.clock.resume()
+    return { start, middle, end, cancelled: true }
+  } finally {
+    await p.close()
+  }
+}
+
 export async function checkGlassSliderFill(browser, baseUrl) {
   const page = await browser.newPage({ viewport: { width: 1063, height: 1200 } })
   try {
@@ -250,7 +284,7 @@ export async function checkGlassSliderFill(browser, baseUrl) {
     })
     assert.notEqual(colors.track, colors.fill, 'Forced colors hid the fill against its track')
     assert.equal(await filter(),'none','Forced colors should disable the optical filter')
-    return { readings, follow, opticalFrame, travel, colors }
+    return { readings, follow, opticalFrame, travel, colors, touchTrack: await checkTouchTrack(browser, baseUrl) }
   } finally {
     await page.close()
   }

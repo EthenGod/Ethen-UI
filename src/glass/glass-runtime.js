@@ -494,8 +494,12 @@ export function mountGlass(root, animate = true) {
   function interactionTarget(target) {
     if (!owns(target) || isStaticGestureTarget(target) ||
       target.closest('[inert],[hidden],:disabled,[aria-disabled=true],.eu-glass-switch[data-disabled]')) return null
-    // Hidden icon contents may be the hit node even though their control is visible.
-    const hit = target.closest(targetSelector)
+    // Use the native range for optical ownership even when its pointer-only
+    // surface receives the hit. The slider never delegates to the card.
+    const slider = target.closest('.eu-slider-hit')
+    const hit = slider
+      ? slider.parentElement.querySelector('.dk-slider-input:not(:disabled)')
+      : target.closest(targetSelector)
     return hit && !hit.closest('[aria-hidden=true]') ? hit : null
   }
   function pairedFrame(front) {

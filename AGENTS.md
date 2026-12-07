@@ -16,9 +16,7 @@
 - 自有样式使用 eu- 前缀；玻璃继承的 dk- 是内部实现。不能给 HeroUI 复合节点打 dk 类伪装玻璃。
 - 普通入口不导入 motion、分栏或玻璃运行时。组件状态、焦点和表单行为优先复用已采用的语义实现。
 - 玻璃抽屉四边留空、四角圆角；菜单独立交互；出现/退出时镜片材质持续。减少动画与 effects=false 必须保留可用结果。
-- 不覆盖第三方许可。改编 Desktop-UI-Kit 时保留固定来源与 GPL-3.0-only。
+- 改编上游代码时保留固定来源、版权和许可证。详见 [来源与许可](THIRD-PARTY.md)。
 - 修改行为后运行 typecheck、test、build。交付前验证真实安装、浏览器交互和运行时开销。
 - 修改导出后同步 scripts/catalog-data.mjs、手册和示例，再生成目录。技术 category 不能替代风格 library。
 - 长期契约更新 docs/MAINTENANCE.md；交接状态更新 HANDOFF.md 与问题清单。验证记录绑定源码和执行范围，不记录敏感信息。
-
-这是独立新库。旧 Desktop-UI-Kit 仓库保持独立，不直接改写它的 API。

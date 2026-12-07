@@ -52,6 +52,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     const reduced = win.matchMedia?.('(prefers-reduced-motion:reduce)')
     const events = new win.AbortController(), options = { signal: events.signal }
     let displayed = state.current.value, width = 0, rtl = false
+    let paintedShift = NaN, paintedCenter = NaN
     let frame = 0, destination = displayed, dragFrame = 0, lensFrame = 0, lensAt = 0
     let impulseX = 0, impulseY = 0, impulseUntil = 0
     const horizontal: LensAxis = { strain: 0, velocity: 0 }, vertical: LensAxis = { strain: 0, velocity: 0 }
@@ -64,8 +65,16 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       const progress = clamp((n - Number(input.min)) / (Number(input.max) - Number(input.min) || 1), 0, 1)
       // Reveal a full-size capsule through the rail clip so its moving cap
       // keeps the same radius at low values and under the refracting thumb.
-      fill.style.setProperty('--dk-slider-shift', `${(rtl ? 1 : -1) * (1 - progress) * 100}%`)
-      thumb.style.translate = `${(rtl ? 1 - progress : progress) * width}px 0`
+      const shift = (rtl ? 1 : -1) * (1 - progress) * 100
+      const center = (rtl ? 1 - progress : progress) * width
+      if (shift !== paintedShift) {
+        paintedShift = shift
+        fill.style.setProperty('--dk-slider-shift', shift + '%')
+      }
+      if (center !== paintedCenter) {
+        paintedCenter = center
+        thumb.style.translate = center + 'px 0'
+      }
     }
     function stopMove() {
       win.cancelAnimationFrame(frame)
@@ -208,6 +217,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       win.cancelAnimationFrame(dragFrame)
       dragFrame = 0
       drag = null
+      stopTracking()
       impulseUntil = 0
       if (cancelled) clearLens()
       else if (!lensFrame && (horizontal.strain || vertical.strain)) {
@@ -246,6 +256,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       event.preventDefault()
       input.focus({ preventScroll: true })
       input.setPointerCapture(event.pointerId)
+      startTracking()
       control.classList.add('is-scrubbing')
       if (!grab) {
         fill.removeAttribute('data-follow')
@@ -262,7 +273,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
         if (event.cancelable) event.preventDefault()
       }
     }, { ...options, passive: false })
-    win.addEventListener('pointermove', event => {
+    function trackPointer(event: PointerEvent) {
       if (!drag || event.pointerId !== drag.id) return
       // Capture can be released while still pending, before the browser can
       // send lostpointercapture for this drag.
@@ -271,10 +282,20 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       drag.y = event.clientY
       drag.time = event.timeStamp
       if (!dragFrame) dragFrame = win.requestAnimationFrame(paintDrag)
-    }, { ...options, passive: true, capture: true })
-    win.addEventListener('pointerout', event => {
+    }
+    function trackExit(event: PointerEvent) {
       if (pointerLeftViewport(event, win)) finish(event, true)
-    }, { ...options, passive: true, capture: true })
+    }
+    // The captured pointer still crosses the window boundary. Only its owner
+    // should receive those high-frequency events, not every mounted slider.
+    function startTracking() {
+      win.addEventListener('pointermove', trackPointer, { passive: true, capture: true })
+      win.addEventListener('pointerout', trackExit, { passive: true, capture: true })
+    }
+    function stopTracking() {
+      win.removeEventListener('pointermove', trackPointer, true)
+      win.removeEventListener('pointerout', trackExit, true)
+    }
     input.addEventListener('pointerup', event => finish(event), options)
     input.addEventListener('pointercancel', event => finish(event, true), options)
     input.addEventListener('lostpointercapture', event => finish(event, true), options)
@@ -311,7 +332,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       nativeValue = undefined
     }
     return () => {
-      events.abort(); observer?.disconnect(); clearLens()
+      stopTracking(); events.abort(); observer?.disconnect(); clearLens()
       win.cancelAnimationFrame(frame); win.cancelAnimationFrame(dragFrame)
       reflect.current = undefined
     }

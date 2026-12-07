@@ -6,6 +6,35 @@ import { mountSwitchWash } from './switch-wash.js'
 
 // Mount independent surface maps and input feedback for one theme container.
 let nextFilterId = 0
+const littleEndian = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1
+const packRGBA = littleEndian
+  ? (r, g, b, a) => r | g << 8 | b << 16 | a << 24
+  : (r, g, b, a) => r << 24 | g << 16 | b << 8 | a
+const imageWords = (image) => new Uint32Array(
+  image.data.buffer, image.data.byteOffset, image.width * image.height,
+)
+let lightDither
+function pointerDither() {
+  if (lightDither) return lightDither
+  const tile = new Float32Array(64)
+  for (let j = 0; j < 64; j++) {
+    let x = j % 8, y = j >> 3, v = 0
+    for (let b = 0; b < 3; b++) {
+      v = v * 4 + 2 * ((x & 1) ^ (y & 1)) + (y & 1)
+      x >>= 1
+      y >>= 1
+    }
+    tile[j] = (v + .5) / 64
+  }
+  // Tile shifts repeat every eight Bayer tiles in each direction.
+  lightDither = new Float32Array(64 * 64)
+  for (let y = 0; y < 64; y++)
+    for (let x = 0; x < 64; x++) {
+      const shift = ((x >> 3) * 13 + (y >> 3) * 7) & 7
+      lightDither[y * 64 + x] = tile[((y + shift) & 7) * 8 + ((x + shift * 3) & 7)]
+    }
+  return lightDither
+}
 export function mountGlass(root, animate = true) {
   const document = root.ownerDocument,
     window = document.defaultView
@@ -161,49 +190,116 @@ export function mountGlass(root, animate = true) {
         signs[x] = Math.sign(px)
         if (shoulders) shoulders[x] = easeUnit(abs / (w * .215) - 1)
       }
-      let i = 0
-      for (let y = 0; y < ch; y++) {
-        const py = ((y + 0.5) * mh) / ch - margin - halfH,
-          absY = Math.abs(py),
-          qy = absY - innerY,
-          ay = Math.max(0, qy),
-          signY = Math.sign(py),
-          beyondRail = shoulders ? Math.max(0, Math.min(halfH, absY) - 5) : 0,
-          depth = .52 * signY * beyondRail * beyondRail / (beyondRail + 3.5),
-          sideGain = shoulders ? 1 + .19 * easeUnit((absY - 3) / 7) : 1,
-          sampleY = shoulders ? Math.max(-halfH, Math.min(halfH, py)) : 0
-        for (let x = 0; x < cw; x++, i += 4) {
-          const qx = qxs[x],
-            ax = Math.max(0, qx),
-            // A one-axis hypot is exactly the nonzero leg. Only the rounded
-            // corners need the two-axis calculation.
-            length = ax && ay ? Math.hypot(ax, ay) : ax || ay
-          const distance = length + Math.min(Math.max(qx, qy), 0) - r
-          const u = Math.max(0, Math.min(1, -distance / band))
-          const position = u * 512,
-            index = Math.min(511, Math.floor(position))
-          const strength =
-            rays[index] + (rays[index + 1] - rays[index]) * (position - index)
-          const nx = (length ? ax / length : qx > qy ? 1 : 0) * signs[x]
-          const ny = (length ? ay / length : qy >= qx ? 1 : 0) * signY
-          data[i] = Math.round(128 - 127 * nx * strength * sideGain)
-          let vertical = ny * strength
-          let rim = 128
-          if (shoulders) {
+      if (!shoulders) {
+        const words = imageWords(pixels)
+        // Along each straight edge the normal depends only on one axis.
+        // Raster the corner pixels separately so their two-axis rounding
+        // stays identical. Use the original floating coordinates on both sides.
+        const xPixels = new Uint32Array(cw)
+        function pixel(distance, nx, ny, i = -1, oppositeX = -1, oppositeY = -1) {
+          const position = Math.max(0, Math.min(1, -distance / band)) * 512
+          const index = Math.min(511, Math.floor(position)), rest = position - index
+          const strength = rays[index] + (rays[index + 1] - rays[index]) * rest
+          const rim = sliced
+            ? Math.round(255 * (edgeResponse[index] + (edgeResponse[index + 1] - edgeResponse[index]) * rest))
+            : 128
+          const dx = 127 * nx * strength, dy = 127 * (ny * strength)
+          const red = Math.round(128 - dx), green = Math.round(128 - dy)
+          const color = packRGBA(red, green, rim, 255)
+          if (i >= 0) {
+            words[i] = color
+            if (oppositeX >= 0) {
+              const r2 = Math.round(128 + dx), g2 = Math.round(128 + dy)
+              words[oppositeX] = packRGBA(r2, green, rim, 255)
+              words[oppositeY] = packRGBA(red, g2, rim, 255)
+              words[oppositeY + oppositeX - i] = packRGBA(r2, g2, rim, 255)
+            }
+          }
+          return color
+        }
+        const mid = (cw + 1) >> 1
+        function axialSpan(threshold, lo, hi) {
+          // Find both bounds of the contiguous qx <= threshold region.
+          let a = lo, b = mid
+          while (a < b) {
+            const x = (a + b) >> 1
+            if (qxs[x] > threshold) a = x + 1
+            else b = x
+          }
+          let c = mid, d = hi
+          while (c < d) {
+            const x = (c + d) >> 1
+            if (qxs[x] > threshold) d = x
+            else c = x + 1
+          }
+          return [a, c]
+        }
+        const [start, end] = axialSpan(0, 0, cw)
+        for (let x = 0; x < cw; x++) xPixels[x] = pixel(qxs[x] - r, signs[x], 0)
+        // At full resolution pixel centers are exactly half-integers. The four
+        // corners have the same distances; only the signed normals differ.
+        // Downscaled maps can have asymmetric rounding; keep both sides there.
+        const reflect = cw === mw && ch === mh
+        const rows = reflect ? Math.ceil(ch / 2) : ch
+        for (let y = 0; y < rows; y++) {
+          const py = ((y + .5) * mh) / ch - margin - halfH
+          const qy = Math.abs(py) - innerY, signY = Math.sign(py), row = y * cw
+          const reflectedRow = (ch - 1 - y) * cw
+          const axial = pixel(qy - r, 0, signY)
+          const [a, b] = qy <= 0 ? axialSpan(qy, start, end) : [start, end]
+          if (qy <= 0) words.set(xPixels, row)
+          words.fill(axial, row + a, row + b)
+          if (reflect && reflectedRow !== row) {
+            if (qy <= 0) words.set(xPixels, reflectedRow)
+            words.fill(pixel(qy - r, 0, -signY), reflectedRow + a, reflectedRow + b)
+          }
+          if (qy <= 0) continue
+          const limit = reflect ? start : cw
+          for (let x = 0; x < limit; x++) {
+            if (x === start) x = end
+            if (x === limit) break
+            const ax = qxs[x], length = Math.hypot(ax, qy)
+            pixel(length - r, ax / length * signs[x], qy / length * signY,
+              row + x, reflect ? row + cw - 1 - x : -1, reflectedRow + x)
+          }
+        }
+      } else {
+        let i = 0
+        for (let y = 0; y < ch; y++) {
+          const py = ((y + 0.5) * mh) / ch - margin - halfH,
+            absY = Math.abs(py),
+            qy = absY - innerY,
+            ay = Math.max(0, qy),
+            signY = Math.sign(py),
+            beyondRail = Math.max(0, Math.min(halfH, absY) - 5),
+            depth = .52 * signY * beyondRail * beyondRail / (beyondRail + 3.5),
+            sideGain = 1 + .19 * easeUnit((absY - 3) / 7),
+            sampleY = Math.max(-halfH, Math.min(halfH, py))
+          for (let x = 0; x < cw; x++, i += 4) {
+            const qx = qxs[x],
+              ax = Math.max(0, qx),
+              // A one-axis hypot is exactly the nonzero leg. Only the rounded
+              // corners need the two-axis calculation.
+              length = ax && ay ? Math.hypot(ax, ay) : ax || ay
+            const distance = length + Math.min(Math.max(qx, qy), 0) - r
+            const u = Math.max(0, Math.min(1, -distance / band))
+            const position = u * 512,
+              index = Math.min(511, Math.floor(position))
+            const strength =
+              rays[index] + (rays[index + 1] - rays[index]) * (position - index)
+            const nx = (length ? ax / length : qx > qy ? 1 : 0) * signs[x]
+            const ny = (length ? ay / length : qy >= qx ? 1 : 0) * signY
+            data[i] = Math.round(128 - 127 * nx * strength * sideGain)
             const shoulder = shoulders[x]
-            vertical = (.42 * sampleY * shoulder + depth * (1 - .76 * shoulder)) / volumeShift
+            const vertical = (.42 * sampleY * shoulder + depth * (1 - .76 * shoulder)) / volumeShift
             // Taper the reflection at both ends of the bevel. Its color still
             // comes from the backdrop. Opposite sides reflect at a lower gain.
             const rimWidth = easeUnit((-distance - .6) / 3.6) * easeUnit((13 + distance) / 7)
             const reflection = Math.max(0, -.78 * nx - .62 * ny) + .31 * Math.max(0, .73 * nx + .68 * ny)
-            rim = Math.round(255 * rimWidth * (.10 + .90 * reflection))
-          } else if (sliced) {
-            const edge = edgeResponse[index] + (edgeResponse[index + 1] - edgeResponse[index]) * (position - index)
-            rim = Math.round(255 * edge)
+            data[i + 1] = Math.round(128 - 127 * vertical)
+            data[i + 2] = Math.round(255 * rimWidth * (.10 + .90 * reflection))
+            data[i + 3] = 255
           }
-          data[i + 1] = Math.round(128 - 127 * vertical)
-          data[i + 2] = rim
-          data[i + 3] = 255
         }
       }
       ctx.putImageData(pixels, 0, 0)
@@ -1071,18 +1167,6 @@ export function mountGlass(root, animate = true) {
   const lightAllowed = () =>
     !document.hidden && !reduced.matches && !forced.matches && !contrast.matches && !opaque.matches
 
-  // A long C2 tail and stratified sub-level dithering avoid an alpha cutoff at the perimeter.
-  const thresholds = Array.from({ length: 64 }, (_, i) => {
-    let x = i % 8,
-      y = Math.floor(i / 8),
-      v = 0
-    for (let b = 0; b < 3; b++) {
-      v = v * 4 + 2 * ((x & 1) ^ (y & 1)) + (y & 1)
-      x >>= 1
-      y >>= 1
-    }
-    return (v + 0.5) / 64
-  })
   function smoothEnd(r, start, end) {
     const t = clamp((r - start) / (end - start), 0, 1)
     return 1 - t * t * t * (t * (t * 6 - 15) + 10)
@@ -1094,7 +1178,8 @@ export function mountGlass(root, animate = true) {
     const key = dark + ':' + dpr
     if (key === textureKey) return
     textureKey = key
-    function paint(canvas, cssSize, profile, color) {
+    const dither = pointerDither()
+    function paint(canvas, cssSize, profile, color, transparentRadius) {
       const size = Math.round(cssSize * dpr),
         half = size / 2
       canvas.width = canvas.height = size
@@ -1104,10 +1189,17 @@ export function mountGlass(root, animate = true) {
       // Only evaluate each radius once; dithering still uses the exact pixel.
       const foldedSize = Math.ceil(size / 2)
       const alpha = new Float64Array(foldedSize * (foldedSize + 1) / 2)
+      const starts = new Uint16Array(foldedSize)
       const fold = new Uint16Array(size), triangle = new Uint32Array(size)
+      // At this radius even the maximum profile alpha plus the brightest
+      // dither is below one byte. Keep the original RGB for zero-alpha pixels.
+      const cutoffSq = transparentRadius * transparentRadius
       for (let y = 0; y < foldedSize; y++) {
-        const dy = (y + .5 - half) / dpr, row = y * (y + 1) / 2
-        for (let x = 0; x <= y; x++) {
+        const dy = (y + .5 - half) / dpr, dySq = dy * dy, row = y * (y + 1) / 2
+        starts[y] = dySq >= cutoffSq
+          ? foldedSize
+          : Math.max(0, Math.floor(half - .5 - dpr * Math.sqrt(cutoffSq - dySq)))
+        for (let x = starts[y]; x <= y; x++) {
           const dx = (x + .5 - half) / dpr
           alpha[row + x] = 255 * profile(Math.hypot(dx, dy))
         }
@@ -1116,22 +1208,24 @@ export function mountGlass(root, animate = true) {
         fold[x] = Math.min(x, size - 1 - x)
         triangle[x] = fold[x] * (fold[x] + 1) / 2
       }
-      const rgba = new Uint32Array(image.data.buffer, image.data.byteOffset, size * size)
-      const littleEndian = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1
-      const rgb = littleEndian
-        ? color[0] | color[1] << 8 | color[2] << 16
-        : color[0] << 24 | color[1] << 16 | color[2] << 8
+      const rgba = imageWords(image)
+      const rgb = packRGBA(color[0], color[1], color[2], 0)
       const alphaShift = littleEndian ? 24 : 0
-      let i = 0
       for (let y = 0; y < size; y++) {
-        const fy = fold[y], row = triangle[y], yShift = (y >> 3) * 7
-        for (let x = 0; x < size; x++, i++) {
+        const fy = fold[y], first = starts[fy], rowStart = y * size
+        const rowEnd = rowStart + size, outerEnd = size - first
+        if (first >= outerEnd) {
+          rgba.fill(rgb, rowStart, rowEnd)
+          continue
+        }
+        rgba.fill(rgb, rowStart, rowStart + first)
+        const row = triangle[y], ditherRow = (y & 63) * 64
+        for (let x = first; x < outerEnd; x++) {
           const fx = fold[x]
           const opacity = alpha[fx <= fy ? row + fx : triangle[x] + fy]
-          const shift = ((x >> 3) * 13 + yShift) & 7
-          const noise = thresholds[((y + shift) & 7) * 8 + ((x + shift * 3) & 7)]
-          rgba[i] = rgb | Math.floor(opacity + noise) << alphaShift
+          rgba[rowStart + x] = rgb | Math.floor(opacity + dither[ditherRow + (x & 63)]) << alphaShift
         }
+        rgba.fill(rgb, rowStart + outerEnd, rowEnd)
       }
       ctx.putImageData(image, 0, 0)
     }
@@ -1143,6 +1237,7 @@ export function mountGlass(root, animate = true) {
         Math.exp((-r * r) / (2 * 78 * 78)) *
         smoothEnd(r, 230, 310),
       dark ? [214, 228, 247] : [255, 255, 255],
+      278,
     )
     paint(
       sheen,
@@ -1152,6 +1247,7 @@ export function mountGlass(root, animate = true) {
           (dark ? 0.025 : 0.017) * Math.exp((-r * r) / (2 * 64 * 64))) *
         smoothEnd(r, 140, 195),
       [235, 244, 255],
+      184,
     )
     spread.width = sheen.width
     spread.height = sheen.height

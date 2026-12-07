@@ -1,23 +1,16 @@
 "use client";
 
-import {
-  Description,
-  FieldError,
-  Input,
-  Label,
-  ListBox,
-  SearchField,
-  Select,
-  Switch,
-  TextField,
-  type InputProps,
-  type SearchFieldProps,
-  type SelectProps,
-  type SwitchProps,
-  type TextFieldProps,
-} from "@heroui/react";
+import { Description } from "@heroui/react/description";
+import { FieldError } from "@heroui/react/field-error";
+import { Input, type InputProps } from "@heroui/react/input";
+import { Label } from "@heroui/react/label";
+import { ListBox } from "@heroui/react/list-box";
+import { SearchField, type SearchFieldProps } from "@heroui/react/search-field";
+import { Select, type SelectProps } from "@heroui/react/select";
+import { Switch, type SwitchProps } from "@heroui/react/switch";
+import { TextField, type TextFieldProps } from "@heroui/react/textfield";
 import { Search, X } from "lucide-react";
-import { useState, type ReactNode, type Ref } from "react";
+import { useMemo, useState, type ReactNode, type Ref } from "react";
 import type { PressEvent } from "react-aria";
 import { ScrollArea } from "./scroll-area.js";
 import { cn } from "../lib/cn.js";
@@ -156,6 +149,21 @@ export function SelectField({
   isInvalid,
   ...props
 }: SelectFieldProps) {
+  // Changing the form value or the opening gesture does not change the
+  // option collection. Keep both its JSX and its disabled keys stable.
+  const collection = useMemo(() => {
+    const disabledKeys: string[] = [];
+    const options = items.map(item => {
+      if (item.isDisabled) disabledKeys.push(item.id);
+      return (
+        <ListBox.Item key={item.id} id={item.id} textValue={item.label} aria-label={item.label}>
+          <Label>{item.label}</Label>
+          {item.description ? <Description>{item.description}</Description> : null}
+        </ListBox.Item>
+      );
+    });
+    return { disabledKeys, options };
+  }, [items]);
   const [openingInput, setOpeningInput] = useState<PressEvent["pointerType"]>();
   return (
     <Select<SelectFieldItem>
@@ -165,7 +173,7 @@ export function SelectField({
       value={value}
       defaultValue={defaultValue}
       onChange={(next) => onValueChange?.(next == null ? null : String(next))}
-      disabledKeys={items.filter((item) => item.isDisabled).map((item) => item.id)}
+      disabledKeys={collection.disabledKeys}
       isInvalid={Boolean(error) || isInvalid}
       placeholder={placeholder}
     >
@@ -195,14 +203,7 @@ export function SelectField({
         data-opening-input={openingInput}
       >
         <ScrollArea>
-          <ListBox>
-            {items.map((item) => (
-              <ListBox.Item key={item.id} id={item.id} textValue={item.label} aria-label={item.label}>
-                <Label>{item.label}</Label>
-                {item.description ? <Description>{item.description}</Description> : null}
-              </ListBox.Item>
-            ))}
-          </ListBox>
+          <ListBox>{collection.options}</ListBox>
         </ScrollArea>
       </Select.Popover>
     </Select>

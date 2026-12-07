@@ -1,6 +1,6 @@
 'use client'
 
-import { Drawer as HeroDrawer, type DrawerDialogProps, type DrawerProps } from '@heroui/react'
+import { Drawer as HeroDrawer, type DrawerDialogProps, type DrawerProps } from '@heroui/react/drawer'
 import { useLayoutEffect, useRef, type ComponentProps, type PointerEvent as ReactPointerEvent, type PointerEventHandler } from 'react'
 
 interface Drag {

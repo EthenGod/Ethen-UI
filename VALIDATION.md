@@ -4,6 +4,10 @@
 
 私有展厅 v36 对应 GitHub 源提交 [`4cb7e52`](https://github.com/EthenGod/Ethen-UI/commit/4cb7e52e4dd29a96a3688bce1a2c0c97a30ff805)。[同提交 CI](https://github.com/EthenGod/Ethen-UI/actions/runs/47811668363/job/146617234349) 通过 50 项单测、99 项 Chromium 回归、恢复路径、抽屉手势和两套 HTTP／离线入口。图标复验与复现命令见 [v36 记录](docs/verification/icon-motion-v36.md)。该轮未测试 Windows 实机、Safari 和真实触屏。
 
+## 当前候选的性能复验
+
+[第二轮性能复验](docs/verification/component-performance-round2.md)分别记录逐组件场景、生产入口的专项耗时、视觉与设备范围。
+
 ## 历史验证
 
 工作分支的两套展厅搜索、玻璃卡片拖动与场景照明按同一基线复验。见[交互与光学测量](docs/verification/gallery-v15.md)。

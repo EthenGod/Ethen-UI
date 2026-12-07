@@ -1073,7 +1073,7 @@ try {
       assert.notEqual(material.backdropFilter, 'none', 'Glass must retain a blur or optical filter')
     }
     await expect(stage.locator('.eu-lg-surface-demo strong')).toHaveCSS('overflow-wrap', 'anywhere')
-    const favorite = stage.getByRole('button', { name: '收藏 Ethen Studio', exact: true })
+    const favorite = stage.getByRole('button', { name: '收藏 Ethen UI', exact: true })
     await expect(favorite).toHaveAttribute('aria-pressed', 'false')
     await favorite.click()
     await expect(favorite).toHaveAttribute('aria-pressed', 'true')

@@ -43,7 +43,7 @@ export async function checkGlassPhysicalAudit(browser, base) {
       ['glass-switch', null, '.eu-glass-switch:not([data-disabled])', 0],
       ['glass-slider', null, '.eu-slider-hit', 0],
       ['glass-segmented', 'radio', '周', 1],
-      ['glass-surface', 'button', '收藏 Ethen Studio', 1],
+      ['glass-surface', 'button', '收藏 Ethen UI', 1],
       ['glass-dialog', 'button', '新建项目', 1],
       ['glass-sheet', 'button', '打开侧边面板', 1],
       ['glass-tooltip', 'button', '复制', 1],

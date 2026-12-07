@@ -1,6 +1,6 @@
 'use client'
 
-import { Modal } from '@heroui/react'
+import { Modal } from '@heroui/react/modal'
 import { ScrollArea } from './scroll-area.js'
 import { Drawer } from './drawer.js'
 import { useId, type ReactNode } from 'react'

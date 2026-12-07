@@ -1,10 +1,8 @@
 # Ethen UI
 
-打开本机展厅，首屏可编辑文档标题、调字号、打开阅读弹窗和版面抽屉。从「交互样板」进入影集封面。[默认展厅](http://127.0.0.1:4184/?mode=light#default) · [液态玻璃展厅](http://127.0.0.1:4184/?mode=dark#glass) · [交接与复验](HANDOFF.md)
+两套长期复用的 React 组件库：**默认风格**与**液态玻璃风格**。默认风格提供常用应用控件；液态玻璃风格提供折射材质、移动选中层与触控反馈。
 
-两套长期复用的 React 组件库：**默认风格**与**液态玻璃风格**。默认控件基于 HeroUI v3；玻璃控件延续 Desktop-UI-Kit 的材质、选中层与输入反馈。
-
-[组件手册](COMPONENTS.md) · [AI 接入](AI_INTEGRATION.md) · [构建和打开离线展厅](#开发与验证)
+[组件手册](COMPONENTS.md)、[AI 接入](AI_INTEGRATION.md)、[运行展厅](#开发与验证)
 
 ## 安装
 
@@ -17,7 +15,7 @@ npm pack
 
 把产物放到目标 React 19 项目的 `vendor/`。在该项目根目录运行展厅「接入项目」显示的安装命令。自行打包时，安装路径使用 `npm pack` 输出的文件名。
 
-在目标项目中保留 tar 包和更新后的锁文件，确保其他开发机与 CI 能执行 `npm ci`。更新到另一个同版本的私有构建时，替换 tar 包并显式重新运行同一条安装命令，不要只复制文件。使用说明、源文件和规范可从实际安装的 `node_modules/@ethengod/ui/` 读取。
+在目标项目中保留 tar 包和更新后的锁文件，确保其他开发机与 CI 能执行 `npm ci`。更新到另一个同版本的构建时，替换 tar 包并显式重新运行同一条安装命令，不要只复制文件。使用说明、源文件和规范可从实际安装的 `node_modules/@ethengod/ui/` 读取。
 
 样式已编译。目标项目支持 ESM、JSX 与 CSS 导入即可，不需要为组件库再配置 Tailwind 插件。
 
@@ -118,7 +116,9 @@ npm run review:build
 npm exec -- vite preview --host 127.0.0.1 --port 4184 --strictPort
 ```
 
-完整构建生成 `dist/`、`out/` 和 `out/downloads/`。双击 `out/Ethen-UI-Preview.html` 可离线体验展厅与影集。单独复制此 HTML 可查看接入示例并下载两份指南；需要离线取得安装包时，同时保留旁边的 `downloads/` 目录。独立示例使用 `/review/` 路径。[独立示例](http://127.0.0.1:4184/review/)
+启动后打开[默认展厅](http://127.0.0.1:4184/?mode=light#default)或[液态玻璃展厅](http://127.0.0.1:4184/?mode=dark#glass)。在首屏体验阅读排版，或从「交互样板」打开影集。
+
+完整构建生成 `dist/`、`out/` 和 `out/downloads/`。双击 `out/Ethen-UI-Preview.html` 可离线体验展厅与影集。单独复制此 HTML 可查看接入示例并下载两份指南；需要离线取得安装包时，同时保留旁边的 `downloads/` 目录。线上构建附 `NOTICE.txt`；离线 HTML 内嵌项目和捆绑依赖的许可。独立示例使用 `/review/` 路径。[独立示例](http://127.0.0.1:4184/review/)
 
 `npm run verify` 运行类型检查、单测、构建、目录校验、示例编译和真实安装测试。示例从展厅、影集表单和本 README 提取，对照包的公开声明编译。
 
@@ -126,4 +126,4 @@ npm exec -- vite preview --host 127.0.0.1 --port 4184 --strictPort
 
 ## 来源与许可
 
-项目采用 GPL-3.0-only，保留 Desktop-UI-Kit 的来源与许可。HeroUI、shadcn/ui、Motion Primitives、Magic UI 和其他依赖保留各自声明，详见 [THIRD-PARTY.md](THIRD-PARTY.md)。
+项目采用 GPL-3.0-only。依赖及移植代码保留各自的来源、许可和版权声明，详见 [THIRD-PARTY.md](THIRD-PARTY.md)。

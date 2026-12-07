@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useState, type HTMLAttributes } from 'react'
-import { UNSAFE_PortalProvider } from 'react-aria'
+import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider'
 import { useSystemDark, useSystemReducedMotion } from './lib/media.js'
 import { cn } from './lib/cn.js'
 

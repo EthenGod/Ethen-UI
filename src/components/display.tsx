@@ -1,4 +1,4 @@
-import { Chip } from "@heroui/react";
+import { Chip } from "@heroui/react/chip";
 import { CircleAlert, CircleCheck, Info, Inbox, TriangleAlert } from "lucide-react";
 import { useId, type ComponentPropsWithRef, type ReactNode } from "react";
 import { cn } from "../lib/cn.js";

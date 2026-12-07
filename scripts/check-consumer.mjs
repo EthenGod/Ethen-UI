@@ -52,8 +52,17 @@ function sha256(bytes) {
 
 function verifyConsumer() {
   const packed = JSON.parse(runNpm(['pack', '--ignore-scripts', '--json', '--pack-destination', work], options(root)))[0]
-  const tar = join(work, packed.filename)
-  writeFileSync(join(work, 'package.json'), JSON.stringify({ name: 'ethen-ui-real-consumer', private: true, type: 'module', dependencies: { '@ethengod/ui': `file:${tar}`, react: pkg.devDependencies.react, 'react-dom': pkg.devDependencies['react-dom'] }, devDependencies: { vite: pkg.devDependencies.vite, typescript: pkg.devDependencies.typescript, '@types/react': pkg.devDependencies['@types/react'], '@types/react-dom': pkg.devDependencies['@types/react-dom'] } }, null, 2))
+  // Test the bytes a user actually downloads, through the same relative vendor path.
+  const download = join(root, 'out/downloads', packed.filename)
+  const tar = join(work, 'vendor', packed.filename)
+  stage = 'match gallery download against current source'
+  if (!existsSync(download)) throw new Error('Missing gallery download. Run npm run build first.')
+  if (sha256(readFileSync(download)) !== sha256(readFileSync(join(work, packed.filename)))) {
+    throw new Error('Gallery download differs from the current package. Rebuild the gallery before verification.')
+  }
+  mkdirSync(dirname(tar))
+  copyFileSync(download, tar)
+  writeFileSync(join(work, 'package.json'), JSON.stringify({ name: 'ethen-ui-real-consumer', private: true, type: 'module', dependencies: { react: pkg.devDependencies.react, 'react-dom': pkg.devDependencies['react-dom'] }, devDependencies: { vite: pkg.devDependencies.vite, typescript: pkg.devDependencies.typescript, '@types/react': pkg.devDependencies['@types/react'], '@types/react-dom': pkg.devDependencies['@types/react-dom'] } }, null, 2))
   writeFileSync(join(work, 'index.html'), '<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module" src="/main.tsx"></script></body></html>')
   writeFileSync(join(work, 'main.tsx'), `import { createRoot } from 'react-dom/client';
 import { Theme, Button, Field, Panel, ToggleField } from '@ethengod/ui';
@@ -103,7 +112,7 @@ createRoot(document.getElementById('root')!).render(<SearchPage />);
   writeFileSync(join(work, 'tsconfig.json'), JSON.stringify({ compilerOptions: { target: 'ES2022', module: 'ESNext', moduleResolution: 'Bundler', jsx: 'react-jsx', strict: true, noEmit: true, skipLibCheck: true, lib: ['ES2022', 'DOM'] }, include: ['*.tsx'] }))
   writeFileSync(join(work, 'vite.config.js'), `import { writeFileSync } from 'node:fs'; export default { plugins:[{name:'verify-module-boundaries',generateBundle(_options,bundle){const modules=[]; for(const chunk of Object.values(bundle)){if(chunk.type==='chunk')for(const [id,info] of Object.entries(chunk.modules)){if(info.renderedLength>0)modules.push(id)}};writeFileSync('included-modules.json',JSON.stringify(modules));}}]};`)
   stage = 'install library tarball'
-  runNpm(['install', '--ignore-scripts'], options())
+  runNpm(['install', '--ignore-scripts', './vendor/' + packed.filename], options())
   const searchResult = runBin('@ethengod/ui', 'ethen-ui', ['find', '设置'])
   if (!searchResult.includes('SettingsPage')) throw new Error('Packaged catalog CLI did not find the settings recipe')
   copyFileSync(join(work, 'node_modules/@ethengod/ui/registry/settings-starter.tsx'), join(work, 'settings-starter.tsx'))
@@ -151,7 +160,7 @@ createRoot(document.getElementById('root')!).render(<SearchPage />);
     packedSize: packed.size,
     unpackedSize: packed.unpackedSize,
     checks: [
-      'real npm tar installation', 'all public files present', 'all public TypeScript exports',
+      'install exact gallery download via relative vendor path', 'all public files present', 'all public TypeScript exports',
       'all public runtime exports bundled', 'registry settings starter typechecked against installed package',
       'installed catalog CLI search', 'production Vite build without a Tailwind plugin',
       'standalone default searches build without glass runtime', 'independent glass consumer uses glass.css only', 'all new glass control props typechecked against installed package',

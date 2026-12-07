@@ -2,7 +2,7 @@
 
 ## 接手状态
 
-先读 [HANDOFF.md](HANDOFF.md) 和[开放问题](docs/handoff/ISSUES.md)，核对当前提交与本机预览。两套风格已有实跑样板、逐项覆盖和动效回放。视觉取舍由 Ethen 复核，工程结果按源码版本登记。原展厅历史与 GitHub 审查快照的对应关系见交接页。使用旧快照作对照时，保留较新的本地源码与用户改动。长期实现契约见[维护约定](docs/MAINTENANCE.md)。
+先读 [HANDOFF.md](HANDOFF.md) 和[开放问题](docs/handoff/ISSUES.md)，核对当前提交和正在测试的展厅。用[项目地图](PROJECT_MAP.md)定位代码，用[维护约定](docs/MAINTENANCE.md)核对契约。视觉取舍由 Ethen 复核。工程结果按源码版本登记。使用历史快照对照时，保留较新的源码和用户改动。
 
 ## 项目约定
 

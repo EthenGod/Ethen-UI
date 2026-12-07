@@ -76,7 +76,7 @@ export function DataListPage<T>({ title, description, items, getKey, getSearchTe
           <Notice tone="danger" title="无法载入内容" action={onRetry && <Button size="sm" variant="secondary" onPress={onRetry}>重试</Button>}>{error}</Notice>
         ) : filtered.length === 0 ? (
           <EmptyState title={hasFilter ? '没有匹配结果' : emptyTitle} description={hasFilter ? '试试其他关键词，或清除筛选条件。' : emptyDescription}
-            icon={<SearchX data-eu-icon-entry="empty-search" size={25} />} action={hasFilter && <Button variant="secondary" onPress={clearFilters}>清除筛选</Button>} />
+            icon={hasFilter ? <SearchX data-eu-icon-entry="empty-search" size={25} /> : undefined} action={hasFilter && <Button variant="secondary" onPress={clearFilters}>清除筛选</Button>} />
         ) : (
           <div className="eu-data-list-container">
             {listHeader && <div className="eu-data-list-heading" aria-hidden="true">{listHeader}</div>}

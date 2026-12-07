@@ -1,3 +1,12 @@
+/* A waiting cycle gains and releases speed without stopping at the seam.
+   Equal, nonzero endpoint slopes keep consecutive turns continuous. */
+.eu-theme, .eu-glass-theme { --eu-icon-wait-ease: cubic-bezier(.38,.18,.62,.82); }
+@media (prefers-reduced-motion: no-preference) {
+  .eu-theme :where([data-slot="spinner"].spinner) {
+    animation-timing-function: var(--eu-icon-wait-ease);
+  }
+}
+
 /* Opt in only the action glyph. Labels, focus rings and click targets stay still. */
 @media (prefers-reduced-motion: no-preference) {
   :is(button, a):not(:disabled, [aria-disabled="true"], [data-pending], [aria-busy="true"],
@@ -186,10 +195,16 @@
     &[data-eu-icon-entry="info"] > path,
     &[data-eu-icon-entry="warning"] > :not(:first-child),
     &[data-eu-icon-entry="danger"] > :not(:first-child),
-    &[data-eu-icon-entry="success"] > path,
     &[data-eu-icon-entry="palette"] > circle,
-    &[data-eu-icon-entry="empty-search"] > :not(:first-child) {
+    /* SearchX starts with both strokes of the X. Keep lens and handle still. */
+    &[data-eu-icon-entry="empty-search"] > path:nth-child(-n+2) {
       animation: eu-icon-ink-in 170ms ease-out both;
+    }
+    /* CircleCheck traces its check from right to left. Reveal the same path
+       from its end so the left downstroke reads before the long upstroke. */
+    &[data-eu-icon-entry="success"] > path {
+      stroke-dasharray: 12;
+      animation: eu-icon-notice-confirm 190ms cubic-bezier(.32,.16,.38,1) both;
     }
     &:is([data-eu-icon-entry="layers"],[data-eu-icon-entry="empty-inbox"]) > :first-child {
       animation: eu-icon-settle-in 185ms cubic-bezier(.18,.72,.36,1) both;
@@ -201,6 +216,7 @@
   }
 }
 @keyframes eu-show-icon-confirm { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes eu-icon-notice-confirm { from { stroke-dashoffset: -12; } to { stroke-dashoffset: 0; } }
 @keyframes eu-icon-ink-in { from { opacity:.26; } to { opacity:1; } }
 @keyframes eu-icon-settle-in { from { translate:0 -1.75px; opacity:.55; } to { translate:0 0; opacity:1; } }
 @keyframes eu-icon-open-in { from { scale:.88; opacity:.65; } to { scale:1; opacity:1; } }

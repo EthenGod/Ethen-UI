@@ -1,5 +1,5 @@
 import { useContext, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Code2, Maximize2, Search } from 'lucide-react'
+import { Code2, Maximize2, SearchX } from 'lucide-react'
 import { GallerySkinContext, ShellButton, ShellSurface } from '../shell/skin.js'
 import { useTheme } from '../../src/theme.js'
 import { useFilterMotion } from './filter-motion.js'
@@ -69,7 +69,7 @@ export function CollectionBrowser({ library, items, query, onQueryChange, onInsp
       {rendered.map(item => <ComponentCard key={item.id} item={item} library={library} onInspect={onInspect}
         exit={visible.includes(item) ? undefined : exits.get(item.id)} />)}
       {!visible.length && <div className="eu-suite-empty">
-        <Search data-eu-icon-entry="empty-search" size={28} aria-hidden="true" /><h3>没有找到组件</h3>
+        <SearchX data-eu-icon-entry="empty-search" size={28} aria-hidden="true" /><h3>没有找到组件</h3>
         <ShellButton variant="secondary" onPress={clearSearch}>清空搜索</ShellButton>
       </div>}
     </div>

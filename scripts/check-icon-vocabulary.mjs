@@ -39,6 +39,71 @@ async function stateLevels(page, reduced) {
   assert.equal(await lock.evaluate(el=>el.getAnimations({subtree:true}).length),0)
 }
 
+// Use actual pending controls in both album routes. A symmetric easing can
+// still be nonlinear even when its halfway angle is exactly 180 degrees.
+async function pendingGlyph(page, base, skin, reduced) {
+  await page.goto(base + '?sample' + (reduced === 'app' ? '&motion=reduced' : '') + '#' + skin)
+  await page.locator('.eu-proof-states').getByText('等待', {exact:true}).click()
+  const button = page.locator('.eu-proof-fields > button')
+  await expect(button).toHaveAttribute('data-pending', 'true')
+  const glyph = button.locator(skin === 'default' ? '[data-slot="spinner"]' : '.lucide-loader-circle')
+  const result = await glyph.evaluate(el => {
+    const css = getComputedStyle(el)
+    const spin = el.getAnimations().find(a => a.effect.getTiming().iterations === Infinity)
+    if (!spin) return { angles:null }
+    const duration = spin.effect.getTiming().duration
+    spin.pause()
+    const angle = () => {
+      if (css.rotate !== 'none') return parseFloat(css.rotate)
+      const m = new DOMMatrix(css.transform)
+      return (Math.atan2(m.b, m.a) * 180 / Math.PI + 360) % 360
+    }
+    return { angles:[.25,.5,.75].map(f => { spin.currentTime = duration * f; return angle() }) }
+  })
+  if (reduced) assert.equal(result.angles, null, 'Reduced motion must not keep a spinner running')
+  else {
+    const [a,b,c] = result.angles
+    assert(a > 0 && 90 - a > 5 && Math.abs(b - 180) < 1 && c - 270 > 5 && c < 360,
+      'Waiting should rotate continuously, but not at constant speed: '+result.angles)
+  }
+  await page.locator('.eu-proof-states').getByText('正常', {exact:true}).click()
+  await expect(glyph).toHaveCount(0)
+}
+
+async function checkNoticeAndEmpty(page, skin) {
+  if (skin === 'default') {
+    const group = page.getByRole('group', {name:'提示状态'})
+    await group.getByRole('button', {name:'提醒'}).click()
+    await group.getByRole('button', {name:'成功'}).click()
+    const tick = page.locator('.eu-notice [data-eu-icon-entry="success"] path')
+    const proof = await tick.evaluate(path => {
+      const css = getComputedStyle(path), length = path.getTotalLength()
+      const start = path.getPointAtLength(0), end = path.getPointAtLength(length)
+      const ring = path.previousElementSibling
+      const anim = path.getAnimations().find(a => a.animationName === 'eu-icon-notice-confirm')
+      if (!anim) return null
+      anim.pause()
+      const at = t => { anim.currentTime = t * anim.effect.getTiming().duration; return parseFloat(css.strokeDashoffset) }
+      return { leftIsPathEnd:end.x < start.x, values:[at(0),at(.5),at(1)], length,
+        ringAnimations:ring.getAnimations().length }
+    })
+    assert(proof?.leftIsPathEnd && proof.values[0] <= -proof.length)
+    assert(proof.values[1] > proof.values[0] / 2 && proof.values[1] < 0)
+    assert.equal(proof.values[2], 0)
+    assert.equal(proof.ringAnimations, 0)
+    // The lightweight button performs the action in place; it is not navigation.
+    await expect(page.getByRole('button',{name:'轻量',exact:true}).locator('[data-eu-icon-direction]')).toHaveCount(0)
+  }
+  await page.getByPlaceholder('搜索组件…',{exact:true}).fill('__no_component_matches__')
+  const empty = page.locator('.eu-suite-empty')
+  await expect(empty.getByText('没有找到组件')).toBeVisible()
+  const icon = empty.locator('svg[data-eu-icon-entry="empty-search"]')
+  assert.deepEqual(await icon.evaluate(el => Array.from(el.children, p =>
+    [p.localName,getComputedStyle(p).animationName])), [
+    ['path','eu-icon-ink-in'], ['path','eu-icon-ink-in'], ['circle','none'], ['path','none'],
+  ], 'Only the crossed strokes of an unsuccessful search should appear; the lens stays fixed')
+}
+
 export async function checkIconVocabulary(browser, base) {
   const result = {}
   for (const skin of ['default','glass']) {
@@ -90,10 +155,16 @@ export async function checkIconVocabulary(browser, base) {
         await finish(glyph)
         const name=await glyph.getAttribute('data-eu-icon-action')
         assert.notDeepEqual(await parts(glyph),before,'No part changed for '+skin+':'+name)
+        const curves = await glyph.evaluate(el => Array.from(el.children, p => getComputedStyle(p).transitionTimingFunction))
+        assert(curves.every(c => c.includes('cubic-bezier') && !/\blinear\b/.test(c)), 'Search option must ease: '+name)
         checked.add(name)
       }
       result[skin]=Array.from(checked)
       assert.equal(checked.size,count)
+      await p.keyboard.press('Escape')
+      await expect(p.getByRole('dialog',{name:'全局搜索'})).not.toBeVisible()
+      await checkNoticeAndEmpty(p,skin)
+      await pendingGlyph(p,base,skin,false)
     } finally { await p.close() }
   }
   for (const source of ['system','app']) {
@@ -101,6 +172,7 @@ export async function checkIconVocabulary(browser, base) {
     try {
       await p.goto(base+'?mode=dark'+(source==='app'?'&motion=reduced':'')+'#glass')
       await stateLevels(p,true)
+      for (const skin of ['default','glass']) await pendingGlyph(p,base,skin,source)
     } finally { await p.close() }
   }
   return result

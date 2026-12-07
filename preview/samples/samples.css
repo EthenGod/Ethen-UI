@@ -128,7 +128,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .eu-proof-root:not([data-reduce-motion="true"]) .eu-proof-glass .eu-proof-fields > button[data-pending] > svg {
-    animation: eu-proof-preview-spin 900ms linear infinite;
+    animation: eu-proof-preview-spin 900ms var(--eu-icon-wait-ease) infinite;
   }
 }
 @keyframes eu-proof-preview-spin { to { rotate: 1turn; } }

@@ -73,20 +73,23 @@ function UsageGuide({ library, open, onOpenChange }: { library: LibraryStyle; op
   const code = library === 'glass'
     ? "import { GlassTheme, GlassButton, type GlassThemeProps } from '@ethengod/ui/glass'\nimport '@ethengod/ui/glass.css'\n\nexport function App({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {\n  return (\n    <GlassTheme mode={mode}>\n      <GlassButton onPress={() => alert('已完成')}>\n        继续\n      </GlassButton>\n    </GlassTheme>\n  )\n}"
     : "import { Theme, Button, type ColorMode } from '@ethengod/ui'\nimport '@ethengod/ui/styles.css'\n\nexport function App({ mode }: { mode?: ColorMode } = {}) {\n  return (\n    <Theme mode={mode} accent=\"blue\">\n      <Button onPress={() => alert('已完成')}>\n        继续\n      </Button>\n    </Theme>\n  )\n}"
+  const documentHref = (name: 'README.md' | 'AI_INTEGRATION.md'): string =>
+    import.meta.env.ETHEN_OFFLINE_GUIDES?.[name] ?? (import.meta.env.DEV ? './' : './downloads/') + name
   return <ShellDialog open={open} onOpenChange={onOpenChange} title={libraryNames[library]} description="接入项目" closeLabel="关闭使用指南">
     <div className="eu-suite-guide">
       <section className="eu-suite-install">
-        <div className="eu-suite-guide-heading"><h3>安装</h3><p>将安装包放入项目的 vendor 目录。</p></div>
-        <ShellDownload href={`./downloads/${archiveName}`}>
+        <div className="eu-suite-guide-heading"><h3>安装</h3><p>目标项目使用 React 19、React DOM 19 和 Node.js 22.12 以上版本。</p>
+          <p>{import.meta.env.DEV ? '在组件库源码目录运行 npm pack，将生成的安装包放入目标项目的 vendor/。' : '将下载的安装包放入目标项目的 vendor/，在项目根目录运行：'}</p></div>
+        {!import.meta.env.DEV && <ShellDownload href={`./downloads/${archiveName}`}>
           <Download size={16} data-eu-icon-action="download" aria-hidden="true" /><span>下载组件库<small>v{packageVersion} · 含源码与规范</small></span>
-        </ShellDownload>
+        </ShellDownload>}
         <pre className="eu-suite-install-command" onDragStart={event => event.preventDefault()}><code>npm install ./vendor/{archiveName}</code></pre>
       </section>
       <section className="eu-suite-guide-example">
         <div className="eu-suite-guide-code-title"><h3>最小用法</h3><CopyCode code={code} /></div>
         <ScrollArea label="接入项目最小用法" className="eu-scroll-code" viewport={<pre className="eu-suite-code" onDragStart={event => event.preventDefault()} />} content={<code />}>{code}</ScrollArea>
       </section>
-      <div className="eu-suite-guide-links"><a href="./downloads/README.md" download>使用文档<Download size={14} data-eu-icon-action="download" aria-hidden="true" /></a><a href="./downloads/AI_INTEGRATION.md" download>AI 接入规范<Download size={14} data-eu-icon-action="download" aria-hidden="true" /></a></div>
+      <div className="eu-suite-guide-links"><a href={documentHref('README.md')} download="README.md">使用文档<Download size={14} data-eu-icon-action="download" aria-hidden="true" /></a><a href={documentHref('AI_INTEGRATION.md')} download="AI_INTEGRATION.md">AI 接入规范<Download size={14} data-eu-icon-action="download" aria-hidden="true" /></a></div>
     </div>
   </ShellDialog>
 }

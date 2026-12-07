@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
@@ -13,6 +13,14 @@ const result = await build({
   configFile: resolve(root, 'vite.config.ts'),
   base: './',
   logLevel: 'warn',
+  define: {
+    // A file:// page cannot reliably force another local Markdown file to download.
+    // Only the offline build embeds these small documents; the website serves files.
+    'import.meta.env.ETHEN_OFFLINE_GUIDES': JSON.stringify(Object.fromEntries(
+      ['README.md', 'AI_INTEGRATION.md'].map(name => [name,
+        'data:text/markdown;charset=utf-8;base64,' + readFileSync(resolve(root, name)).toString('base64')]),
+    )),
+  },
   build: {
     write: false,
     emptyOutDir: false,

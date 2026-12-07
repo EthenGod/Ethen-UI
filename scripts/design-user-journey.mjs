@@ -149,6 +149,14 @@ async function navigate(entry, url, library) {
     const sha = path => createHash('sha256').update(readFileSync(path)).digest('hex')
     const downloadSha256 = sha(await download.path())
     assert.equal(downloadSha256,sha(join('out/downloads',archiveName)))
+    const documentDownloads = []
+    for (const [name, filename] of [['使用文档', 'README.md'], ['AI 接入规范', 'AI_INTEGRATION.md']]) {
+      const documentation = dialog.getByRole('link', { name, exact:true })
+      const [file] = await Promise.all([p.waitForEvent('download'), documentation.tap()])
+      assert.equal(file.suggestedFilename(), filename)
+      assert.equal(sha(await file.path()), sha(join('out/downloads',filename)))
+      documentDownloads.push(filename)
+    }
     await p.keyboard.press('Escape'); await expect(guide).toBeFocused()
     const search = p.getByLabel('搜索组件', { exact: true })
     await search.fill('不存在的展品')
@@ -174,7 +182,7 @@ async function navigate(entry, url, library) {
     await swipe(session,[165,635],[165,260])
     await expect.poll(() => p.evaluate(() => scrollY)).toBeGreaterThan(15)
     assert.deepEqual(external,[])
-    report.runs.push({ entry, library, passed:true, shortDrawer, touchSlider:true, download:archiveName, downloadSha256, externalRequests:external.length })
+    report.runs.push({ entry, library, passed:true, shortDrawer, touchSlider:true, download:archiveName, downloadSha256, documentDownloads, externalRequests:external.length })
   } finally { await context.close() }
 }
 

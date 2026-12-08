@@ -13,7 +13,13 @@ npm ci
 npm pack
 ```
 
-把产物放到目标 React 19 项目的 `vendor/`。在该项目根目录运行展厅「接入项目」显示的安装命令。自行打包时，安装路径使用 `npm pack` 输出的文件名。
+把 tar 包放到目标 React 19 项目的 `vendor/`。在该项目根目录运行：
+
+```sh
+npm install ./vendor/ethengod-ui-0.1.0.tgz
+```
+
+如果文件名不同，使用 `npm pack` 输出或本机展厅下载的实际文件名。项目尚未发布到 npm。
 
 在目标项目中保留 tar 包和更新后的锁文件，确保其他开发机与 CI 能执行 `npm ci`。更新到另一个同版本的构建时，替换 tar 包并显式重新运行同一条安装命令，不要只复制文件。使用说明、源文件和规范可从实际安装的 `node_modules/@ethengod/ui/` 读取。
 

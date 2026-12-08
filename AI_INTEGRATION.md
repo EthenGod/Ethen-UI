@@ -4,7 +4,7 @@
 
 先读目标项目的 `AGENTS.md`、依赖、锁文件和样式入口。确认本次接入的页面、首屏要提供的操作、要保留的状态和目标环境。设置页和工具页优先在首屏放主控件或数据。
 
-宿主使用 React 19 和 React DOM 19，支持 ESM、JSX 和 CSS 导入。成品包要求 Node.js `>=22.12.0`。首次接入用与展厅同一次构建的 tar 包。项目尚未发布到 npm。把 tar 包和更新后的锁文件一起保留。更新后，以 `node_modules/@ethengod/ui/` 里的指南、类型和目录为准。[安装方法](README.md#安装)
+宿主使用 React 19 和 React DOM 19，支持 ESM、JSX 和 CSS 导入。成品包要求 Node.js `>=22.12.0`。按 [README](README.md#安装) 从公开源码构建并安装 tar 包，或使用本机展厅同一次构建提供的安装包。项目尚未发布到 npm。把 tar 包和更新后的锁文件一起保留。更新后，以 `node_modules/@ethengod/ui/` 里的指南、类型和目录为准。[安装方法](README.md#安装)
 
 已有区域沿用所选风格。新项目未指定时用 `default`。
 

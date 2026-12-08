@@ -32,6 +32,21 @@ async function checkSliderTravel(page, input, lens, plane) {
   assert(Math.abs(first.offset - start.offset) < 1, 'The click should start at the painted position')
   // Start the reversal once the next click is outside the painted lens.
   await page.clock.runFor(96)
+  // Retarget on a simulated paint boundary. Advancing 48 ms afterwards then
+  // observes the 48 ms animation frame rather than an earlier painted frame.
+  const boundary = await page.evaluateHandle(() => {
+    const marker = { at: null }
+    requestAnimationFrame(at => { marker.at = at })
+    return marker
+  })
+  try {
+    let aligned = false
+    for (let step = 0; step < 16 && !aligned; step++) {
+      await page.clock.runFor(1)
+      aligned = await boundary.evaluate(marker => marker.at === performance.now())
+    }
+    assert(aligned, 'The slider reversal must begin on a simulated paint boundary')
+  } finally { await boundary.dispose() }
   const forward = await frame()
   assert(forward.offset > first.offset + 4 && forward.offset < rail.width * .68 - 4)
   await page.mouse.click(x(.12), y)

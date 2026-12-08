@@ -10,7 +10,7 @@
 
 Ethen 已验收 `dcb049c` 的两套影集样板。后续展厅还可直接对照阅读首屏、24 张组件卡、深浅色和减少动效。
 
-**依据：用户反馈。** 用户要求基于真实组件、动效与原有玻璃实现，并使页面跟随所选风格。早期替换页面控件后，Ethen 仍反馈“效果还是太差”。
+**验收条件：** 展厅使用真实组件与原有玻璃材质，动效和控件跟随所选风格。
 
 位置：`src/theme.css`、`src/components/`、`src/glass/`、`preview/preview.css`、`preview/shell/`、`preview/gallery/`。
 

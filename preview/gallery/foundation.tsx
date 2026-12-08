@@ -30,7 +30,7 @@ function ButtonsPreview() {
 }
 
 function FieldsPreview() {
-  const [title, setTitle] = useState('Ethen Studio')
+  const [title, setTitle] = useState('Ethen UI')
   return <FieldGroup legend="项目资料" className="eu-show-foundation eu-show-field-demo"><Field label="项目名称" value={title} onValueChange={setTitle} error={!title.trim() ? '请输入项目名称' : undefined} placeholder="输入项目名称" /><Field label="创建者" defaultValue="Ethen" isReadOnly /><span className="eu-show-foundation-note">清空名称可查看校验状态</span></FieldGroup>
 }
 
@@ -120,7 +120,7 @@ function FeedbackPreview() {
 
 function CardPreview() {
   const [following, setFollowing] = useState(false)
-  return <Card className="eu-show-foundation eu-show-profile-card"><Card.Header><Avatar size="lg" className="eu-show-profile-avatar"><Avatar.Fallback>E</Avatar.Fallback></Avatar><div><Card.Title>Ethen</Card.Title><Card.Description>产品设计师</Card.Description></div><span className="eu-show-profile-online" aria-label="在线" /></Card.Header><Card.Content><p>设计清晰、自然的界面。</p><div className="eu-show-profile-tags"><span>界面设计</span><span>交互设计</span></div></Card.Content><Card.Footer><span className="eu-show-profile-tag">Ethen Studio</span><Button size="sm" variant={following ? 'secondary' : 'primary'} aria-pressed={following} onPress={() => setFollowing(value => !value)}>{following ? <SuccessIcon size={14} /> : <Plus data-eu-icon-action="add" size={14} aria-hidden="true" />}关注</Button></Card.Footer></Card>
+  return <Card className="eu-show-foundation eu-show-profile-card"><Card.Header><Avatar size="lg" className="eu-show-profile-avatar"><Avatar.Fallback>E</Avatar.Fallback></Avatar><div><Card.Title>Ethen</Card.Title><Card.Description>产品设计师</Card.Description></div><span className="eu-show-profile-online" aria-label="在线" /></Card.Header><Card.Content><p>设计清晰、自然的界面。</p><div className="eu-show-profile-tags"><span>界面设计</span><span>交互设计</span></div></Card.Content><Card.Footer><span className="eu-show-profile-tag">Ethen UI</span><Button size="sm" variant={following ? 'secondary' : 'primary'} aria-pressed={following} onPress={() => setFollowing(value => !value)}>{following ? <SuccessIcon size={14} /> : <Plus data-eu-icon-action="add" size={14} aria-hidden="true" />}关注</Button></Card.Footer></Card>
 }
 
 function SliderPreview() {
@@ -173,7 +173,7 @@ import { useState } from 'react'
 import { Field, FieldGroup } from '@ethengod/ui'
 
 function FieldDemoContent() {
-  const [title, setTitle] = useState('Ethen Studio')
+  const [title, setTitle] = useState('Ethen UI')
   return <FieldGroup legend="项目资料">
     <Field label="项目名称" value={title} onValueChange={setTitle}
       error={!title.trim() ? '请输入项目名称' : undefined} />

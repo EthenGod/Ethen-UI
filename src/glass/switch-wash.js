@@ -10,6 +10,7 @@ export function mountSwitchWash(root, wash, size, owns, queue) {
   if (!CSS?.supports('mask-composite: exclude') || !IntersectionObserver || !ResizeObserver) return
   const tracks = new Map()
   const visible = new Set()
+  const hostCounts = new Map()
   let bounds = [], dirty = true, maskCount = 0, sizes = '', positions = ''
   let paintedBoundary = null
 
@@ -34,7 +35,11 @@ export function mountSwitchWash(root, wash, size, owns, queue) {
     tracks.delete(track)
     visible.delete(track)
     intersection.unobserve(track)
-    if (entry.host !== root && ![...tracks.values()].some(other => other.host === entry.host)) layout.unobserve(entry.host)
+    if (entry.host !== root) {
+      const count = hostCounts.get(entry.host) - 1
+      if (count) hostCounts.set(entry.host, count)
+      else { hostCounts.delete(entry.host); layout.unobserve(entry.host) }
+    }
     if (!tracks.size) layout.unobserve(root)
   }
   function add(track) {
@@ -55,7 +60,11 @@ export function mountSwitchWash(root, wash, size, owns, queue) {
     if (track.parentElement) entry.motion.observe(track.parentElement, { attributes: true, attributeFilter: ['data-pressed'] })
     if (!tracks.size) layout.observe(root)
     tracks.set(track, entry)
-    layout.observe(host)
+    if (host !== root) {
+      const count = hostCounts.get(host) ?? 0
+      if (!count) layout.observe(host)
+      hostCounts.set(host, count + 1)
+    }
     intersection.observe(track)
   }
   function transition(event) {
@@ -133,7 +142,7 @@ export function mountSwitchWash(root, wash, size, owns, queue) {
     update,
     invalidate,
     refresh: target => {
-      if ([...visible].some(track => target?.contains(track))) invalidate()
+      for (const track of visible) if (target?.contains(track)) { invalidate(); break }
     },
     dispose: () => {
       for (const type of events) root.removeEventListener(type, transition)

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Search, X } from 'lucide-react'
 import { useSpotlightPresence } from './spotlight-presence.js'
 import { ScrollArea } from '../components/scroll-area.js'
@@ -27,6 +27,22 @@ function highlight(text: string, query: string) {
   if (typeof start !== 'number' || start < 0) return text
   return <>{text.slice(0, start)}<mark>{text.slice(start, start + query.length)}</mark>{text.slice(start + query.length)}</>
 }
+
+const SpotlightOption = memo(function SpotlightOption({ title, description, icon, index, id, term, selected, onPoint, onActivate }: {
+  title: string; description?: string; icon?: ReactNode; index: number; id: string; term: string; selected: boolean
+  onPoint: (index: number) => void
+  onActivate: (index: number, event: MouseEvent<HTMLLIElement>) => void
+}) {
+  return <li id={id} role="option" aria-selected={selected}
+    onMouseDown={event => event.preventDefault()}
+    onPointerMove={event => {
+      if (event.pointerType === 'mouse' && !event.buttons && (event.movementX || event.movementY)) onPoint(index)
+    }}
+    onClick={event => onActivate(index, event)}>
+    <span className="eu-spot-item-icon" aria-hidden="true">{icon ?? <Search data-eu-icon-action="focus" size={18} aria-hidden="true" />}</span>
+    <div><strong>{highlight(title, term)}</strong>{description && <p>{highlight(description, term)}</p>}</div>
+  </li>
+})
 
 export function Spotlight<T extends SearchItem>({ items, onSelect, match = includesText, label = '全局搜索',
   placeholder = '搜索…', defaultOpen = false, shortcuts = true, className, Surface, Action, reduced }: SpotlightSearchProps<T> & {
@@ -253,6 +269,16 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
       (compatibleTouch || Math.hypot(event.clientX - from.x, event.clientY - from.y) < 6)
   }
 
+  // Keyboard/pointer movement changes two selected rows, not their labels,
+  // icons, or handlers. Keep the callback current only after each commit.
+  const activate = useRef<(index: number, event: MouseEvent<HTMLLIElement>) => void>(() => {})
+  useLayoutEffect(() => {
+    activate.current = (index, event) => {
+      if (!event.detail || isPointerClick(event)) choose(found[index])
+    }
+  })
+  const activateRow = useCallback((index: number, event: MouseEvent<HTMLLIElement>) => activate.current(index, event), [])
+
   return <><Action className={['eu-spot-trigger', className].filter(Boolean).join(' ')} onPress={open}
     aria-label={label} aria-haspopup="dialog" aria-controls={id} aria-expanded={showing}>
     <Search size={16} data-eu-icon-action="focus" aria-hidden="true" />{label}
@@ -293,15 +319,8 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
       <Surface className="eu-spot-panel">
         <ScrollArea className="eu-spot-scroll" viewport={<div ref={viewport} />}
           content={<ul ref={rows} role="listbox" id={id + '-results'} aria-label="搜索结果" />}>
-          {found.map((item, index) => <li key={item.id} id={optionId(index)} role="option" aria-selected={index === active}
-            onMouseDown={event => event.preventDefault()}
-            onPointerMove={event => {
-              if (event.pointerType === 'mouse' && !event.buttons && (event.movementX || event.movementY)) setChoice(index)
-            }}
-            onClick={event => { if (!event.detail || isPointerClick(event)) choose(item) }}>
-            <span className="eu-spot-item-icon" aria-hidden="true">{item.icon ?? <Search data-eu-icon-action="focus" size={18} aria-hidden="true" />}</span>
-            <div><strong>{highlight(item.title, term)}</strong>{item.description && <p>{highlight(item.description, term)}</p>}</div>
-          </li>)}
+          {found.map((item, index) => <SpotlightOption key={item.id} title={item.title} description={item.description} icon={item.icon} index={index}
+            id={optionId(index)} term={term} selected={index === active} onPoint={setChoice} onActivate={activateRow} />)}
         </ScrollArea>
         {!found.length && <p className="eu-spot-empty">没有找到相关内容</p>}
       </Surface>

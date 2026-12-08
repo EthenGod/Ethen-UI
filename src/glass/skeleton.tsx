@@ -6,6 +6,6 @@ export type GlassSkeletonProps = Pick<ComponentPropsWithoutRef<'div'>, 'classNam
 }
 
 export function GlassSkeleton({ className, animationType = 'shimmer', ...props }: GlassSkeletonProps) {
-  return <div {...props} className={cn('eu-glass-skeleton', className)}
+  return <div {...props} className={className ? cn('eu-glass-skeleton', className) : 'eu-glass-skeleton'}
     data-shimmer={animationType === 'shimmer' || undefined} aria-hidden="true" />
 }

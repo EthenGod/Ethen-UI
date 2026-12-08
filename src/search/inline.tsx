@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent } from 'react'
-import { useOverlayPosition } from 'react-aria'
+import { useOverlayPosition } from 'react-aria/useOverlayPosition'
 import { ScrollArea } from '../components/scroll-area.js'
 import { FocusShade } from './focus-shade.js'
 import type { FocusSearchProps, SearchFieldSkinProps, SearchItem, SearchSurface } from './types.js'

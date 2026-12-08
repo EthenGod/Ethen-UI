@@ -72,12 +72,14 @@ export function useGlassOverlayAnimations(isOpen: boolean) {
     const animations = () => targets.flatMap(node => typeof node.getAnimations === 'function'
       ? node.getAnimations().filter(animation => animation.pending || animation.playState === 'running'
         || String(animation.playState) === 'pending') : [])
-    const duration = Math.max(0, ...targets.map(node => {
+    const current = animations()
+    // Native animations expose their own finished promises; only read CSS
+    // timing lists when the browser has not exposed an animation yet.
+    const duration = current.length ? 0 : Math.max(0, ...targets.map(node => {
       const style = win.getComputedStyle(node)
       return Math.max(longestTiming(style.animationName, style.animationDuration, style.animationDelay),
         longestTiming(style.transitionProperty, style.transitionDuration, style.transitionDelay))
     }))
-    const current = animations()
     if (current.length === 0 && duration === 0) return
 
     return new Promise<void>(resolve => {

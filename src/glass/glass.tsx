@@ -3,7 +3,7 @@
 /*! Adapted from Desktop-UI-Kit theme.tsx and glass-surface.tsx, GPL-3.0-only.
  * Copyright EthenGod and contributors; revision 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. */
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef } from 'react'
-import { UNSAFE_PortalProvider } from 'react-aria'
+import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider'
 import { mountGlass } from './glass-runtime.js'
 import { useSystemDark, useSystemReducedMotion } from '../lib/media.js'
 import { useTheme } from '../theme.js'
@@ -57,7 +57,7 @@ export function GlassSelection() {
     let viewportWidth = group.ownerDocument.documentElement.clientWidth
     function measure() {
       const selected = group.querySelector<HTMLElement>('button:is([aria-selected="true"],[aria-checked="true"])')
-      surface.hidden = !selected
+      if (surface.hidden !== !selected) surface.hidden = !selected
       if (!selected) return
       const nextViewport = group.ownerDocument.documentElement.clientWidth
       const resized = viewportWidth !== nextViewport && group.hasAttribute('data-dk-selection-ready')
@@ -80,20 +80,29 @@ export function GlassSelection() {
         group.setAttribute('data-dk-selection-ready', '')
       }
     }
+    const resize = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(measure) : null
+    resize?.observe(group)
+    if (resize) group.querySelectorAll('button').forEach(item => resize.observe(item))
     measure()
     const ready = win.requestAnimationFrame(() => group.setAttribute('data-dk-selection-ready', ''))
-    const resize = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(measure) : null
-    function observeSizes() {
-      resize?.disconnect()
-      resize?.observe(group)
-      group.querySelectorAll('button').forEach(item => resize?.observe(item))
-      measure()
+    const syncButtons = (nodes: NodeList, added: boolean) => {
+      if (!resize) return
+      for (const node of nodes) {
+        if (node.nodeType !== 1 || group.contains(node) !== added) continue
+        const element = node as Element
+        const observe = (button: Element) => added ? resize.observe(button) : resize.unobserve(button)
+        if (element.localName === 'button') observe(element)
+        if (element.childElementCount) element.querySelectorAll('button').forEach(observe)
+      }
     }
     const changes = new win.MutationObserver(records => {
-      if (records.some(change => change.type === 'childList')) observeSizes()
-      else measure()
+      for (const record of records) {
+        if (record.type !== 'childList') continue
+        syncButtons(record.removedNodes, false)
+        syncButtons(record.addedNodes, true)
+      }
+      measure()
     })
-    observeSizes()
     changes.observe(group, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-checked', 'aria-selected'] })
     win.addEventListener('resize', measure)
     return () => {

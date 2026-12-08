@@ -17,16 +17,17 @@ export function AnimatedNumber({ value, className, springOptions, locales, forma
   const reduced = useReducedMotionPreference()
   const formatter = useMemo(() => new Intl.NumberFormat(locales, format ?? { maximumFractionDigits: 0 }), [locales, format])
   const spring = useSpring(value, springOptions ?? { stiffness: 170, damping: 26 })
-  const display = useTransform(spring, (current) => formatter.format(current))
+  const finalDisplay = formatter.format(value)
+  const display = useTransform(spring, current => Object.is(current, value) ? finalDisplay : formatter.format(current))
   useEffect(() => {
     if (reduced) spring.jump(value)
     else spring.set(value)
   }, [spring, value, reduced])
   return (
     <span {...props} className={['eu-animated-number', className].filter(Boolean).join(' ')}>
-      <span className="eu-motion-sr-only">{formatter.format(value)}</span>
+      <span className="eu-motion-sr-only">{finalDisplay}</span>
       {reduced
-        ? <span aria-hidden="true">{formatter.format(value)}</span>
+        ? <span aria-hidden="true">{finalDisplay}</span>
         : <motion.span aria-hidden="true">{display}</motion.span>}
     </span>
   )

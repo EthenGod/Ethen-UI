@@ -15,7 +15,10 @@ interface Placement { slot: number; screenY: number }
 function visibleRows(list: HTMLUListElement) {
   const box = list.getBoundingClientRect()
   const rows = new Map<HTMLElement, Placement>()
-  let clipTop = 0, clipBottom = document.documentElement.clientHeight
+  const viewport = document.documentElement
+  let clipTop = 0, clipBottom = viewport.clientHeight
+  if (!box.width || box.bottom <= clipTop || box.top >= clipBottom ||
+      box.right <= 0 || box.left >= viewport.clientWidth) return { width: box.width, rows }
   for (let parent = list.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
     if (getComputedStyle(parent).overflowY !== 'visible') {
       const top = parent.getBoundingClientRect().top + parent.clientTop
@@ -24,8 +27,7 @@ function visibleRows(list: HTMLUListElement) {
     }
   }
   const start = clipTop - box.top, end = clipBottom - box.top
-  if (box.width && box.bottom > clipTop && end > 0 && clipBottom > clipTop &&
-      box.right > 0 && box.left < document.documentElement.clientWidth) {
+  if (box.bottom > clipTop && end > 0 && clipBottom > clipTop) {
     const elements = list.children
     let low = 0, high = elements.length
     while (low < high) {
@@ -57,6 +59,7 @@ export class DataListRows extends Component<RowsProps, Record<string, never>, Sn
   }
 
   componentDidUpdate(_previous: RowsProps, _state: Readonly<Record<string, never>>, before: Snapshot) {
+    if (!before?.rows.size && !this.movements.size) return
     const current = before && this.list.current && visibleRows(this.list.current)
     for (const [row, movement] of this.movements) {
       if (!current?.rows.has(row) || current.width !== before?.width) {

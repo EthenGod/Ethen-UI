@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
+import { previewNoticesFile } from './preview-notices.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const destination = resolve(root, 'out/Ethen-UI-Preview.html')
@@ -46,6 +47,8 @@ const assets = new Map(output.filter(item => item.type === 'asset').map(item => 
 ]))
 let html = assets.get('index.html')
 if (!html) throw new Error('Offline build did not emit index.html.')
+const notices = assets.get(previewNoticesFile)
+if (!notices) throw new Error('Offline build did not emit its license notices.')
 
 function localName(href) {
   return decodeURIComponent(href.split(/[?#]/, 1)[0]).replace(/^\.?\//, '')
@@ -61,7 +64,7 @@ html = html.replace(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>/gi,
 let stylesInlined = 0
 html = html.replace(/<link\b[^>]*>/gi, tag => {
   const rel = tag.match(/\brel=["']([^"']+)["']/i)?.[1]
-  if (rel === 'modulepreload') return ''
+  if (rel === 'modulepreload' || rel === 'license') return ''
   if (rel !== 'stylesheet') return tag
   const href = tag.match(/\bhref=["']([^"']+)["']/i)?.[1]
   const css = href && assets.get(localName(href))
@@ -82,6 +85,11 @@ if (scriptsInlined !== 1 || stylesInlined !== output.filter(item => item.type ==
 if (/<script\b[^>]*\bsrc\s*=/i.test(html) || /<link\b[^>]*\brel=["'](?:stylesheet|modulepreload)["']/i.test(html)) {
   throw new Error('Offline HTML still has external JavaScript or stylesheet references.')
 }
+// Keep the notices readable in the document source but out of layout. Escape
+// HTML syntax so source and license text remain inert and recoverable intact.
+const escapedNotices = notices.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+html = html.replace('</body>', () => `<template id="ethen-ui-notices">${escapedNotices}</template></body>`)
+
 // Inject JavaScript last so HTML-like strings inside its component examples
 // cannot be mistaken for document tags by the replacements above.
 html = html.replace(scriptPlaceholder, () => `<script type="module">${chunks[0].code.replace(/<\/script/gi, '<\\/script')}</script>`)

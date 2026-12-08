@@ -1,6 +1,7 @@
 'use client'
 
-import { Button, Card } from '@heroui/react'
+import { Button } from '@heroui/react/button'
+import { Card } from '@heroui/react/card'
 import { useTheme } from '../theme.js'
 import { InlineSearch } from '../search/inline.js'
 import { Spotlight, type SearchActionProps } from '../search/spotlight.js'

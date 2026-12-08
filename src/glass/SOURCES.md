@@ -59,7 +59,6 @@ Portal 实际挂载期间另外持有公开 usePreventScroll 的计数锁，因�
 
 ## 骨架占位
 
-`GlassSkeleton` 的扫光以 Desktop UI Kit 的软化亮带和配色为参考，本库使用独立的玻璃主题令牌、静态回退和单个装饰元素。展厅沿用 Launcher 的 180ms 视觉提示规则，封面解码开始时立即预留空间，解码成功或失败后立即更新。默认组件直接使用已安装的 HeroUI Skeleton。
+`GlassSkeleton` 的扫光以 Desktop UI Kit 的软化亮带和配色为参考，本库使用独立的玻璃主题令牌、静态回退和单个装饰元素。展厅使用 180ms 视觉提示门槛，封面解码开始时立即预留空间，解码成功或失败后立即更新。默认组件直接使用已安装的 HeroUI Skeleton。
 
 - [Desktop UI Kit 软扫光变更](https://github.com/EthenGod/Desktop-UI-Kit/commit/ad662b445c58705bdf6d81d7d7a0c8b97ac27f9c)
-- [Launcher 的占位与延迟](https://github.com/EthenGod/ChatGPT-Proxy-Launcher/blob/f64bd4b849dca79a0c48b062b49169dbda9f1375/frontend/src/features/setup/SetupSkeleton.tsx)

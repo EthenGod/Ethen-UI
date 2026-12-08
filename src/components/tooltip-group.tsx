@@ -1,7 +1,8 @@
 'use client'
 
 import { Component, createContext, createRef, useCallback, useContext, useLayoutEffect, useMemo, useState, type ContextType, type ReactNode, type RefObject } from 'react'
-import { Tooltip, TooltipContext, TooltipTrigger, TooltipTriggerStateContext, useSlottedContext, type TooltipProps } from 'react-aria-components'
+import { Tooltip, TooltipContext, TooltipTrigger, TooltipTriggerStateContext, type TooltipProps } from 'react-aria-components/Tooltip'
+import { useSlottedContext } from 'react-aria-components/slots'
 import { useTheme } from '../theme.js'
 
 type TriggerState = NonNullable<ContextType<typeof TooltipTriggerStateContext>>

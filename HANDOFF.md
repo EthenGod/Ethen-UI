@@ -32,6 +32,6 @@ npm exec -- vite preview --host 127.0.0.1 --port 4184 --strictPort
 
 ## 版本沿革
 
-2026-11-30，Ethen 要求「仔细整理一下项目，准备交接」。当时线上展厅 v3 对应 `5ad9538`，私有 GitHub 的 `main` 为早期迁移版 `ccca329`。Windows 接手时以恢复的本地源码 `9f005ef` 开始。早期工作台、分类动效与页面组合的展示文件可在原源码历史 `5ad9538` 的 `preview/demo-sections.tsx`、`preview/gallery/effects.*` 和 `preview/gallery/recipes.*` 找到。
+2026-11-30 的交接基线：当时线上展厅 v3 对应 `5ad9538`，私有 GitHub 的 `main` 为早期迁移版 `ccca329`。Windows 接手时以恢复的本地源码 `9f005ef` 开始。早期工作台、分类动效与页面组合的展示文件可在原源码历史 `5ad9538` 的 `preview/demo-sections.tsx`、`preview/gallery/effects.*` 和 `preview/gallery/recipes.*` 找到。
 
 历史 GitHub 审查快照 `c4176f6`、`1b78a19` 和 `02c8b44` 分别对应本地 `dcb049c`、`87d41ef`、`29d5e2c`。审查快照与原本地历史的提交号不同。交接时用 `git rev-parse HEAD` 核对正在运行的源码，远端分支及合并状态以仓库和 PR 记录为准。线上部署单独核对。[EthenGod/Ethen-UI](https://github.com/EthenGod/Ethen-UI) · [PR 记录](https://github.com/EthenGod/Ethen-UI/pulls?q=is%3Apr)

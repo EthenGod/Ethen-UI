@@ -43,11 +43,13 @@ export function DataListPage<T>({ title, description, items, getKey, getSearchTe
   const query = search.trim().toLocaleLowerCase()
   const allValue = filter?.allValue ?? 'all'
   const hasFilter = Boolean(query || (filter && filter.value !== allValue))
-  const filtered = useMemo(() => items.filter(item => {
-    const matchesQuery = !query || getSearchText(item).toLocaleLowerCase().includes(query)
-    const matchesFilter = !filter || filter.value === allValue || filter.getValue(item) === filter.value
-    return matchesQuery && matchesFilter
-  }), [items, query, getSearchText, filter, allValue])
+  const filtered = useMemo(() => {
+    const activeFilter = filter && filter.value !== allValue ? filter : undefined
+    if (!query && !activeFilter) return items
+    return items.filter(item =>
+      (!activeFilter || activeFilter.getValue(item) === activeFilter.value) &&
+      (!query || getSearchText(item).toLocaleLowerCase().includes(query)))
+  }, [items, query, getSearchText, filter, allValue])
 
   const { reducedMotion } = useTheme()
 

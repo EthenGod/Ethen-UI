@@ -672,6 +672,7 @@ export function mountGlass(root, animate = true) {
     return hit && !hit.closest('[aria-hidden=true]') ? hit : null
   }
   function pairedFrame(front) {
+    if (!front) return null
     const mirror = front.matches('.dk-segments > button')
     const source = mirror ? front.closest('nav[data-eu-glass-link$=":selection"]') : front
     if (!source || (!mirror && !source.matches('[data-eu-glass-link$=":parent"]:is(button,a[href])'))) return null
@@ -685,13 +686,12 @@ export function mountGlass(root, animate = true) {
       parent.closest('[inert],[hidden],[aria-hidden=true]')) return null
     return parent
   }
-  function motionParts(target, point) {
-    const front = interactionTarget(target)
+  function motionParts(target, point, front = interactionTarget(target), frame = point && pairedFrame(front)) {
     // Range and switch thumbs animate locally. Their controls own the gesture.
     if (!front || front.closest('.dk-slider-control, .eu-glass-switch')) return []
     const control = front.matches(controlSelector)
     // Reduced motion keeps click/drag discrimination but does not allocate spring states.
-    if (!animate || reduced.matches) return control || (point && pairedFrame(front)) ? [front] : []
+    if (!animate || reduced.matches) return control || frame ? [front] : []
     if (front.matches('select[data-dk-picker]')) {
       const anchor = front.parentElement
       if (target.closest('option, optgroup')) return [anchor]
@@ -706,8 +706,9 @@ export function mountGlass(root, animate = true) {
       const field = front.closest(hostSelector)
       if (owns(field) && field.dataset.euGlassHost === 'field') return [field]
     }
-    const frame = point && pairedFrame(front)
-    if (frame) return [frame, front]
+    // The link routes the gesture, not a second transform. The material,
+    // label and controls inherit the frame's pose in the same coordinate space.
+    if (frame) return [frame]
     if (control || front.matches(panelSelector + ',' + groupSelector + ',' + contentSurface)) return [front]
     if (front.matches(hostSelector)) {
       // Decorative hosts that can contain fixed descendants keep their transform off the wrapper.
@@ -940,7 +941,10 @@ export function mountGlass(root, animate = true) {
     return true
   }
   function beginMotion(target, id, type, x, y) {
-    const parts = motionParts(target, type === 'keyboard' ? null : { x, y })
+    const point = type === 'keyboard' ? null : { x, y }
+    const front = interactionTarget(target)
+    const frame = point && pairedFrame(front)
+    const parts = motionParts(target, point, front, frame)
     if (!parts.length) return
     if (gesture) endMotion(null, true)
     // Native selection, links and scrollable panel contents keep ownership
@@ -964,6 +968,7 @@ export function mountGlass(root, animate = true) {
       y,
       last: performance.now(),
       parts: records,
+      linked: Boolean(frame),
       native,
       dragged: false,
       moved: false,
@@ -1032,9 +1037,9 @@ export function mountGlass(root, animate = true) {
         Math.tanh((Math.sign(v) * Math.max(0, Math.abs(v) - dragThreshold)) / 55)
       const x = bound(s.base[0] + rubber(dx), -s.limit, s.limit),
         y = bound(s.base[1] + rubber(dy), -s.limit, s.limit)
-      // Empty chrome carries the frame as one piece. A pull on a control
-      // stretches both its spring and the larger frame along the drag axis.
-      const next = s.group && g.parts.length === 1 ? [x, y, s.base[2], s.base[3]] : [
+      // Pulling a linked control deforms the frame; its descendants inherit
+      // that exact scale and translation rather than adding a local spring.
+      const next = s.group && !g.linked ? [x, y, s.base[2], s.base[3]] : [
         x,
         y,
         bound(

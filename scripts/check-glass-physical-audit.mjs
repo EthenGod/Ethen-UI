@@ -125,7 +125,7 @@ export async function checkGlassPhysicalAudit(browser, base) {
       const id = await header.getAttribute('data-eu-glass-pair')
       const link = await nav.getAttribute('data-eu-glass-link')
       for (const [kind, receiver, name, value, count] of [
-        ['production', null, null, null, 2],
+        ['production', null, null, null, 1],
         ['no parent permission', header, 'data-eu-glass-pair', null, 1],
         ['no source permission', nav, 'data-eu-glass-link', null, 1],
         ['other pair id', header, 'data-eu-glass-pair', 'other', 1],
@@ -138,8 +138,10 @@ export async function checkGlassPhysicalAudit(browser, base) {
         if (receiver) await receiver.evaluate((el, [attr, val]) => val === null ? el.removeAttribute(attr) : el.setAttribute(attr, val), [name, value])
         try {
           await hold(radio, count, async () => {
-            if (count === 2) await expect(header).toHaveAttribute('data-dk-glass-contact', '')
-            else await expect(header).not.toHaveAttribute('data-dk-glass-contact', '')
+            if (kind === 'production') {
+              await expect(header).toHaveAttribute('data-dk-glass-contact', '')
+              await expect(radio).not.toHaveAttribute('data-dk-glass-motion', '')
+            } else await expect(header).not.toHaveAttribute('data-dk-glass-contact', '')
           })
         } finally {
           if (receiver) await receiver.evaluate((el, [attr, val]) => val === null ? el.removeAttribute(attr) : el.setAttribute(attr, val), [name, previous])

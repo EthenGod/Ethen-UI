@@ -62,8 +62,8 @@ export async function checkAlbumSurfaces({ page, baseUrl, check, screenshot }) {
     const dialog = page.getByRole('dialog', { name: '封面预览' })
     const settingsMotion = await drag(settings, settings.getByRole('heading'), [material, 'h2', 'input', 'button[type=submit]'])
     const imageMotion = await drag(mat, mat.locator('img'), [material, 'img', '.eu-proof-titles'])
-    const headerMotion = await drag(header, selected, [material, '.eu-suite-brand', '.eu-proof-catalog'], async () => {
-      await expect(selected).toHaveAttribute('data-dk-glass-dragging', '')
+    const headerMotion = await drag(header, selected, [material, '.eu-suite-brand', '.eu-proof-catalog', '.dk-segments [aria-checked=true]', '.dk-selection-pane'], async () => {
+      await expect(selected).not.toHaveAttribute('data-dk-glass-motion', '')
     })
     // A direct grab of the submit button has its own feedback without submitting.
     // Pull toward the inside so the real pointer gesture fits the 1226px viewport.

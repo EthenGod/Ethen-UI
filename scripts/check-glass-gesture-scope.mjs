@@ -9,7 +9,7 @@ const zoom = node => {
 }
 
 export async function checkGlassGestureScope(browser, base) {
-  const page = await browser.newPage({ viewport: { width: 1226, height: 1200 } })
+  const page = await browser.newPage({ viewport: { width: 1226, height: 1200 }, deviceScaleFactor: 1.25 })
   try {
     await page.goto(base + '?mode=dark#glass')
     const favorite = page.getByRole('button', { name: '收藏 Ethen UI', exact: true })
@@ -79,24 +79,72 @@ export async function checkGlassGestureScope(browser, base) {
     } finally { await page.keyboard.up(' ') }
     await expect(favorite).toHaveAttribute('aria-pressed', 'false')
 
-    // Nested theme/card adds no third receiver. Header radios may pair once.
+    // Both linked hit targets carry the frame, artwork, text and controls in a single pose.
     const header = page.locator('.eu-suite-header')
     await header.evaluate(el => {
-      const grandparent = el.closest('.eu-suite-root')
-      grandparent.setAttribute('data-eu-glass-host', 'group')
-      grandparent.setAttribute('data-eu-glass-pair', '')
+      const ancestor = el.closest('.eu-suite-root')
+      ancestor.setAttribute('data-eu-glass-host', 'group')
+      ancestor.setAttribute('data-eu-glass-pair', '')
     })
+    const boxSet = () => header.evaluate(node => {
+      const box = el => {
+        const { x, y, width, height } = el.getBoundingClientRect()
+        return { x, y, width, height }
+      }
+      const label = node.querySelector('.eu-suite-brand-light')
+      const text = document.createRange()
+      text.selectNodeContents(label)
+      const radio = node.querySelector('nav [role=radio][aria-checked=true]')
+      return [node, node.querySelector('.eu-suite-header-material > .eu-suite-material-layer'),
+        label, text, radio, node.querySelector('nav .dk-selection-pane'),
+        node.querySelector('.eu-suite-header-actions button')].map(box)
+    })
+    const close = (a, b) => Math.abs(a - b) < .08
+    function assertLocked(before, actual) {
+      const [base, ...children] = before
+      const [frame, ...positions] = actual
+      const sx = frame.width / base.width, sy = frame.height / base.height
+      for (const [index, from] of children.entries()) {
+        const to = positions[index]
+        for (const [key, value] of Object.entries({
+          x: frame.x + (from.x - base.x) * sx, y: frame.y + (from.y - base.y) * sy,
+          width: from.width * sx, height: from.height * sy,
+        })) assert(close(to[key], value), 'Content ' + index + ' drifted on ' + key + ': ' + to[key] + ' vs ' + value)
+      }
+      return [sx, sy]
+    }
     const selected = header.getByRole('radio', { name: '液态玻璃' })
-    await selected.hover()
-    const radio = await selected.boundingBox()
-    await page.mouse.down()
-    try {
-      await page.mouse.move(radio.x + radio.width / 2 + 38, radio.y + radio.height / 2, { steps: 5 })
-      await expect(header).toHaveAttribute(dragging, '')
-      await expect(selected).toHaveAttribute(dragging, '')
-      await expect(page.locator('[' + contact + ']')).toHaveCount(2)
-      await expect(page.locator('.eu-suite-root')).not.toHaveAttribute(contact, '')
-    } finally { await page.mouse.up() }
+    const brand = header.getByRole('link', { name: 'Ethen UI 首页' })
+    for (const linked of [selected, brand]) {
+      await linked.hover()
+      const before = await boxSet()
+      const hit = await linked.boundingBox()
+      const x = hit.x + hit.width / 2, y = hit.y + hit.height / 2
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      try {
+        await expect(header).toHaveAttribute(contact, '')
+        await expect.poll(async () => (await boxSet())[0].height / before[0].height).toBeGreaterThan(1.008)
+        const heldScale = assertLocked(before, await boxSet())
+        for (const [dx, dy] of [[60, 2], [-53, 0], [4, 44]]) {
+          await page.mouse.move(x + dx, y + dy, { steps: 5 })
+          await expect(header).toHaveAttribute(dragging, '')
+          await expect(linked).not.toHaveAttribute('data-dk-glass-motion', '')
+          await expect(page.locator('[' + contact + ']')).toHaveCount(1)
+          await expect(page.locator('.eu-suite-root')).not.toHaveAttribute(contact, '')
+          const actual = await boxSet()
+          const [sx, sy] = assertLocked(before, actual)
+          if (dy > 30) assert(sy > heldScale[1] + .0004 && sx < heldScale[0] - .00007)
+          if (Math.abs(dx) > 50) {
+            const travel = actual[0].x + actual[0].width / 2 - before[0].x - before[0].width / 2
+            assert(Math.sign(travel) === Math.sign(dx) && Math.abs(travel) > 1)
+          }
+        }
+      } finally { await page.mouse.up() }
+      assertLocked(before, await boxSet())
+      await expect(header).not.toHaveAttribute('data-dk-glass-motion', '')
+      assertLocked(before, await boxSet())
+    }
 
     const title = page.getByRole('textbox', { name: '文档标题' })
     await title.fill('abcdefghijklmnop')
@@ -110,7 +158,7 @@ export async function checkGlassGestureScope(browser, base) {
       assert(await title.evaluate(el => el.selectionEnd > el.selectionStart))
     } finally { await page.mouse.up() }
     return { favorite: held[0], backgroundLayersUnchanged: 4, foregroundCarriesContent: true,
-      focusedKeyLightsForeground: true, headerReceivers: 2, nativeSelection: true }
+      focusedKeyLightsForeground: true, headerReceivers: 1, linkedContentStaysInFrame: true, nativeSelection: true }
   } finally { await page.close() }
 }
 

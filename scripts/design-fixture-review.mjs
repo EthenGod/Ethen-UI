@@ -129,6 +129,22 @@ async function exercise(page, id, shot, touch, size, mode) {
     await page.keyboard.press('Tab'); await button('组件信息').focus(); await expect(page.getByRole('tooltip')).toBeVisible()
   } else if (id === 'glass-glass-surface') {
     await expect(content.getByText('灵感随时可得')).toBeVisible()
+  } else if (id === 'default-skeleton' || id === 'glass-glass-skeleton') {
+    const region = role('region', '封面')
+    await expect(region).toHaveAttribute('aria-busy', 'true')
+    const shape = region.locator(':scope > [aria-hidden=true]')
+    await expect(shape).toBeVisible()
+    const box = await shape.boundingBox()
+    const loops = () => shape.evaluate(el => el.getAnimations({ subtree: true })
+      .some(a => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity))
+    await expect.poll(loops).toBe(size !== 'short')
+    await page.emulateMedia({ reducedMotion: size === 'short' ? 'no-preference' : 'reduce' })
+    try {
+      await expect.poll(loops).toBe(size === 'short')
+      assert.deepEqual(await shape.boundingBox(), box)
+    } finally {
+      await page.emulateMedia({ reducedMotion: size === 'short' ? 'reduce' : 'no-preference' })
+    }
   } else if (id === 'motion') {
     await press(button('生成下一版')); await press(button('生成下一版')); await expect(content.getByText('当前版本 3')).toBeVisible()
   } else if (id === 'controls') {

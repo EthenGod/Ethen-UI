@@ -43,7 +43,6 @@ export async function checkHeaderChildren(browser, baseUrl, { touch, reduced }) 
         return {
           x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height,
           grabbed: el === pressed,
-          mirrorsGrab: el === pane && pressed.matches('[aria-checked=true]'),
         }
       })
     })
@@ -66,7 +65,7 @@ export async function checkHeaderChildren(browser, baseUrl, { touch, reduced }) 
       await down(origin)
       if (!reduced) {
         await expect(header).toHaveAttribute('data-dk-glass-contact', '')
-        await expect(control).toHaveAttribute('data-dk-glass-contact', '')
+        await expect(control).not.toHaveAttribute('data-dk-glass-motion', '')
       }
       await move({ x: origin.x + direction * 38, y: origin.y })
       if (!reduced) await expect.poll(async () => {
@@ -99,24 +98,14 @@ export async function checkHeaderChildren(browser, baseUrl, { touch, reduced }) 
         const localY = i => (pulled[i].y - pulled[0].y) / sy - (idle[i].y - idle[0].y)
         childDx = localX(childIndex)
         childDy = localY(childIndex)
-        assert(childDx * direction > 1 && childDy > 1, 'The grabbed child must move relative to its frame')
         for (const [i, p] of pulled.entries()) {
-          if (p.grabbed || p.mirrorsGrab) {
-            assert(Math.abs(localX(i) - childDx) < .25 && Math.abs(localY(i) - childDy) < .25,
-              'The selection material slipped away from the grabbed radio')
-            assert(p.w / (idle[i].w * sx) > 1.001 && p.h / (idle[i].h * sy) > 1.001,
-              'The grabbed control and its material must have their own stretch')
-          } else {
-            assert(Math.abs(localX(i)) < .25 && Math.abs(localY(i)) < .25,
-              'An untouched layer moved relative to the frame')
-            assert(Math.abs(p.w - idle[i].w * sx) < .25 && Math.abs(p.h - idle[i].h * sy) < .25,
-              'An untouched layer stretched independently of the frame')
-          }
+          assert(Math.abs(localX(i)) < .12 && Math.abs(localY(i)) < .12,
+            'A title-bar child moved relative to the shared frame')
+          assert(Math.abs(p.w - idle[i].w * sx) < .12 && Math.abs(p.h - idle[i].h * sy) < .12,
+            'A title-bar child stretched independently of the shared frame')
         }
         const horizontalSy = horizontal[0].h / idle[0].h
         assert(sy > horizontalSy + .0005, 'The frame did not stretch along the new drag axis')
-        assert(pulled[childIndex].h / sy > horizontal[childIndex].h / horizontalSy + idle[childIndex].h * .0005,
-          'The grabbed control did not stretch along the new drag axis')
       }
       await move(origin)
       await release()

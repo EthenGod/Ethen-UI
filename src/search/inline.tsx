@@ -1,10 +1,21 @@
 'use client'
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent } from 'react'
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent } from 'react'
 import { useOverlayPosition } from 'react-aria/useOverlayPosition'
 import { ScrollArea } from '../components/scroll-area.js'
 import { FocusShade } from './focus-shade.js'
 import type { FocusSearchProps, SearchFieldSkinProps, SearchItem, SearchSurface } from './types.js'
+
+const Suggestion = memo(function Suggestion({ listId, itemId, title, name, index, active, onPoint, onActivate }: {
+  listId: string; itemId: string; title: string; name?: string; index: number; active: boolean
+  onPoint: (id: string) => void; onActivate: (index: number, detail: number) => void
+}) {
+  return <li role="option" id={listId + '-' + itemId} aria-selected={active}
+    onPointerMove={event => { if (!event.buttons && event.pointerType === 'mouse') onPoint(itemId) }}
+    onClick={event => onActivate(index, event.detail)}>
+    <span>{title}</span>{name && <code>{name}</code>}
+  </li>
+})
 
 export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, resultsRef, className = '', onValueChange,
   label = '搜索', placeholder = '搜索…', clearLabel = '清除搜索', suggestionsLabel = '搜索建议', Field, Surface, reduced }:
@@ -98,8 +109,8 @@ export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, r
     else if (bottom > menu.scrollTop + menu.clientHeight) menu.scrollTop = bottom - menu.clientHeight
   }, [open, active])
 
-  function close() { setRequest(null); setActive(null) }
-  function dismiss() { close(); setFocused(false) }
+  const close = useCallback(() => { setRequest(null); setActive(null) }, [])
+  const dismiss = useCallback(() => { close(); setFocused(false) }, [close])
   function change(text: string) {
     if (input.current?.ownerDocument.activeElement === input.current) setFocused(true)
     if (composing.current) { setDraft(text); return }
@@ -107,11 +118,15 @@ export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, r
     setActive(null)
     onValueChange(text)
   }
-  function choose(item: T) {
+  const choose = useCallback((item: T) => {
     input.current?.focus({ preventScroll: true })
     dismiss()
     onValueChange(item.title, item)
-  }
+  }, [input, dismiss, onValueChange])
+  const activate = useCallback((index: number, detail: number) => {
+    if (!detail || !press.current?.moved) choose(options[index])
+    press.current = null
+  }, [options, choose])
   function key(event: KeyboardEvent<HTMLDivElement>) {
     if (event.target !== input.current) return
     if (composing.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) {
@@ -156,14 +171,8 @@ export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, r
         }}
         onPointerCancel={() => { press.current = null }}
         onMouseDown={event => { if ((event.target as Element).closest('[role="option"]')) event.preventDefault() }} />}>
-        {options.map(item => <li key={item.id} role="option" id={id + '-' + item.id} aria-selected={active === item.id}
-          onPointerMove={event => { if (!event.buttons && event.pointerType === 'mouse') setActive(item.id) }}
-          onClick={event => {
-            if (!event.detail || !press.current?.moved) choose(item)
-            press.current = null
-          }}>
-          <span>{item.title}</span>{item.name && <code>{item.name}</code>}
-        </li>)}
+        {options.map((item, index) => <Suggestion key={item.id} listId={id} itemId={item.id} title={item.title}
+          name={item.name} index={index} active={active === item.id} onPoint={setActive} onActivate={activate} />)}
       </ScrollArea>
     </Surface>
   </div> : null

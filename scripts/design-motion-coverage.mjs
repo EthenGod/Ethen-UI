@@ -49,7 +49,11 @@ async function inspectRoutes(page, settings) {
       return { text: node.innerText.trim().slice(0, 64), controls: node.querySelectorAll('button, input, textarea, select, [role=slider]').length,
         width: document.documentElement.clientWidth, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }
     })
-    assert(view.text || view.controls, 'Empty fixture ' + id)
+    if (id === 'default-skeleton' || id === 'glass-glass-skeleton') {
+      const placeholder = main.getByRole('region', { name: '封面' })
+      await expect(placeholder).toHaveAttribute('aria-busy', 'true')
+      await expect(placeholder.locator(':scope > [aria-hidden=true]')).toBeVisible()
+    } else assert(view.text || view.controls, 'Empty fixture ' + id)
     const active = await main.evaluate(effects)
     report.visits.push({ setting: settings.id, fixture: id, ...view, active })
     assert(view.overflow <= 1, id + ' overflows by ' + view.overflow)

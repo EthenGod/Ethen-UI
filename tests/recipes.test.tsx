@@ -52,6 +52,28 @@ describe('SettingsPage', () => {
 const items = [{ id: 'alpha', title: 'Alpha 面板', status: 'ready' }, { id: 'beta', title: 'Beta 草稿', status: 'draft' }]
 
 describe('DataListPage', () => {
+  it('displays and submits the updated title when a new items array reuses the row object', async () => {
+    const user = userEvent.setup()
+    const row = { id: 'forest', title: 'Forest' }
+    const records = [row]
+    const titleOf = (record: typeof row) => record.title
+    const submitTitle = vi.fn()
+    const props = {
+      title: '资源', search: '', selectedKey: row.id,
+      getKey: (record: typeof row) => record.id, getSearchText: titleOf, renderItem: titleOf,
+      onSearchChange: vi.fn(), onSelect: (record: typeof row) => submitTitle(record.title),
+    }
+    const { rerender } = render(<DataListPage {...props} items={records} />)
+    expect(screen.getByRole('button', { name: 'Forest' })).toHaveAttribute('aria-current', 'true')
+
+    row.title = 'Live grove'
+    rerender(<DataListPage {...props} items={[...records]} />)
+    const updated = screen.getByRole('button', { name: 'Live grove' })
+    expect(updated).toHaveTextContent('Live grove')
+    await user.click(updated)
+    expect(submitTitle).toHaveBeenCalledExactlyOnceWith('Live grove')
+  })
+
   it('distinguishes an empty collection from a search without matches', () => {
     const props = { title: '资源', items: [] as typeof items, getKey: (item: typeof items[number]) => item.id,
       getSearchText: (item: typeof items[number]) => item.title, renderItem: (item: typeof items[number]) => item.title,

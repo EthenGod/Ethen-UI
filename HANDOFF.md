@@ -2,6 +2,8 @@
 
 ## 当前入口
 
+本轮云端审查以已合入 #21 的 `73e67c0` 为主线起点，审查分支为 `audit/public-components-2026-12-10`。两套风格及全部 78 项公共导出的视觉与兼容基准是 `bcea826`。PR #22 保留 `25a9526` 中的行内搜索优化。`b96b50b` 将 DataListPage 恢复为主线实现，以支持新数组复用已更新的行对象。真实安装、窄屏玻璃菜单、严格类型组合、前后实测和视觉对照见[逐项审查](docs/verification/public-components-2026-12-10.md)。
+
 - 私有展厅：默认风格与液态玻璃两套展厅。部署独立于 GitHub 合并。
 - [仓库](https://github.com/EthenGod/Ethen-UI)：先核对 `git rev-parse HEAD`。不要把工作分支、主分支和在线展厅当成同一版本。
 - [项目地图](PROJECT_MAP.md)、[维护约定](docs/MAINTENANCE.md)、[开放问题](docs/handoff/ISSUES.md)：分别查位置、长期契约和未验证边界。

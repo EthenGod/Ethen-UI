@@ -429,11 +429,11 @@ export function ResizableExample({ mode }: { mode?: ColorMode } = {}) {
   )
 }` },
   { id: 'skeleton', name: 'Skeleton', title: '骨架加载', description: '先预留封面与文字的位置，载入稍久时再显示占位。', source: 'HeroUI',
-    tags: ['骨架', '加载', '占位', 'skeleton'], Preview: LoadingPreview, code: `import { Skeleton, Theme } from '@ethengod/ui'
+    tags: ['骨架', '加载', '占位', 'skeleton'], Preview: LoadingPreview, code: `import { Skeleton, Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 
-export function SkeletonExample() {
-  return <Theme><section aria-label="封面" aria-busy="true">
+export function SkeletonExample({ mode }: { mode?: ColorMode } = {}) {
+  return <Theme mode={mode}><section aria-label="封面" aria-busy="true">
     <Skeleton aria-hidden="true" animationType="shimmer" style={{ width: 68, height: 68, borderRadius: 9 }} />
   </section></Theme>
 }` },

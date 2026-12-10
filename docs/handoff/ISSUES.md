@@ -8,6 +8,8 @@
 
 ### V01 · 当前两套展厅的视觉复核 — 开放
 
+本轮按默认/玻璃各自复核全部公开组件。请直接比较对照册深色阅读窗的前后封面、深色音量轨道和浅色骨架。具体画面、修复和环境见[逐组件记录](../verification/public-components-2026-12-10.md)。
+
 Ethen 已验收 `dcb049c` 的两套影集样板。后续展厅还可直接对照阅读首屏、24 张组件卡、深浅色和减少动效。
 
 **验收条件：** 展厅使用真实组件与原有玻璃材质，动效和控件跟随所选风格。
@@ -34,13 +36,23 @@ Ethen 已验收 `dcb049c` 的两套影集样板。后续展厅还可直接对照
 
 ### I02 · 任意业务嵌套浮层没有通用验证 — 开放
 
+`25a9526` 的独立安装项目在两种窗口/动效组合下，使用同一未变形的 portalContainer 打开内外归档弹窗，通过逐层 Esc 与回焦。第三方 Portal 和具体 WebView 宿主仍待对应项目复验。
+
 GlassDialog 已提供 `portalContainer`。展厅的外层与内层对话框共用同一未变形的宿主，已检验逐层退出及焦点返回。其他业务的嵌套主题、第三方 Portal 和 WebView 仍开放。
 
 位置：`src/glass/glass.tsx`、`preview/shell/inspector-portals.tsx`。
 
 完成条件：在真实消费项目中验证预期嵌套布局和焦点；如果需要公共宿主 API，先定义并验证契约。不要通过删除 inert 或给宿主强加 top-layer 标记掩盖结构问题。
 
+### I03 · 行内搜索移除高亮项后仍引用旧选项 — 开放
+
+Linux Chromium 的实际安装包中，默认 FocusSearch 和 GlassFocusSearch 展开时，高亮 B 后由宿主删除 B，保留其他候选。此时没有选项处于选中态，输入框的 `aria-activedescendant` 仍指向已从 DOM 移除的 B。下一次方向键会建立有效引用。立即按 Enter 可关闭菜单，未提交已删除的记录。`73e67c0` 和 `ed12f80` 均复现。
+
+验收条件是外部更新后，每个展开的搜索框都只引用当前存在的选项，或清除活动引用。复验两套风格的键盘导航与提交。[行内搜索](../../src/search/inline.tsx)
+
 ### C01 · 当前展厅没有完整展示包内动效与页面组合 — 开放
+
+本轮完成全部 78 项公开能力的逐项审查，并补齐两套独立骨架入口至验收映射。41 个独立示例与 24 张展厅卡各有用途。是否增设展厅卡由具体业务使用决定。
 
 展厅有 13 张默认卡和 11 张玻璃卡。独立 `/review/` 入口另行检查公开的动效、分栏、默认页面组合及其消费位置。常用组合是否纳入两套展厅，由实际项目需求决定。
 
@@ -54,7 +66,9 @@ GlassDialog 已提供 `portalContainer`。展厅的外层与内层对话框共�
 
 ### P01 · 浏览器、桌面 WebView 与 SSR 边界未覆盖 — 开放
 
-Windows Chrome 和 Edge 均已测试单文件 HTML 的本地 `file://` 入口。Safari、Firefox、Electron/Tauri、Next.js SSR、完整屏幕阅读器和真实触屏矩阵仍待验证。玻璃的 SVG backdrop-filter、base-select、减少透明度/强制颜色有特定能力边界。
+本轮在 Linux Firefox 159 和 Playwright WPE WebKit 27.2 上各执行 18 项交互和 41 个独立入口，另用有窗口 Firefox 的系统菜单核对滚动、提交与 Esc。五入口 Node SSR、两个 Chromium hydration 场景通过。原生 Apple Safari、Windows 目标图形环境、Electron/Tauri、Next.js/RSC 和完整读屏矩阵仍开放。严格类型项目有一组上游 Motion/CSS 声明冲突，已验证替代锁文件组合。[逐项记录与版本](../verification/public-components-2026-12-10.md)
+
+Windows Chrome 和 Edge 均已测试单文件 HTML 的本地 `file://` 入口。原生 Apple Safari、Electron/Tauri、Next.js SSR、完整屏幕阅读器和真实触屏矩阵仍待验证。玻璃的 SVG backdrop-filter、base-select、减少透明度/强制颜色有特定能力边界。
 
 完成条件：先确定实际使用平台，再在该平台验证输入/选择、玻璃降级、浮层、键盘、明暗、减少动画和卸载。保留 glass 的 `experimental` 标记，直到有相应证据支持改变。
 

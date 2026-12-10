@@ -102,7 +102,7 @@ export function GlassSelect({ label, id, children, className, error, description
   const picker = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const anchor = picker.current
-    if (!isPicker || !anchor || !globalThis.CSS?.supports?.('selector(::picker(select))')) return
+    if (!isPicker || !anchor || !globalThis.CSS?.supports?.('(appearance: base-select) and selector(::picker(select))')) return
     return observePickerScroll(anchor)
   }, [isPicker])
   const select = <select {...props} id={selectId} data-dk-picker={isPicker || undefined}

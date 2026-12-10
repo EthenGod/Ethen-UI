@@ -28,6 +28,34 @@ describe('complete glass controls', () => {
     expect(press).toHaveBeenCalledTimes(1)
   })
 
+  it('attaches picker scroll listeners only when the native control supports the enhanced appearance', () => {
+    const originalCSS = Object.getOwnPropertyDescriptor(globalThis, 'CSS')
+    const listen = vi.spyOn(HTMLDivElement.prototype, 'addEventListener')
+    let enhancedAppearance = false
+    // Simulate a browser that parses ::picker(select) independently of base-select.
+    const supports = (...parts: string[]) => {
+      const query = parts.join(':')
+      return query.includes('base-select') ? enhancedAppearance : query.includes('::picker(select)')
+    }
+    Object.defineProperty(globalThis, 'CSS', { configurable: true, value: { ...globalThis.CSS, supports } })
+    try {
+      const field = (key: string) => <GlassSelect key={key} label="输出规格"><option>校样</option></GlassSelect>
+      const view = render(field('native'))
+      const hasScrollListener = () => {
+        const anchor = screen.getByRole('combobox', { name: '输出规格' }).parentElement
+        return listen.mock.calls.some(([name], i) => name === 'wheel' && listen.mock.contexts[i] === anchor)
+      }
+      expect(hasScrollListener()).toBe(false)
+      enhancedAppearance = true
+      view.rerender(field('enhanced'))
+      expect(hasScrollListener()).toBe(true)
+      view.unmount()
+    } finally {
+      if (originalCSS) Object.defineProperty(globalThis, 'CSS', originalCSS)
+      else Reflect.deleteProperty(globalThis, 'CSS')
+    }
+  })
+
   it('keeps picker validation, a caller description and the native select ref together', () => {
     const ref = createRef<HTMLSelectElement>()
     const view = render(<><span id="scope">仅此文档</span><GlassSelect label="字号" description="排版选项"

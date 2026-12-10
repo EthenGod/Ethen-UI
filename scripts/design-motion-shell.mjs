@@ -52,7 +52,9 @@ async function reverseWhileLoading() {
     await nav.getByText('液态玻璃', { exact: true }).click()
     await gate.requested
     await expect(page.locator('.eu-suite-main')).toHaveAttribute('aria-busy', 'true')
-    await expect(page.locator('[data-component]')).toHaveCount(13)
+    const cards = page.locator('[data-component]')
+    await expect(cards).toHaveCount(13)
+    const retainedCards = await cards.count()
     await nav.getByText('默认风格', { exact: true }).click()
     await expect(page.locator('.eu-suite-main')).not.toHaveAttribute('aria-busy', 'true')
     const response = page.waitForResponse('**/assets/glass-skin-*.js')
@@ -64,7 +66,7 @@ async function reverseWhileLoading() {
     await nav.getByText('液态玻璃', { exact: true }).click()
     await expect(page.locator('[data-component]')).toHaveCount(11)
     await expect(nav.locator('button[aria-pressed=true],button[aria-checked=true]')).toBeFocused()
-    evidence.reversal = { retainedCards: 12, reversedTo: 'default', openedAgain: 'glass' }
+    evidence.reversal = { retainedCards, reversedTo: 'default', openedAgain: 'glass' }
   } finally { gate.release(); await page.close() }
 }
 

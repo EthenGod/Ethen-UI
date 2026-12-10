@@ -650,7 +650,7 @@ export function mountGlass(root, animate = true) {
     suppressClick = false
   const bound = (v, a, b) => Math.max(a, Math.min(b, v))
   const dragThreshold = 6
-  const customPicker = CSS?.supports('selector(::picker(select))')
+  const customPicker = CSS?.supports('(appearance: base-select) and selector(::picker(select))')
   function isEditing(target) {
     if (!(target instanceof Element)) return false
     return !!target.closest('input, textarea') ||

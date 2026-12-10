@@ -4,7 +4,7 @@
 
 - 仓库：https://github.com/EthenGod/Desktop-UI-Kit
 - 固定提交：`6e2c8a657069e7e8a73dc69a2fae6f25241def5b`
-- `glass-runtime.js` 源自 `src/components/glass-runtime.js`，上游 blob 为 `796c54e3dcf489f83b1e047b8e8cfd70a8c78697`。沿用曲面折射纹理、按压弹簧、橡皮筋位移和回弹。这里适配了大表面的反射光和按压命中范围。可编辑输入、浮层内容和展厅外壳保留原生选字、点击和滚动。容纳固定浮层的内容区单独移动装饰镜片。悬浮标题栏将浮层挂在外部，拖动空白处时，整栏带着内容与镜片一起移动。抓住链接或按钮时，外框与所抓控件各自沿指针方向产生弹性位移和拉伸，其他子项随外框移动。分段控件的选中镜片围绕所选按钮的中心缩放。指针越过拖动阈值后由外框捕获，取消松手时的点击。减少动画时只判定手势，保留轻触、键盘激活和纵向滚动。
+- `glass-runtime.js` 源自 `src/components/glass-runtime.js`，上游 blob 为 `796c54e3dcf489f83b1e047b8e8cfd70a8c78697`。沿用曲面折射纹理、按压弹簧、橡皮筋位移和回弹。这里适配了大表面的反射光和按压命中范围。可编辑输入、浮层内容和展厅外壳保留原生选字、点击和滚动。容纳固定浮层的内容区单独移动装饰镜片。悬浮标题栏将浮层挂在外部，拖动空白处时，整栏带着内容与镜片一起移动。拖动标题栏内已配对的链接或按钮时，由外框接管这次形变，材质、文字、控件和选中镜片共享外框的位移、双轴拉伸与回弹。指针越过拖动阈值后由外框捕获，取消松手时的点击。减少动画时只判定手势，保留轻触、键盘激活和纵向滚动。
 - `glass-runtime.d.ts`：源自原声明，增加内部输入模式参数，原 blob `c1e3921d2470208eebfd6460a91d5af8631f6c9f`。
 - `glass-surface.css`：保留原 `src/components/glass-surface.css`，blob `c5e8bf3d447ebc20b3588a5b73557befa7f6b155`。实际构建用 `material.css`，增加独立根选择器作用域、React Aria 的 pending 状态映射与下拉镜片的重置样式兼容，不重新设计材质。
 - `upstream-theme.css`：保留原 `src/theme.css`，blob `465a966bed9bec0a7f76e6c727d987162ef3b3c1`。实际构建用 `theme.css`，去除无关主题与全局根规则，保留原玻璃 token 值。

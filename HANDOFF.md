@@ -2,6 +2,8 @@
 
 ## 当前入口
 
+本轮云端审查以已合入 #21 的 `73e67c0` 为主线起点。两套风格及全部 78 项公共导出的视觉与兼容基准是 `bcea826`，性能候选是 `25a9526`。从[逐项审查](docs/verification/public-components-2026-12-10.md)可查真实安装、窄屏玻璃菜单、严格类型组合、前后实测和 Ethen 可直接对照的画面。交付位于独立分支 `audit/public-components-2026-12-10`。
+
 - 私有展厅：默认风格与液态玻璃两套展厅。部署独立于 GitHub 合并。
 - [仓库](https://github.com/EthenGod/Ethen-UI)：先核对 `git rev-parse HEAD`。不要把工作分支、主分支和在线展厅当成同一版本。
 - [项目地图](PROJECT_MAP.md)、[维护约定](docs/MAINTENANCE.md)、[开放问题](docs/handoff/ISSUES.md)：分别查位置、长期契约和未验证边界。

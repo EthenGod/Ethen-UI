@@ -8,6 +8,8 @@
 
 已有区域沿用所选风格。新项目未指定时用 `default`。
 
+启用第三方声明检查的项目接入 `@ethengod/ui/motion` 时，请核对实际锁文件。TypeScript 7.0.2、`@types/react@19.3.3`、`motion@14.14.0` 与 `csstype@3.2.4` 的组合会在 Framer Motion 的 `MotionStyle.pathLength` 报 TS2320。保留其余依赖并在独立消费项目中将 `csstype` 锁到满足 React 类型依赖范围的 `3.2.2` 后，五个入口均通过 `skipLibCheck: false` 和生产构建。采用该组合前，也要验证宿主自己的 CSS 类型。[消费验证](docs/verification/public-components-2026-12-10.md)
+
 | 风格 | 组件入口 | 主题容器 | 样式 |
 | --- | --- | --- | --- |
 | `default` | `@ethengod/ui` | `Theme` | `@ethengod/ui/styles.css` |
@@ -17,7 +19,7 @@
 
 ## 补充目标项目的 AGENTS.md
 
-在目标项目的 `AGENTS.md` 追加或更新这个小节，保留现有规则。文件缺失时在项目根目录创建。把占位符换成实际要求。
+在目标项目的 `AGENTS.md` 追加或更新这个小节，保留现有规则。文件缺失时在项目根目录创建。把占位符换成实际要求。 使用可选注册表 `ethen-ui-rules` 时，它会提供 `docs/ethen-ui.md`，目标项目的 `AGENTS.md` 仍按本节填写。
 
 ```markdown
 ## Ethen UI 接入

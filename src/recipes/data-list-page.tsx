@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useMemo, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { SearchX } from 'lucide-react'
 import { Button, EmptyState, Notice, PageHeader, SearchInput, SelectField, Skeleton } from '../components/index.js'
 import { cn } from '../lib/cn.js'
@@ -38,15 +38,6 @@ export interface DataListPageProps<T> {
   emptyDescription?: string
   className?: string
 }
-
-function DataRow<T>({ item, selected, onSelect, renderItem }: {
-  item: T; selected: boolean
-} & Pick<DataListPageProps<T>, 'onSelect' | 'renderItem'>) {
-  return <li><button type="button" className="eu-data-row" data-selected={selected}
-    aria-current={selected ? 'true' : undefined} onClick={() => onSelect(item)}>{renderItem(item)}</button></li>
-}
-
-const MemoDataRow = memo(DataRow) as typeof DataRow
 
 export function DataListPage<T>({ title, description, items, getKey, getSearchText, renderItem, search, onSearchChange, filter, selectedKey, onSelect, loading = false, error, onRetry, actions, listHeader, emptyTitle = '这里还没有内容', emptyDescription = '添加第一条记录，开始整理你的工作。', className }: DataListPageProps<T>) {
   const query = search.trim().toLocaleLowerCase()
@@ -94,7 +85,7 @@ export function DataListPage<T>({ title, description, items, getKey, getSearchTe
             <DataListRows label={title} reduced={reducedMotion}>
               {filtered.map(item => {
                 const key = getKey(item)
-                return <MemoDataRow key={key} item={item} selected={key === selectedKey} onSelect={onSelect} renderItem={renderItem} />
+                return <li key={key}><button type="button" className="eu-data-row" data-selected={key === selectedKey} aria-current={key === selectedKey ? 'true' : undefined} onClick={() => onSelect(item)}>{renderItem(item)}</button></li>
               })}
             </DataListRows>
           </div>

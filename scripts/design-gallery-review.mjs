@@ -54,7 +54,7 @@ async function inspect(page, card, library, id) {
 }
 async function gallery(page, library, size, mode, touch) {
   const prefix = [library, size, mode].join('-')
-  await page.goto(base + '#' + library)
+  await page.goto(base + '?mode=light#' + library)
   const cards = page.locator('[data-component]')
   await expect(cards).toHaveCount(library === 'glass' ? 11 : 13)
   if (mode === 'dark') await page.getByRole('button', { name: '切换深色模式' }).click()
@@ -110,7 +110,7 @@ async function gallery(page, library, size, mode, touch) {
 }
 async function sample(page, library, size, mode, touch) {
   const prefix = [library, size, mode, 'sample'].join('-')
-  await page.goto(base + '?sample#' + library)
+  await page.goto(base + '?sample&mode=light#' + library)
   const title = page.getByRole('textbox', { name: '封面标题' })
   await title.waitFor()
   await page.locator('.eu-proof-mat img').evaluate(img => img.decode())

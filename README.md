@@ -27,7 +27,7 @@ npm install ./vendor/ethengod-ui-0.1.0.tgz
 
 ## 默认风格
 
-使用 `Theme`、普通组件名称和 `styles.css`。默认蓝色强调、中性表面、常规 40px 控件；明暗跟随系统。
+使用 `Theme`、普通组件名称和 `styles.css`。默认蓝色强调、中性表面、常规 40px 控件；明暗默认深色，传入 `mode="system"` 跟随系统。
 
 ```tsx
 import { useState } from 'react'
@@ -52,7 +52,7 @@ export function DefaultPreferences({ mode }: { mode?: ColorMode } = {}) {
 
 ## 液态玻璃风格
 
-使用 `GlassTheme`、`Glass` 前缀组件和独立的 `glass.css`。按钮、字段、下拉、开关、滑块、分段选择、弹窗、抽屉与提示共用原库材质。玻璃主题可独立使用，无需在外层套默认 `Theme`。
+使用 `GlassTheme`、`Glass` 前缀组件和独立的 `glass.css`。按钮、字段、下拉、开关、滑块、分段选择、弹窗、抽屉与提示共用原库材质。玻璃主题可独立使用，无需在外层套默认 `Theme`。明暗默认深色，传入 `mode="system"` 跟随系统。
 
 ```tsx
 import { useId, useState } from 'react'
@@ -122,7 +122,7 @@ npm run review:build
 npm exec -- vite preview --host 127.0.0.1 --port 4184 --strictPort
 ```
 
-启动后打开[默认展厅](http://127.0.0.1:4184/?mode=light#default)或[液态玻璃展厅](http://127.0.0.1:4184/?mode=dark#glass)。在首屏体验阅读排版，或从「交互样板」打开影集。
+启动后打开[默认展厅](http://127.0.0.1:4184/#default)或[液态玻璃展厅](http://127.0.0.1:4184/#glass)。在首屏体验阅读排版，或从「交互样板」打开影集。
 
 完整构建生成 `dist/`、`out/` 和 `out/downloads/`。双击 `out/Ethen-UI-Preview.html` 可离线体验展厅与影集。单独复制此 HTML 可查看接入示例并下载两份指南；需要离线取得安装包时，同时保留旁边的 `downloads/` 目录。线上构建附 `NOTICE.txt`；离线 HTML 内嵌项目和捆绑依赖的许可。独立示例使用 `/review/` 路径。[独立示例](http://127.0.0.1:4184/review/)
 

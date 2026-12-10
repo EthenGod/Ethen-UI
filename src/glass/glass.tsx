@@ -20,7 +20,7 @@ export interface GlassThemeProps extends ComponentPropsWithoutRef<'div'> {
 }
 
 /** Independent material scope. Load @ethengod/ui/glass.css once with this entry. */
-export function GlassTheme({ mode = 'system', effects = true, motion = 'system', className, children, ...props }: GlassThemeProps) {
+export function GlassTheme({ mode = 'dark', effects = true, motion = 'system', className, children, ...props }: GlassThemeProps) {
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
   const systemDark = useSystemDark(mode === 'system')
   const systemReduced = useSystemReducedMotion(motion !== 'reduced')

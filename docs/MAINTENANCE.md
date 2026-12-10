@@ -191,4 +191,4 @@ registry 提供 AI 规则与默认设置页模板，不是已经托管的公共�
 
 ## 展厅与文档示例复核
 
-展厅和影集的本地链接支持 mode、motion 和 scene 查询参数，离线 HTML 使用同一导航逻辑。复制示例单独运行时跟随系统，传入 mode 可与宿主页面同步。补查页由 `npm run review:build` 独立构建。公开导出、示例或字号变更时，更新逐项覆盖并重走浏览器流程。[复验说明](verification/design-audit.md)
+展厅和影集的本地链接支持 mode、motion 和 scene 查询参数，离线 HTML 使用同一导航逻辑。展厅、影集与两套主题未指定 mode 时默认深色。复制示例单独运行时默认深色，显式传入 mode 可与宿主页面同步，使用 system 可跟随系统。补查页由 `npm run review:build` 独立构建。公开导出、示例或字号变更时，更新逐项覆盖并重走浏览器流程。[复验说明](verification/design-audit.md)

@@ -101,7 +101,10 @@ async function fresh(width = 1440, height = 1000, url = baseUrl) {
   await page.goto('about:blank')
   await page.setViewportSize({ width, height })
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
-  await page.goto(url, { waitUntil: 'load' })
+  const location = new URL(url)
+  // Existing visual and gesture cases use the light palette unless explicitly varied.
+  if (!location.searchParams.has('mode')) location.searchParams.set('mode', 'light')
+  await page.goto(location.href, { waitUntil: 'load' })
   await page.getByRole('heading', { level: 1, name: /^(默认风格|液态玻璃)组件库$/ }).waitFor()
   const library = new URL(url).hash === '#glass' ? 'glass' : 'default'
   await expect(root()).toHaveAttribute('data-library', library)
@@ -1289,6 +1292,34 @@ try {
         await expect(dialog).not.toBeAttached()
         await expect(trigger).toBeFocused()
       } finally { await handle.dispose() }
+    }
+  })
+
+  await check('both-collections-and-samples-default-to-dark', async () => {
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+    for (const entry of [baseUrl, pathToFileURL(offlinePath).href]) {
+      for (const library of ['default', 'glass']) {
+        await page.goto('about:blank')
+        await page.goto(entry + '#' + library)
+        await expect(root()).toHaveAttribute('data-library', library)
+        await expect(root()).toHaveAttribute('data-eu-mode', 'dark')
+        await expect(page.locator('html')).toHaveAttribute('data-eu-entry-mode', 'dark')
+        if (library === 'glass') await expectGlassThemeState('data-dk-mode', 'dark')
+        const sample = page.getByRole('link', { name: '交互样板', exact: true })
+        assert.equal(new URL(await sample.getAttribute('href'), page.url()).searchParams.get('mode'), null)
+        await page.getByRole('button', { name: '切换浅色模式', exact: true }).click()
+        await expect(root()).toHaveAttribute('data-eu-mode', 'light')
+        assert.equal(new URL(await sample.getAttribute('href'), page.url()).searchParams.get('mode'), 'light')
+        await sample.click()
+        const album = page.locator('.eu-proof-root')
+        await expect(album).toHaveAttribute('data-library', library)
+        await expect(album).toHaveAttribute('data-eu-mode', 'light')
+        await expect(page.locator('html')).toHaveAttribute('data-eu-entry-mode', 'light')
+        await page.goto(entry + '?sample#' + library)
+        await expect(album).toHaveAttribute('data-library', library)
+        await expect(album).toHaveAttribute('data-eu-mode', 'dark')
+        await expect(page.locator('html')).toHaveAttribute('data-eu-entry-mode', 'dark')
+      }
     }
   })
 

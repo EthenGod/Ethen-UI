@@ -41,7 +41,7 @@
 
 ### Theme
 
-`mode="system|light|dark"`，`density="comfortable|compact"`，`accent="blue|indigo|teal|rose"`，`motion="system|reduced"`。默认 system 明暗、comfortable 密度、blue 强调色。切换主题不重挂载子项。嵌套主题独立，React Aria 浮层继承最近主题。
+`mode="system|light|dark"`，`density="comfortable|compact"`，`accent="blue|indigo|teal|rose"`，`motion="system|reduced"`。默认 dark 明暗、comfortable 密度、blue 强调色。切换主题不重挂载子项。嵌套主题独立，React Aria 浮层继承最近主题。
 
 ### 常用组合
 
@@ -82,7 +82,7 @@ Button 使用 `onPress`、`isDisabled`、`isPending`。复杂组合查看已安�
 
 ### GlassTheme 与材质
 
-`GlassTheme` 接收 `mode="system|light|dark"`、`effects?: boolean`、`motion="system|reduced"`，以及 div 的属性。默认 system 模式、启用效果、跟随系统动效偏好。它有自己的浮层容器。mode 不自动继承外层 Theme；需要联动时显式传入解析后的模式。减少动画会同时尊重系统、自身 motion 与外层 Theme 的要求。
+`GlassTheme` 接收 `mode="system|light|dark"`、`effects?: boolean`、`motion="system|reduced"`，以及 div 的属性。默认 dark 模式、启用效果、跟随系统动效偏好。它有自己的浮层容器。mode 不自动继承外层 Theme；需要联动时显式传入解析后的模式。减少动画会同时尊重系统、自身 motion 与外层 Theme 的要求。
 
 `effects={false}` 关闭可选光学和指针运行时，保留静态 CSS 材质。`GlassSurface` 接收 div 属性，是玻璃内容容器。需要用户输入与具体动作时使用下面的控件，不手写内部 dk 结构。
 

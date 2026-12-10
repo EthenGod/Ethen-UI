@@ -148,13 +148,30 @@ export async function checkFilteredGlassOverlay(page) {
     await page.mouse.click(point.x, point.y)
   }
 
-  async function openDuringTravel() {
-    const moves = await card.evaluate(el => {
-      const moves = el.getAnimations().filter(anim => anim.effect.getKeyframes().some(frame => 'transform' in frame))
-      for (const anim of moves) { anim.pause(); anim.currentTime = 54 }
-      return moves.length
+  async function openDuringTravel(changeFilter) {
+    // The 160ms transition can finish before Playwright returns from a real click.
+    // Observe new browser animations before sending input, then hold the actual moving card.
+    const capture = await card.evaluateHandle(el => {
+      const previous = new Set(el.getAnimations())
+      const held = new Promise(resolve => {
+        const deadline = performance.now() + 4000
+        function sample() {
+          const moves = el.getAnimations().filter(animation => !previous.has(animation) &&
+            animation.effect.getKeyframes().some(frame => 'transform' in frame))
+          if (moves.length) {
+            for (const animation of moves) { animation.pause(); animation.currentTime = 54 }
+            resolve(true)
+          } else if (performance.now() >= deadline) resolve(false)
+          else requestAnimationFrame(sample)
+        }
+        requestAnimationFrame(sample)
+      })
+      return { held }
     })
-    assert(moves > 0, 'Expected the real card movement to be in flight')
+    try {
+      await changeFilter()
+      assert(await capture.evaluate(({ held }) => held), 'Expected the real card movement to be in flight')
+    } finally { await capture.dispose() }
     await clickPainted(trigger)
     const dialog = page.getByRole('dialog', { name: '新建项目', exact: true })
     await expect(dialog).toBeVisible()
@@ -176,10 +193,8 @@ export async function checkFilteredGlassOverlay(page) {
     return bounds
   }
 
-  await search.fill('弹窗')
-  const filtered = await openDuringTravel()
-  await clear.click()
-  const restored = await openDuringTravel()
+  const filtered = await openDuringTravel(() => search.fill('弹窗'))
+  const restored = await openDuringTravel(() => clear.click())
   await search.fill('滑块')
   await clear.click()
   const neighbor = page.locator('[data-component="glass-buttons"]')

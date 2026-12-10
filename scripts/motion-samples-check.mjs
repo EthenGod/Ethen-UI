@@ -108,7 +108,13 @@ async function formMotion(lib, width, mode) {
     const submit = settings.locator(':scope > button')
     await expect(submit).toBeDisabled()
     await title.fill('山海之间 · LongUnbrokenTypeSpecimenWithManyLetters')
-    const captionX = () => submit.evaluate(button => {
+    const captionX = () => submit.evaluate(async button => {
+      // The document rail's entry changes the whole form width on narrow screens.
+      // Compare the caption at the same settled gutter in both button states.
+      await new Promise(requestAnimationFrame)
+      const gutter = button.ownerDocument.documentElement.getAnimations()
+        .filter(animation => animation.transitionProperty === '--eu-doc-reveal')
+      await Promise.allSettled(gutter.map(animation => animation.finished))
       const text = document.createTreeWalker(button, NodeFilter.SHOW_TEXT).nextNode()
       const range = document.createRange()
       range.selectNodeContents(text)

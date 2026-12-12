@@ -1,9 +1,22 @@
 import { useId, useState } from 'react'
 import { Button, ButtonGroup, Checkbox, CheckboxGroup, Chip, ComboBox, Description, Field, FieldError, Form, Input, Label, ListBox,
-  Notice, Panel, ProgressBar, Radio, RadioGroup, Separator, Skeleton, StatusBadge, TextArea, TextField, Tooltip,
+  Notice, Panel, ProgressBar, Radio, RadioGroup, Separator, Skeleton, StatusBadge, Tabs, TextArea, TextField, Tooltip,
   useTheme, useThemeContainer } from '../../src/index.js'
 import { AnimatedNumber, BorderBeam, ContentTransition, MotionProvider, Reveal, StaggerList, useReducedMotionPreference } from '../../src/motion/index.js'
 import { GlassButton, GlassField, GlassSegmented, GlassSelect, GlassSurface, GlassSwitch, GlassTheme, GlassTooltip, GlassTooltipGroup } from '../../src/glass/index.js'
+
+export function ManualTabs() {
+  const labels = ['全部文档', '与我共享', '最近更新', '离线阅读', '回收站', '草稿箱', '已归档']
+  return <div style={{ display: 'grid', width: 236, zoom: 1.5 }}>
+    <Tabs variant="secondary" keyboardActivation="manual">
+      <Tabs.ListContainer>
+        <Tabs.List aria-label="文件夹">{labels.map(label =>
+          <Tabs.Tab key={label} id={label}>{label}<Tabs.Indicator /></Tabs.Tab>)}</Tabs.List>
+      </Tabs.ListContainer>
+      {labels.map(label => <Tabs.Panel key={label} id={label}>{label}的项目</Tabs.Panel>)}
+    </Tabs>
+  </div>
+}
 
 export function Controls() {
   const [note, setNote] = useState('沿岸')

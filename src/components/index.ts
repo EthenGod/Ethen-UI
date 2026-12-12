@@ -25,7 +25,6 @@ export { Skeleton } from "@heroui/react/skeleton";
 export { Slider } from "@heroui/react/slider";
 export { Spinner } from "@heroui/react/spinner";
 export { Switch } from "@heroui/react/switch";
-export { Tabs } from "@heroui/react/tabs";
 export { TextArea } from "@heroui/react/textarea";
 export { TextField } from "@heroui/react/textfield";
 export { Tooltip } from "@heroui/react/tooltip";
@@ -46,6 +45,7 @@ export type {
 
 export { TooltipGroup } from "./tooltip-group.js";
 export { Drawer } from "./drawer.js";
+export { Tabs } from "./tabs.js";
 export { Field, ToggleField, SelectField, SearchInput } from "./fields.js";
 export { FieldGroup, type FieldGroupProps } from "./field-group.js";
 export { DialogPanel, type DialogPanelProps } from "./dialog-panel.js";

@@ -1,6 +1,71 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
+async function checkTabStrip(panel) {
+  const tabs = panel.getByRole('tab')
+  const view = panel.locator('.tabs__list-container__scroller')
+  await tabs.last().hover()
+  await expect(tabs.last()).toHaveCSS('opacity', '1')
+  await tabs.first().press('End')
+  await expect(tabs.last()).toHaveAttribute('aria-selected', 'true')
+  // Keep the copied example intact. Only change the consumer's grid and text size.
+  await panel.evaluate(el => {
+    const host = el.querySelector('.tabs').parentElement
+    Object.assign(host.style, { display: 'grid', width: '155px' })
+    document.documentElement.style.fontSize = '23px'
+  })
+  await expect.poll(() => view.evaluate(el =>
+    el.clientWidth <= 155 && el.scrollWidth > el.clientWidth &&
+    Math.abs(el.scrollWidth - el.clientWidth - el.scrollLeft) <= 1
+  )).toBe(true)
+  await tabs.last().press('Home')
+  await expect(tabs.first()).toBeFocused()
+  await expect.poll(() => view.evaluate(el => el.scrollLeft)).toBe(0)
+  const next = panel.locator('.tabs__list-container__scroll-next')
+  await expect(next).toBeVisible()
+  const moved = await next.evaluate(button => {
+    const strip = button.parentElement.querySelector('.tabs__list-container__scroller')
+    const x = strip.scrollLeft
+    button.click()
+    return strip.scrollLeft - x
+  })
+  assert(moved > 1, 'Reduced motion must move the strip in the click, without smooth scrolling')
+}
+
+async function checkManualTabs(page, origin) {
+  await page.emulateMedia({ forcedColors: 'none', reducedMotion: 'no-preference' })
+  await page.goto(new URL('./review/?case=controls&tabs', origin).href)
+  const list = page.getByRole('tablist', { name: '文件夹' })
+  const tabs = list.getByRole('tab')
+  await tabs.first().press('End')
+  await expect(tabs.last()).toBeFocused()
+  await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
+  await expect(tabs.last()).toHaveCSS('outline-style', 'solid')
+  await expect(tabs.last()).toBeInViewport({ ratio: .99 })
+  // Check the first frame, even when the runner resumes after the transition.
+  const sample = await list.evaluateHandle(el => {
+    const frame = {}
+    const change = new MutationObserver(() => {
+      change.disconnect()
+      requestAnimationFrame(() => {
+        const marker = el.querySelector('[aria-selected="true"] .tabs__indicator')?.getBoundingClientRect()
+        const view = el.parentElement.getBoundingClientRect()
+        frame.visible = !!marker && marker.right > view.left && marker.left < view.right
+      })
+    })
+    change.observe(el, { subtree: true, attributeFilter: ['aria-selected'] })
+    return frame
+  })
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('tabpanel')).toHaveText('已归档的项目')
+  await expect.poll(() => sample.evaluate(frame => frame.visible)).toBe(true)
+  await sample.dispose()
+  await page.keyboard.press('Home')
+  await expect(tabs.first()).toBeFocused()
+  await expect(tabs.last()).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('.tabs__list-container__scroll-prev')).toBeHidden()
+}
+
 // Exercise the same programs copied from the gallery, plus the radio group
 // in the controls fixture. Check actual paint on the labelled controls.
 export async function checkChoiceStates(page, origin) {
@@ -67,6 +132,7 @@ export async function checkChoiceStates(page, origin) {
       await expect(watermark).toBeChecked()
       const mark = controls.locator('.checkbox').filter({ hasText: '水印' }).locator('[data-slot="checkbox-default-indicator--checkmark"]')
       await expect(mark).toHaveCSS('transition-delay', '0s')
+      if (!forced) await checkTabStrip(await open('default-tabs', mode))
       if (forced) {
         const tabs = await open('default-tabs', mode)
         await tabs.getByRole('tab', { name: '最近' }).press('ArrowRight')
@@ -111,6 +177,7 @@ export async function checkChoiceStates(page, origin) {
       }
       rows.push({ mode, forced, colors, radio })
     }
+    await checkManualTabs(page, origin)
     return rows
   } finally {
     await page.emulateMedia({ colorScheme: null, forcedColors: null, reducedMotion: null })

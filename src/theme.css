@@ -104,6 +104,7 @@
   --eu-button-danger-hover: color-mix(in srgb, var(--danger) 94%, black);
   --eu-border: #333d49;
   --eu-control-border: #465260;
+  --segment: color-mix(in srgb, var(--default) 88%, var(--eu-text));
   --eu-primary: #7bb2ff;
   --eu-primary-foreground: #102b4e;
   --eu-hover: #2e3743;
@@ -311,10 +312,77 @@
 .eu-theme :where(.switch__thumb) { background: #fff; box-shadow: 0 1px 3px #10182826; transition: inset-inline-start var(--eu-enter) var(--eu-spring), background-color var(--eu-exit) ease-out; }
 .eu-theme :where(.switch[data-selected="true"] .switch__thumb) { background: #fff; }
 
+.eu-theme :where(.tabs[data-orientation="horizontal"]) { min-inline-size: 0; }
 .eu-theme :where(.tabs:not(.tabs--secondary) > .tabs__list-container) { border: 1px solid var(--eu-border); border-radius: 11px; }
-.eu-theme :where(.tabs:not(.tabs--secondary) > .tabs__list-container .tabs__tab) { border-radius: 7px; height: 32px; font-size: var(--eu-type-body); }
+.eu-theme :where(.tabs:not(.tabs--secondary) > .tabs__list-container .tabs__tab) { border-radius: 7px; height: 32px; min-height: 1.5em; font-size: var(--eu-type-body); }
 .eu-theme :where(.tabs:not(.tabs--secondary) > .tabs__list-container .tabs__indicator) { border-radius: 7px; box-shadow: 0 1px 3px #10182812, 0 0 0 1px #10182805; }
+.eu-theme :where(.tabs__tab:not([data-selected], [data-disabled])) { color: var(--eu-secondary-text); }
+/* The indicator travels inside the list. Letting its old position expand
+   the scroll range can leave a chevron over the first label after Home. */
+.eu-theme :where(.tabs__list-container .tabs__list) { overflow: clip; }
+/* The secondary list has no gutter for an outer focus ring. Keep both
+   keyboard focus and the selected underline visible in manual mode. */
+.eu-theme :where(.tabs--secondary > .tabs__list-container .tabs__tab):is([data-focus-visible="true"], :focus-visible:where(:not([data-focused]))) {
+  box-shadow: none;
+  outline: 2px solid var(--focus);
+  outline-offset: -5px;
+}
+.eu-theme :where(.tabs__list-container .tabs__list[data-orientation="horizontal"] > .tabs__tab) { white-space: nowrap; }
+.eu-theme :where(.tabs[data-orientation="vertical"] > .tabs__list-container) { flex: none; max-inline-size: 50%; }
+.eu-theme :where(.tabs__list-container .tabs__list[data-orientation="vertical"]) { width: 100%; }
+.eu-theme :where(.tabs__list-container .tabs__list[data-orientation="vertical"] > .tabs__tab) {
+  min-width: 0; height: auto; min-height: max(32px, 1.5em); overflow-wrap: anywhere;
+}
 .eu-theme :where(.tabs__panel) { margin-top: 10px; }
+
+/* The chevrons and the fade use the same edge. ScrollShadow may retain
+   flags from the previous orientation, so only read the current axis. */
+.eu-theme :where(.tabs__list-container) {
+  --eu-tab-arrow: clamp(24px, 1.5rem, 30px);
+  --eu-tab-edge: calc(var(--eu-tab-arrow) + 12px);
+  --eu-tab-before: 0px;
+  --eu-tab-after: 0px;
+  --eu-tab-prev: none;
+  --eu-tab-next: none;
+}
+.eu-theme :where(.tabs__list-container:has(
+  > [data-orientation="horizontal"]:is([data-left-scroll="true"], [data-left-right-scroll="true"]),
+  > [data-orientation="vertical"]:is([data-top-scroll="true"], [data-top-bottom-scroll="true"])
+)) { --eu-tab-before: var(--eu-tab-edge); --eu-tab-prev: inline-flex; }
+.eu-theme :where(.tabs__list-container:has(
+  > [data-orientation="horizontal"]:is([data-right-scroll="true"], [data-left-right-scroll="true"]),
+  > [data-orientation="vertical"]:is([data-bottom-scroll="true"], [data-top-bottom-scroll="true"])
+)) { --eu-tab-after: var(--eu-tab-edge); --eu-tab-next: inline-flex; }
+.eu-theme :where(.tabs__list-container__scroller) {
+  --eu-tab-direction: calc(180deg - 90deg * var(--eu-inline-sign, 1));
+  scroll-padding-inline: var(--eu-tab-edge);
+  --scroll-linear-gradient: var(--eu-tab-direction),
+    transparent calc(var(--eu-tab-before) - 12px), #000 var(--eu-tab-before),
+    #000 calc(100% - var(--eu-tab-after)), transparent calc(100% - var(--eu-tab-after) + 12px);
+}
+.eu-theme :where(.tabs__list-container__scroller[data-orientation="vertical"]) {
+  --eu-tab-direction: 180deg;
+  scroll-padding-inline: 0;
+  scroll-padding-block: var(--eu-tab-edge);
+}
+.eu-theme :where(.tabs__list-container__scroll-prev) { display: var(--eu-tab-prev); }
+.eu-theme :where(.tabs__list-container__scroll-next) { display: var(--eu-tab-next); }
+.eu-theme :where(.tabs__list-container__scroll-prev, .tabs__list-container__scroll-next) {
+  width: var(--eu-tab-arrow); height: var(--eu-tab-arrow);
+  transition: color var(--eu-fast) var(--eu-ease-out);
+}
+.eu-theme :where(.tabs[data-orientation="horizontal"] > .tabs__list-container > :is(.tabs__list-container__scroll-prev, .tabs__list-container__scroll-next)) {
+  rotate: calc(90deg - 90deg * var(--eu-inline-sign, 1));
+}
+.eu-theme :where(.tabs__list-container__scroll-prev, .tabs__list-container__scroll-next) svg { width: 1rem; height: 1rem; }
+@media (hover: hover) {
+  .eu-theme :where(.tabs__tab:not([data-selected], [data-disabled]):is(:hover, [data-hovered])) {
+    opacity: 1;
+    color: color-mix(in srgb, var(--eu-secondary-text) 60%, var(--eu-text));
+  }
+  .eu-theme :where(.tabs__list-container__scroll-prev, .tabs__list-container__scroll-next):hover { opacity: 1; color: var(--eu-primary); }
+}
+
 /* The changing height already reveals the text. Keep it legible during reversals. */
 .eu-theme :where(.accordion__panel) {
   opacity: 1;

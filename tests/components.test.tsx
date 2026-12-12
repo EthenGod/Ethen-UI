@@ -14,8 +14,50 @@ import {
   SettingRow,
   StatusBadge,
   Switch,
+  Tabs,
   ToggleField,
 } from "../src/components/index.js";
+
+describe("Tabs", () => {
+  it("keeps the list, slots, consumer render and ref cleanup when a strip is present", async () => {
+    const user = userEvent.setup();
+    const list = createRef<HTMLDivElement>();
+    const dispose = vi.fn();
+    const attach = vi.fn((node: HTMLDivElement | null) => node ? dispose : undefined);
+    const select = vi.fn();
+    const view = render(<Tabs.Root defaultSelectedKey="a" onSelectionChange={select}>
+      <Tabs.ListContainer ref={attach} className="strip" render={attrs => <div {...attrs} data-testid="rail" />}>
+        <Tabs.List aria-label="文档" ref={list}>
+          <Tabs.Tab id="a">最近</Tabs.Tab>
+          <Tabs.Tab id="b">收藏</Tabs.Tab>
+        </Tabs.List>
+      </Tabs.ListContainer>
+      <Tabs.Panel id="a">最近编辑</Tabs.Panel>
+      <Tabs.Panel id="b">已收藏</Tabs.Panel>
+    </Tabs.Root>);
+    const rail = screen.getByTestId("rail");
+    expect(attach).toHaveBeenCalledWith(rail);
+    expect(rail).toHaveClass("strip");
+    expect(list.current).toBe(screen.getByRole("tablist", { name: "文档" }));
+    expect(list.current?.parentElement).toHaveAttribute("tabindex", "-1");
+    await user.click(screen.getByRole("tab", { name: "收藏" }));
+    expect(select).toHaveBeenCalledExactlyOnceWith("b");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("已收藏");
+    expect(dispose).not.toHaveBeenCalled();
+    view.unmount();
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(list.current).toBeNull();
+  });
+
+  it("leaves a bare list directly under the tabs root", () => {
+    const root = createRef<HTMLDivElement>();
+    render(<Tabs ref={root}>
+      <Tabs.List aria-label="文件夹"><Tabs.Tab id="all">全部</Tabs.Tab></Tabs.List>
+      <Tabs.Panel id="all">所有文件</Tabs.Panel>
+    </Tabs>);
+    expect(screen.getByRole("tablist").parentElement).toBe(root.current);
+  });
+});
 
 describe("DialogPanel", () => {
   it("names the dialog, connects its description and forwards dismissal", async () => {

@@ -14,10 +14,17 @@ export interface ContentTransitionProps {
 
 const Panel = forwardRef<HTMLDivElement, { children: ReactNode }>(function Panel({ children }, ref) {
   const present = useIsPresent()
+  const reduced = useReducedMotionPreference()
+  // Keep the live subtree mounted when preferences change. An outgoing
+  // panel can also receive that change halfway through its exit.
+  if (reduced && !present) return null
   return (
     <motion.div ref={ref} inert={!present} aria-hidden={present ? undefined : true}
-      initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}
-      transition={{ duration: 0.18, ease: 'easeOut' }}>
+      initial={reduced ? false : { opacity: 0, y: 6 }}
+      style={reduced ? { opacity: 1, y: 0 } : undefined}
+      animate={reduced ? undefined : { opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -4 }}
+      transition={{ duration: reduced ? 0 : 0.18, ease: 'easeOut' }}>
       {children}
     </motion.div>
   )
@@ -25,12 +32,11 @@ const Panel = forwardRef<HTMLDivElement, { children: ReactNode }>(function Panel
 
 /** The latest state mounts immediately; an exiting state cannot receive input. */
 export function ContentTransition({ stateKey, children, className }: ContentTransitionProps) {
-  const reduced = useReducedMotionPreference()
   return (
     <div className={['eu-content-transition', className].filter(Boolean).join(' ')}>
-      {reduced ? <div key={stateKey}>{children}</div> : <AnimatePresence initial={false} mode="popLayout">
+      <AnimatePresence initial={false} mode="popLayout">
         <Panel key={stateKey}>{children}</Panel>
-      </AnimatePresence>}
+      </AnimatePresence>
     </div>
   )
 }

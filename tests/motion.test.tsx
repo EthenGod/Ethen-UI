@@ -88,6 +88,42 @@ describe('optional motion', () => {
     expect(view.container.querySelector('[inert]')).toBeNull()
   })
 
+  it.each(['system', 'glass', 'provider'])('keeps the live editor and selection on a %s motion change', source => {
+    const media = mediaPreferences()
+    function scene(reduced: boolean) {
+      const editor = <ContentTransition stateKey="draft">
+        <input aria-label="图片说明" defaultValue="浅滩" />
+      </ContentTransition>
+      return source === 'glass'
+        ? <GlassTheme effects={false} motion={reduced ? 'reduced' : 'system'}>{editor}</GlassTheme>
+        : <MotionProvider reducedMotion={source === 'provider' && reduced ? 'always' : 'user'}>{editor}</MotionProvider>
+    }
+    const view = render(scene(false))
+    const field = screen.getByRole<HTMLInputElement>('textbox', { name: '图片说明' })
+    field.value = '浅滩与潮线'
+    field.focus()
+    field.setSelectionRange(1, 4, 'backward')
+    for (const reduced of [true, false]) {
+      if (source === 'system') media.change('(prefers-reduced-motion: reduce)', reduced)
+      else view.rerender(scene(reduced))
+      expect(screen.getByRole('textbox', { name: '图片说明' })).toBe(field)
+      expect(field).toHaveFocus()
+      expect(field).toHaveValue('浅滩与潮线')
+      expect([field.selectionStart, field.selectionEnd, field.selectionDirection]).toEqual([1, 4, 'backward'])
+    }
+  })
+
+  it('renders the final content when the browser cannot observe the viewport', () => {
+    const restore = window.IntersectionObserver
+    vi.stubGlobal('IntersectionObserver', undefined)
+    try {
+      const view = render(<><Reveal delay={1}>封面</Reveal><StaggerList delay={1}><button>打开</button></StaggerList></>)
+      expect(screen.getByText('封面')).not.toHaveStyle({ opacity: '0' })
+      expect(screen.getByRole('listitem')).not.toHaveStyle({ opacity: '0' })
+      view.unmount()
+    } finally { vi.stubGlobal('IntersectionObserver', restore) }
+  })
+
   it('makes an outgoing panel inert while the next action is already available', async () => {
     const view = render(<ContentTransition stateKey="old"><button>旧状态操作</button></ContentTransition>)
     view.rerender(<ContentTransition stateKey="new"><button>新状态操作</button></ContentTransition>)

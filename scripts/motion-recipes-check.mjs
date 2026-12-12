@@ -267,6 +267,50 @@ try {
   }
   if (final) {
     assert(results.cases.some(c => c.reverse?.inFlight), 'observed a live filter reversal')
+    results.motionDraft = []
+    for (const skin of ['default', 'glass']) {
+      const page = await browser.newPage({ viewport: { width: 390, height: 760 }, reducedMotion: 'no-preference' })
+      page.on('pageerror', error => results.errors.push(error.message))
+      try {
+        await page.goto(new URL('review/?case=motion&mode=dark&draft=' + skin, base).href)
+        const field = page.getByRole('textbox', { name: '版本备注' })
+        const button = name => page.getByRole('button', { name, exact: true })
+        await field.fill('浅滩与潮线')
+        await field.evaluate(el => el.setSelectionRange(1, 4, 'backward'))
+        for (const reducedMotion of ['reduce', 'no-preference']) {
+          await page.emulateMedia({ reducedMotion })
+          await frames(page, 3)
+          await expect(field).toBeFocused()
+          await expect(field).toHaveValue('浅滩与潮线')
+          assert.deepEqual(await field.evaluate(el => [el.selectionStart, el.selectionEnd, el.selectionDirection]), [1, 4, 'backward'])
+        }
+        await button('归档位置').press('Enter')
+        const steps = []
+        for (const name of ['本地相册', '云端相册', '共享相册']) {
+          await button(name).evaluate(el => {
+            el.addEventListener('focus', () => {
+              const style = getComputedStyle(el.closest('.eu-reveal, li'))
+              el.dataset.focusFrame = JSON.stringify([Number(style.opacity), new DOMMatrixReadOnly(style.transform).m42])
+            }, { once: true })
+          })
+          await page.keyboard.press('Tab')
+          await expect(button(name)).toBeFocused()
+          const focused = JSON.parse(await button(name).getAttribute('data-focus-frame'))
+          assert.deepEqual(focused, [1, 0], 'Focus must land at the final position even on the first frame')
+          await frames(page, 3)
+          const opacity = await button(name).evaluate(el => Number(getComputedStyle(el.closest('.eu-reveal, li')).opacity))
+          assert.equal(opacity, 1, 'Keyboard focus cannot be hidden during a delayed entrance')
+          steps.push({ name, focused, opacity })
+        }
+        await page.keyboard.press('Enter')
+        await expect(page.getByText('保存到共享相册', { exact: true })).toBeVisible()
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await button('生成下一版').click()
+        await expect(field).toHaveValue('第 2 版')
+        await expect(page.locator('.eu-content-transition input')).toHaveCount(1)
+        results.motionDraft.push({ skin, steps })
+      } finally { await page.close() }
+    }
     results.largeList = []
     for (const [reduced, clipped] of [[false, false], [false, true], [true, true]]) {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })

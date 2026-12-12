@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Button, ButtonGroup, Checkbox, CheckboxGroup, Chip, ComboBox, Description, FieldError, Form, Input, Label, ListBox,
+import { Button, ButtonGroup, Checkbox, CheckboxGroup, Chip, ComboBox, Description, Field, FieldError, Form, Input, Label, ListBox,
   Notice, Panel, ProgressBar, Radio, RadioGroup, Separator, Skeleton, StatusBadge, TextArea, TextField, Tooltip,
   useTheme, useThemeContainer } from '../../src/index.js'
 import { AnimatedNumber, BorderBeam, ContentTransition, MotionProvider, Reveal, StaggerList, useReducedMotionPreference } from '../../src/motion/index.js'
@@ -57,7 +57,35 @@ function MotionContents() {
     <output>{reduced ? '减少动态' : '常规动态'}</output>
   </div></Panel>
 }
-export const MotionCase = () => <MotionProvider><MotionContents /></MotionProvider>
+// The extended delay lets the keyboard reach a control before its entrance.
+function MotionDraft({ glass }: { glass: boolean }) {
+  const { resolvedMode } = useTheme()
+  const [revision, setRevision] = useState(1)
+  const [open, setOpen] = useState(false)
+  const [place, choose] = useState('本地相册')
+  const Action = glass ? GlassButton : Button
+  const Editor = glass ? GlassField : Field
+  const form = <div className="eu-review-frame eu-review-grid">
+    <ContentTransition stateKey={revision}>
+      <Editor label="版本备注" defaultValue={'第 ' + revision + ' 版'} />
+    </ContentTransition>
+    <Action onPress={() => setOpen(value => !value)} aria-expanded={open}>归档位置</Action>
+    {open && <>
+      <Reveal delay={1.5}><Action onPress={() => choose('本地相册')}>本地相册</Action></Reveal>
+      <StaggerList delay={1.5} aria-label="其他位置">
+        {['云端相册', '共享相册'].map(name => <Action key={name} onPress={() => choose(name)}>{name}</Action>)}
+      </StaggerList>
+    </>}
+    <output>保存到{place}</output>
+    <Action onPress={() => setRevision(n => n + 1)}>生成下一版</Action>
+  </div>
+  return glass ? <GlassTheme mode={resolvedMode} className="eu-review-glass">{form}</GlassTheme> : form
+}
+
+export function MotionCase() {
+  const draft = new URLSearchParams(location.search).get('draft')
+  return <MotionProvider>{draft ? <MotionDraft glass={draft === 'glass'} /> : <MotionContents />}</MotionProvider>
+}
 
 export function GlassStates({ mode, effects }: { mode: 'light' | 'dark'; effects: boolean }) {
   const [choice, choose] = useState('first')

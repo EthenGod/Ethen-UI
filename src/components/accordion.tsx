@@ -2,15 +2,48 @@
 
 import { Accordion as HeroAccordion } from '@heroui/react/accordion'
 import { mergeRefs } from '@react-aria/utils'
-import { useContext, useLayoutEffect, useMemo, useRef, type ComponentProps } from 'react'
+import { useContext, useLayoutEffect, useMemo, useRef, type ComponentProps, type RefObject } from 'react'
 import { DisclosureStateContext } from 'react-aria-components/Disclosure'
 import { useTheme } from '../theme.js'
+
+function isHeightChange(animation: Animation) {
+  return 'transitionProperty' in animation && animation.transitionProperty === 'height'
+}
+
+const panelHeight = '--disclosure-panel-height'
+const panelWidth = '--disclosure-panel-width'
+type PanelTarget = { expanded: boolean; moving: boolean; width: string; height: string }
+
+// Disclosure waits for every animation on the panel. A caller's decoration
+// can finish long after the next toggle, hiding an open panel or setting a
+// closing panel back to auto. Reconcile in the same turn as that late write,
+// before layout or focus can change. Cancelled animations do not write back.
+function watchExtraAnimations(
+  el: HTMLElement, expanded: boolean, animations: Animation[], latest: RefObject<PanelTarget | null>,
+) {
+  const target = {
+    expanded, moving: true,
+    width: el.style.getPropertyValue(panelWidth), height: el.style.getPropertyValue(panelHeight),
+  }
+  latest.current = target
+  void Promise.all(animations.map(a => a.finished)).then(() => {
+    const next = latest.current
+    if (!next || next === target) return
+    if ((next.moving || next.expanded) && el.getAttribute('hidden') === 'until-found') el.removeAttribute('hidden')
+    if ((next.moving || !next.expanded) && el.style.getPropertyValue(panelHeight) === 'auto') {
+      el.style.setProperty(panelWidth, next.width)
+      el.style.setProperty(panelHeight, next.height)
+    }
+  }, () => {})
+  return target
+}
 
 function AccordionPanel({ ref, ...props }: ComponentProps<typeof HeroAccordion.Panel>) {
   const { isExpanded } = useContext(DisclosureStateContext)!
   const { reducedMotion } = useTheme()
   const panel = useRef<HTMLDivElement>(null)
   const wasExpanded = useRef(isExpanded)
+  const latest = useRef<PanelTarget | null>(null)
   const merged = useMemo(() => mergeRefs(ref, panel), [ref])
 
   useLayoutEffect(() => {
@@ -36,11 +69,16 @@ function AccordionPanel({ ref, ...props }: ComponentProps<typeof HeroAccordion.P
     // Restore the same final state unless a newer toggle has taken ownership.
     queueMicrotask(async () => {
       if (!active) return
-      await Promise.allSettled((el.getAnimations?.() ?? []).map(a => a.finished))
+      const animations = el.getAnimations?.() ?? []
+      const changes = animations.filter(isHeightChange)
+      const target = changes.length !== animations.length
+        ? watchExtraAnimations(el, isExpanded, animations, latest) : null
+      await Promise.allSettled(changes.map(a => a.finished))
+      if (target) target.moving = false
       if (!active) return
-      if (isExpanded && el.style.getPropertyValue('--disclosure-panel-height') !== 'auto') {
-        el.style.setProperty('--disclosure-panel-width', 'auto')
-        el.style.setProperty('--disclosure-panel-height', 'auto')
+      if (isExpanded && el.style.getPropertyValue(panelHeight) !== 'auto') {
+        el.style.setProperty(panelWidth, 'auto')
+        el.style.setProperty(panelHeight, 'auto')
       } else if (!isExpanded && !el.hasAttribute('hidden')) {
         el.setAttribute('hidden', 'until-found')
       }
@@ -48,6 +86,7 @@ function AccordionPanel({ ref, ...props }: ComponentProps<typeof HeroAccordion.P
     })
     return () => {
       active = false
+      latest.current = null
       release()
     }
   }, [isExpanded])
@@ -58,7 +97,7 @@ function AccordionPanel({ ref, ...props }: ComponentProps<typeof HeroAccordion.P
     // Preserve the upstream completion that restores auto height or
     // hidden="until-found". Cancelling rejects the animation's promise.
     for (const animation of el.getAnimations?.() ?? []) {
-      if ('transitionProperty' in animation && animation.transitionProperty === 'height') animation.finish()
+      if (isHeightChange(animation)) animation.finish()
     }
   }, [reducedMotion])
 

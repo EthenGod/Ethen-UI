@@ -17,6 +17,56 @@ async function start(panel, trigger) {
     a.transitionProperty === 'height' && a.playState === 'paused'))).toBe(true)
 }
 
+// An ambient animation on the panel can outlive several toggles. Finishing
+// that decoration must never apply a previous close to a reopened editor.
+async function checkIndependentMotion(panel, trigger, field) {
+  const decoration = await panel.evaluateHandle(el => {
+    const effect = el.animate([{ outlineColor: '#949aa4' }, { outlineColor: '#6c7480' }], 60_000)
+    effect.pause()
+    return effect
+  })
+  const finishDecoration = () => decoration.evaluate(async effect => {
+    effect.finish()
+    await effect.finished
+    await new Promise(requestAnimationFrame)
+  })
+  async function toggle(opening, finishDuringClose = false) {
+    await start(panel, trigger)
+    if (finishDuringClose) {
+      await finishDecoration()
+      assert(await panel.evaluate(el => !el.hasAttribute('hidden') && el.inert &&
+        el.style.getPropertyValue('--disclosure-panel-height') === '0px' &&
+        el.getAnimations().some(a => a.transitionProperty === 'height' && a.playState === 'paused')),
+      'An earlier completion cut the next collapse short')
+    }
+    await panel.evaluate(el => el.getAnimations().find(a => a.transitionProperty === 'height').finish())
+    if (opening) {
+      await expect.poll(() => panel.evaluate(el => el.style.getPropertyValue('--disclosure-panel-height'))).toBe('auto')
+    } else {
+      await expect(panel).toHaveAttribute('hidden', 'until-found')
+      await expect(panel).not.toHaveAttribute('inert')
+    }
+  }
+  try {
+    await toggle(false)
+    await toggle(true)
+    await field.focus()
+    await finishDecoration()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    await expect(panel).not.toHaveAttribute('hidden')
+    await expect(field).toBeFocused()
+
+    await decoration.evaluate(effect => { effect.currentTime = 0; effect.pause() })
+    await toggle(false)
+    await toggle(true)
+    await toggle(false, true)
+    await toggle(true)
+  } finally {
+    await decoration.evaluate(effect => effect.cancel())
+    await decoration.dispose()
+  }
+}
+
 export async function checkAccordionExit(page, origin) {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto(new URL('./review/?case=controls&accordion', origin).href)
@@ -26,6 +76,7 @@ export async function checkAccordionExit(page, origin) {
   const field = page.getByRole('textbox', { name: '影集名称' })
   try {
     await field.fill('南京')
+    await checkIndependentMotion(panel, first, field)
     await start(panel, first)
     await expect(panel).toHaveAttribute('aria-hidden', 'true')
     await page.keyboard.press('Tab')

@@ -273,8 +273,7 @@
   scale: var(--eu-switch-scale-x) var(--eu-switch-scale-y);
   transition: background-color 190ms ease-out, box-shadow 190ms ease-out;
 }
-.dk-switch[data-checked] { --dk-thumb-x: 16px; }
-.dk-switch:dir(rtl)[data-checked] { --dk-thumb-x: -16px; }
+.dk-switch[data-checked] { --dk-thumb-x: calc(16px * var(--eu-inline-sign, 1)); }
 .dk-switch[data-disabled] { opacity: .45; cursor: default; }
 .dk-switch[aria-busy="true"] { opacity: 1; cursor: progress; }
 .eu-switch-track-pigment { display: none; }
@@ -290,16 +289,14 @@
     }
     @supports (mask-composite: exclude) {
       .dk-switch {
-        --eu-switch-aperture-start: 4px;
-        --eu-switch-pigment-origin: -8px;
+        /* The resting lens is half a travel (8px) from the centre. The
+           pigment and frost must follow the same direction as the thumb. */
+        --eu-switch-pigment-origin: calc(-8px * var(--eu-inline-sign, 1));
+        --eu-switch-aperture-start: calc(12px + var(--eu-switch-pigment-origin));
         --eu-switch-aperture-width: 20px;
         --eu-switch-aperture-height: 14px;
         background: transparent;
         backdrop-filter: none;
-      }
-      .dk-switch:dir(rtl) {
-        --eu-switch-aperture-start: 20px;
-        --eu-switch-pigment-origin: 8px;
       }
       /* Feather the opening in the frost behind the lens. */
       .dk-switch::after {
@@ -346,10 +343,9 @@
       .dk-switch {
         --eu-switch-off-paint: color-mix(in srgb, var(--dk-switch-off) 30%, transparent);
         --eu-switch-on-paint: color-mix(in srgb, var(--dk-switch-on) 43%, transparent);
-        --eu-switch-reveal: clamp(0%, calc(100% * var(--eu-switch-offset) / 16px), 100%);
+        --eu-switch-reveal: clamp(0%, calc(100% * var(--eu-inline-sign, 1) * var(--eu-switch-offset) / 16px), 100%);
         --eu-switch-track-paint: color-mix(in srgb, var(--eu-switch-off-paint), var(--eu-switch-on-paint) var(--eu-switch-reveal));
       }
-      .dk-switch:dir(rtl) { --eu-switch-reveal: clamp(0%, calc(-100% * var(--eu-switch-offset) / 16px), 100%); }
       @media (hover: hover) {
         .dk-switch:is(:hover, [data-eu-switch-dragging]):not([data-disabled]) {
           --eu-switch-off-paint: color-mix(in srgb, var(--dk-switch-off-hover) 43%, transparent);

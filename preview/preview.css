@@ -109,10 +109,9 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
   width:calc((100% - 4px) / var(--eu-segment-count)); border-radius:10px;
   background:light-dark(var(--segment),color-mix(in srgb,var(--default) 88%,var(--eu-text)));
   box-shadow:0 1px 3px rgb(0 0 0 / .12);
-  transform:translateX(calc(var(--eu-segment-index) * var(--eu-segment-step, 100%)));
+  transform:translateX(calc(var(--eu-segment-index) * 100% * var(--eu-inline-sign, 1)));
   transition:transform 180ms ease-out;
 }
-.eu-suite-segmented:dir(rtl) { --eu-segment-step:-100%; }
 .eu-suite-segmented.toggle-button-group > .toggle-button {
   width:100%; border-radius:10px; background:transparent;
 }

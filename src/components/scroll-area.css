@@ -79,7 +79,6 @@
   padding-block-end: calc(var(--dk-rail-width) * var(--eu-scroll-reveal-x));
   --eu-scroll-reveal-y: 0;
   --eu-scroll-reveal-x: 0;
-  --eu-scroll-direction: 1;
   --eu-scroll-time-y: var(--dk-exit);
   --eu-scroll-time-x: var(--dk-exit);
   --eu-scroll-ease-y: ease-in;
@@ -87,7 +86,6 @@
   transition: --eu-scroll-reveal-y var(--eu-scroll-time-y) var(--eu-scroll-ease-y),
     --eu-scroll-reveal-x var(--eu-scroll-time-x) var(--eu-scroll-ease-x);
 }
-.eu-scroll-frame:dir(rtl) { --eu-scroll-direction: -1; }
 .eu-scroll-frame[data-has-overflow-y]:has(> .eu-scroll-viewport:focus-visible,
   > .eu-scrollbar[data-orientation="vertical"]:is([data-scroll-travel], [data-pointer-moving], :active)) {
   --eu-scroll-reveal-y: 1;
@@ -148,7 +146,7 @@
 }
 .eu-scroll-frame > .eu-scrollbar[data-orientation="vertical"] > .eu-scroll-thumb {
   &::before, &::after {
-    translate: calc((1 - var(--eu-scroll-progress)) * var(--dk-rail-width) * var(--eu-scroll-direction)) 0;
+    translate: calc((1 - var(--eu-scroll-progress)) * var(--dk-rail-width) * var(--eu-inline-sign, 1)) 0;
   }
 }
 .eu-scroll-frame > .eu-scrollbar[data-orientation="horizontal"] > .eu-scroll-thumb {

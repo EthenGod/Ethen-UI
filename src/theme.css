@@ -356,9 +356,11 @@
 /* Keep a full rem in the intrinsic width. Surrender this space before
    text wraps, even for a bare text node. Percentage padding makes WebKit
    size a shrink-to-fit strip too narrowly on first layout. */
-.eu-theme :where(.tabs__list-container .tabs__list > .tabs__tab)::before,
-.eu-theme :where(.tabs__list-container .tabs__list > .tabs__tab)::after {
-  content: var(--eu-tab-spacer, ""); width: calc(1rem - 4px); flex-shrink: 10000;
+.eu-theme :where(
+  .tabs__list-container .tabs__list[data-orientation="vertical"] > .tabs__tab,
+  .tabs__list-container .tabs__list[data-orientation="horizontal"] > .tabs__tab:not(:first-child, :last-child, :has(> svg))
+) {
+  &::before, &::after { content: ""; width: calc(1rem - 4px); flex-shrink: 10000; }
 }
 .eu-theme :where(.tabs__list-container .tabs__list[data-orientation="horizontal"] > .tabs__tab) {
   --eu-tab-limit: calc(100% - 2 * var(--eu-tab-edge) + var(--eu-tab-gutter));
@@ -370,7 +372,6 @@
 }
 .eu-theme :where(.tabs__list-container .tabs__list[data-orientation="horizontal"] > .tabs__tab:is(:first-child, :last-child)) {
   --eu-tab-limit: calc(100% - var(--eu-tab-edge) + var(--eu-tab-gutter));
-  --eu-tab-spacer: none;
   padding-inline: 1rem;
 }
 .eu-theme :where(.tabs__list-container .tabs__list[data-orientation="horizontal"] > .tabs__tab:only-child) {
@@ -379,7 +380,6 @@
 /* A separate icon and count may need their own line. Extra flex items
    would also add gaps when the caller spaces the parts with gap. */
 .eu-theme :where(.tabs__list-container .tabs__list[data-orientation="horizontal"] > .tabs__tab:has(> svg)) {
-  --eu-tab-spacer: none;
   flex-wrap: wrap; padding-inline: .625rem;
 }
 .eu-theme :where(.tabs[data-orientation="vertical"] > .tabs__list-container) { flex: none; max-inline-size: 50%; }
@@ -408,6 +408,9 @@
   > [data-orientation="vertical"]:is([data-bottom-scroll="true"], [data-top-bottom-scroll="true"])
 )) { --eu-tab-after: var(--eu-tab-edge); --eu-tab-next: inline-flex; }
 .eu-theme :where(.tabs__list-container__scroller) {
+  /* This mask follows the chevrons. The upstream scroll timelines would
+     keep updating two fade lengths that this gradient never reads. */
+  animation: none;
   --eu-tab-direction: calc(180deg - 90deg * var(--eu-inline-sign, 1));
   scroll-padding-inline: var(--eu-tab-edge);
   --scroll-linear-gradient: var(--eu-tab-direction),

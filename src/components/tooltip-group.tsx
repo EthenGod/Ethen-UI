@@ -1,12 +1,12 @@
 'use client'
 
-import { Component, createContext, createRef, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ContextType, type ReactNode, type RefObject } from 'react'
+import { Component, createContext, createRef, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Tooltip, TooltipContext, TooltipTrigger, TooltipTriggerStateContext, type TooltipProps } from 'react-aria-components/Tooltip'
 import { useSlottedContext } from 'react-aria-components/slots'
 import { useTheme } from '../theme.js'
 import { bubbleSize, measureGroup } from './tooltip-placement.js'
+import { useTooltipTarget, type TriggerState } from './tooltip-target.js'
 
-type TriggerState = NonNullable<ContextType<typeof TooltipTriggerStateContext>>
 type Item = {
   binding: TooltipProps
   triggerRef: RefObject<Element | null>
@@ -176,29 +176,14 @@ export function SharedTooltipGroup({ children, reduced }: { children: ReactNode;
 }
 
 type ContentProps = Pick<Item, 'label' | 'placement' | 'className' | 'offset'>
+
 function GroupTooltipContent({ label, placement, className, offset, setLongGap }: ContentProps & Pick<Item, 'setLongGap'>) {
   const group = useContext(GroupContext)
   const state = useContext(TooltipTriggerStateContext)
   const binding = useSlottedContext(TooltipContext)
   const triggerRef = binding?.triggerRef
   const open = state?.isOpen
-  const anchor = useRef<Element | null>(null)
-  // Keep connected buttons registered across sibling updates. On a reverse
-  // trip React may open this item before it restores the next button's ref.
-  useLayoutEffect(() => () => {
-    if (anchor.current) group?.triggers.delete(anchor.current)
-    anchor.current = null
-  }, [group])
-  useLayoutEffect(() => {
-    const trigger = triggerRef?.current ?? null
-    if (anchor.current === trigger) return
-    if (anchor.current) {
-      group?.triggers.delete(anchor.current)
-      if (open) state.close(true)
-    }
-    anchor.current = trigger
-    if (trigger) group?.triggers.add(trigger)
-  })
+  useTooltipTarget(triggerRef, state, group?.triggers)
   // The React Aria trigger owns timers, dismissal, focus and aria-describedby.
   // Only an open trigger hands its public context to the shared portal.
   useLayoutEffect(() => {

@@ -38,10 +38,11 @@ async function checkToolbarReflow(page, tip) {
     const box = node.getBoundingClientRect()
     return box.left >= 11 && box.right <= innerWidth - 11 && node.scrollWidth <= node.clientWidth + 1
   })).toBe(true)
+  await page.mouse.move(4, 550)
   await page.keyboard.press('Tab')
   await expect(tip).toHaveText('收藏')
-  // A real pointer must still be able to reach the preceding button.
-  await page.mouse.move(4, 550)
+  // Go directly from a keyboard step to the preceding button. A separate
+  // move over empty space would mask a missed first mouse entry.
   const previous = page.getByRole('button', { name: '详情', exact: true })
   await previous.hover()
   await expect(tip).toContainText('共享文件')

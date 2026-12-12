@@ -1,6 +1,6 @@
 import { createRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   Accordion,
@@ -21,6 +21,38 @@ import {
 } from "../src/components/index.js";
 
 describe("TooltipGroup", () => {
+  it("does not skip the first delay when an earlier hint unmounts during warmup", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const pointer = { pointerType: "mouse" };
+      const hover = (button: HTMLElement) => {
+        fireEvent.pointerOver(button, pointer);
+        fireEvent.pointerEnter(button, pointer);
+        fireEvent.pointerMove(button, pointer);
+      };
+      const advance = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+      const view = (preview: boolean) => <TooltipGroup>
+        {preview && <TooltipGroup.Item label="打开影集"><Button>预览</Button></TooltipGroup.Item>}
+        <TooltipGroup.Item label="复制链接"><Button>分享</Button></TooltipGroup.Item>
+      </TooltipGroup>;
+      const { rerender } = render(view(true));
+      hover(screen.getByRole("button", { name: "预览" }));
+      advance(100);
+      rerender(view(false));
+      advance(650);
+      const next = screen.getByRole("button", { name: "分享" });
+      hover(next);
+      advance(100);
+      expect(next).not.toHaveAttribute("aria-describedby");
+      advance(450);
+      expect(next).toHaveAccessibleDescription("复制链接");
+      fireEvent.pointerOut(next, pointer);
+      advance(900);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps an updated label but drops the hint when its focused button is replaced", async () => {
     const user = userEvent.setup();
     const view = (key: string, label: string) => <TooltipGroup>

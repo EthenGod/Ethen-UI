@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
+  Accordion,
   Button,
   DialogPanel,
   Field,
@@ -17,6 +18,41 @@ import {
   Tabs,
   ToggleField,
 } from "../src/components/index.js";
+
+describe("Accordion", () => {
+  it("preserves the panel ref and returns focus to its own trigger on external close", () => {
+    const root = createRef<HTMLDivElement>();
+    const release = vi.fn();
+    const ref = vi.fn((node: HTMLDivElement | null) => node ? release : undefined);
+    const view = (expanded: boolean) => <Accordion.Root ref={root} expandedKeys={expanded ? ["team"] : []}>
+      <Accordion.Item id="team">
+        <Accordion.Heading><Accordion.Trigger>共享</Accordion.Trigger></Accordion.Heading>
+        <Accordion.Panel ref={ref} role="region" className="sheet">
+          <Accordion.Body><input aria-label="影集名" defaultValue="南京" /></Accordion.Body>
+        </Accordion.Panel>
+      </Accordion.Item>
+    </Accordion.Root>;
+    const { rerender, unmount } = render(view(true));
+    const field = screen.getByRole("textbox");
+    const panel = screen.getByRole("region", { name: "共享" });
+    expect(root.current).toContainElement(panel);
+    expect(panel).toHaveClass("sheet");
+    expect(ref).toHaveBeenCalledWith(panel);
+    act(() => field.focus());
+    rerender(view(false));
+    expect(screen.getByRole("button", { name: "共享" })).toHaveFocus();
+    expect(panel).toHaveAttribute("aria-hidden", "true");
+    rerender(view(true));
+    expect(screen.getByRole("textbox")).toBe(field);
+    expect(field).toHaveValue("南京");
+    // DisclosurePanel merges its own ref on render. Only the live panel
+    // should still own a consumer callback, even after repeated toggles.
+    expect(ref.mock.calls.every(([node]) => node === panel)).toBe(true);
+    expect(release).toHaveBeenCalledTimes(ref.mock.calls.length - 1);
+    unmount();
+    expect(release).toHaveBeenCalledTimes(ref.mock.calls.length);
+  });
+});
 
 describe("Tabs", () => {
   it("keeps the list, slots, consumer render and ref cleanup when a strip is present", async () => {

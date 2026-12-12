@@ -1,9 +1,26 @@
 import { useId, useState } from 'react'
-import { Button, ButtonGroup, Checkbox, CheckboxGroup, Chip, ComboBox, Description, Field, FieldError, Form, Input, Label, ListBox,
+import { Accordion, Button, ButtonGroup, Checkbox, CheckboxGroup, Chip, ComboBox, Description, Field, FieldError, Form, Input, Label, ListBox,
   Notice, Panel, ProgressBar, Radio, RadioGroup, Separator, Skeleton, StatusBadge, Tabs, TextArea, TextField, Tooltip,
   useTheme, useThemeContainer } from '../../src/index.js'
 import { AnimatedNumber, BorderBeam, ContentTransition, MotionProvider, Reveal, StaggerList, useReducedMotionPreference } from '../../src/motion/index.js'
 import { GlassButton, GlassField, GlassSegmented, GlassSelect, GlassSurface, GlassSwitch, GlassTheme, GlassTooltip, GlassTooltipGroup } from '../../src/glass/index.js'
+
+export function AlbumPermissions() {
+  const [expanded, setExpanded] = useState(new Set<string | number>(['team']))
+  return <div style={{ maxWidth: 360 }}>
+    <Button onPress={() => setExpanded(new Set())}>全部收起</Button>
+    <Accordion expandedKeys={expanded} onExpandedChange={setExpanded}>
+      <Accordion.Item id="team">
+        <Accordion.Heading><Accordion.Trigger>团队与共享<Accordion.Indicator /></Accordion.Trigger></Accordion.Heading>
+        <Accordion.Panel><Accordion.Body><Field label="影集名称" /></Accordion.Body></Accordion.Panel>
+      </Accordion.Item>
+      <Accordion.Item id="files">
+        <Accordion.Heading><Accordion.Trigger>文件夹权限<Accordion.Indicator /></Accordion.Trigger></Accordion.Heading>
+        <Accordion.Panel><Accordion.Body>仅成员可见</Accordion.Body></Accordion.Panel>
+      </Accordion.Item>
+    </Accordion>
+  </div>
+}
 
 export function ManualTabs() {
   const [updates, refresh] = useState(0)

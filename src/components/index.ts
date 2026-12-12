@@ -1,5 +1,5 @@
 /** HeroUI v3 primitives keep their upstream compound API and accessibility behavior. */
-export { Accordion } from "@heroui/react/accordion";
+export { Accordion } from "./accordion.js";
 export { Avatar } from "@heroui/react/avatar";
 export { Button } from "@heroui/react/button";
 export { ButtonGroup } from "@heroui/react/button-group";

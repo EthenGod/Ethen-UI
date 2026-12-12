@@ -51,6 +51,21 @@ it('keeps the 128px threshold and 500ms idle period per axis without animation A
   stopY()
 })
 
+it('counts distance from the last settled position after a pause', () => {
+  const { scroll, visible, stopX, stopY } = axes()
+  scroll(100, 100)
+  vi.advanceTimersByTime(499)
+  scroll(128, 100)
+  visible(true, false)
+  vi.advanceTimersByTime(2)
+  scroll(128, 128)
+  visible(true, false)
+  scroll(128, 228)
+  visible(true, true)
+  stopX()
+  stopY()
+})
+
 it('allows a late reveal its last paint without keeping the other axis open', () => {
   const { entering, scroll, visible, stopX, stopY } = axes()
   const effect = entering()

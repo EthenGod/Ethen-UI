@@ -285,8 +285,10 @@ describe("SelectField", () => {
     await user.click(screen.getByRole("option", { name: "紧凑" }));
     const form = screen.getByRole("form", { name: "显示偏好" }) as HTMLFormElement;
     expect(new FormData(form).get("density")).toBe("compact");
-    expect(trigger).toHaveFocus();
     expect(trigger).toHaveTextContent("紧凑");
+    // React Aria restores the opener on the frame after the list unmounts.
+    await new Promise(requestAnimationFrame);
+    expect(trigger).toHaveFocus();
   });
 
   it("keeps a disabled select closed", async () => {

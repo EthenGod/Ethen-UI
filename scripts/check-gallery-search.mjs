@@ -30,7 +30,12 @@ async function dismissGlassMenu(field) {
     const lens = getComputedStyle(material, '::before')
     const strength = Number(getComputedStyle(layer).getPropertyValue('--eu-gallery-popup-strength'))
     const output = Number(lens.backdropFilter.match(/opacity\(([^)]+)\)/)?.[1])
-    const result = { strength, output, host: Number(getComputedStyle(material).opacity), lens: Number(lens.opacity) }
+    const context = document.createElement('canvas').getContext('2d')
+    context.fillStyle = getComputedStyle(material).borderTopColor
+    context.fillRect(0, 0, 1, 1)
+    const result = { strength, output, host: Number(getComputedStyle(material).opacity), lens: Number(lens.opacity),
+      edge: context.getImageData(0, 0, 1, 1).data[3] / 255,
+      shadowTween: material.getAnimations().some(a => a.transitionProperty === 'box-shadow') }
     fade.play()
     delete input.exitAnimation
     return result
@@ -38,6 +43,8 @@ async function dismissGlassMenu(field) {
   assert(sample.strength > 0 && sample.strength < 1, JSON.stringify(sample))
   assert.equal(sample.host, 1)
   assert.equal(sample.lens, 1)
+  assert(Math.abs(sample.edge - .32 * sample.output) < .004, JSON.stringify(sample))
+  assert.equal(sample.shadowTween, false)
   assert(Math.abs(sample.strength - sample.output) < .01, 'Fade the filter output without isolating the receiver')
   return sample
 }

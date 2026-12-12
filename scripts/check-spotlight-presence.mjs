@@ -22,6 +22,12 @@ async function frame(dialog, fraction) {
     const duration = animation.effect.getComputedTiming().duration
     animation.currentTime = duration * part
     const css = getComputedStyle(node)
+    const alphaOf = color => {
+      const context = document.createElement('canvas').getContext('2d')
+      context.fillStyle = color
+      context.fillRect(0, 0, 1, 1)
+      return context.getImageData(0, 0, 1, 1).data[3] / 255
+    }
     const surfaces = ['.eu-spot-bar', '.eu-spot-panel'].map(selector => {
       const el = node.querySelector(selector), lens = el.querySelector('.eu-search-material')
       const filter = lens && getComputedStyle(lens, '::before').backdropFilter
@@ -30,17 +36,13 @@ async function frame(dialog, fraction) {
       return { paint: Number(getComputedStyle(el).opacity), lens: lens && Number(getComputedStyle(lens).opacity),
         filtered: !!filter && filter !== 'none', hasMap: !!fragment && !!document.getElementById(fragment),
         output: alpha ? Number(alpha[1]) / (alpha[2] ? 100 : 1) : null,
+        edge: lens && alphaOf(getComputedStyle(lens).borderTopColor),
+        shadowTween: lens && lens.getAnimations().some(a => a.transitionProperty === 'box-shadow'),
         text: Number(getComputedStyle(el.querySelector('.eu-spot-icon,.eu-spot-scroll')).opacity) }
     })
     const bar = node.querySelector('.eu-spot-bar'), halo = getComputedStyle(bar, '::after')
     const haloPaint = halo.boxShadow.match(/(?:rgba?|color|oklab|oklch)\([^)]+\)/)?.[0]
-    let haloAlpha = null
-    if (haloPaint) {
-      const context = document.createElement('canvas').getContext('2d')
-      context.fillStyle = haloPaint
-      context.fillRect(0, 0, 1, 1)
-      haloAlpha = context.getImageData(0, 0, 1, 1).data[3] / 255
-    }
+    const haloAlpha = haloPaint ? alphaOf(haloPaint) : null
     return { duration, haloAlpha, from: Number(animation.effect.getKeyframes()[0]['--eu-spot-strength']),
       value: Number(css.getPropertyValue('--eu-spot-strength')), backdrop: Number(getComputedStyle(node, '::backdrop').opacity),
       native: node.matches(':modal'), focusInside: node.contains(node.ownerDocument.activeElement),
@@ -69,6 +71,8 @@ function checkFrame(f, skin, material) {
       if (material.hasMap) assert(paint.hasMap, 'The active SVG lens must stay attached during exit')
       const strength = Math.min(1, f.value * 1.5)
       near(paint.output, strength * strength * (3 - 2 * strength))
+      near(paint.edge, .32 * paint.output)
+      assert.equal(paint.shadowTween, false)
     } else {
       near(paint.lens, f.value)
     }

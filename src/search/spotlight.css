@@ -127,6 +127,8 @@
         opacity:1;
       }
       .eu-spot-dialog:is([data-presence='entering'],[data-presence='exiting']) .eu-search-material {
+        /* Avoid restarting the surface's own 250ms transition every frame. */
+        transition-property:background-color;
         border-color:color-mix(in srgb,var(--dk-border) calc(32% * var(--eu-lens-opacity)),transparent);
         box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dk-glass-edge) calc(100% * var(--eu-lens-opacity)),transparent),
           0 4px 16px rgb(0 0 0 / calc(.04 * var(--eu-lens-opacity)));

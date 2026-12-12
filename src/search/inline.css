@@ -41,6 +41,8 @@
     .eu-glass-theme .eu-suite-suggestions > .eu-suite-material-layer {
       --eu-menu-edge:calc(100% * var(--eu-gallery-popup-strength));
       opacity:1;
+      /* The menu already animates its rim and shadow with the lens. */
+      transition-property:background-color;
       border-color:color-mix(in srgb,var(--dk-border) calc(32% * var(--eu-gallery-popup-strength)),transparent);
       box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dk-glass-edge) var(--eu-menu-edge),transparent),
         0 8px 28px color-mix(in srgb,var(--dk-glass-cast) var(--eu-menu-edge),transparent);

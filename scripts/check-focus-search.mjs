@@ -249,6 +249,22 @@ export async function checkFocusSearch(browser, base) {
       await expect(options.last()).toHaveAttribute('aria-selected', 'true')
       await expect(input).toHaveAttribute('aria-activedescendant', await options.last().getAttribute('id'))
       await checkSearchChoice(options, narrow)
+      if (!narrow) {
+        // Keep the last keyboard result in view as the preceding titles wrap.
+        const active = await input.getAttribute('aria-activedescendant')
+        for (const size of [{ width: 320, height: 520 }, { width, height }]) {
+          await page.setViewportSize(size)
+          await expect.poll(() => options.last().evaluate((el, small) => {
+            const panel = el.closest('dialog').getBoundingClientRect()
+            const view = el.closest('.eu-scroll-viewport').getBoundingClientRect()
+            const row = el.getBoundingClientRect()
+            return (panel.width <= 320) === small && row.y >= view.y - 1 && row.bottom <= view.bottom + 1
+          }, size.width === 320)).toBe(true)
+          await expect(input).toBeFocused()
+          await expect(input).toHaveAttribute('aria-activedescendant', active)
+          await checkSearchChoice(options, narrow)
+        }
+      }
       await input.press('ArrowDown')
       await expect(options.first()).toHaveAttribute('aria-selected', 'true')
       await expect(input).toHaveAttribute('aria-activedescendant', await options.first().getAttribute('id'))

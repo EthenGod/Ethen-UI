@@ -86,14 +86,16 @@
   transition: --eu-scroll-reveal-y var(--eu-scroll-time-y) var(--eu-scroll-ease-y),
     --eu-scroll-reveal-x var(--eu-scroll-time-x) var(--eu-scroll-ease-x);
 }
+.eu-scroll-frame[data-has-overflow-y][data-eu-travel-y],
 .eu-scroll-frame[data-has-overflow-y]:has(> .eu-scroll-viewport:focus-visible,
-  > .eu-scrollbar[data-orientation="vertical"]:is([data-scroll-travel], [data-pointer-moving], :active)) {
+  > .eu-scrollbar[data-orientation="vertical"]:is([data-pointer-moving], :active)) {
   --eu-scroll-reveal-y: 1;
   --eu-scroll-time-y: var(--dk-enter);
   --eu-scroll-ease-y: ease-out;
 }
+.eu-scroll-frame[data-has-overflow-x][data-eu-travel-x],
 .eu-scroll-frame[data-has-overflow-x]:has(> .eu-scroll-viewport:focus-visible,
-  > .eu-scrollbar[data-orientation="horizontal"]:is([data-scroll-travel], [data-pointer-moving], :active)) {
+  > .eu-scrollbar[data-orientation="horizontal"]:is([data-pointer-moving], :active)) {
   --eu-scroll-reveal-x: 1;
   --eu-scroll-time-x: var(--dk-enter);
   --eu-scroll-ease-x: ease-out;

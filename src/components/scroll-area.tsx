@@ -61,6 +61,8 @@ function Scrollbar({ orientation, viewport }: {
   useLayoutEffect(() => {
     const rail = track.current!
     const view = viewport.current!
+    const frame = view.parentElement!
+    const travelAttribute = vertical ? 'data-eu-travel-y' : 'data-eu-travel-x'
     const offset = () => vertical ? view.scrollTop : view.scrollLeft
     const range = () => vertical ? view.scrollHeight - view.clientHeight : view.scrollWidth - view.clientWidth
     let origin = offset()
@@ -69,10 +71,16 @@ function Scrollbar({ orientation, viewport }: {
     const win = rail.ownerDocument.defaultView ?? window
     const doc = win.document
     let revealed = false
+    function setTravel(active: boolean) {
+      revealed = active
+      rail.toggleAttribute('data-scroll-travel', active)
+      // Match travel on the frame itself. A :has() watching the rail can
+      // invalidate the whole list on an otherwise local state change.
+      frame.toggleAttribute(travelAttribute, active)
+    }
     const travel = scrollActivity(win, () => {
       origin = previous
-      revealed = false
-      rail.removeAttribute('data-scroll-travel')
+      setTravel(false)
     })
     const hover = scrollActivity(win, () => rail.removeAttribute('data-pointer-moving'))
     function scrolled() {
@@ -82,8 +90,7 @@ function Scrollbar({ orientation, viewport }: {
       if (current === previous) return
       previous = current
       if (!revealed && Math.abs(current - origin) >= secondaryScrollDistance && range() >= secondaryScrollDistance) {
-        revealed = true
-        rail.setAttribute('data-scroll-travel', '')
+        setTravel(true)
       }
       travel.touch()
     }
@@ -144,6 +151,7 @@ function Scrollbar({ orientation, viewport }: {
     rail.addEventListener('pointerleave', hoverRest)
     return () => {
       travel.cancel()
+      setTravel(false)
       hoverRest()
       rail.removeEventListener('pointerdown', grab, true)
       stopListening()

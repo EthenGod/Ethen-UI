@@ -3,6 +3,16 @@
 :is(.eu-suite-suggestions,.eu-spot-panel) [role="option"] {
   padding-inline-end:calc(4px + var(--dk-rail-width) * (1 - var(--eu-scroll-reveal-y)));
 }
+/* Once measured, the difference between viewport and frame already gives
+   the gutter. Stop propagating animated properties through every result. */
+.eu-scroll-viewport[data-eu-choice-sized] {
+  --eu-scroll-reveal-y:0;
+  --eu-scroll-ease-y:initial;
+  --eu-scroll-time-y:initial;
+}
+.eu-scroll-viewport[data-eu-choice-sized] [role="option"] {
+  padding-inline-end:clamp(4px,calc(4px + var(--dk-rail-width) + 100% - var(--eu-choice-width)),calc(4px + var(--dk-rail-width)));
+}
 
 /* Paint one capsule on the current row. Moving the choice neither inserts
    layout boxes nor leaves fading markers behind during repeated navigation. */

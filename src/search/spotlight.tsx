@@ -63,8 +63,9 @@ export function Spotlight<T extends SearchItem>(props: SpotlightSearchProps<T> &
   const [showing, setShowing] = useState(false), [query, setQuery] = useState('')
   const [draft, setDraft] = useState<string | null>(null)
   const term = query.trim().toLocaleLowerCase()
-  const found = useMemo(() => term ? items.filter(item => match(item, term)) : items, [items, match, term])
-  const { active, select, point } = useSearchChoice(found, viewport, showing, query, true)
+  // A fresh render from the caller can replace entries in the same array.
+  const found = useMemo(() => term ? items.filter(item => match(item, term)) : items, [props, items, match, term])
+  const { active, select, move } = useSearchChoice(found, viewport, showing, query, true)
   const optionId = useCallback((index: number) => id + '-option-' + index, [id])
 
   function stopMotion() {
@@ -255,7 +256,7 @@ export function Spotlight<T extends SearchItem>(props: SpotlightSearchProps<T> &
       event.preventDefault()
       const down = event.key === 'ArrowDown'
       const next = active < 0 ? (down ? 0 : found.length - 1) : (active + (down ? 1 : -1) + found.length) % found.length
-      select(found[next].id)
+      move(next)
     }
   }
 
@@ -283,8 +284,8 @@ export function Spotlight<T extends SearchItem>(props: SpotlightSearchProps<T> &
   const activateRow = useCallback((index: number, event: MouseEvent<HTMLLIElement>) => activate.current(index, event), [])
   // Refresh labels on every parent render, even if the caller reuses the array.
   const options = useMemo(() => found.map((item, index) => <SpotlightOption key={item.id} title={item.title} description={item.description}
-    icon={item.icon} index={index} id={optionId(index)} itemId={item.id} term={term} selected={false} onPoint={point} onActivate={activateRow} />),
-    [props, found, optionId, term, point, activateRow])
+    icon={item.icon} index={index} id={optionId(index)} itemId={item.id} term={term} selected={false} onPoint={select} onActivate={activateRow} />),
+    [props, found, optionId, term, select, activateRow])
 
   return <><Action className={['eu-spot-trigger', className].filter(Boolean).join(' ')} onPress={open}
     aria-label={label} aria-haspopup="dialog" aria-controls={id} aria-expanded={showing}>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
-import { checkSearchChoice } from './check-search-choice.mjs'
+import { checkChoiceReflow, checkSearchChoice } from './check-search-choice.mjs'
 
 async function place(field, y) {
   await field.evaluate((el, y) => window.scrollBy({ top: el.getBoundingClientRect().top - y, behavior: 'instant' }), y)
@@ -252,6 +252,7 @@ export async function checkGallerySearch(browser, base) {
         const active = await field.getAttribute('aria-activedescendant')
         assert.equal(active, await options.last().getAttribute('id'))
         await checkSearchChoice(options, narrow)
+        await checkChoiceReflow(options, narrow)
         assert(await list.evaluate(el => el.closest('.eu-scroll-viewport').scrollTop > 0))
         assert(Math.abs(await page.evaluate(() => scrollY) - initialScroll) < 1)
         await field.press('Enter')

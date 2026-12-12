@@ -100,6 +100,79 @@ for (const glass of [false, true]) for (const global of [false, true]) {
       expect(submit).not.toHaveBeenCalled()
       expect(latest).toHaveBeenCalledExactlyOnceWith(updated)
     })
+
+    it('follows wrapping text at a stable index until manual scrolling takes over', async () => {
+      const { user, submit, input, rerender } = await start()
+      const list = screen.getByRole('listbox'), view = list.parentElement!
+      const option = screen.getByRole('option', { selected: true })
+      // One title grows and another shrinks. The viewport, overall list height
+      // and selected index all stay the same, so no resize event is delivered.
+      Object.defineProperty(list, 'offsetHeight', { value: 310 })
+      vi.spyOn(list, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 240, 310))
+      vi.spyOn(view, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 240, 140))
+      vi.spyOn(option, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 150, 240, 40))
+      const updated = { ...second, title: '傍晚' }
+      const copy = [{ ...first, title: '海岸晨光与潮汐之间' }, updated, { ...third, title: '雾' }]
+      rerender(search(copy, submit))
+      expectChoice(input, updated.title)
+      expect(view.scrollTop).toBe(50)
+
+      // The parent can reuse the same array on the next render.
+      view.scrollTop = 0
+      copy[0].title += ' · 日出时分'
+      rerender(search(copy, submit))
+      expect(view.scrollTop).toBe(50)
+
+      fireEvent.wheel(view, { deltaY: -50 })
+      view.scrollTop = 0
+      rerender(search([first, third, updated], submit))
+      expect(view.scrollTop).toBe(0)
+      expectChoice(input, updated.title)
+      if (!global) {
+        // The inline field clamps at the end, so there is no new ID.
+        await user.keyboard('{ArrowDown}')
+        expectChoice(input, updated.title)
+        expect(view.scrollTop).toBe(50)
+      }
+      await user.keyboard('{Enter}')
+      expect(submit).toHaveBeenCalledExactlyOnceWith(updated)
+    })
+
+    if (global) it('drops a filtered choice when the parent refreshes items in place', async () => {
+      const { user, input, submit, rerender } = await start()
+      const copy = [{ ...first, title: '海岸晨光' }, { ...second, title: '海岸傍晚' }, third]
+      rerender(search(copy, submit))
+      await user.type(input, '海岸')
+      await user.keyboard('{ArrowDown}')
+      expectChoice(input, '海岸傍晚')
+      copy[1] = { ...second, title: '林间暮色' }
+      rerender(search(copy, submit))
+      expect(screen.getAllByRole('option')).toHaveLength(1)
+      expectChoice(input)
+      await user.keyboard('{Enter}')
+      expect(submit).not.toHaveBeenCalled()
+    })
+
+    it('keeps a hovered row still until a refresh moves that choice to another index', async () => {
+      const { input, submit, rerender } = await start()
+      const list = screen.getByRole('listbox'), view = list.parentElement!
+      const option = screen.getByRole('option', { name: first.title })
+      Object.defineProperty(list, 'offsetHeight', { value: 280 })
+      vi.spyOn(list, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -12, 240, 280))
+      vi.spyOn(view, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 240, 140))
+      const rect = vi.spyOn(option, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -12, 240, 40))
+      view.scrollTop = 12
+      const hover = createEvent.pointerMove(option)
+      Object.defineProperties(hover, { pointerType: { value: 'mouse' }, movementX: { value: 5 } })
+      fireEvent(option, hover)
+      expectChoice(input, first.title)
+      expect(view.scrollTop).toBe(12)
+      rect.mockReturnValue(new DOMRect(0, 228, 240, 40))
+      rerender(search([third, second, first], submit))
+      expectChoice(input, first.title)
+      expect(view.scrollTop).toBe(140)
+    })
+
     it('refreshes reused results before moving and submitting with stable handlers', async () => {
       const { user, submit, input, rerender } = await start()
       const copy = items.map(item => ({ ...item }))

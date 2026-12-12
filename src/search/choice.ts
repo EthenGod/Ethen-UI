@@ -29,16 +29,32 @@ export function useSearchChoice(items: readonly SearchItem[], viewport: RefObjec
   open: boolean, query: string, autoFirst = false) {
   // undefined follows the initial policy. null means a choice was removed:
   // Enter must not confirm a neighbour or revive a result that reappears.
-  const [choice, select] = useState<string | null>()
-  const pointed = useRef(-1)
+  const [choice, setChoice] = useState<string | null>()
+  // null leaves scrolling to the user. A hovered index stays still under the
+  // pointer until a refresh moves that result. Arrows follow immediately.
+  const anchor = useRef<'choice' | number | null>(null)
   const tracked = useRef<Element | null>(null)
-  const point = useCallback((id: string, index: number) => {
-    tracked.current = null
-    pointed.current = index
-    select(id)
+  const select = useCallback((id: string | null | undefined, hoveredIndex?: number) => {
+    anchor.current = hoveredIndex ?? null
+    setChoice(id)
   }, [])
   const active = choice === undefined && autoFirst && items.length ? 0 :
     choice == null ? -1 : items.findIndex(item => item.id === choice)
+
+  function follow() {
+    anchor.current = 'choice'
+    const view = viewport.current
+    const option = view?.querySelector('[role="listbox"]')?.children[active]
+    tracked.current = option ?? null
+    if (view && option) revealChoice(view, option)
+  }
+  function move(index: number) {
+    anchor.current = 'choice'
+    // At a list boundary an arrow can bring the same row back after a wheel
+    // gesture. Setting the same choice would not trigger another render.
+    if (index === active) follow()
+    setChoice(items[index].id)
+  }
 
   useLayoutEffect(() => {
     const view = viewport.current, frame = view?.parentElement
@@ -46,22 +62,35 @@ export function useSearchChoice(items: readonly SearchItem[], viewport: RefObjec
     if (!open || !view || !frame || !Observer) return
     // The outer width stays fixed as the scrollbar enters and exits. Use its
     // layout width so transforms and fractional zoom keep the same line breaks.
-    let width = 0
-    const observer = new Observer(([entry]) => {
-      const next = entry.borderBoxSize?.[0]?.inlineSize
-      if (next && next !== width) {
-        width = next
-        view.style.setProperty('--eu-choice-width', width + 'px')
-        view.setAttribute('data-eu-choice-sized', '')
+    const list = view.querySelector('[role="listbox"]')
+    let width = 0, height = 0
+    const observer = new Observer(entries => {
+      let reflow = false
+      for (const entry of entries) {
+        if (entry.target === frame) {
+          const next = entry.borderBoxSize?.[0]?.inlineSize
+          if (next && next !== width) {
+            width = next
+            view.style.setProperty('--eu-choice-width', width + 'px')
+            view.setAttribute('data-eu-choice-sized', '')
+          }
+          reflow = true
+        } else if (entry.contentRect.height !== height) {
+          // New titles or a different font can wrap without changing the frame.
+          // Ignore width-only changes while the scrollbar slides in and out.
+          height = entry.contentRect.height
+          reflow = true
+        }
       }
-      if (tracked.current) revealChoice(view, tracked.current)
+      if (reflow && anchor.current === 'choice' && tracked.current) revealChoice(view, tracked.current)
     })
     // Window changes can wrap earlier rows or reduce the available height.
     // Follow the keyboard choice until the user takes over scrolling.
-    const release = () => { tracked.current = null }
+    const release = () => { anchor.current = null }
     frame.addEventListener('wheel', release, { passive: true })
     frame.addEventListener('pointerdown', release, true)
     observer.observe(frame, { box: 'border-box' })
+    if (list) observer.observe(list)
     return () => {
       observer.disconnect()
       frame.removeEventListener('wheel', release)
@@ -76,19 +105,12 @@ export function useSearchChoice(items: readonly SearchItem[], viewport: RefObjec
   }, [open, query, viewport])
 
   useLayoutEffect(() => {
-    const hover = pointed.current
-    pointed.current = -1
     tracked.current = null
     if (choice != null && active < 0) select(null)
-    // Hovering a partly visible option must not move it under the pointer.
-    const view = viewport.current
-    if (!open || !view || choice == null || active === hover || active < 0) return
-    const list = view.querySelector<HTMLElement>('[role="listbox"]')
-    const option = list?.children[active]
-    if (!option) return
-    tracked.current = option
-    revealChoice(view, option)
-  }, [active, choice, open, query, viewport])
+    // A parent render can change line breaks above the choice even with
+    // the same array, same selected index and same overall list height.
+    if (open && active >= 0 && anchor.current != null && anchor.current !== active) follow()
+  })
 
-  return { active, select, point }
+  return { active, select, move }
 }

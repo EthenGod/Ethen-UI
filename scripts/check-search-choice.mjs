@@ -1,4 +1,35 @@
 import assert from 'node:assert/strict'
+import { expect } from '@playwright/test'
+
+/** Enlarge the last result without moving the field or changing the selected ID. */
+export async function checkChoiceReflow(options, shortMenu = false) {
+  const option = options.last()
+  const measure = () => option.evaluate(node => {
+    const viewport = node.closest('.eu-scroll-viewport')
+    const row = node.getBoundingClientRect(), view = viewport.getBoundingClientRect()
+    return { id: node.id, selected: node.getAttribute('aria-selected'), height: row.height,
+      visible: row.y >= view.y - 1 && row.bottom <= view.bottom + 1,
+      tall: row.height > view.height, atStart: Math.abs(row.top - view.top) <= 1,
+      canReachEnd: viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop >= row.bottom - view.bottom - 1 }
+  })
+  const before = await measure()
+  const type = '[role="option"][aria-selected="true"] :is(span,code,strong,p)'
+  const style = await options.page().addStyleTag({ content: type + ' { line-height:2.5 !important }' })
+  try {
+    await expect.poll(measure).toMatchObject({ id: before.id, selected: 'true', visible: true })
+    assert((await measure()).height > before.height + 1, 'Result typography should increase its height')
+    if (shortMenu) {
+      // The page was scrolled after opening. Keep its position when even
+      // one enlarged result exceeds the space below the search field.
+      await style.evaluate((el, type) => {
+        el.textContent = type + ' { font-size:1.875rem !important; line-height:1.65 !important }'
+      }, type)
+      await expect.poll(measure).toMatchObject({ id: before.id, selected: 'true', tall: true, atStart: true, canReachEnd: true })
+    }
+  } finally {
+    await style.evaluate(node => node.remove())
+  }
+}
 
 /** Check the painted cue and the ARIA choice on the same keyboard step. */
 export async function checkSearchChoice(options, reduced) {

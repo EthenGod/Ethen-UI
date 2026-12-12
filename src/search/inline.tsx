@@ -36,7 +36,7 @@ export function InlineSearch<T extends SearchItem>(props:
   const [request, setRequest] = useState<'all' | 'query' | null>(null)
   const [focused, setFocused] = useState(false)
   const open = Boolean(request && (request === 'all' || value.trim()) && matches.length && draft === null)
-  const { active, select, point } = useSearchChoice(matches, list, open, value)
+  const { active, select, move } = useSearchChoice(matches, list, open, value)
   const [retained, setRetained] = useState<readonly T[]>([])
   const options = open ? matches : retained
   const [resultSide, setResultSide] = useState<'bottom end' | 'top end'>('bottom end')
@@ -145,7 +145,7 @@ export function InlineSearch<T extends SearchItem>(props:
       const i = open ? active : -1
       const step = event.key === 'ArrowDown' ? 1 : -1
       const next = i < 0 ? (step > 0 ? 0 : matches.length - 1) : Math.max(0, Math.min(i + step, matches.length - 1))
-      setFocused(true); setRequest('all'); select(matches[next].id)
+      setFocused(true); setRequest('all'); move(next)
     } else if (event.key === 'Enter' && open) {
       event.preventDefault()
       if (active >= 0) choose(matches[active])
@@ -155,7 +155,7 @@ export function InlineSearch<T extends SearchItem>(props:
   const room = overlayProps.style?.maxHeight
   // Refresh labels on every parent render, even if the caller reuses the array.
   const rows = useMemo(() => options.map((item, index) => <Suggestion key={item.id} listId={id} itemId={item.id} title={item.title}
-    name={item.name} index={index} selected={false} onPoint={point} onActivate={activate} />), [props, options, id, point, activate])
+    name={item.name} index={index} selected={false} onPoint={select} onActivate={activate} />), [props, options, id, select, activate])
   const popup = options.length ? <div ref={layer} className="eu-suite-search-layer"
     style={{ ...overlayProps.style, '--eu-suggestion-room': typeof room === 'number' ? room + 'px' : room, zIndex: 6 } as CSSProperties} data-side={placement ?? 'bottom'}
     data-closed={open ? undefined : ''} aria-hidden={open ? undefined : true} inert={!open}>

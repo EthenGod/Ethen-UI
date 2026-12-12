@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -128,6 +128,31 @@ describe('glass overlay lifecycle', () => {
       expect(screen.getByRole('dialog')).toBeInTheDocument()
       await act(async () => { native.active.forEach(animation => animation.complete()) })
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(document.documentElement.style.overflow).not.toBe('hidden')
+    } finally { native.restore() }
+  })
+
+  it('releases the old input on exit and resumes its draft on reversal', async () => {
+    const native = installPendingExits()
+    const tree = (open: boolean) => <GlassTheme effects={false}>
+      <GlassDialog open={open} onOpenChange={() => {}} title="新建影集">
+        <input aria-label="标题" defaultValue="初夏" />
+      </GlassDialog>
+    </GlassTheme>
+    try {
+      const view = render(tree(true))
+      const title = await screen.findByRole('textbox', { name: '标题' })
+      act(() => title.focus())
+      fireEvent.change(title, { target: { value: '初夏的海' } })
+      view.rerender(tree(false))
+      await waitFor(() => expect(title).not.toHaveFocus())
+      expect(document.documentElement.style.overflow).toBe('hidden')
+      view.rerender(tree(true))
+      await waitFor(() => expect(title).toHaveFocus())
+      expect(title).toHaveValue('初夏的海')
+      view.rerender(tree(false))
+      await waitFor(() => expect(title).not.toHaveFocus())
+      view.unmount()
       expect(document.documentElement.style.overflow).not.toBe('hidden')
     } finally { native.restore() }
   })

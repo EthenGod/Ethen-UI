@@ -2,11 +2,13 @@
 
 import { Modal as HeroModal } from '@heroui/react/modal'
 import type { ComponentProps } from 'react'
+import { useOverlayInput, withScrollLock } from '../lib/overlay-input.js'
 import { usePortalReady } from '../lib/portal-host.js'
 
-function ModalBackdrop(props: ComponentProps<typeof HeroModal.Backdrop>) {
+function ModalBackdrop({ ref, children, ...props }: ComponentProps<typeof HeroModal.Backdrop>) {
+  const merged = useOverlayInput(ref)
   if (!usePortalReady(props.UNSTABLE_portalContainer)) return <></>
-  return <HeroModal.Backdrop {...props} />
+  return <HeroModal.Backdrop {...props} ref={merged}>{withScrollLock(children)}</HeroModal.Backdrop>
 }
 
 function ModalRoot(props: ComponentProps<typeof HeroModal.Root>) {

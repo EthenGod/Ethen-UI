@@ -9,6 +9,7 @@ import {
   Switch as AriaSwitch,
   type ButtonProps as AriaButtonProps, type TooltipProps as AriaTooltipProps,
 } from 'react-aria-components'
+import { OverlayScrollLock, useOverlayInput } from '../lib/overlay-input.js'
 import { usePortalReady } from '../lib/portal-host.js'
 import { SharedTooltip, SharedTooltipGroup } from '../components/tooltip-group.js'
 import { fieldMessage } from '../components/field-message.js'
@@ -16,7 +17,7 @@ import { pointerBeyondViewport, pointerLeftViewport, pointerPressInterrupted } f
 import { observePickerScroll } from './picker-scroll.js'
 import { ScrollArea } from '../components/scroll-area.js'
 import { GlassSelection, useGlassReducedMotion } from './glass.js'
-import { GlassOverlayScrollLock, useGlassOverlayAnimations } from './overlay-lifecycle.js'
+import { useGlassOverlayAnimations } from './overlay-lifecycle.js'
 import { bendLens, type LensAxis } from './lens-spring.js'
 
 const classes = (...values: (string | undefined | false)[]) => values.filter(Boolean).join(' ')
@@ -438,10 +439,11 @@ export function GlassDialog({ trigger, title, description, children, actions, va
     onOpenChange?.(next)
   }
   const hasTrigger = trigger != null
-  const overlay = usePortalReady(portalContainer) && <ModalOverlay className="eu-glass-overlay" isDismissable onEnter={onEnter} onExit={onExit}
+  const overlayRef = useOverlayInput<HTMLDivElement>()
+  const overlay = usePortalReady(portalContainer) && <ModalOverlay ref={overlayRef} className="eu-glass-overlay" isDismissable onEnter={onEnter} onExit={onExit}
     UNSTABLE_portalContainer={portalContainer ?? undefined}
     {...(!hasTrigger ? { isOpen, onOpenChange: changeOpen } : {})}>
-      <GlassOverlayScrollLock />
+      <OverlayScrollLock />
       <div className="eu-glass-shade" aria-hidden="true" />
       <Modal className={classes('dk-dialog', className)} data-variant={variant}>
         <AriaDialog className="eu-glass-dialog-content" aria-describedby={description ? descriptionId : undefined}>

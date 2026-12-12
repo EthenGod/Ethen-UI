@@ -10,6 +10,7 @@ import {
   FieldGroup,
   Notice,
   Panel,
+  Popover,
   SearchInput,
   SelectField,
   SettingRow,
@@ -143,6 +144,50 @@ describe("Tabs", () => {
       <Tabs.Panel id="all">所有文件</Tabs.Panel>
     </Tabs>);
     expect(screen.getByRole("tablist").parentElement).toBe(root.current);
+  });
+});
+
+describe("Popover", () => {
+  it("leaves the page scrollable through a non-modal exit", () => {
+    const tree = (open: boolean) => <Popover isOpen={open}>
+      <Button>打开</Button>
+      <Popover.Content isNonModal isExiting={!open}>
+        <Button>蓝色</Button>
+      </Popover.Content>
+    </Popover>;
+    const view = render(tree(true));
+    expect(document.documentElement.style.overflow).not.toBe("hidden");
+    view.rerender(tree(false));
+    expect(screen.getByRole("button", { name: "蓝色", hidden: true })).toBeInTheDocument();
+    expect(document.documentElement.style.overflow).not.toBe("hidden");
+  });
+
+  it("retains focus through a reversed exit with fresh callback refs and shields custom clicks", async () => {
+    const onClick = vi.fn();
+    const surface = createRef<HTMLElement>();
+    const tree = (open: boolean) => <Popover isOpen={open}>
+      <Button>打开</Button>
+      <Popover.Content isExiting={!open} ref={node => { surface.current = node; }} onClick={onClick}>
+        <Popover.Dialog aria-label="强调色"><Button>蓝色</Button></Popover.Dialog>
+      </Popover.Content>
+    </Popover>;
+    const view = render(tree(true));
+    const button = screen.getByRole("button", { name: "蓝色" });
+    act(() => button.focus());
+    const shell = surface.current!;
+    view.rerender(tree(false));
+    await waitFor(() => expect(button).not.toHaveFocus());
+    expect(surface.current).toBe(shell);
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    fireEvent.click(shell);
+    expect(onClick).not.toHaveBeenCalled();
+    view.rerender(tree(true));
+    await waitFor(() => expect(button).toHaveFocus());
+    fireEvent.click(shell);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    view.unmount();
+    expect(surface.current).toBeNull();
+    expect(document.documentElement.style.overflow).not.toBe("hidden");
   });
 });
 

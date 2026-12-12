@@ -1,14 +1,7 @@
 'use client'
 
 import { useCallback, useLayoutEffect, useRef } from 'react'
-import { usePreventScroll } from 'react-aria/usePreventScroll'
 import { focusWithoutScrolling } from '@react-aria/utils'
-
-/** Mounted inside the actual portal, including its retained exit frames. */
-export function GlassOverlayScrollLock() {
-  usePreventScroll()
-  return null
-}
 
 const milliseconds = (value: string) => {
   const amount = Number.parseFloat(value) || 0

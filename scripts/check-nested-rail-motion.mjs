@@ -78,6 +78,37 @@ async function trackClick(p, rail, view, horizontal, reduced) {
   return { end, finalRange, frames }
 }
 
+// Let the arrival span the normal idle deadline. A late frame must not
+// reverse the first scroll before the thumb and its gutter are fully visible.
+async function checkDelayedReveal(frame, horizontal) {
+  const result = await frame.evaluate(async (node, horizontal) => {
+    const axis = horizontal ? 'horizontal' : 'vertical'
+    const rail = node.querySelector('.eu-scrollbar[data-orientation="' + axis + '"]')
+    const view = node.querySelector('.eu-scroll-viewport')
+    const reveal = horizontal ? '--eu-scroll-reveal-x' : '--eu-scroll-reveal-y'
+    const previous = node.style.getPropertyValue('--eu-enter')
+    const read = () => horizontal ? Math.abs(view.scrollLeft) : view.scrollTop
+    const start = performance.now()
+    let shown = false, full = false, resumed = false
+    try {
+      node.style.setProperty('--eu-enter', '800ms')
+      view.scrollTo({ top: horizontal ? 0 : 128, left: horizontal ? 128 : 0, behavior: 'instant' })
+      while (performance.now() - start < 5000) {
+        await new Promise(requestAnimationFrame)
+        const active = rail.hasAttribute('data-scroll-travel')
+        const opacity = getComputedStyle(rail).opacity
+        if (active) shown = true
+        if (active && opacity === '1' && getComputedStyle(node).getPropertyValue(reveal).trim() === '1') full = true
+        if (shown && !active && opacity === '0') { resumed = true; break }
+      }
+      return { shown, full, resumed, moved: read() }
+    } finally {
+      node.style.setProperty('--eu-enter', previous)
+    }
+  }, horizontal)
+  assert(result.moved >= 128 && result.shown && result.full && result.resumed, JSON.stringify(result))
+}
+
 export async function checkNestedRailMotion(browser, base) {
   const rows = []
   for (const horizontal of [false,true]) {
@@ -90,6 +121,7 @@ export async function checkNestedRailMotion(browser, base) {
       const rail = frame.locator('.eu-scrollbar[data-orientation="'+(horizontal?'horizontal':'vertical')+'"]')
       const view = frame.locator('.eu-scroll-viewport')
       await expect(rail).toHaveAttribute(horizontal ? 'data-has-overflow-x' : 'data-has-overflow-y', '')
+      await checkDelayedReveal(frame, horizontal)
       const b = await rail.boundingBox()
       await p.mouse.move(b.x+b.width/2,b.y+b.height/2)
       // The dialog can still be translating into the viewport.

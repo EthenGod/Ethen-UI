@@ -4,8 +4,7 @@
  * 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. GPL-3.0-only. */
 import { ScrollArea as BaseScrollArea } from '@base-ui/react/scroll-area'
 import { useCallback, useLayoutEffect, useRef, type ReactElement, type ReactNode, type RefObject } from 'react'
-import { scrollActivity } from '../lib/scroll-activity.js'
-import { secondaryScrollDistance } from '../lib/scroll-distance.js'
+import { observeScrollTravel, scrollActivity } from '../lib/scroll-activity.js'
 import { cn } from '../lib/cn.js'
 import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
 
@@ -61,39 +60,11 @@ function Scrollbar({ orientation, viewport }: {
   useLayoutEffect(() => {
     const rail = track.current!
     const view = viewport.current!
-    const frame = view.parentElement!
-    const travelAttribute = vertical ? 'data-eu-travel-y' : 'data-eu-travel-x'
-    const offset = () => vertical ? view.scrollTop : view.scrollLeft
-    const range = () => vertical ? view.scrollHeight - view.clientHeight : view.scrollWidth - view.clientWidth
-    let origin = offset()
-    let previous = origin
     const handle = thumb.current!
     const win = rail.ownerDocument.defaultView ?? window
     const doc = win.document
-    let revealed = false
-    function setTravel(active: boolean) {
-      revealed = active
-      rail.toggleAttribute('data-scroll-travel', active)
-      // Match travel on the frame itself. A :has() watching the rail can
-      // invalidate the whole list on an otherwise local state change.
-      frame.toggleAttribute(travelAttribute, active)
-    }
-    const travel = scrollActivity(win, () => {
-      origin = previous
-      setTravel(false)
-    })
+    const stopTravel = observeScrollTravel(view, rail, vertical)
     const hover = scrollActivity(win, () => rail.removeAttribute('data-pointer-moving'))
-    function scrolled() {
-      // Read the scroll range only when this axis first qualifies for reveal.
-      // Once visible, later native offsets keep the current appearance alive.
-      const current = offset()
-      if (current === previous) return
-      previous = current
-      if (!revealed && Math.abs(current - origin) >= secondaryScrollDistance && range() >= secondaryScrollDistance) {
-        setTravel(true)
-      }
-      travel.touch()
-    }
     let activePointer: number | null = null
     let listening: AbortController | undefined
     function stopListening() {
@@ -146,16 +117,13 @@ function Scrollbar({ orientation, viewport }: {
       if (!rail.hasAttribute('data-pointer-moving')) rail.setAttribute('data-pointer-moving', '')
       hover.touch()
     }
-    view.addEventListener('scroll', scrolled, { passive: true })
     rail.addEventListener('pointermove', move)
     rail.addEventListener('pointerleave', hoverRest)
     return () => {
-      travel.cancel()
-      setTravel(false)
+      stopTravel()
       hoverRest()
       rail.removeEventListener('pointerdown', grab, true)
       stopListening()
-      view.removeEventListener('scroll', scrolled)
       rail.removeEventListener('pointermove', move)
       rail.removeEventListener('pointerleave', hoverRest)
     }

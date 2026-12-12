@@ -175,6 +175,18 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       if (records.some(record => record.attributeName === 'data-checked')) startMoving()
     })
     selection.observe(track, { attributes: true, attributeFilter: ['data-checked', 'data-disabled'] })
+    let lastDirection: number | undefined
+    const axisObserver = win.ResizeObserver && new win.ResizeObserver(([entry]) => {
+      if (!entry.contentRect.height) return
+      const next = entry.contentRect.width ? 1 : -1
+      if (next === lastDirection) return
+      if (lastDirection !== undefined) cancelGesture?.()
+      lastDirection = next
+      // Local CSS can pin direction while a parent's dir attribute changes.
+      // Keep the measured sign even when it currently matches the inherited one.
+      track.style.setProperty('--eu-inline-sign', String(next))
+    })
+    axisObserver?.observe(track.querySelector('.eu-glass-direction')!)
     const input = target.querySelector<HTMLInputElement>('input')!
     function watchPress(event: PointerEvent) {
       if (event.button !== 0 || !event.isPrimary || press || input.matches(':disabled') || target.closest('[inert]')) return
@@ -240,8 +252,8 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
         overpull = motion ? desired + (overpull - desired) * Math.exp(-step / 34) : 0
         const pulling = Math.abs(desired - overpull) > .02
         if (!pulling) overpull = desired
-        track.style.setProperty('--eu-switch-drag-x', visible * direction + 'px')
-        track.style.setProperty('--eu-switch-drag-overpull', overpull * direction + 'px')
+        track.style.setProperty('--eu-switch-drag-x', visible + 'px')
+        track.style.setProperty('--eu-switch-drag-overpull', overpull + 'px')
         const force = Math.abs(overpull) / 2.4
         track.style.setProperty('--eu-switch-pull-force', String(force))
         let springMoving = false
@@ -259,7 +271,8 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       }
       win.addEventListener('pointerup', event => {
         if (event.pointerId !== pointerId) return
-        if (disabled() || pointerBeyondViewport(event, win)) { cancel(); return }
+        if (disabled() || pointerBeyondViewport(event, win) ||
+          (dragging && (win.getComputedStyle(track).direction === 'rtl') !== rtl)) { cancel(); return }
         const changed = dragging && (position(event.clientX) > travel / 2) !== input.checked
         clear()
         // Press feedback has ended; activate the native checkbox once so
@@ -288,7 +301,8 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
           if (dy >= threshold && dy >= dx) { cancel(); return }
           if (dx < threshold || dx < dy * 1.25) return
           if (canAnimate() && track.hasAttribute('data-eu-switch-moving')) {
-            const painted = parseFloat(win.getComputedStyle(thumb).translate) * direction
+            const x = parseFloat(win.getComputedStyle(thumb).translate)
+            const painted = rtl ? travel - x : x
             if (Number.isFinite(painted) && Math.abs(painted - initial) > .6) {
               // A new drag can catch the capsule during a click, keyboard
               // change, or elastic return. Continue from its painted frame.
@@ -326,6 +340,8 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       target.removeEventListener('pointerdown', watchPress)
       target.removeEventListener('click', preventCancelledClick, true)
       selection.disconnect()
+      axisObserver?.disconnect()
+      track.style.removeProperty('--eu-inline-sign')
       cancelGesture?.()
       stopMoving()
     }
@@ -338,6 +354,7 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       aria-busy={pending || undefined}>
       <span className="dk-thumb" />
       <span className="eu-switch-track-pigment" aria-hidden="true" />
+      <span className="eu-glass-direction" aria-hidden="true" />
     </span>}
   </AriaSwitch>
 }

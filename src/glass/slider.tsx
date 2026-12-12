@@ -60,6 +60,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     let pointerValue: number | undefined, nativeValue: number | undefined
 
     const canAnimate = () => !reduced?.matches && !motion.current
+    const rightToLeft = () => win.getComputedStyle(input).direction === 'rtl'
     function paint(n: number) {
       displayed = n
       const progress = clamp((n - Number(input.min)) / (Number(input.max) - Number(input.min) || 1), 0, 1)
@@ -84,7 +85,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       const instant = immediate || !canAnimate()
       if (!instant && frame && destination === n) return
       stopMove()
-      rtl = win.getComputedStyle(input).direction === 'rtl'
+      rtl = rightToLeft()
       destination = n
       if (instant || n === displayed) { paint(n); return }
       const from = displayed
@@ -100,10 +101,19 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       frame = win.requestAnimationFrame(tick)
     }
     function measure() {
-      const next = rail.clientWidth
-      if (drag && next !== width) finish(undefined, true)
+      const next = rail.clientWidth, direction = rightToLeft()
+      const reversed = direction !== rtl
+      if (drag && (next !== width || reversed)) finish(undefined, true)
       width = next
-      rtl = win.getComputedStyle(input).direction === 'rtl'
+      rtl = direction
+      if (reversed) {
+        // The endpoints have already swapped. A pending seek belongs to the
+        // old axis, so present the controlled value immediately on the new one.
+        stopMove()
+        fill.removeAttribute('data-follow')
+        paint(state.current.value)
+        return
+      }
       paint(displayed)
     }
 
@@ -240,7 +250,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       stopMove()
       const r = rail.getBoundingClientRect(), min = Number(input.min), max = Number(input.max)
       if (!r.width || min >= max) return
-      rtl = win.getComputedStyle(input).direction === 'rtl'
+      rtl = rightToLeft()
       const p = (displayed - min) / (max - min)
       const center = r.left + (rtl ? 1 - p : p) * r.width
       const { clientX: x, clientY: y, timeStamp: time } = event
@@ -296,7 +306,11 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       win.removeEventListener('pointermove', trackPointer, true)
       win.removeEventListener('pointerout', trackExit, true)
     }
-    input.addEventListener('pointerup', event => finish(event), options)
+    input.addEventListener('pointerup', event => {
+      // Release can arrive before the size observer reports the new axis.
+      if (drag?.id === event.pointerId && rightToLeft() !== rtl) measure()
+      else finish(event)
+    }, options)
     input.addEventListener('pointercancel', event => finish(event, true), options)
     input.addEventListener('lostpointercapture', event => finish(event, true), options)
     input.addEventListener('input', () => { nativeValue = input.valueAsNumber }, options)
@@ -312,7 +326,9 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     win.addEventListener('resize', () => { finish(undefined, true); measure() }, options)
     reduced?.addEventListener('change', () => reflect.current?.(), options)
     const observer = win.ResizeObserver && new win.ResizeObserver(measure)
-    observer?.observe(rail); measure()
+    observer?.observe(rail)
+    observer?.observe(hit.firstElementChild!)
+    measure()
     reflect.current = () => {
       if (drag && (input.disabled || drag.min !== Number(input.min) || drag.max !== Number(input.max) ||
         drag.step !== (Number(input.step) || 1))) finish(undefined, true)
@@ -346,7 +362,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       <input ref={ref} id={id} className="dk-slider-input" type="range" min={min} max={max} step={step}
         disabled={disabled} name={name} value={value} aria-valuetext={unit ? value + ' ' + unit : undefined}
         onChange={event => onValueChange(event.currentTarget.valueAsNumber)} />
-      <span className="eu-slider-hit" aria-hidden="true" />
+      <span className="eu-slider-hit" aria-hidden="true"><span className="eu-glass-direction" /></span>
       <div className="dk-slider-endpoints" aria-hidden="true"><span>{min}</span><span>{max}</span></div>
     </div>
   </div>

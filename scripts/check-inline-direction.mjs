@@ -1,5 +1,42 @@
 import { expect } from '@playwright/test'
 
+// A mounted slider can change its inline axis without a resize or input event.
+async function checkSliderDirection(page) {
+  const root = page.locator('[data-component=glass-slider] .dk-range')
+  const input = root.getByRole('slider')
+  const control = root.locator('.dk-slider-control')
+  const rail = root.locator('.dk-slider-rail')
+  await input.press('Home')
+  await input.press('PageUp')
+  const committed = await input.inputValue()
+  const aligned = async dir => {
+    await expect(input).toHaveCSS('direction', dir)
+    await expect.poll(() => input.evaluate(node => {
+      const box = node.parentElement.querySelector('.dk-slider-rail')
+      const rail = box.getBoundingClientRect()
+      const thumb = box.querySelector('.dk-slider-thumb').getBoundingClientRect()
+      const fill = box.querySelector('.dk-slider-fill').getBoundingClientRect()
+      const rtl = getComputedStyle(node).direction === 'rtl'
+      const fraction = (node.valueAsNumber - Number(node.min)) / (Number(node.max) - Number(node.min))
+      const center = rail.left + (rtl ? 1 - fraction : fraction) * rail.width
+      return Math.max(Math.abs(thumb.left + thumb.width / 2 - center), Math.abs((rtl ? fill.left : fill.right) - center))
+    })).toBeLessThan(1)
+  }
+  await root.evaluate(el => { el.dir = 'rtl' })
+  await aligned('rtl')
+  await root.scrollIntoViewIfNeeded()
+  const box = await rail.boundingBox()
+  await page.mouse.move(box.x + box.width * .42, box.y + box.height / 2)
+  await page.mouse.down()
+  try {
+    await expect(control).toHaveClass(/is-scrubbing/)
+    await root.evaluate(el => { el.style.direction = 'ltr' })
+    await expect(control).not.toHaveClass(/is-scrubbing/)
+    await aligned('ltr')
+  } finally { await page.mouse.up() }
+  await expect(input).toHaveValue(committed)
+}
+
 // Exercise the bundled CSS. A language tag is not a reliable substitute for
 // an explicit direction, especially inside a differently directed parent.
 export async function checkInlineDirection(browser, base) {
@@ -30,6 +67,31 @@ export async function checkInlineDirection(browser, base) {
       }
     }
 
+    // Inspect the switch during reversal. Endpoints alone miss a lens that
+    // starts a frame beyond the opposite end of the track.
+    const positions = await track.evaluate(async el => {
+      const host = el.closest('.eu-glass-switch'), samples = []
+      for (const change of [
+        () => { host.style.direction = 'ltr'; host.dir = 'rtl' },
+        () => { host.style.removeProperty('direction') },
+        () => { host.style.direction = 'ltr' },
+      ]) {
+        change()
+        for (let frame = 0; frame < 4; frame++) {
+          await new Promise(requestAnimationFrame)
+          const lens = el.querySelector('.dk-thumb').getBoundingClientRect()
+          samples.push(lens.left + lens.width / 2 - el.getBoundingClientRect().left)
+        }
+      }
+      return samples
+    })
+    expect(Math.min(...positions)).toBeGreaterThan(13)
+    expect(Math.max(...positions)).toBeLessThan(31)
+    // A local direction may stay fixed even while an ancestor changes dir.
+    expect(Math.round(positions[3])).toBe(30)
+    expect(Math.round(positions[7])).toBe(14)
+    expect(Math.round(positions[11])).toBe(30)
+    await checkSliderDirection(page)
     await page.goto(base + '?sample&mode=dark#default')
     const group = page.getByRole('radiogroup', { name: '预览按钮状态' })
     const choices = group.getByRole('radio')

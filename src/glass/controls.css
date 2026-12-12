@@ -27,6 +27,19 @@
 }
 
 @scope (.eu-glass-theme) to ([data-dk-theme]) {
+/* A fixed-width control can reverse without resizing. With both the physical
+   left and logical end pinned, this empty box is 1px wide in LTR and shrinks
+   to zero in RTL. ResizeObserver sees inherited CSS and dir changes alike. */
+.eu-glass-direction {
+  position: absolute;
+  left: 0;
+  inset-inline-end: 0;
+  top: 0;
+  height: 1px;
+  max-width: 1px;
+  visibility: hidden;
+  pointer-events: none;
+}
 .dk-button {
   display: inline-flex;
   align-items: center;
@@ -225,7 +238,9 @@
   --eu-switch-stretch: max(var(--eu-switch-pose), -1 * var(--eu-switch-pose));
   --eu-switch-scale-x: calc(var(--eu-switch-lens-scale) * (1 + .13 * var(--eu-switch-stretch)));
   --eu-switch-scale-y: calc(var(--eu-switch-lens-scale) * (1 - .10 * var(--eu-switch-stretch)));
-  --eu-switch-lens-offset: calc(var(--eu-switch-offset) - 1.65px * var(--eu-switch-pose));
+  /* Animate travel along the track. Mirror only the displayed offset, so a
+     direction change cannot tween through a position outside the track. */
+  --eu-switch-lens-offset: calc(8px + (var(--eu-switch-offset) - 8px) * var(--eu-inline-sign, 1) - 1.65px * var(--eu-switch-pose));
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -262,7 +277,9 @@
 }
 .dk-thumb {
   display: block;
-  position: relative;
+  position: absolute;
+  left: 2px;
+  top: calc((100% - var(--eu-switch-thumb-height)) / 2);
   z-index: 1;
   width: var(--eu-switch-thumb-width);
   height: var(--eu-switch-thumb-height);
@@ -273,7 +290,7 @@
   scale: var(--eu-switch-scale-x) var(--eu-switch-scale-y);
   transition: background-color 190ms ease-out, box-shadow 190ms ease-out;
 }
-.dk-switch[data-checked] { --dk-thumb-x: calc(16px * var(--eu-inline-sign, 1)); }
+.dk-switch[data-checked] { --dk-thumb-x: 16px; }
 .dk-switch[data-disabled] { opacity: .45; cursor: default; }
 .dk-switch[aria-busy="true"] { opacity: 1; cursor: progress; }
 .eu-switch-track-pigment { display: none; }
@@ -289,9 +306,8 @@
     }
     @supports (mask-composite: exclude) {
       .dk-switch {
-        /* The resting lens is half a travel (8px) from the centre. The
-           pigment and frost must follow the same direction as the thumb. */
-        --eu-switch-pigment-origin: calc(-8px * var(--eu-inline-sign, 1));
+        /* The lens, frost and pigment share a physical origin 8px left of centre. */
+        --eu-switch-pigment-origin: -8px;
         --eu-switch-aperture-start: calc(12px + var(--eu-switch-pigment-origin));
         --eu-switch-aperture-width: 20px;
         --eu-switch-aperture-height: 14px;
@@ -343,7 +359,7 @@
       .dk-switch {
         --eu-switch-off-paint: color-mix(in srgb, var(--dk-switch-off) 30%, transparent);
         --eu-switch-on-paint: color-mix(in srgb, var(--dk-switch-on) 43%, transparent);
-        --eu-switch-reveal: clamp(0%, calc(100% * var(--eu-inline-sign, 1) * var(--eu-switch-offset) / 16px), 100%);
+        --eu-switch-reveal: clamp(0%, calc(100% * var(--eu-switch-offset) / 16px), 100%);
         --eu-switch-track-paint: color-mix(in srgb, var(--eu-switch-off-paint), var(--eu-switch-on-paint) var(--eu-switch-reveal));
       }
       @media (hover: hover) {

@@ -95,10 +95,31 @@ for (const glass of [false, true]) for (const global of [false, true]) {
       vi.spyOn(option, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 1090, 300, 50))
       rerender(search([first, third, updated], latest))
       expectChoice(input, updated.title)
-      expect(view.scrollTop).toBeCloseTo(730.688, 2)
+      // Rounding 730.688 down would leave the bottom outside the viewport.
+      expect(view.scrollTop).toBe(731)
       await user.keyboard('{Enter}')
       expect(submit).not.toHaveBeenCalled()
       expect(latest).toHaveBeenCalledExactlyOnceWith(updated)
+    })
+
+    it('keeps both edges inside the scrollport with fractional line heights and zoom', async () => {
+      const { input, submit, rerender } = await start()
+      const list = screen.getByRole('listbox'), view = list.parentElement!
+      const option = screen.getByRole('option', { selected: true })
+      // The list is 783.25 CSS pixels tall at 1.25×. Rounding that first
+      // changes the required offset from 543.15 to just under 543.
+      list.style.height = '783.25px'
+      Object.defineProperty(list, 'offsetHeight', { value: 783 })
+      vi.spyOn(view, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 300, 300.125))
+      const content = vi.spyOn(list, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 300, 979.0625))
+      const row = vi.spyOn(option, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 929.0625, 300, 50))
+      rerender(search([first, third, second], submit))
+      expect(view.scrollTop).toBe(544)
+      content.mockReturnValue(new DOMRect(0, -680, 300, 979.0625))
+      row.mockReturnValue(new DOMRect(0, -12.75, 300, 50))
+      rerender(search(items, submit))
+      expect(view.scrollTop).toBe(533)
+      expectChoice(input, second.title)
     })
 
     it('follows wrapping text at a stable index until manual scrolling takes over', async () => {

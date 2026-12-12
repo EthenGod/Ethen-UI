@@ -15,13 +15,17 @@ function revealChoice(view: HTMLElement, option: Element) {
   const list = option.parentElement
   if (!list) return
   const row = option.getBoundingClientRect(), area = view.getBoundingClientRect()
-  const edge = row.top < area.top || row.height > area.height ? row.top :
-    row.bottom > area.bottom ? row.bottom - area.height : null
-  if (edge === null) return
-  // Use the full list for the scale. Rounding a short viewport to whole
-  // pixels would multiply the error when jumping hundreds of rows.
+  const start = row.top < area.top || row.height > area.height
+  if (!start && row.bottom <= area.bottom) return
+  // Keep the fractional height of the full list. Rounding the scale before
+  // a long jump can crop the choice by several pixels at non-integer zoom.
   const content = list.getBoundingClientRect()
-  if (content.height) view.scrollTop = (edge - content.top) * list.offsetHeight / content.height
+  if (!content.height) return
+  const height = parseFloat(getComputedStyle(list).height) || list.offsetHeight
+  const edge = start ? row.top : row.bottom - area.height
+  const target = (edge - content.top) * height / content.height
+  // Some engines truncate scroll offsets. Round towards the visible side.
+  view.scrollTop = start ? Math.floor(target) : Math.ceil(target)
 }
 
 /** Keep an explicit choice on the same result as a caller refreshes the list. */

@@ -6,15 +6,19 @@ import { AnimatedNumber, BorderBeam, ContentTransition, MotionProvider, Reveal, 
 import { GlassButton, GlassField, GlassSegmented, GlassSelect, GlassSurface, GlassSwitch, GlassTheme, GlassTooltip, GlassTooltipGroup } from '../../src/glass/index.js'
 
 export function ManualTabs() {
-  const labels = ['全部文档', '与我共享', '最近更新', '离线阅读', '回收站', '草稿箱', '已归档']
-  return <div style={{ display: 'grid', width: 236, zoom: 1.5 }}>
-    <Tabs variant="secondary" keyboardActivation="manual">
-      <Tabs.ListContainer>
+  const [updates, refresh] = useState(0)
+  const [vertical, setVertical] = useState(false)
+  const labels = ['全部文档', '城市公共空间调研 2026 年度修订记录', '最近更新', '离线阅读', '回收站', '草稿箱', '已归档']
+  return <div style={{ display: 'grid', width: vertical ? 155 : 236, zoom: vertical ? 1 : 1.5 }}>
+    <Tabs variant="secondary" keyboardActivation="manual" orientation={vertical ? 'vertical' : 'horizontal'}>
+      <Tabs.ListContainer style={{ height: vertical ? 176 : undefined }}>
         <Tabs.List aria-label="文件夹">{labels.map(label =>
-          <Tabs.Tab key={label} id={label}>{label}<Tabs.Indicator /></Tabs.Tab>)}</Tabs.List>
+          <Tabs.Tab key={label} id={label}>{label}{label === '最近更新' && ` (${updates})`}<Tabs.Indicator /></Tabs.Tab>)}</Tabs.List>
       </Tabs.ListContainer>
       {labels.map(label => <Tabs.Panel key={label} id={label}>{label}的项目</Tabs.Panel>)}
     </Tabs>
+    <Button onPress={() => refresh(n => n + 1)}>刷新计数</Button>
+    <Button onPress={() => setVertical(v => !v)}>切换排列</Button>
   </div>
 }
 

@@ -32,6 +32,22 @@ async function checkTabStrip(panel) {
   assert(moved > 1, 'Reduced motion must move the strip in the click, without smooth scrolling')
 }
 
+function tabLabel(tab) {
+  const group = tab.closest('.tabs__list-container')
+  const vertical = tab.parentElement.dataset.orientation === 'vertical'
+  const prev = group.querySelector('.tabs__list-container__scroll-prev').getBoundingClientRect()
+  const next = group.querySelector('.tabs__list-container__scroll-next').getBoundingClientRect()
+  const text = document.createRange()
+  text.selectNodeContents(tab.firstChild)
+  const lines = Array.from(text.getClientRects())
+  // Mixed scripts can create several text fragments on the same line.
+  const wrapped = lines.some(line => line.top > lines[0].top + lines[0].height / 2)
+  const clear = lines.length > 0 && lines.every(line => vertical
+    ? line.top >= prev.bottom && line.bottom <= next.top
+    : line.left >= prev.right && line.right <= next.left)
+  return { wrapped, clear, arrows: !!(prev.width && next.width) }
+}
+
 async function checkManualTabs(page, origin) {
   await page.emulateMedia({ forcedColors: 'none', reducedMotion: 'no-preference' })
   await page.goto(new URL('./review/?case=controls&tabs', origin).href)
@@ -43,19 +59,23 @@ async function checkManualTabs(page, origin) {
   await expect(tabs.last()).toHaveCSS('outline-style', 'solid')
   await expect(tabs.last()).toBeInViewport({ ratio: .99 })
   // Check the first frame, even when the runner resumes after the transition.
-  const sample = await list.evaluateHandle(el => {
+  const firstFrame = attribute => list.evaluateHandle((el, attribute) => {
     const frame = {}
     const change = new MutationObserver(() => {
       change.disconnect()
       requestAnimationFrame(() => {
-        const marker = el.querySelector('[aria-selected="true"] .tabs__indicator')?.getBoundingClientRect()
+        const selected = el.querySelector('[aria-selected="true"]')
+        const marker = selected.querySelector('.tabs__indicator')?.getBoundingClientRect()
         const view = el.parentElement.getBoundingClientRect()
         frame.visible = !!marker && marker.right > view.left && marker.left < view.right
+        frame.width = marker?.width
+        frame.top = marker && marker.top - selected.getBoundingClientRect().top
       })
     })
-    change.observe(el, { subtree: true, attributeFilter: ['aria-selected'] })
+    change.observe(el, { subtree: true, attributeFilter: [attribute] })
     return frame
-  })
+  }, attribute)
+  const sample = await firstFrame('aria-selected')
   await page.keyboard.press('Space')
   await expect(page.getByRole('tabpanel')).toHaveText('已归档的项目')
   await expect.poll(() => sample.evaluate(frame => frame.visible)).toBe(true)
@@ -64,6 +84,52 @@ async function checkManualTabs(page, origin) {
   await expect(tabs.first()).toBeFocused()
   await expect(tabs.last()).toHaveAttribute('aria-selected', 'true')
   await expect(page.locator('.tabs__list-container__scroll-prev')).toBeHidden()
+  await page.keyboard.press('ArrowRight')
+  const title = tabs.nth(1)
+  await expect(title).toBeFocused()
+  await expect.poll(() => title.evaluate(tabLabel)).toEqual({ wrapped: true, clear: true, arrows: true })
+  // The selection is still at the other end. A count refresh shouldn't
+  // pull the strip back there when focus leaves for the refresh button.
+  const position = () => list.evaluate(el => el.parentElement.scrollLeft)
+  const before = await position()
+  await page.getByRole('button', { name: '刷新计数' }).click()
+  await expect(tabs.nth(2)).toHaveText('最近更新 (1)')
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  assert.equal(await position(), before)
+  await title.evaluate(tab => Object.assign(tab.closest('.tabs').parentElement.style, { width: '900px', zoom: '1' }))
+  await expect(page.locator('.tabs__list-container__scroll-next')).toBeHidden()
+  await expect.poll(() => title.evaluate(tabLabel)).toMatchObject({ wrapped: false, arrows: false })
+  await expect(tabs.last()).toHaveAttribute('aria-selected', 'true')
+  await page.evaluate(() => { document.documentElement.style.fontSize = '23px' })
+  const turn = await firstFrame('aria-orientation')
+  await page.getByRole('button', { name: '切换排列' }).click()
+  await expect(list).toHaveAttribute('aria-orientation', 'vertical')
+  // The underline becomes a .125rem side rule, never a rectangle over the title.
+  await expect.poll(() => turn.evaluate(frame => frame.width)).toBeCloseTo(23 / 8, 1)
+  await turn.dispose()
+  const reading = list.getByRole('tab', { name: '离线阅读' })
+  await reading.press('Space')
+  await expect(reading).toHaveAttribute('aria-selected', 'true')
+  await expect.poll(() => reading.evaluate(tabLabel)).toEqual({ wrapped: true, clear: true, arrows: true })
+  // A change in font size can move the native scroll anchor after focus leaves.
+  await page.evaluate(() => { document.documentElement.style.fontSize = '16px' })
+  await tabs.last().press('Space')
+  await expect(tabs.last()).toHaveAttribute('aria-selected', 'true')
+  await page.getByRole('button', { name: '刷新计数' }).focus()
+  await page.evaluate(() => { document.documentElement.style.fontSize = '23px' })
+  await expect(page.locator('.tabs__list-container__scroll-next')).toBeHidden()
+  await expect(tabs.last()).toBeInViewport({ ratio: .99 })
+  // With reduced motion the marker must already be on the new row on
+  // the first frame, even when the previous label is several rows away.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(page.locator('.eu-theme').filter({ has: list })).toHaveAttribute('data-reduce-motion', 'true')
+  // React Aria snapshots every named property, even with a zero duration.
+  await expect(tabs.last().locator('.tabs__indicator')).toHaveCSS('transition-property', 'none')
+  const jump = await firstFrame('aria-selected')
+  await tabs.first().press('Space')
+  await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
+  await expect.poll(() => jump.evaluate(frame => frame.top)).toBeCloseTo(0, 0)
+  await jump.dispose()
 }
 
 // Exercise the same programs copied from the gallery, plus the radio group

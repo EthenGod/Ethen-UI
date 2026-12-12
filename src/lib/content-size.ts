@@ -13,9 +13,11 @@ export function watchContentSize(node: HTMLElement, measure: () => void) {
   const fonts = node.ownerDocument.fonts
   fonts?.addEventListener('loadingdone', measure)
   win?.addEventListener('resize', measure)
+  win?.visualViewport?.addEventListener('resize', measure)
   return () => {
     text.disconnect()
     fonts?.removeEventListener('loadingdone', measure)
     win?.removeEventListener('resize', measure)
+    win?.visualViewport?.removeEventListener('resize', measure)
   }
 }

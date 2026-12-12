@@ -1,4 +1,4 @@
-import { createEvent, fireEvent, render, screen } from '@testing-library/react'
+import { createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { FocusSearch, SpotlightSearch } from '../src/index.js'
@@ -142,6 +142,27 @@ for (const glass of [false, true]) for (const global of [false, true]) {
       rerender(search(items, submit))
       expect(view.scrollTop).toBe(533)
       expectChoice(input, second.title)
+    })
+
+    it('tracks window changes and respects manual scrolling without ResizeObserver', async () => {
+      const restore = window.ResizeObserver
+      vi.stubGlobal('ResizeObserver', undefined)
+      try {
+        const { input, submit, rerender } = await start()
+        const list = screen.getByRole('listbox'), view = list.parentElement!
+        const option = screen.getByRole('option', { selected: true })
+        Object.defineProperty(list, 'offsetHeight', { value: 320 })
+        vi.spyOn(list, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 240, 320))
+        vi.spyOn(view, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 240, 140))
+        vi.spyOn(option, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 156, 240, 40))
+        fireEvent(window, new Event('resize'))
+        await waitFor(() => expect(view.scrollTop).toBe(56))
+        fireEvent.wheel(view, { deltaY: -56 })
+        view.scrollTop = 0
+        rerender(search([first, third, second], submit))
+        expectChoice(input, second.title)
+        expect(view.scrollTop).toBe(0)
+      } finally { vi.stubGlobal('ResizeObserver', restore) }
     })
 
     it('follows wrapping text at a stable index until manual scrolling takes over', async () => {

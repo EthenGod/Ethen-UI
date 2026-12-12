@@ -8,6 +8,7 @@
 @import '../components/icon-actions.css';
 @import '../search/inline.css';
 @import '../search/spotlight.css';
+@import '../search/choice.css';
 @import './picker-scrollbar.css';
 @import './scrollbar.css';
 @import './skeleton.css';

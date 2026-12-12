@@ -1,0 +1,38 @@
+/* Let the rail borrow the trailing inset as it enters. Text keeps its line
+   breaks so a keyboard jump cannot push the chosen row out of view. */
+:is(.eu-suite-suggestions,.eu-spot-panel) [role="option"] {
+  padding-inline-end:calc(4px + var(--dk-rail-width) * (1 - var(--eu-scroll-reveal-y)));
+}
+
+/* Paint one capsule on the current row. Moving the choice neither inserts
+   layout boxes nor leaves fading markers behind during repeated navigation. */
+:is(.eu-suite-suggestions,.eu-spot-panel) [role="option"][aria-selected="true"] {
+  --eu-choice-color:var(--dk-accent,var(--eu-primary,Highlight));
+  --eu-choice-cap:radial-gradient(closest-side,var(--eu-choice-color) 75%,transparent);
+  --eu-choice-x:calc(50% + var(--eu-inline-sign,1) * (var(--eu-choice-inset,3px) - 50%));
+  --eu-choice-span:6.5px;
+  background-image:var(--eu-choice-cap),linear-gradient(var(--eu-choice-color),var(--eu-choice-color)),var(--eu-choice-cap);
+  background-repeat:no-repeat;
+  background-position:var(--eu-choice-x) calc(50% - var(--eu-choice-span)),var(--eu-choice-x) center,var(--eu-choice-x) calc(50% + var(--eu-choice-span));
+  background-size:3px 3px,3px calc(2 * var(--eu-choice-span) + 1px),3px 3px;
+}
+.eu-spot-panel [role="option"][aria-selected="true"] { --eu-choice-inset:5px; --eu-choice-span:9.5px; }
+.eu-spot-panel [aria-selected="true"] .eu-spot-item-icon { color:var(--eu-choice-color); }
+.eu-suite-suggestions [aria-selected="true"] code, .eu-spot-panel [aria-selected="true"] p {
+  color:color-mix(in srgb,var(--dk-text,var(--eu-text)) 27%,var(--dk-muted,var(--eu-muted)));
+}
+
+@keyframes eu-search-mark-in {
+  from {
+    background-position:var(--eu-choice-x) calc(50% - 3.5px),var(--eu-choice-x) center,var(--eu-choice-x) calc(50% + 3.5px);
+    background-size:3px 3px,3px 8px,3px 3px;
+  }
+}
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) and (not (prefers-contrast:more)) {
+  :is(.eu-suite-suggestions,.eu-spot-panel) [role="option"][aria-selected="true"] { animation:eu-search-mark-in 120ms ease-out; }
+  :is([data-reduce-motion="true"],[data-eu-glass-reduced="true"],.eu-spot-dialog[data-reduced])
+  :is(.eu-suite-suggestions,.eu-spot-panel) [role="option"][aria-selected="true"] { animation:none; }
+}
+@media (forced-colors:active),(prefers-contrast:more) {
+  :is(.eu-suite-suggestions,.eu-spot-panel) [role="option"][aria-selected="true"] { background-image:none; }
+}

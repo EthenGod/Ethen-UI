@@ -69,9 +69,9 @@
 .eu-spot-scroll ul { padding:0; margin:0; list-style:none; }
 .eu-spot-panel [role="option"] {
   box-sizing:border-box; display:flex; align-items:center; gap:14px; min-height:64px; padding:10px 14px; border-radius:var(--eu-spot-inner-radius);
-  cursor:default; transition:background-color 150ms ease-out,color 150ms ease-out;
+  cursor:default;
 }
-.eu-spot-panel [role="option"][aria-selected="true"] { background:var(--eu-hover,ButtonFace); }
+.eu-spot-panel [role="option"][aria-selected="true"] { background-color:var(--eu-hover,ButtonFace); transition:background-color 150ms ease-out; }
 .eu-spot-panel [role="option"] > div { min-width:0; overflow-wrap:anywhere; }
 .eu-spot-item-icon { flex:none; display:grid; place-items:center; width:34px; height:34px; border-radius:9px; color:var(--eu-spot-muted); }
 .eu-spot-panel strong { font-size:1.0625rem; line-height:1.5; font-weight:600; }
@@ -83,7 +83,7 @@
   --dk-glass-control-tint:var(--dk-glass-panel-tint); --dk-glass-blur:var(--dk-glass-panel-blur);
 }
 .eu-glass-theme :is(.eu-spot-bar,.eu-spot-panel) > :not(.eu-search-material) { position:relative; z-index:1; }
-.eu-glass-theme .eu-spot-panel [role="option"][aria-selected="true"] { background:var(--dk-glass-hover-fill,var(--dk-hover)); }
+.eu-glass-theme .eu-spot-panel [role="option"][aria-selected="true"] { background-color:var(--dk-glass-hover-fill,var(--dk-hover)); }
 /* Paint the focus light outside the bar. Its focus transition can reverse
    independently of the native dialog's presence and its lens underneath. */
 .eu-glass-theme .eu-spot-bar::after {

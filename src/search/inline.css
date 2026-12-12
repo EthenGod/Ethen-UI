@@ -58,18 +58,23 @@
 .eu-glass-theme .eu-suite-suggestion-scroll { opacity:var(--eu-gallery-popup-strength); }
 .eu-suite-suggestions [role="option"] {
   display:flex; align-items:center; justify-content:space-between; gap:10px;
-  min-height:38px; padding:6px 10px; box-sizing:border-box; overflow-wrap:anywhere;
+  min-height:38px; padding:6px 12px; box-sizing:border-box; overflow-wrap:anywhere;
   border-radius:calc(var(--suite-radius, var(--eu-radius-md, 10px)) * .65); cursor:default; user-select:none;
   color:var(--dk-text, var(--eu-text)); font:500 var(--eu-type-body, .875rem)/1.35 var(--dk-font, var(--eu-font, system-ui));
 }
 .eu-suite-suggestions [role="option"] > span { flex:none; max-width:50%; }
+/* Disable implicit transitions on the two changing surfaces. Even the
+   theme's reduced duration can leave the old choice behind for one frame. */
+.eu-suite-suggestions [role="option"], .eu-suite-suggestions code { transition-property:none; }
 .eu-suite-suggestions code { min-width:0; font:400 var(--eu-type-caption, .75rem)/1.3 ui-monospace,monospace; color:var(--dk-muted, var(--eu-muted)); text-align:end; }
-.eu-suite-suggestions [aria-selected="true"] { background:color-mix(in srgb,var(--dk-text, var(--eu-text)) 9%,transparent); }
+.eu-suite-suggestions [aria-selected="true"] { background-color:color-mix(in srgb,var(--dk-text, var(--eu-text)) 9%,transparent); }
 .eu-glass-theme .eu-suite-suggestions [role="option"] { border-radius:calc(var(--dk-radius) * .65); }
-.eu-glass-theme .eu-suite-suggestions [aria-selected="true"] { background:var(--dk-glass-hover-fill,var(--dk-hover)); }
+.eu-glass-theme .eu-suite-suggestions [aria-selected="true"] { background-color:var(--dk-glass-hover-fill,var(--dk-hover)); }
 @media (any-pointer:coarse) { .eu-suite-suggestions [role="option"] { min-height:44px; } }
 @media (forced-colors:active) {
   .eu-suite-suggestions { border:1px solid CanvasText; background:Canvas; }
+}
+@media (forced-colors:active),(prefers-contrast:more) {
   .eu-suite-suggestions [aria-selected="true"] { outline:2px solid Highlight; outline-offset:-2px; }
 }
 @media (prefers-reduced-motion:reduce) { .eu-suite-search-layer { transition:none; } }

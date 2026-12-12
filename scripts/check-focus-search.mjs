@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { checkSearchChoice } from './check-search-choice.mjs'
 
 // Pause the animation created by a real query edit. Check the rendered surface
 // and its optical receiver, not only the keyframes of a transparent wrapper.
@@ -225,6 +226,7 @@ export async function checkFocusSearch(browser, base) {
       await input.press('ArrowUp')
       await expect(options.last()).toHaveAttribute('aria-selected', 'true')
       await expect(input).toHaveAttribute('aria-activedescendant', await options.last().getAttribute('id'))
+      await checkSearchChoice(options, narrow)
       await input.press('ArrowDown')
       await expect(options.first()).toHaveAttribute('aria-selected', 'true')
       await expect(input).toHaveAttribute('aria-activedescendant', await options.first().getAttribute('id'))

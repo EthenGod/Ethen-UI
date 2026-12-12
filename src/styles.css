@@ -9,6 +9,7 @@
 @import "./components/icon-actions.css";
 @import './search/inline.css';
 @import './search/spotlight.css';
+@import './search/choice.css';
 @import "./recipes/recipes.css";
 @import "./layout/layout.css";
 @import "./motion/motion.css";

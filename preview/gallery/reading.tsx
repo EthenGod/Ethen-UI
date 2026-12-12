@@ -93,7 +93,7 @@ export function ReadingStudio({ library, settings, update }: ReadingFieldsProps 
     setHasAdjusted(true)
     setOverlay(null)
   }
-  return <section className="eu-reading" aria-label="阅读排版试用">
+  return <section className="eu-reading" aria-label="阅读排版试用" data-eu-reading-layer={overlay ?? undefined}>
     <ShellSurface className="eu-reading-spread" data-eu-glass-host={library === 'glass' ? 'surface' : undefined}>
       <div className="eu-reading-controls">
         <Fields settings={settings} update={update} />

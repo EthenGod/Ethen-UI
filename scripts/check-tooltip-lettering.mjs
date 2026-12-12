@@ -30,12 +30,31 @@ function measureLettering(bubble) {
   return drift
 }
 
+async function checkToolbarReflow(page, tip) {
+  // Stack the same buttons without changing their size or closing the hint.
+  await page.locator('.eu-review-line').evaluate(line => { line.style.flexDirection = 'column' })
+  await expect(tip).toHaveAttribute('data-placement', /^(left|right)$/)
+  await expect.poll(() => tip.evaluate(node => {
+    const box = node.getBoundingClientRect()
+    return box.left >= 11 && box.right <= innerWidth - 11 && node.scrollWidth <= node.clientWidth + 1
+  })).toBe(true)
+  await page.keyboard.press('Tab')
+  await expect(tip).toHaveText('收藏')
+  // A real pointer must still be able to reach the preceding button.
+  await page.mouse.move(4, 550)
+  const previous = page.getByRole('button', { name: '详情', exact: true })
+  await previous.hover()
+  await expect(tip).toContainText('共享文件')
+  await previous.click()
+  await expect(tip).toHaveCount(0)
+}
+
 export async function checkTooltipLettering(page, origin) {
   const size = page.viewportSize()
   try {
     await page.setViewportSize({ width: 390, height: 720 })
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
     for (const skin of ['default', 'glass']) {
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
       await page.goto(new URL('./review/?case=controls&hints&' + skin, origin).href)
       await page.getByRole('button', { name: '返回', exact: true }).focus()
       await page.keyboard.press('Tab')
@@ -61,9 +80,11 @@ export async function checkTooltipLettering(page, origin) {
         assert.equal(await tip.evaluate(node => node.getAnimations({ subtree: true }).length), 0)
       }
       await shared.dispose()
+      await checkToolbarReflow(page, tip)
+      await page.keyboard.press('Tab')
+      await expect(tip).toHaveText('收藏')
       await page.keyboard.press('Escape')
       await expect(tip).toHaveCount(0)
-      await page.emulateMedia({ reducedMotion: 'no-preference' })
     }
   } finally {
     await page.emulateMedia({ reducedMotion: 'no-preference' })

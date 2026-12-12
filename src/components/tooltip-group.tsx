@@ -4,33 +4,26 @@ import { Component, createContext, createRef, useCallback, useContext, useLayout
 import { Tooltip, TooltipContext, TooltipTrigger, TooltipTriggerStateContext, type TooltipProps } from 'react-aria-components/Tooltip'
 import { useSlottedContext } from 'react-aria-components/slots'
 import { useTheme } from '../theme.js'
+import { bubbleSize, measureGroup } from './tooltip-placement.js'
 
 type TriggerState = NonNullable<ContextType<typeof TooltipTriggerStateContext>>
 type Item = {
   binding: TooltipProps
   triggerRef: RefObject<Element | null>
   state: TriggerState
+  setLongGap: (value: boolean) => void
   label: string
   placement: TooltipProps['placement']
   className: string
   offset: number
 }
-type Active = Item & { anchor: Element | null; session: number }
+type Active = Item & { anchor: Element | null; session: number; position: Pick<Item, 'placement' | 'offset'> }
 type GroupActions = {
-  triggers: WeakSet<EventTarget>
+  triggers: Set<Element>
   show: (item: Item) => void
   hide: (ref: Item['triggerRef'], handoff: boolean) => void
 }
 const GroupContext = createContext<GroupActions | null>(null)
-
-function neighbors(a: Element | null, b: Element | null) {
-  if (!a?.isConnected || !b?.isConnected) return false
-  const first = a.getBoundingClientRect()
-  const second = b.getBoundingClientRect()
-  const gapX = Math.max(0, first.left - second.right, second.left - first.right)
-  const gapY = Math.max(0, first.top - second.bottom, second.top - first.bottom)
-  return Math.hypot(gapX, gapY) <= 24
-}
 
 // The bubble scales linearly in eased time but the text needs the reciprocal.
 // Bound the scale ratio between samples on each axis. A ratio of 1.18 keeps
@@ -102,11 +95,11 @@ class MovingTooltip extends Component<MovingProps> {
   }
 
   render() {
-    const { state, binding, className, placement, offset, label } = this.props.item
+    const { state, binding, className, position, label } = this.props.item
     return <TooltipTriggerStateContext.Provider value={state}>
       <TooltipContext.Provider value={binding}>
-        <Tooltip ref={this.rememberBubble} className={className} placement={placement} offset={offset}
-          style={{ width: 'max-content' }}>
+        <Tooltip ref={this.rememberBubble} className={className} {...position}
+          style={bubbleSize}>
           <span style={{ display: 'block', overflow: 'hidden' }}>
             <span ref={this.label} style={{ display: 'block' }}>{label}</span>
           </span>
@@ -124,17 +117,20 @@ export function SharedTooltipGroup({ children, reduced }: { children: ReactNode;
     pending.current = undefined
   }, [])
   useLayoutEffect(() => cancel, [cancel])
+  const triggers = useMemo(() => new Set<Element>(), [])
   const actions = useMemo<GroupActions>(() => ({
-    triggers: new WeakSet(),
+    triggers,
     show(item) {
       cancel()
       const anchor = item.triggerRef.current
+      const { adjacent, position } = measureGroup(anchor, triggers, item)
       setActive(last => {
         const same = last?.triggerRef === item.triggerRef
         // Shift+Tab can focus an earlier sibling before React reattaches the
         // previous ref. Check the last bound element while it's still connected.
-        const nearby = last && !same && neighbors(last.triggerRef.current ?? last.anchor, anchor)
-        return { ...item, anchor, state: { ...item.state, shouldSkipAnimation: !!nearby },
+        const before = last?.triggerRef.current ?? last?.anchor
+        const nearby = !same && before && adjacent.has(before)
+        return { ...item, anchor, position, state: { ...item.state, shouldSkipAnimation: !!nearby },
           session: (last?.session ?? 0) + (last && !same && !nearby ? 1 : 0) }
       })
     },
@@ -150,7 +146,26 @@ export function SharedTooltipGroup({ children, reduced }: { children: ReactNode;
       }, 0)
       else close()
     },
-  }), [cancel])
+  }), [cancel, triggers])
+  useLayoutEffect(() => {
+    const anchor = active?.anchor
+    const view = anchor?.ownerDocument.defaultView
+    if (!active?.state.isOpen || !anchor || !view) return
+    active.setLongGap(active.position.offset > active.offset)
+    const resize = () => {
+      const { position } = measureGroup(anchor, triggers, active)
+      if (position.placement === active.position.placement && position.offset === active.position.offset) return
+      setActive(last => last === active ? { ...active, position } : last)
+    }
+    // A toolbar can wrap while individual buttons keep their original size.
+    const observer = view.ResizeObserver && new view.ResizeObserver(resize)
+    if (anchor.parentElement) observer?.observe(anchor.parentElement)
+    view.addEventListener('resize', resize)
+    return () => {
+      observer?.disconnect()
+      view.removeEventListener('resize', resize)
+    }
+  }, [active, triggers])
   const clear = useCallback((ref: Item['triggerRef']) => {
     setActive(last => last?.triggerRef === ref && !last.state.isOpen ? null : last)
   }, [])
@@ -161,33 +176,39 @@ export function SharedTooltipGroup({ children, reduced }: { children: ReactNode;
 }
 
 type ContentProps = Pick<Item, 'label' | 'placement' | 'className' | 'offset'>
-function GroupTooltipContent({ label, placement, className, offset }: ContentProps) {
+function GroupTooltipContent({ label, placement, className, offset, setLongGap }: ContentProps & Pick<Item, 'setLongGap'>) {
   const group = useContext(GroupContext)
   const state = useContext(TooltipTriggerStateContext)
   const binding = useSlottedContext(TooltipContext)
   const triggerRef = binding?.triggerRef
   const open = state?.isOpen
   const anchor = useRef<Element | null>(null)
-  // A keyed button can be replaced without remounting its TooltipTrigger.
-  // The ref object survives, but neither the focus nor the hover belongs to it.
+  // Keep connected buttons registered across sibling updates. On a reverse
+  // trip React may open this item before it restores the next button's ref.
+  useLayoutEffect(() => () => {
+    if (anchor.current) group?.triggers.delete(anchor.current)
+    anchor.current = null
+  }, [group])
   useLayoutEffect(() => {
-    const trigger = triggerRef?.current
-    if (open && anchor.current && anchor.current !== trigger) state.close(true)
-    anchor.current = open ? trigger ?? null : null
-    if (!group || !trigger) return
-    group.triggers.add(trigger)
-    return () => { group.triggers.delete(trigger) }
+    const trigger = triggerRef?.current ?? null
+    if (anchor.current === trigger) return
+    if (anchor.current) {
+      group?.triggers.delete(anchor.current)
+      if (open) state.close(true)
+    }
+    anchor.current = trigger
+    if (trigger) group?.triggers.add(trigger)
   })
   // The React Aria trigger owns timers, dismissal, focus and aria-describedby.
   // Only an open trigger hands its public context to the shared portal.
   useLayoutEffect(() => {
     if (!group || !open || !state || !binding || !triggerRef) return
-    group.show({ binding, triggerRef, state, label, placement, className, offset })
+    group.show({ binding, triggerRef, state, label, placement, className, offset, setLongGap })
     const trigger = triggerRef.current
     let handoff = false
     const onBlur = (event: Event) => {
       const next = (event as FocusEvent).relatedTarget
-      handoff = !!next && group.triggers.has(next)
+      handoff = next instanceof Element && group.triggers.has(next)
     }
     const close = () => state.close(true)
     const onKey = (event: Event) => {
@@ -203,7 +224,7 @@ function GroupTooltipContent({ label, placement, className, offset }: ContentPro
       trigger?.removeEventListener('keydown', onKey)
       group.hide(triggerRef, handoff)
     }
-  }, [group, open, triggerRef, label, placement, className, offset])
+  }, [group, open, triggerRef, label, placement, className, offset, setLongGap])
   if (group || (state && !state.isOpen && state.shouldSkipAnimation)) return null
   return <Tooltip className={className} placement={placement} offset={offset}>{label}</Tooltip>
 }
@@ -211,12 +232,14 @@ function GroupTooltipContent({ label, placement, className, offset }: ContentPro
 export function SharedTooltip({ children, ...content }: ContentProps & { children: ReactNode }) {
   const group = useContext(GroupContext)
   const [open, setOpen] = useState(false)
+  // Only a label beyond an intervening row needs extra time to reach it.
+  const [longGap, setLongGap] = useState(false)
   // React Aria treats any keydown as a press, including Shift before Tab.
   // Keep its warmup cancellation. Once open, let focus move between neighbors
   // and close on actual activation, Escape or blur.
-  return <TooltipTrigger delay={500} closeDelay={100} isOpen={open} onOpenChange={setOpen} shouldCloseOnPress={!group || !open}>
+  return <TooltipTrigger delay={500} closeDelay={longGap ? 180 : 100} isOpen={open} onOpenChange={setOpen} shouldCloseOnPress={!group || !open}>
     {children}
-    <GroupTooltipContent {...content} />
+    <GroupTooltipContent {...content} setLongGap={setLongGap} />
   </TooltipTrigger>
 }
 

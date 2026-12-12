@@ -28,10 +28,38 @@ function mediaPreferences() {
 }
 
 describe('optional motion', () => {
-  for (const provider of [true, false]) it('follows live GlassTheme motion with provider ' + provider, () => {
-    function Preference() {
-      return <output>{useReducedMotionPreference() ? '静止' : '动态'}</output>
+  function Preference() {
+    return <output>{useReducedMotionPreference() ? '静止' : '动态'}</output>
+  }
+
+  it.each(['default', 'glass'])('keeps the %s motion preference across nested themes without changing siblings', outer => {
+    function scene(motion: 'system' | 'reduced') {
+      const children = <>
+        <Theme mode="light" data-testid="inner"><Preference /></Theme>
+        <GlassTheme mode="light" effects={false} data-testid="glass"><Preference /></GlassTheme>
+      </>
+      return <>
+        {outer === 'glass' ? <GlassTheme mode="dark" motion={motion} effects={false}>{children}</GlassTheme>
+          : <Theme mode="dark" motion={motion}>{children}</Theme>}
+        <Theme><Preference /></Theme>
+      </>
     }
+    const view = render(scene('system'))
+    expect(screen.getAllByText('动态')).toHaveLength(3)
+    view.rerender(scene('reduced'))
+    expect(screen.getByTestId('inner')).toHaveAttribute('data-reduce-motion', 'true')
+    expect(screen.getByTestId('glass')).toHaveAttribute('data-eu-glass-reduced', 'true')
+    expect(screen.getByTestId('inner')).toHaveAttribute('data-eu-mode', 'light')
+    expect(screen.getByTestId('glass')).toHaveAttribute('data-dk-mode', 'light')
+    expect(screen.getAllByText('静止')).toHaveLength(2)
+    expect(screen.getByText('动态')).toBeVisible()
+    view.rerender(scene('system'))
+    expect(screen.getAllByText('动态')).toHaveLength(3)
+    expect(screen.getByTestId('inner')).not.toHaveAttribute('data-reduce-motion')
+    expect(screen.getByTestId('glass')).not.toHaveAttribute('data-eu-glass-reduced')
+  })
+
+  for (const provider of [true, false]) it('follows live GlassTheme motion with provider ' + provider, () => {
     const scene = (value: number, reduced: boolean) => {
       const contents = <>
         <Preference />

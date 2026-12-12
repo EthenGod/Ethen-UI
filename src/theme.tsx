@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, useState, type HTMLAttributes } from 'react'
 import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider'
-import { useSystemDark, useSystemReducedMotion } from './lib/media.js'
+import { useSystemDark } from './lib/media.js'
+import { ThemeMotionContext, useThemeReducedMotion } from './lib/theme-motion.js'
 import { useLoadingVisibility } from './lib/loading-visibility.js'
 import { cn } from './lib/cn.js'
 
@@ -31,10 +32,9 @@ export interface ThemeProps extends HTMLAttributes<HTMLDivElement> {
 /** Scoped theme. Overlays portal into the same root so nested themes stay independent. */
 export function Theme({ mode = 'system', density = 'comfortable', accent = 'blue', motion = 'system', className, children, ...props }: ThemeProps) {
   const systemDark = useSystemDark(mode === 'system')
-  const systemReduced = useSystemReducedMotion(motion !== 'reduced')
+  const reducedMotion = useThemeReducedMotion(motion === 'reduced')
   const [portalContainer, setContainer] = useState<HTMLDivElement | null>(null)
   const resolvedMode = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode
-  const reducedMotion = motion === 'reduced' || systemReduced
   useLoadingVisibility(portalContainer, reducedMotion)
   const value = useMemo(() => ({ mode, resolvedMode, density, accent, motion, reducedMotion, portalContainer }), [mode, resolvedMode, density, accent, motion, reducedMotion, portalContainer])
   const getContainer = useMemo(() => () => portalContainer ?? (typeof document === 'undefined' ? null : document.body), [portalContainer])
@@ -42,7 +42,9 @@ export function Theme({ mode = 'system', density = 'comfortable', accent = 'blue
   return (
     <ThemeContext.Provider value={value}>
       <div {...props} ref={setContainer} className={cn('eu-theme', resolvedMode, className)} data-theme={resolvedMode} data-eu-mode={resolvedMode} data-eu-density={density} data-eu-accent={accent} data-reduce-motion={reducedMotion ? 'true' : undefined}>
-        <UNSAFE_PortalProvider getContainer={getContainer}>{children}</UNSAFE_PortalProvider>
+        <ThemeMotionContext.Provider value={reducedMotion}>
+          <UNSAFE_PortalProvider getContainer={getContainer}>{children}</UNSAFE_PortalProvider>
+        </ThemeMotionContext.Provider>
       </div>
     </ThemeContext.Provider>
   )

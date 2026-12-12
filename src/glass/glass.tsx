@@ -5,12 +5,11 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef } from 'react'
 import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider'
 import { mountGlass } from './glass-runtime.js'
-import { useSystemDark, useSystemReducedMotion } from '../lib/media.js'
+import { useSystemDark } from '../lib/media.js'
 import { useLoadingVisibility } from '../lib/loading-visibility.js'
-import { useTheme } from '../theme.js'
-import { GlassMotionContext } from './motion-context.js'
+import { ThemeMotionContext, useThemeReducedMotion } from '../lib/theme-motion.js'
 
-export function useGlassReducedMotion() { return useContext(GlassMotionContext) }
+export function useGlassReducedMotion() { return useContext(ThemeMotionContext) }
 
 export interface GlassThemeProps extends ComponentPropsWithoutRef<'div'> {
   mode?: 'light' | 'dark' | 'system'
@@ -24,9 +23,7 @@ export interface GlassThemeProps extends ComponentPropsWithoutRef<'div'> {
 export function GlassTheme({ mode = 'system', effects = true, motion = 'system', className, children, ...props }: GlassThemeProps) {
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
   const systemDark = useSystemDark(mode === 'system')
-  const systemReduced = useSystemReducedMotion(motion !== 'reduced')
-  const app = useTheme()
-  const reduced = motion === 'reduced' || systemReduced || app.reducedMotion
+  const reduced = useThemeReducedMotion(motion === 'reduced')
   useLoadingVisibility(container, reduced)
   const resolved = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode
   const getContainer = useMemo(() => () => container ?? (typeof document === 'undefined' ? null : document.body), [container])
@@ -37,9 +34,9 @@ export function GlassTheme({ mode = 'system', effects = true, motion = 'system',
   return (
     <div {...props} ref={setContainer} className={['eu-glass-theme', 'dk-theme', className].filter(Boolean).join(' ')}
       data-dk-theme="graphite-sky" data-dk-mode={resolved} data-eu-glass-reduced={reduced ? 'true' : undefined}>
-      <GlassMotionContext.Provider value={reduced}>
+      <ThemeMotionContext.Provider value={reduced}>
         <UNSAFE_PortalProvider getContainer={getContainer}>{children}</UNSAFE_PortalProvider>
-      </GlassMotionContext.Provider>
+      </ThemeMotionContext.Provider>
     </div>
   )
 }

@@ -14,7 +14,9 @@
 
 展厅的窗口尺寸仍由 CSS 控制。仅在真实列数或阅读、影集、导航排版切换时，对可见共享元素做可取消的短位移。仅在断点前后 36 CSS px 取样，宽度事件合到一帧。改变高度、远离断点或直接跳过未取样区间时由 CSS 即时布局。拖动、文字选区、活动浮层和减少动画不加位移。玻璃标题栏的分段导航保留镜片自身的布局更新，避免移动整块嵌套折射区域。窗口变化会结束在旧视口取帧的主题揭示。
 
-多个现有骨架可在容器上设 `data-eu-skeleton-sweep` 与可见加载时的 `data-eu-skeleton-active`；各骨架标记 `data-eu-skeleton-part`。用 CSS `--eu-skeleton-offset` 标记其相对于容器左缘的实际偏移，容器宽度定义同一个扫光坐标系。单独使用的骨架保持自身动画。停止加载后去掉 active，保留内容的淡入淡出。
+多个现有骨架可在容器上设 `data-eu-skeleton-sweep` 与可见加载时的 `data-eu-skeleton-active`，各骨架标记 `data-eu-skeleton-part`。用 CSS `--eu-skeleton-offset` 标记其相对于容器行起点的实际偏移，容器宽度定义同一个扫光坐标系。停止加载后去掉 active，保留内容的淡入淡出。
+
+`Theme` 与 `GlassTheme` 各自管理范围内的骨架循环。独立骨架按自身可见性暂停，组合骨架按行暂停。离屏时暂存原播放速率并设为零，返回时恢复。这样同一行的三个裁剪区域从同一进度继续，接入方的 CSS 仍能控制 `animation-play-state`。仅在有循环时观察视口和文档可见性，动画取消、节点卸载或切换到减少动效时解除观察。缺少 IntersectionObserver 或 getAnimations 时保留原生 CSS 和减少动效规则。保留上游 Skeleton 入口、ref 和静态选项。
 
 本文件记录组件库的实现边界和维护契约。交接状态、源码版本与下一步工作见 [HANDOFF.md](../HANDOFF.md)，实际验证及其限制见 [VALIDATION.md](../VALIDATION.md)。这里的实现说明不等于视觉验收通过。
 

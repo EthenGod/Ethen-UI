@@ -6,6 +6,7 @@ import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type
 import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider'
 import { mountGlass } from './glass-runtime.js'
 import { useSystemDark, useSystemReducedMotion } from '../lib/media.js'
+import { useSkeletonVisibility } from '../lib/skeleton-visibility.js'
 import { useTheme } from '../theme.js'
 import { GlassMotionContext } from './motion-context.js'
 
@@ -26,6 +27,7 @@ export function GlassTheme({ mode = 'system', effects = true, motion = 'system',
   const systemReduced = useSystemReducedMotion(motion !== 'reduced')
   const app = useTheme()
   const reduced = motion === 'reduced' || systemReduced || app.reducedMotion
+  useSkeletonVisibility(container, reduced)
   const resolved = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode
   const getContainer = useMemo(() => () => container ?? (typeof document === 'undefined' ? null : document.body), [container])
   useEffect(() => {

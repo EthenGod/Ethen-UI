@@ -2,6 +2,35 @@ import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 import { checkSkeletonSweep } from './check-skeleton-sweep.mjs'
 
+async function checkVisibility(holder, card) {
+  const sweep = await holder.evaluateHandle(el => el.getAnimations({ subtree: true }).filter(a => a.animationName))
+  try {
+    const states = () => sweep.evaluate(items => items.map(a => a.pending ? 'pending' : a.playbackRate === 0 ? 'frozen' : a.playState))
+    await expect.poll(states).toEqual(['running', 'running', 'running'])
+    await holder.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+    await expect(holder).not.toBeInViewport()
+    await expect.poll(states).toEqual(['frozen', 'frozen', 'frozen'])
+    const progress = () => sweep.evaluate(items => items.map(a => a.currentTime))
+    const frozen = await progress()
+    await holder.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    assert.deepEqual(await progress(), frozen)
+    await card.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    await expect(holder).toBeInViewport()
+    await expect.poll(states).toEqual(['running', 'running', 'running'])
+    await expect.poll(async () => (await progress()).every((t, i) => t > frozen[i])).toBe(true)
+    const resumed = await progress()
+    assert(Math.max(...resumed) - Math.min(...resumed) < 1, 'All three clips must resume on the same frame')
+    // A round trip must still let a consuming stylesheet pause a CSS animation.
+    const rule = await holder.page().addStyleTag({ content:
+      '.eu-show-skeleton-placeholder [data-eu-skeleton-part]::after { animation-play-state: paused !important }' })
+    try {
+      await expect.poll(states).toEqual(['paused', 'paused', 'paused'])
+    } finally { await rule.evaluate(el => el.remove()) }
+    await expect.poll(states).toEqual(['running', 'running', 'running'])
+    return { frozen, resumed }
+  } finally { await sweep.dispose() }
+}
+
 export async function checkGallerySkeleton(browser, base) {
   const report = []
   for (const library of ['default', 'glass']) for (const preference of ['normal', 'system', 'app']) {
@@ -44,6 +73,7 @@ export async function checkGallerySkeleton(browser, base) {
       await expect(holder).toHaveAttribute('aria-hidden', 'true')
       await expect(holder.locator('button, a, input, [tabindex]')).toHaveCount(0)
       assert.equal(await shape.getAttribute('aria-hidden'), 'true')
+      const visibility = compact ? undefined : await checkVisibility(holder, card)
       const motion = await checkSkeletonSweep(holder, compact)
       const dimensions = locator => locator.evaluate(element => [element.offsetWidth, element.offsetHeight])
       const outline = async cover => ({ frame: await dimensions(region), cover: await dimensions(cover) })
@@ -151,7 +181,7 @@ export async function checkGallerySkeleton(browser, base) {
         await expect(holder).toHaveCSS('opacity', '1')
         await checkSkeletonSweep(holder, true)
       }
-      report.push({ library, preference, motion, waiting, ready, intermediate, reverse, continued })
+      report.push({ library, preference, motion, visibility, waiting, ready, intermediate, reverse, continued })
     } finally { await page.close() }
   }
 

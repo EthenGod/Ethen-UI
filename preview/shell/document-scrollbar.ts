@@ -357,6 +357,16 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   }
   function keydown(event: KeyboardEvent) {
     if (!['Tab', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) return
+    // Text editing can consume Space, Home and the arrow keys without moving
+    // the page. PageDown also moves the caret on some platforms. Let an
+    // actual scroll reveal the rail, keeping the editor width steady otherwise.
+    const target = event.target
+    if (event.key !== 'Tab' && target instanceof win.HTMLElement &&
+        (target.isContentEditable || target instanceof win.HTMLTextAreaElement ||
+          (target instanceof win.HTMLInputElement && target.selectionStart !== null))) {
+      noteScrollInput(event)
+      return
+    }
     stopSeek()
     if (!keyboard) {
       keyboard = true

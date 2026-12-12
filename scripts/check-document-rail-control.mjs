@@ -199,5 +199,30 @@ export async function checkDocumentRailControl(browser, base) {
   } finally {
     await p.close()
   }
+  for (const skin of ['default', 'glass']) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 730 }, hasTouch: true })
+    try {
+      await page.goto(base + '?sample&mode=dark#' + skin)
+      const title = page.getByRole('textbox', { name: '封面标题' })
+      await expect(page.locator('body > .eu-document-scrollbar')).toHaveCount(1)
+      await title.focus()
+      const gap = () => page.evaluate(() => document.documentElement.hasAttribute('data-eu-document-gap'))
+      const width = await title.evaluate(e => e.offsetWidth)
+      assert.equal(await gap(), false)
+      for (const key of ['Home', 'Shift+End', 'Space', 'ArrowUp', 'ArrowDown']) {
+        await title.press(key)
+        assert.equal(await gap(), false, skin + ': editing a title must not claim the page gutter')
+      }
+      await expect(title).toHaveValue(' ')
+      assert.equal(await title.evaluate(e => e.offsetWidth), width)
+      await title.press('PageDown')
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0)
+      await expect.poll(gap).toBe(true)
+      await expect.poll(gap).toBe(false)
+      await title.press('Tab')
+      await expect.poll(gap).toBe(true)
+      checks.push({ skin, editingWidth: width, paging: true })
+    } finally { await page.close() }
+  }
   return checks
 }

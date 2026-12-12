@@ -576,19 +576,27 @@
    Keep press colour and the slider's drag ring without jumping in size. */
 .eu-theme[data-reduce-motion="true"] :is(.button, .drawer__trigger, .eu-select-field__popover .list-box-item):is(:active, [data-pressed]) { transform: none; }
 .eu-theme[data-reduce-motion="true"] .slider__thumb[data-dragging="true"]::after { scale: 1; }
-/* Keep the selected dot at its resting size. Only change the state, without
-   the extra press pulse or the checkmark's drawing delay. */
+/* Keep the selected dot at its resting size without the extra press pulse. */
 .eu-theme[data-reduce-motion="true"] :where(.radio__control) { scale: 1; }
 .eu-theme[data-reduce-motion="true"] :where(.radio[data-selected] .radio__indicator:empty)::before { scale: .4286; }
-.eu-theme[data-reduce-motion="true"] :where([data-slot="checkbox-default-indicator--checkmark"]) { transition: none; }
+/* A tiny nonzero duration starts transitions on every descendant with the
+   initial transition-property: all. Apply inherited colors and delayed marks
+   immediately. Keep the completion event for keyframe animations. */
 .eu-theme[data-reduce-motion="true"] *, .eu-theme[data-reduce-motion="true"] *::before, .eu-theme[data-reduce-motion="true"] *::after {
   animation-duration: .001ms !important;
   animation-iteration-count: 1 !important;
-  transition-duration: .001ms !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
   scroll-behavior: auto !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  .eu-theme *, .eu-theme *::before, .eu-theme *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  .eu-theme *, .eu-theme *::before, .eu-theme *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
 }
 @media (forced-colors: active) {
   .eu-theme :where(.button, .eu-panel, .eu-status-badge) { border: 1px solid CanvasText; }

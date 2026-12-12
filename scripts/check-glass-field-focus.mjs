@@ -107,7 +107,7 @@ async function check(mode, width, feature) {
         }
         if (before.shadow !== 'none') assert(after.shadow.startsWith(before.shadow + ', '), name + ' lost its original shadow')
       }
-      // The shared theme gives reduced-motion transitions a .001ms duration.
+      // Accept zero and the earlier .001ms timing when comparing older builds.
       if (feature?.name === 'prefers-reduced-motion') assert(after.durations.split(',').every(d => parseFloat(d) <= .000001))
       record.fields[name] = { before, after }
     }

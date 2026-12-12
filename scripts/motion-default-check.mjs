@@ -323,6 +323,32 @@ async function checkDrawerGesture(placement) {
   report.drawerGestures.push(result)
 }
 
+async function checkReducedPalette() {
+  const root = page.locator('.eu-suite-root')
+  const target = await root.getAttribute('data-eu-mode') === 'light' ? 'dark' : 'light'
+  // Sub-millisecond transitions can still run on every inherited color and
+  // leave controls showing the previous theme's text for several frames.
+  const events = await page.locator('[data-component="buttons"]').evaluateHandle(card => {
+    const log = []
+    const record = event => log.push(event.propertyName)
+    card.addEventListener('transitionrun', record)
+    return { log, stop: () => card.removeEventListener('transitionrun', record) }
+  })
+  try {
+    await page.locator('[data-eu-theme-toggle]').press('Space')
+    await expect(root).toHaveAttribute('data-eu-mode', target)
+    const transitions = await events.evaluate(async ({ log }) => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      return log
+    })
+    assert.equal(transitions.length, 0, 'Unexpected reduced transitions: ' + [...new Set(transitions)].join(', '))
+    return target
+  } finally {
+    await events.evaluate(({ stop }) => stop())
+    await events.dispose()
+  }
+}
+
 try {
   const entry = new URL(origin)
   entry.hash = 'default'
@@ -358,7 +384,8 @@ try {
     await page.mouse.up()
     await expect(like).toHaveAttribute('aria-pressed', 'true')
     if (phase === 'after') assert(pressIdentity, mode + ' reduction still scales the button')
-    report.reduced.push({ mode, duration, pressIdentity })
+    const palette = phase === 'after' ? await checkReducedPalette() : undefined
+    report.reduced.push({ mode, duration, pressIdentity, palette })
   }
   if (phase === 'after') {
     await page.emulateMedia({ reducedMotion: 'no-preference' })

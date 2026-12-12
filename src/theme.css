@@ -12,6 +12,7 @@
   --eu-button-danger-hover: color-mix(in srgb, var(--eu-button-danger) 92%, black);
   --eu-border: #dce1e7;
   --eu-control-border: #cdd4dd;
+  --eu-choice-border: color-mix(in srgb, var(--eu-muted) 70%, var(--eu-control-border));
   --eu-primary: #176bdb;
   --eu-primary-foreground: #ffffff;
   --eu-hover: #e9edf2;
@@ -240,16 +241,29 @@
   --eu-checkbox-fill: color-mix(in srgb, var(--accent) 80%, var(--eu-text));
 }
 .eu-theme :where(.checkbox:is([aria-invalid="true"], [data-invalid]) .checkbox__control) { --eu-checkbox-fill: var(--danger); }
-.eu-theme :where(.checkbox:not([data-selected], [data-indeterminate], [data-invalid], [data-disabled]) .checkbox__control) {
-  border-color: color-mix(in srgb, var(--eu-muted) 70%, var(--eu-control-border));
+.eu-theme :where(
+  .checkbox:not([data-selected], [data-indeterminate], [data-invalid], [data-disabled]) .checkbox__control,
+  .radio:not([data-selected], [data-invalid], [data-disabled]) .radio__control
+) {
+  border-color: var(--eu-choice-border);
 }
-.eu-theme :where(.checkbox:not([data-selected], [data-indeterminate], [data-invalid], [data-disabled]) [data-hovered="true"] .checkbox__control) {
+.eu-theme :where(
+  .checkbox:not([data-selected], [data-indeterminate], [data-invalid], [data-disabled]) [data-hovered="true"] .checkbox__control,
+  .radio:not([data-selected], [data-invalid], [data-disabled]) [data-hovered="true"] .radio__control
+) {
   border-color: var(--eu-muted);
 }
 .eu-theme :where(.checkbox:not([data-selected], [data-indeterminate], [data-invalid], [data-disabled]) [data-pressed="true"] .checkbox__control) {
   background-color: var(--accent-soft-hover);
 }
-.eu-theme :where(.checkbox__content[data-focus-visible="true"] .checkbox__control) {
+/* HeroUI presses the ring with the individual scale property. Keep the
+   existing color timings and give that property the 100ms press slot. */
+.eu-theme :where(.radio__control) { transition-property: background-color, border-color, scale; }
+.eu-theme :where(
+  .checkbox__content[data-focus-visible="true"] .checkbox__control,
+  .radio__content[data-focus-visible="true"] .radio__control,
+  .switch__content[data-focus-visible="true"] .switch__control
+) {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -266,9 +280,34 @@
 .eu-theme :where(:is(.switch, .checkbox, .radio)[data-disabled="true"] :is(.switch__control, .checkbox__control, .radio__control)) { opacity: .55; }
 .eu-theme :where(.switch[data-disabled="true"] .switch__thumb) { opacity: 1; }
 
-.eu-theme :where(.switch:not(.switch--sm):not(.switch--lg) .switch__control) { height: 22px; width: 40px; border-radius: 99px; }
-.eu-theme :where(.switch:not(.switch--sm):not(.switch--lg) .switch__thumb) { height: 18px; width: 18px; --switch-thumb-offset: calc(100% - 18px - 4px); border-radius: 50%; }
-.eu-theme :where(.switch__control) { box-shadow: inset 0 0 0 1px #1822300a; }
+/* Match the rem-based small and large tracks. The medium switch is 40 × 22
+   at 16px, with a 2px inset on all sides even when text is enlarged. */
+.eu-theme :where(.switch:not(.switch--sm):not(.switch--lg) .switch__control) { height: 1.375rem; width: 2.5rem; }
+.eu-theme :where(.switch:not(.switch--sm):not(.switch--lg) .switch__thumb) {
+  height: calc(1.375rem - 4px);
+  width: calc(1.375rem - 4px);
+  margin-inline-start: 2px;
+  --switch-thumb-offset: calc(100% - 1.375rem);
+  border-radius: 50%;
+}
+/* Keep a round thumb at each size. Leave custom icon slots their full width. */
+.eu-theme :where(.switch--sm .switch__thumb:empty) {
+  width: .75rem;
+  --switch-thumb-offset: calc(100% - .75rem - var(--spacing));
+  border-radius: 50%;
+}
+.eu-theme :where(.switch--lg .switch__thumb:empty) {
+  width: 1.25rem;
+  --switch-thumb-offset: calc(100% - 1.25rem - var(--spacing));
+  border-radius: 50%;
+}
+.eu-theme :where(.switch__control) { border-radius: 99px; box-shadow: inset 0 0 0 1px #1822300a; }
+.eu-theme :where(.switch:not([data-selected], [data-invalid], [data-disabled]) .switch__control) {
+  box-shadow: inset 0 0 0 1px var(--eu-choice-border);
+}
+.eu-theme :where(.switch:not([data-selected], [data-invalid], [data-disabled]) [data-hovered="true"] .switch__control) {
+  box-shadow: inset 0 0 0 1px var(--eu-muted);
+}
 .eu-theme :where(.switch__thumb) { background: #fff; box-shadow: 0 1px 3px #10182826; transition: inset-inline-start var(--eu-enter) var(--eu-spring), background-color var(--eu-exit) ease-out; }
 .eu-theme :where(.switch[data-selected="true"] .switch__thumb) { background: #fff; }
 
@@ -319,13 +358,56 @@
   box-shadow: inset 0 0 0 2px var(--focus);
 }
 @media (forced-colors: active) {
-  .eu-theme :where(.checkbox:is([data-selected], [data-indeterminate]) .checkbox__control) {
+  /* A shadow alone can disappear in forced colors. Use the system pairs
+     on the track and thumb, preserving their geometry and motion. */
+  .eu-theme :where(.switch__control) {
+    forced-color-adjust: none;
+    background-color: ButtonFace;
+    box-shadow: inset 0 0 0 1px ButtonText;
+    outline-color: Highlight;
+    transition: none;
+  }
+  .eu-theme :where(.switch__thumb) {
+    background: ButtonText;
+    color: ButtonFace;
+    box-shadow: none;
+    transition-property: inset-inline-start;
+  }
+  .eu-theme :where(
+    .checkbox:is([data-selected], [data-indeterminate]) .checkbox__control,
+    .radio[data-selected] .radio__control,
+    .switch[data-selected] .switch__control
+  ) {
     forced-color-adjust: none;
     background-color: Highlight;
     border-color: Highlight;
     outline-color: Highlight;
+    color: HighlightText;
+    box-shadow: none;
   }
   .eu-theme :where(.checkbox:is([data-selected], [data-indeterminate]) .checkbox__indicator svg) { color: HighlightText; }
+  .eu-theme :where(.checkbox__control) { transition: none; }
+  .eu-theme :where(.radio__control) { transition: scale 100ms var(--eu-ease-out); }
+  .eu-theme :where(.radio__indicator:empty)::before { transition-property: scale; }
+  .eu-theme :where(.radio[data-selected] .radio__indicator:empty)::before { background: HighlightText; }
+  .eu-theme :where(.switch[data-selected] .switch__thumb) { background: HighlightText; color: Highlight; }
+
+  /* Pair the label directly with its highlight. A sliding background can
+     leave HighlightText over Canvas while it crosses the strip. */
+  .eu-theme :where(.tabs__indicator) { visibility: hidden; transition: none; }
+  .eu-theme :where(.tabs__tab) { transition: none; }
+  .eu-theme :where(.tabs__tab[data-selected]) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    box-shadow: none;
+  }
+  .eu-theme .tabs__tab[data-focus-visible="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+  .eu-theme .tabs__tab[data-selected][data-focus-visible="true"] { outline-color: HighlightText; }
+
   .eu-theme .eu-select-field__popover .list-box-item[data-selected="true"] {
     forced-color-adjust: none;
     background: Highlight;
@@ -494,6 +576,11 @@
    Keep press colour and the slider's drag ring without jumping in size. */
 .eu-theme[data-reduce-motion="true"] :is(.button, .drawer__trigger, .eu-select-field__popover .list-box-item):is(:active, [data-pressed]) { transform: none; }
 .eu-theme[data-reduce-motion="true"] .slider__thumb[data-dragging="true"]::after { scale: 1; }
+/* Keep the selected dot at its resting size. Only change the state, without
+   the extra press pulse or the checkmark's drawing delay. */
+.eu-theme[data-reduce-motion="true"] :where(.radio__control) { scale: 1; }
+.eu-theme[data-reduce-motion="true"] :where(.radio[data-selected] .radio__indicator:empty)::before { scale: .4286; }
+.eu-theme[data-reduce-motion="true"] :where([data-slot="checkbox-default-indicator--checkmark"]) { transition: none; }
 .eu-theme[data-reduce-motion="true"] *, .eu-theme[data-reduce-motion="true"] *::before, .eu-theme[data-reduce-motion="true"] *::after {
   animation-duration: .001ms !important;
   animation-iteration-count: 1 !important;

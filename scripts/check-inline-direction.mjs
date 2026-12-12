@@ -1,5 +1,43 @@
 import { expect } from '@playwright/test'
 
+async function checkScaledSwitch(page, label) {
+  const track = label.locator('.dk-switch')
+  const input = label.getByRole('switch')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  try {
+    for (const dir of ['ltr', 'rtl']) {
+      await label.evaluate((el, dir) => {
+        el.style.removeProperty('direction')
+        el.style.zoom = '2'
+        el.dir = dir
+      }, dir)
+      if (!await input.isChecked()) await input.press('Space')
+      await track.scrollIntoViewIfNeeded()
+      const box = await track.boundingBox()
+      expect(box.width).toBeCloseTo(88, 0)
+      const x = box.x + (dir === 'rtl' ? 28 : 60), y = box.y + box.height / 2
+      const center = () => track.locator('.dk-thumb').evaluate(el => {
+        const rect = el.getBoundingClientRect()
+        return rect.left + rect.width / 2
+      })
+      await expect.poll(center).toBeCloseTo(x, 0)
+      // At double size 12 screen pixels are short of the midpoint. Release
+      // on the same side, then cross it with a 20px drag.
+      for (const distance of [12, 20]) {
+        const target = x + (dir === 'rtl' ? distance : -distance)
+        await page.mouse.move(x, y)
+        await page.mouse.down()
+        try {
+          await page.mouse.move(target, y)
+          await expect(track).toHaveAttribute('data-eu-switch-dragging', '')
+          await expect.poll(center).toBeCloseTo(target, 0)
+        } finally { await page.mouse.up() }
+        await expect(input).toBeChecked({ checked: distance < 16 })
+      }
+    }
+  } finally { await page.emulateMedia({ reducedMotion: 'no-preference' }) }
+}
+
 // A mounted slider can change its inline axis without a resize or input event.
 async function checkSliderDirection(page) {
   const root = page.locator('[data-component=glass-slider] .dk-range')
@@ -92,6 +130,7 @@ export async function checkInlineDirection(browser, base) {
     expect(Math.round(positions[7])).toBe(14)
     expect(Math.round(positions[11])).toBe(30)
     await checkSliderDirection(page)
+    await checkScaledSwitch(page, label)
     await page.goto(base + '?sample&mode=dark#default')
     const group = page.getByRole('radiogroup', { name: '预览按钮状态' })
     const choices = group.getByRole('radio')

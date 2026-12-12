@@ -195,8 +195,12 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       const { pointerId, pointerType, clientX, clientY } = event
       const options = { capture: true, passive: true, signal: press.signal }
       const mayDrag = track.contains(event.target as Node)
-      const rtl = mayDrag && win.getComputedStyle(track).direction === 'rtl'
-      const travel = mayDrag ? track.clientWidth - 4 - thumb.clientWidth : 0
+      const style = mayDrag ? win.getComputedStyle(track) : null
+      const rtl = style?.direction === 'rtl'
+      const travel = Number(style?.getPropertyValue('--eu-switch-travel')) || 0
+      // Pointer coordinates include ancestor transforms and zoom. Convert once
+      // at pickup, using the same 16-unit travel as the animated aperture.
+      const scale = mayDrag ? track.getBoundingClientRect().width / track.offsetWidth || 1 : 1
       const initial = input.checked ? travel : 0
       let dragging = false
       let frame = 0, dragX = clientX
@@ -232,7 +236,7 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       cancelGesture = cancel
       const disabled = () => input.matches(':disabled') || Boolean(target.closest('[inert]'))
       const direction = rtl ? -1 : 1
-      const proposed = (x: number) => initial + (x - clientX) * direction
+      const proposed = (x: number) => initial + (x - clientX) * direction / scale
       const position = (x: number) => Math.max(0, Math.min(travel, proposed(x)))
       function paintDrag(now: number) {
         const offset = position(dragX)
@@ -252,8 +256,8 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
         overpull = motion ? desired + (overpull - desired) * Math.exp(-step / 34) : 0
         const pulling = Math.abs(desired - overpull) > .02
         if (!pulling) overpull = desired
-        track.style.setProperty('--eu-switch-drag-x', visible + 'px')
-        track.style.setProperty('--eu-switch-drag-overpull', overpull + 'px')
+        track.style.setProperty('--eu-switch-drag-x', String(visible))
+        track.style.setProperty('--eu-switch-drag-overpull', String(overpull))
         const force = Math.abs(overpull) / 2.4
         track.style.setProperty('--eu-switch-pull-force', String(force))
         let springMoving = false
@@ -315,7 +319,7 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
           target.setPointerCapture(pointerId)
           track.setAttribute('data-eu-switch-dragging', '')
         }
-        const dx = event.clientX - dragX
+        const dx = (event.clientX - dragX) / scale
         if (canAnimate() && dx) {
           const elapsed = Math.max(8, Math.min(56, event.timeStamp - lastEvent))
           impulse = Math.tanh(dx / elapsed * 1.6)

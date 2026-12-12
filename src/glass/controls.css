@@ -6,9 +6,9 @@
   initial-value: 2.2px;
 }
 @property --eu-switch-offset {
-  syntax: '<length>';
+  syntax: '<number>';
   inherits: true;
-  initial-value: 0px;
+  initial-value: 0;
 }
 @property --eu-switch-lift {
   syntax: '<number>';
@@ -231,7 +231,11 @@
   --eu-switch-thumb-ink: white;
   --eu-switch-thumb-width: 22px;
   --eu-switch-thumb-height: 16px;
-  --eu-switch-offset: calc(var(--eu-switch-drag-x, var(--dk-thumb-x, 0px)) + var(--eu-switch-elastic-offset, 0px));
+  /* Keep travel unitless until paint. An inherited registered length can
+     pick up CSS zoom twice in a descendant's translate and mask. */
+  --eu-switch-travel: 16;
+  --eu-switch-half: calc(var(--eu-switch-travel) * .5px);
+  --eu-switch-offset: calc(var(--eu-switch-drag-x, var(--dk-thumb-x, 0)) + var(--eu-switch-elastic-offset, 0));
   --eu-switch-travel-time: 190ms;
   --eu-switch-travel-ease: linear(0, .27 13%, .67 32%, .94 52%, 1.025 72%, 1);
   --eu-switch-scale-time: 128ms;
@@ -243,7 +247,8 @@
   --eu-switch-scale-y: calc(var(--eu-switch-lens-scale) * (1 - .10 * var(--eu-switch-stretch)));
   /* Animate travel along the track. Mirror only the displayed offset, so a
      direction change cannot tween through a position outside the track. */
-  --eu-switch-lens-offset: calc(8px + (var(--eu-switch-offset) - 8px) * var(--eu-switch-sign, var(--eu-inline-sign, 1)) - 1.65px * var(--eu-switch-pose));
+  --eu-switch-lens-offset: calc(var(--eu-switch-half) + (var(--eu-switch-offset) * 1px - var(--eu-switch-half))
+    * var(--eu-switch-sign, var(--eu-inline-sign, 1)) - 1.65px * var(--eu-switch-pose));
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -269,7 +274,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   :scope:not([data-eu-glass-reduced='true']) .dk-switch {
-    --eu-switch-elastic-offset: var(--eu-switch-drag-overpull, 0px);
+    --eu-switch-elastic-offset: var(--eu-switch-drag-overpull, 0);
   }
 }
 .dk-switch::before { position: absolute; inset: -4px 0; border-radius: inherit; content: ''; }
@@ -281,7 +286,7 @@
 .dk-thumb {
   display: block;
   position: absolute;
-  left: 2px;
+  left: calc(50% - var(--eu-switch-half) - var(--eu-switch-thumb-width) / 2);
   top: calc((100% - var(--eu-switch-thumb-height)) / 2);
   z-index: 1;
   width: var(--eu-switch-thumb-width);
@@ -293,7 +298,7 @@
   scale: var(--eu-switch-scale-x) var(--eu-switch-scale-y);
   transition: background-color 190ms ease-out, box-shadow 190ms ease-out;
 }
-.dk-switch[data-checked] { --dk-thumb-x: 16px; }
+.dk-switch[data-checked] { --dk-thumb-x: var(--eu-switch-travel); }
 .dk-switch[data-disabled] { opacity: .45; cursor: default; }
 .dk-switch[aria-busy="true"] { opacity: 1; cursor: progress; }
 .eu-switch-track-pigment { display: none; }
@@ -310,7 +315,7 @@
     @supports (mask-composite: exclude) {
       .dk-switch {
         /* The lens, frost and pigment share a physical origin 8px left of centre. */
-        --eu-switch-pigment-origin: -8px;
+        --eu-switch-pigment-origin: calc(-1 * var(--eu-switch-half));
         --eu-switch-aperture-start: calc(12px + var(--eu-switch-pigment-origin));
         --eu-switch-aperture-width: 20px;
         --eu-switch-aperture-height: 14px;
@@ -358,11 +363,11 @@
       }
     }
     .dk-switch[data-checked] { --eu-switch-track-tint: 43%; }
-    @supports (mask-composite: exclude) and (color: color-mix(in srgb, black, white calc(100% * (1px / 16px)))) {
+    @supports (mask-composite: exclude) and (color: color-mix(in srgb, black, white 50%)) {
       .dk-switch {
         --eu-switch-off-paint: color-mix(in srgb, var(--dk-switch-off) 30%, transparent);
         --eu-switch-on-paint: color-mix(in srgb, var(--dk-switch-on) 43%, transparent);
-        --eu-switch-reveal: clamp(0%, calc(100% * var(--eu-switch-offset) / 16px), 100%);
+        --eu-switch-reveal: clamp(0%, calc(100% * var(--eu-switch-offset) / var(--eu-switch-travel)), 100%);
         --eu-switch-track-paint: color-mix(in srgb, var(--eu-switch-off-paint), var(--eu-switch-on-paint) var(--eu-switch-reveal));
       }
       @media (hover: hover) {

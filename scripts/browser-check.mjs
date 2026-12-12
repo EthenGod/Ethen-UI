@@ -19,6 +19,7 @@ import { checkGalleryIcons } from './check-gallery-icons.mjs'
 import { checkGlassContentPose } from './check-glass-content-pose.mjs'
 import { checkGlassPhysicalAudit } from './check-glass-physical-audit.mjs'
 import { checkGlassGestureInventory } from './check-glass-gesture-inventory.mjs'
+import { checkFrameTiming } from './check-frame-timing.mjs'
 import { checkGlassGestureScope, checkReadingPreviewEdge } from './check-glass-gesture-scope.mjs'
 import { checkInterruptedDrags } from './check-interrupted-drags.mjs'
 import { checkIconVocabulary } from './check-icon-vocabulary.mjs'
@@ -533,6 +534,7 @@ try {
   await check('glass-physical-scope-matrix', () => checkGlassPhysicalAudit(browser, baseUrl))
   await check('glass-gesture-policy-inventory', () => checkGlassGestureInventory(browser, baseUrl))
   await check('glass-foreground-gesture-scope', () => checkGlassGestureScope(browser, baseUrl))
+  await check('late-input-frame-timing', () => checkFrameTiming(browser, baseUrl))
   await check('glass-content-stays-on-moving-surfaces', () => checkGlassContentPose(browser, baseUrl))
   await check('glass-reading-preview-edge', () => checkReadingPreviewEdge(browser, baseUrl))
   await check('glass-search-and-window-drag-interruption', () => checkInterruptedDrags(browser, baseUrl))

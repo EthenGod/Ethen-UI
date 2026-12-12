@@ -97,10 +97,13 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     const delta = (paintedOffset ?? offset) - offset
     // Only the visual handle trails. A bounded exponential is continuous
     // through reversals and doesn't queue future scroll positions.
-    const tail = Math.max(-10, Math.min(10, delta * Math.exp(-(now - motionAt) / 28)))
+    // A scroll can be delivered after the current frame's timestamp. Never
+    // increase the lag or rewind its clock on that first frame.
+    const sample = Math.max(now, motionAt)
+    const tail = Math.max(-10, Math.min(10, delta * Math.exp(-(sample - motionAt) / 28)))
     renderThumb(Math.abs(tail) < .18 ? offset : offset + tail)
     if (paintedOffset !== offset) {
-      motionAt = now
+      motionAt = sample
       motionFrame = win.requestAnimationFrame(tick)
     }
   }

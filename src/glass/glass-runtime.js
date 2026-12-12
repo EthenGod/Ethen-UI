@@ -473,6 +473,8 @@ export function mountGlass(root, animate = true) {
           pressureTransitions.delete(el)
           continue
         }
+        // A press or reversal may have started after this frame's timestamp.
+        if (now < tween.start) continue
         const t = Math.min(1, (now - tween.start) / tween.duration),
           ease = 1 - Math.pow(1 - t, 3)
         rec.pressure = tween.from + (tween.to - tween.from) * ease
@@ -832,6 +834,12 @@ export function mountGlass(root, animate = true) {
     }
   }
   function tickMotion(now) {
+    // Input runs before paint. Integrating a stale frame backwards would
+    // amplify the spring instead of damping it, even on a stationary press.
+    if (now < motionTime) {
+      motionFrame = requestAnimationFrame(tickMotion)
+      return
+    }
     motionFrame = 0
     const dt = Math.min(0.05, (now - motionTime) / 1000)
     motionTime = now

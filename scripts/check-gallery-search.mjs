@@ -260,7 +260,8 @@ export async function checkGallerySearch(browser, base) {
         const filtered = await cards.count()
         let exitMaterial
         if (library === 'glass' && !narrow) {
-          await expect.poll(() => list.evaluate(el => Number(getComputedStyle(el).getPropertyValue('--eu-gallery-popup-strength')))).toBe(1)
+          await expect.poll(() => list.evaluate(el =>
+            Number(getComputedStyle(el.closest('.eu-suite-search-layer')).getPropertyValue('--eu-gallery-popup-strength')))).toBe(1)
           exitMaterial = await dismissGlassMenu(field)
         } else await field.press('Escape')
         await expect(list).toHaveCount(0)

@@ -65,7 +65,22 @@
 .eu-spot-scroll {
   max-height:min(480px, max(0px, calc(var(--eu-spot-space) - var(--eu-spot-bar-block) - var(--eu-spot-gap) - 2 * var(--eu-spot-pad) - 2px)));
 }
-.eu-spot-scroll > .eu-scroll-viewport { border-radius:var(--eu-spot-inner-radius); }
+.eu-spot-scroll > .eu-scroll-viewport {
+  border-radius:var(--eu-spot-inner-radius);
+  /* The panel and its material consume these values above the viewport.
+     Keep their motion and positioning out of each result's inherited style. */
+  --eu-spot-strength:initial;
+  --eu-lens-strength:initial;
+  --eu-lens-progress:initial;
+  --eu-lens-opacity:initial;
+  --eu-spot-width:initial;
+  --eu-spot-center:initial;
+  --eu-spot-top:initial;
+  --eu-spot-space:initial;
+  --eu-spot-text:initial;
+  --eu-spot-lines:initial;
+  --eu-spot-bar-block:initial;
+}
 .eu-spot-scroll ul { padding:0; margin:0; list-style:none; }
 .eu-spot-panel [role="option"] {
   box-sizing:border-box; display:flex; align-items:center; gap:14px; min-height:64px; padding:10px 14px; border-radius:var(--eu-spot-inner-radius);

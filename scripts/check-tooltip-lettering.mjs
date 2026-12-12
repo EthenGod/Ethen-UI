@@ -50,8 +50,23 @@ export async function checkTooltipLettering(page, origin) {
         }, .1)
         assert(drift < .01, skin + ' ' + key + ' glyph size drift ' + drift)
       }
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      const reduced = skin === 'glass' ? '[data-eu-glass-reduced=true]' : '[data-reduce-motion=true]'
+      await page.locator(reduced).first().waitFor()
+      const shared = await tip.elementHandle()
+      for (const key of ['Tab', 'Shift+Tab']) {
+        await page.keyboard.press(key)
+        await expect(tip).toContainText(key === 'Tab' ? '收藏' : '共享文件')
+        assert(await tip.evaluate((node, original) => node === original, shared), skin + ' replaced the shared tooltip')
+        assert.equal(await tip.evaluate(node => node.getAnimations({ subtree: true }).length), 0)
+      }
+      await shared.dispose()
+      await page.keyboard.press('Escape')
+      await expect(tip).toHaveCount(0)
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
     }
   } finally {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.setViewportSize(size)
   }
 }

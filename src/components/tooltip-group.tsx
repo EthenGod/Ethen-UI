@@ -1,6 +1,6 @@
 'use client'
 
-import { Component, createContext, createRef, useCallback, useContext, useLayoutEffect, useMemo, useState, type ContextType, type ReactNode, type RefObject } from 'react'
+import { Component, createContext, createRef, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ContextType, type ReactNode, type RefObject } from 'react'
 import { Tooltip, TooltipContext, TooltipTrigger, TooltipTriggerStateContext, type TooltipProps } from 'react-aria-components/Tooltip'
 import { useSlottedContext } from 'react-aria-components/slots'
 import { useTheme } from '../theme.js'
@@ -16,7 +16,11 @@ type Item = {
   offset: number
 }
 type Active = Item & { anchor: Element | null; session: number }
-type GroupActions = { show: (item: Item) => void; hide: (ref: Item['triggerRef']) => void }
+type GroupActions = {
+  triggers: WeakSet<EventTarget>
+  show: (item: Item) => void
+  hide: (ref: Item['triggerRef'], handoff: boolean) => void
+}
 const GroupContext = createContext<GroupActions | null>(null)
 
 function neighbors(a: Element | null, b: Element | null) {
@@ -114,8 +118,16 @@ class MovingTooltip extends Component<MovingProps> {
 
 export function SharedTooltipGroup({ children, reduced }: { children: ReactNode; reduced: boolean }) {
   const [active, setActive] = useState<Active | null>(null)
+  const pending = useRef<number | undefined>(undefined)
+  const cancel = useCallback(() => {
+    window.clearTimeout(pending.current)
+    pending.current = undefined
+  }, [])
+  useLayoutEffect(() => cancel, [cancel])
   const actions = useMemo<GroupActions>(() => ({
+    triggers: new WeakSet(),
     show(item) {
+      cancel()
       const anchor = item.triggerRef.current
       setActive(last => {
         const same = last?.triggerRef === item.triggerRef
@@ -126,11 +138,19 @@ export function SharedTooltipGroup({ children, reduced }: { children: ReactNode;
           session: (last?.session ?? 0) + (last && !same && !nearby ? 1 : 0) }
       })
     },
-    hide(ref) {
-      setActive(last => last?.triggerRef === ref && last.state.isOpen
+    hide(ref, handoff) {
+      const close = () => setActive(last => last?.triggerRef === ref && last.state.isOpen
         ? { ...last, state: { ...last.state, isOpen: false, shouldSkipAnimation: false } } : last)
+      // With no exit animation, blur unmounts the bubble before focus arrives.
+      // Let only another trigger in this group take it in the same focus change.
+      cancel()
+      if (handoff) pending.current = window.setTimeout(() => {
+        pending.current = undefined
+        close()
+      }, 0)
+      else close()
     },
-  }), [])
+  }), [cancel])
   const clear = useCallback((ref: Item['triggerRef']) => {
     setActive(last => last?.triggerRef === ref && !last.state.isOpen ? null : last)
   }, [])
@@ -147,23 +167,41 @@ function GroupTooltipContent({ label, placement, className, offset }: ContentPro
   const binding = useSlottedContext(TooltipContext)
   const triggerRef = binding?.triggerRef
   const open = state?.isOpen
+  const anchor = useRef<Element | null>(null)
+  // A keyed button can be replaced without remounting its TooltipTrigger.
+  // The ref object survives, but neither the focus nor the hover belongs to it.
+  useLayoutEffect(() => {
+    const trigger = triggerRef?.current
+    if (open && anchor.current && anchor.current !== trigger) state.close(true)
+    anchor.current = open ? trigger ?? null : null
+    if (!group || !trigger) return
+    group.triggers.add(trigger)
+    return () => { group.triggers.delete(trigger) }
+  })
   // The React Aria trigger owns timers, dismissal, focus and aria-describedby.
   // Only an open trigger hands its public context to the shared portal.
   useLayoutEffect(() => {
     if (!group || !open || !state || !binding || !triggerRef) return
     group.show({ binding, triggerRef, state, label, placement, className, offset })
     const trigger = triggerRef.current
+    let handoff = false
+    const onBlur = (event: Event) => {
+      const next = (event as FocusEvent).relatedTarget
+      handoff = !!next && group.triggers.has(next)
+    }
     const close = () => state.close(true)
     const onKey = (event: Event) => {
       if ('key' in event && typeof event.key === 'string'
         && !['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'AltGraph'].includes(event.key)) close()
     }
+    trigger?.addEventListener('blur', onBlur)
     trigger?.addEventListener('pointerdown', close)
     trigger?.addEventListener('keydown', onKey)
     return () => {
+      trigger?.removeEventListener('blur', onBlur)
       trigger?.removeEventListener('pointerdown', close)
       trigger?.removeEventListener('keydown', onKey)
-      group.hide(triggerRef)
+      group.hide(triggerRef, handoff)
     }
   }, [group, open, triggerRef, label, placement, className, offset])
   if (group || (state && !state.isOpen && state.shouldSkipAnimation)) return null

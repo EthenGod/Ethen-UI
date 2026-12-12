@@ -17,7 +17,26 @@ import {
   Switch,
   Tabs,
   ToggleField,
+  TooltipGroup,
 } from "../src/components/index.js";
+
+describe("TooltipGroup", () => {
+  it("keeps an updated label but drops the hint when its focused button is replaced", async () => {
+    const user = userEvent.setup();
+    const view = (key: string, label: string) => <TooltipGroup>
+      <TooltipGroup.Item label={label}><Button key={key}>预览</Button></TooltipGroup.Item>
+    </TooltipGroup>;
+    const { rerender } = render(view("a", "打开影集"));
+    await user.tab();
+    const tip = await screen.findByRole("tooltip");
+    rerender(view("a", "打开照片"));
+    expect(screen.getByRole("tooltip")).toBe(tip);
+    expect(screen.getByRole("button")).toHaveAccessibleDescription("打开照片");
+    rerender(view("b", "打开文件"));
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+    expect(screen.getByRole("button")).not.toHaveAttribute("aria-describedby");
+  });
+});
 
 describe("Accordion", () => {
   it("preserves the panel ref and returns focus to its own trigger on external close", () => {

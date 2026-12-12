@@ -1,6 +1,6 @@
 /* The narrow highlight uses the softened sweep described in SOURCES.md. */
 .eu-glass-skeleton {
-  --eu-skeleton-fill: color-mix(in srgb, var(--dk-text) 8%, transparent);
+  --eu-skeleton-fill: color-mix(in srgb, var(--dk-text) 12%, transparent);
   --eu-skeleton-sheen: color-mix(in srgb, var(--dk-surface) 62%, transparent);
   position: relative;
   overflow: hidden;
@@ -25,10 +25,9 @@
   animation: eu-glass-skeleton-sweep 2.1s linear infinite;
 }
 
-.eu-glass-skeleton:dir(rtl) { --eu-skeleton-direction: -1; }
 @keyframes eu-glass-skeleton-sweep {
-  from { translate: calc(-103% * var(--eu-skeleton-direction, 1)) 0; }
-  to { translate: calc(103% * var(--eu-skeleton-direction, 1)) 0; }
+  from { translate: calc(-103% * var(--eu-inline-sign, 1)) 0; }
+  to { translate: calc(103% * var(--eu-inline-sign, 1)) 0; }
 }
 
 [data-eu-glass-reduced='true'] .eu-glass-skeleton::after { content: none; animation: none; }

@@ -32,7 +32,7 @@
 .eu-data-toolbar > .eu-select-field { flex:0 0 170px; width:170px; }
 .eu-data-summary { margin-top:-11px; color:var(--eu-muted, var(--muted)); font-size:12px; }
 .eu-data-page { --eu-row-padding:17px; }
-.eu-data-list-container { border:1px solid var(--eu-border, var(--border)); border-radius:14px; overflow:hidden; background:var(--eu-surface, var(--surface)); }
+.eu-data-list-container,.eu-data-skeleton { border:1px solid var(--eu-border, var(--border)); border-radius:14px; overflow:hidden; background:var(--eu-surface, var(--surface)); }
 .eu-data-list { position:relative; list-style:none; margin:0; padding:0; }
 .eu-data-list-heading { padding:12px 20px; background:var(--eu-subtle, var(--surface-secondary)); font-size:var(--eu-type-caption, .75rem); color:var(--eu-muted, var(--muted)); }
 .eu-data-list li + li { border-top:1px solid var(--eu-border, var(--border)); }
@@ -42,11 +42,14 @@
 .eu-data-row > * { min-width:0; }
 .eu-data-row[data-selected="true"] { background:var(--eu-accent-soft, var(--accent-soft)); }
 .eu-data-row:focus-visible { outline:2px solid var(--eu-accent, var(--accent)); outline-offset:-3px; border-radius:8px; }
-.eu-data-skeleton { border:1px solid var(--eu-border, var(--border)); border-radius:14px; overflow:hidden; }
-.eu-data-skeleton-row { display:flex; align-items:center; gap:14px; padding-inline:20px; min-height:calc(1lh + 2 * var(--eu-row-padding)); }
+.eu-data-skeleton-row {
+  --eu-thumb-size:36px; --eu-thumb-gap:14px;
+  display:flex; align-items:center; gap:var(--eu-thumb-gap);
+  padding-inline:20px; min-height:calc(1lh + 2 * var(--eu-row-padding));
+}
 .eu-data-skeleton-row + .eu-data-skeleton-row { border-top:1px solid var(--eu-border, var(--border)); }
-.eu-data-skeleton-thumb { width:36px; height:36px; border-radius:10px; }
-.eu-data-skeleton-lines { flex:1; display:grid; gap:8px; }
+.eu-data-skeleton-thumb { width:var(--eu-thumb-size); height:var(--eu-thumb-size); border-radius:10px; }
+.eu-data-skeleton-lines { --eu-skeleton-offset:calc(var(--eu-thumb-size) + var(--eu-thumb-gap)); flex:1; display:grid; gap:8px; }
 .eu-data-skeleton-lines > .skeleton { height:9px; border-radius:5px; width:40%; }
 .eu-data-skeleton-lines > .skeleton + .skeleton { width:65%; opacity:.6; }
 .eu-detail-dialog { width:460px; max-width:calc(100vw - 24px); min-width:0; }

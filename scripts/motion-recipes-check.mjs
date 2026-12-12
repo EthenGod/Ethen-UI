@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { chromium, expect } from '@playwright/test'
+import { checkSkeletonSweep } from './check-skeleton-sweep.mjs'
 
 const [phase = 'after', base = 'http://127.0.0.1:4184/', output = 'artifacts/motion-audit/recipes'] = process.argv.slice(2)
 assert(['before', 'after'].includes(phase))
@@ -70,6 +71,7 @@ try {
       await expect(page.locator('.eu-data-results')).toHaveAttribute('aria-busy', 'true')
       assert.equal(await rows.count(), 0)
       assert.equal(await page.locator('.eu-data-skeleton :is(button, input, select, a[href], [tabindex="0"])').count(), 0)
+      if (final) await checkSkeletonSweep(page.locator('.eu-data-skeleton-row').first(), reduced)
       await listState.selectOption('error')
       await page.getByRole('button', { name: '重试' }).click()
       await expect(rows).toHaveCount(2)

@@ -1,0 +1,5 @@
+/* Some CSS bundlers rewrite :dir() as a language list. Read the explicit
+   direction where it is declared, so a nested dir can override its parent
+   even when the language stays the same. Only our own motion uses this sign. */
+:where([dir='ltr'], [dir='auto']) { --eu-inline-sign: 1; }
+:where([dir='rtl'], [dir='auto']:dir(rtl)) { --eu-inline-sign: -1; }

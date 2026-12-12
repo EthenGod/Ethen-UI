@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { checkSkeletonSweep } from './check-skeleton-sweep.mjs'
 
 export async function checkGallerySkeleton(browser, base) {
   const report = []
@@ -30,28 +31,55 @@ export async function checkGallerySkeleton(browser, base) {
       await expect(region).toHaveAttribute('aria-busy', 'true')
       await expect(holder).toBeVisible()
       await expect(holder).toHaveCSS('opacity', '1')
+      await card.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+      // The first pointer entry reserves the document scrollbar gutter.
+      // Measure both states with the same available page width.
+      await page.mouse.move(32, 32)
+      await expect(page.getByRole('scrollbar', { name: '页面滚动' })).toHaveCSS('opacity', '1')
+      await page.evaluate(async () => {
+        await document.fonts.ready
+        await new Promise(requestAnimationFrame)
+        await new Promise(requestAnimationFrame)
+      })
       await expect(holder).toHaveAttribute('aria-hidden', 'true')
       await expect(holder.locator('button, a, input, [tabindex]')).toHaveCount(0)
       assert.equal(await shape.getAttribute('aria-hidden'), 'true')
-      const motion = await holder.evaluate(element => getComputedStyle(element).animationName)
-      assert.equal(motion === 'none', compact)
+      const motion = await checkSkeletonSweep(holder, compact)
       const dimensions = locator => locator.evaluate(element => [element.offsetWidth, element.offsetHeight])
       const outline = async cover => ({ frame: await dimensions(region), cover: await dimensions(cover) })
       const waiting = await outline(shape)
-      const armFade = () => region.evaluate(el => {
+      const armFade = (live = false) => region.evaluate((el, live) => {
+        // Observe the state commit. A delayed transitionrun event can arrive
+        // after short transitions have already left the animation list.
         el.coverTransitions = null
-        el.addEventListener('transitionrun', function pause(event) {
-          if (!event.target.matches('figure') || event.propertyName !== 'opacity') return
-          el.removeEventListener('transitionrun', pause)
+        const observer = new MutationObserver(() => {
+          observer.disconnect()
+          if (!live) el.coverEvents?.abort()
           el.coverTransitions = el.getAnimations({ subtree: true })
             .filter(animation => animation.effect.target.matches('.eu-show-skeleton-item') &&
               animation.transitionProperty === 'opacity')
+          if (live) return
           for (const animation of el.coverTransitions) {
             animation.pause()
             animation.currentTime = Math.min(75, animation.effect.getTiming().duration / 2)
           }
         })
-      })
+        observer.observe(el, { attributes: true, attributeFilter: ['aria-busy'] })
+        if (live) {
+          // Keep reversal on the native clock. Firefox retargets a paused,
+          // manually sought transition against wall time. Stretch just this
+          // test round-trip and sample the last frame before activation.
+          for (const item of el.children) item.style.transitionDuration = '1800ms, 0s'
+          el.querySelector('figure').style.transitionDelay = '0s, 1800ms'
+          el.coverEvents = new AbortController()
+          const key = () => {
+            if (el.getAttribute('aria-busy') === 'true') el.beforeEnter = Number(getComputedStyle(el.querySelector('figure')).opacity)
+          }
+          for (const type of ['keydown', 'keyup', 'click']) {
+            el.ownerDocument.addEventListener(type, key, { capture: true, signal: el.coverEvents.signal })
+          }
+        }
+      }, live)
       const fadeFrame = async () => {
         await expect.poll(() => region.evaluate(el => el.coverTransitions?.length ?? 0)).toBe(2)
         const frame = await region.evaluate(el => {
@@ -66,6 +94,7 @@ export async function checkGallerySkeleton(browser, base) {
             translate: style.translate, scale: style.scale, transform: style.transform,
             coverBox: box(cover), placeholderBox: box(placeholder),
             startingCover: Number(el.coverTransitions.find(a => a.effect.target === cover).effect.getKeyframes()[0].opacity),
+            beforeEnter: el.beforeEnter,
             properties: el.coverTransitions.map(animation => animation.transitionProperty) }
         })
         assert(frame.cover > 0 && frame.cover < 1 && frame.placeholder > 0 && frame.placeholder < 1)
@@ -79,22 +108,26 @@ export async function checkGallerySkeleton(browser, base) {
       await page.evaluate(() => window.releaseCoverDecode())
       await expect(region.getByRole('img', { name: '小巴哈马浅滩的卫星照片' })).toBeVisible()
       await expect(region).toHaveAttribute('aria-busy', 'false')
+      assert.equal(await holder.evaluate(el => el.getAnimations({ subtree: true }).filter(a => a.animationName).length), 0)
       let intermediate
       if (!compact) {
         intermediate = await fadeFrame()
+        assert.equal(await region.locator('figure').evaluate(el => el.getAnimations()
+          .find(a => a.transitionProperty === 'opacity').effect.getTiming().duration), 180)
         await settleFade()
       } else {
         assert.equal(await region.locator('figure').evaluate(el => el.getAnimations().length), 0)
       }
       const ready = await outline(region.getByRole('img'))
       assert.deepEqual(ready, waiting, 'Decoding the image must preserve the reserved geometry')
-      if (!compact) await armFade()
+      if (!compact) await armFade(true)
       await card.getByRole('button', { name: '查看骨架' }).click()
       await expect(region).toHaveAttribute('aria-busy', 'true')
       await expect(holder).toHaveAttribute('aria-hidden', 'true')
       await expect(region.getByRole('img')).toHaveCount(0)
       let reverse, continued
       if (!compact) {
+        await expect.poll(() => region.locator('figure').evaluate(el => Number(getComputedStyle(el).opacity))).toBeLessThan(.85)
         reverse = await fadeFrame()
         assert.equal(reverse.startingCover, 1)
         await armFade()
@@ -102,15 +135,21 @@ export async function checkGallerySkeleton(browser, base) {
       await card.getByRole('button', { name: '查看封面' }).press('Enter')
       if (!compact) {
         continued = await fadeFrame()
-        assert(Math.abs(continued.startingCover - reverse.cover) < .03, 'Rapid reversal must start from the current opacity')
+        assert(continued.beforeEnter > 0 && continued.beforeEnter <= reverse.cover)
+        assert(Math.abs(continued.startingCover - continued.beforeEnter) < .03, 'Rapid reversal must start from the current opacity ' + JSON.stringify({reverse,continued}))
         await settleFade()
+        await region.evaluate(el => {
+          el.querySelector('figure').style.removeProperty('transition-delay')
+          for (const item of el.children) item.style.removeProperty('transition-duration')
+        })
       }
       await expect(region).toHaveAttribute('aria-busy', 'false')
       assert.deepEqual(await outline(region.getByRole('img')), waiting)
       if (!compact) {
         await page.emulateMedia({ reducedMotion: 'reduce' })
         await card.getByRole('button', { name: '查看骨架' }).click()
-        await expect.poll(() => holder.evaluate(element => getComputedStyle(element).animationName)).toBe('none')
+        await expect(holder).toHaveCSS('opacity', '1')
+        await checkSkeletonSweep(holder, true)
       }
       report.push({ library, preference, motion, waiting, ready, intermediate, reverse, continued })
     } finally { await page.close() }

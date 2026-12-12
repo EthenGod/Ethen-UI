@@ -1,5 +1,6 @@
 @import './palette.css';
 @import './theme.css';
+@import '../components/inline-direction.css';
 @import './controls.css';
 @import './material.css';
 @import './adapters.css';

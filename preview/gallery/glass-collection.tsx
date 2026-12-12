@@ -18,6 +18,8 @@ function GlassScene({ children, className = '' }: { children: ReactNode; classNa
   const { resolvedMode, reducedMotion } = useTheme()
   const portalTarget = useContext(GalleryOverlayHostContext)
   useEffect(() => {
+    // Leave the static material in place if visibility cannot be observed.
+    if (typeof IntersectionObserver === 'undefined') return
     let visible = false
     const update = () => setActive(visible && !document.hidden)
     const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update() }, { threshold: .02 })

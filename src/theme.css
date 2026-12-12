@@ -392,6 +392,9 @@
   min-width: 0; padding-block: 5px; line-height: 1.15;
 }
 .eu-theme :where(.tabs__panel) { margin-top: 10px; }
+/* Shared selection transitions read the previous element's animations.
+   A host without that API can still place the indicator immediately. */
+[data-eu-static-selection] :is([data-slot="tabs-indicator"], .tabs__panel) { transition: none; }
 
 /* The chevrons and the fade use the same edge. ScrollShadow may retain
    flags from the previous orientation, so only read the current axis. */

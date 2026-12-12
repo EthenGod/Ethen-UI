@@ -130,6 +130,9 @@ function SliderPreview() {
 }
 
 function ResizablePreview() {
+  if (typeof ResizeObserver === 'undefined') {
+    return <Notice tone="warning" title="当前浏览器无法调整分栏">拖动分栏需要 ResizeObserver。仍可查看示例代码。</Notice>
+  }
   return <div className="eu-show-foundation eu-show-resizable-demo"><ResizablePanelGroup orientation="horizontal"><ResizablePanel defaultSize="45%" minSize="25%"><div className="eu-show-resize-pane eu-show-resize-pane-first"><Layers data-eu-icon-passive="pane" size={21} strokeWidth={1.5} /><span>导航</span></div></ResizablePanel><ResizableHandle aria-label="调整演示分栏宽度" /><ResizablePanel minSize="25%"><div className="eu-show-resize-pane"><FileText data-eu-icon-passive="document" size={21} strokeWidth={1.5} /><span>内容</span></div></ResizablePanel></ResizablePanelGroup><span className="eu-show-foundation-note">拖动分隔线，或使用方向键</span></div>
 }
 

@@ -5,6 +5,7 @@ import { Search, X } from 'lucide-react'
 import { useSpotlightPresence } from './spotlight-presence.js'
 import { useSearchChoice, withSelection } from './choice.js'
 import { ScrollArea } from '../components/scroll-area.js'
+import { watchContentSize } from '../lib/content-size.js'
 import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
 import type { SearchItem, SearchSurface, SpotlightSearchProps } from './types.js'
 
@@ -241,9 +242,7 @@ export function Spotlight<T extends SearchItem>(props: SpotlightSearchProps<T> &
       box.toggleAttribute('data-multiline', lines > 1)
     }
     update()
-    const observer = new ResizeObserver(update)
-    observer.observe(measure)
-    return () => observer.disconnect()
+    return watchContentSize(measure, update)
   }, [showing])
 
   function key(event: KeyboardEvent<HTMLTextAreaElement>) {

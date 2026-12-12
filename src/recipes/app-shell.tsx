@@ -4,6 +4,7 @@ import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type Re
 import { Menu, X } from 'lucide-react'
 import { Button } from '../components/index.js'
 import { cn } from '../lib/cn.js'
+import { watchContentSize } from '../lib/content-size.js'
 
 export interface NavigationItem {
   id: string
@@ -52,12 +53,11 @@ export function AppShell({ brand, items, activeItem, onNavigate, children, heade
     // An embedded shell may start below another toolbar, or have a wrapped header.
     const align = () => sidebar.style.setProperty('--eu-nav-top', Math.max(0, header.getBoundingClientRect().bottom) + 'px')
     align()
-    const resize = new ResizeObserver(align)
-    resize.observe(header)
+    const stop = watchContentSize(header, align)
     window.addEventListener('scroll', align, { capture: true, passive: true })
     window.addEventListener('resize', align)
     return () => {
-      resize.disconnect()
+      stop()
       window.removeEventListener('scroll', align, true)
       window.removeEventListener('resize', align)
     }

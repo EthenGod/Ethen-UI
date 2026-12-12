@@ -2,6 +2,7 @@
 
 import { ScrollShadow } from '@heroui/react/scroll-shadow'
 import { Tabs as HeroTabs, type TabsProps } from '@heroui/react/tabs'
+import { useIsSSR } from '@react-aria/ssr'
 import { mergeRefs } from '@react-aria/utils'
 import { Children, cloneElement, isValidElement, useLayoutEffect, useMemo, useRef, type ComponentProps } from 'react'
 import { useTheme } from '../theme.js'
@@ -87,7 +88,14 @@ function observeStrip(view: HTMLDivElement | null) {
   for (let node: Element | null = view; node; node = node.parentElement) {
     change.observe(node, { attributeFilter: ['dir'] })
   }
-  const resize = new ResizeObserver(() => update())
+  const win = view.ownerDocument.defaultView ?? window
+  const measure = () => update()
+  if (!win.ResizeObserver) {
+    measure()
+    win.addEventListener('resize', measure)
+    return () => { win.removeEventListener('resize', measure); change.disconnect() }
+  }
+  const resize = new win.ResizeObserver(measure)
   // In Firefox a zoom change can move the scroll offset without changing
   // the CSS box. Use physical pixels on the stationary viewport only.
   const pixels = typeof ResizeObserverEntry !== 'undefined' && 'devicePixelContentBoxSize' in ResizeObserverEntry.prototype
@@ -98,9 +106,14 @@ function observeStrip(view: HTMLDivElement | null) {
 
 function TabScroller({ ref, ...props }: ComponentProps<typeof ScrollShadow>) {
   const merged = useMemo(() => mergeRefs(ref, observeStrip), [ref])
+  // Automatic shadows require ResizeObserver. Keep native scroll controls
+  // available when the host cannot measure the strip.
+  const server = useIsSSR()
+  const native = !server && typeof ResizeObserver !== 'function'
   // The tab itself is the keyboard stop. Ignore the 1px rounding remainder
   // that can otherwise show a back arrow over the first RTL label at Home.
-  return <ScrollShadow {...props} ref={merged} tabIndex={-1} offset={1} />
+  return <ScrollShadow {...props} ref={merged} tabIndex={-1} offset={1}
+    isEnabled={server || native ? false : props.isEnabled} hideScrollBar={native ? false : props.hideScrollBar} />
 }
 
 function arrowStep(button: HTMLButtonElement) {
@@ -161,7 +174,10 @@ function TabListContainer({ render, ...props }: ComponentProps<typeof HeroTabs.L
   }} />
 }
 
-function TabsRoot(props: TabsProps) { return <HeroTabs.Root {...props} /> }
+function TabsRoot(props: TabsProps) {
+  const staticSelection = !useIsSSR() && typeof Element.prototype.getAnimations !== 'function'
+  return <HeroTabs.Root {...props} data-eu-static-selection={staticSelection || undefined} />
+}
 
 export const Tabs: typeof HeroTabs = /* @__PURE__ */ (() => {
   const Root = Object.assign(TabsRoot, { displayName: HeroTabs.displayName })

@@ -18,7 +18,11 @@
   .eu-theme :where([data-slot="spinner"].spinner) {
     animation-timing-function: var(--eu-icon-wait-ease);
   }
+  .eu-glass-theme button[data-pending] > svg[data-eu-icon-state="pending"]:not(:where([data-reduce-motion="true"], [data-eu-glass-reduced="true"]) *) {
+    animation: eu-icon-wait 900ms var(--eu-icon-wait-ease) infinite;
+  }
 }
+@keyframes eu-icon-wait { to { rotate: 1turn; } }
 
 /* Opt in only the action glyph. Labels, focus rings and click targets stay still. */
 @media (prefers-reduced-motion: no-preference) {

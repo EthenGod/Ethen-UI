@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { checkLoadingVisibility } from './check-loading-visibility.mjs'
 
 export async function checkProgressMotion(page, origin) {
   const url = new URL('./review/?case=controls&progress', origin).href
@@ -28,6 +29,7 @@ export async function checkProgressMotion(page, origin) {
     await page.goto(url)
     await expect(bar).toHaveAccessibleName(/Album_Export/)
     assert(await bar.evaluate(el => el.scrollWidth <= el.parentElement.clientWidth + 1))
+    await checkLoadingVisibility(page, fill, bar.locator('.progress-bar__track'))
     // The document stays Chinese while the nearest explicit direction changes.
     for (const dir of ['ltr', 'rtl']) {
       await bar.evaluate((el, value) => { el.dir = value }, dir)

@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, useState, type HTMLAttributes } from 'react'
 import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider'
 import { useSystemDark, useSystemReducedMotion } from './lib/media.js'
-import { useSkeletonVisibility } from './lib/skeleton-visibility.js'
+import { useLoadingVisibility } from './lib/loading-visibility.js'
 import { cn } from './lib/cn.js'
 
 export type ColorMode = 'system' | 'light' | 'dark'
@@ -35,7 +35,7 @@ export function Theme({ mode = 'system', density = 'comfortable', accent = 'blue
   const [portalContainer, setContainer] = useState<HTMLDivElement | null>(null)
   const resolvedMode = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode
   const reducedMotion = motion === 'reduced' || systemReduced
-  useSkeletonVisibility(portalContainer, reducedMotion)
+  useLoadingVisibility(portalContainer, reducedMotion)
   const value = useMemo(() => ({ mode, resolvedMode, density, accent, motion, reducedMotion, portalContainer }), [mode, resolvedMode, density, accent, motion, reducedMotion, portalContainer])
   const getContainer = useMemo(() => () => portalContainer ?? (typeof document === 'undefined' ? null : document.body), [portalContainer])
 

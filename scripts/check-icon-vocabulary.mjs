@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { checkLoadingVisibility } from './check-loading-visibility.mjs'
 
 function parts(icon) {
   return icon.evaluate(el => Array.from(el.children, p => {
@@ -65,6 +66,7 @@ async function coverFeedback(page, base, skin, reduced) {
   await expect(button).toHaveAttribute('aria-disabled', 'true')
   await expect(button).toHaveCSS('opacity', '1')
   const glyph = button.locator(skin === 'default' ? '[data-slot="spinner"]' : '.lucide-loader-circle')
+  if (!reduced) await checkLoadingVisibility(page, glyph)
   // A symmetric easing can be nonlinear even if the halfway angle is 180°.
   const result = await glyph.evaluate(el => {
     const css = getComputedStyle(el)

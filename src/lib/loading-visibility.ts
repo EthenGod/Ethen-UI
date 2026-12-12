@@ -1,15 +1,32 @@
 import { useEffect } from 'react'
 
-const parts = '.skeleton--shimmer, .skeleton--pulse, .eu-glass-skeleton[data-shimmer]'
-const names = new Set(['skeleton', 'pulse', 'eu-glass-skeleton-sweep', 'eu-skeleton-shared-sweep'])
+const skeletons = '.skeleton--shimmer, .skeleton--pulse, .eu-glass-skeleton[data-shimmer]'
+const spinner = '.spinner[data-slot="spinner"]'
+const wait = 'button[data-pending] > svg[data-eu-icon-state="pending"]'
+const progress = '.progress-bar:not([aria-valuenow]) .progress-bar__fill'
+const parts = [skeletons, spinner, wait, progress].join(', ')
+// Pair the animation with its component. Generic names such as spin and
+// pulse are also used by applications for unrelated effects.
+const targets = new Map([
+  ['skeleton', skeletons], ['pulse', skeletons],
+  ['eu-glass-skeleton-sweep', skeletons], ['eu-skeleton-shared-sweep', skeletons],
+  ['spin', spinner], ['eu-icon-wait', wait], ['eu-progress-travel', progress],
+])
 const theme = '.eu-theme, .eu-glass-theme'
-const group = (part: Element) => part.closest('[data-eu-skeleton-sweep]') ?? part
+
+function anchor(part: Element, target: string) {
+  // The fill leaves its clip on every turn. Observing it could pause the
+  // loop outside its track and prevent the next turn from starting.
+  if (target === progress) return part.closest('.progress-bar__track') ?? part
+  if (target === skeletons) return part.closest('[data-eu-skeleton-sweep]') ?? part
+  return part
+}
 
 type Sweep = { visible: boolean; loops: Set<Animation> }
 
-// Keep HeroUI's component and ref intact. One observer per active theme watches
-// individual skeletons and whole rows, including clipped pseudo-elements.
-export function useSkeletonVisibility(root: HTMLElement | null, reduced: boolean) {
+// Keep the component and ref intact. One observer per active theme watches
+// loading indicators and whole skeleton rows, including pseudo-elements.
+export function useLoadingVisibility(root: HTMLElement | null, reduced: boolean) {
   useEffect(() => {
     if (!root || reduced || !root.getAnimations) return
     const doc = root.ownerDocument
@@ -31,7 +48,8 @@ export function useSkeletonVisibility(root: HTMLElement | null, reduced: boolean
     const update = (sweep: Sweep) => {
       if (sweep.visible && !doc.hidden) sweep.loops.forEach(resume)
       else for (const loop of sweep.loops) {
-        if (loop.playbackRate === 0) continue
+        // Changing iteration-count in CSS can reuse the Animation object.
+        if (loop.playbackRate === 0 || loop.effect?.getTiming().iterations !== Infinity) continue
         paused.set(loop, loop.playbackRate)
         loop.playbackRate = 0
         // The first intersection after a media change can precede WebKit's
@@ -50,9 +68,9 @@ export function useSkeletonVisibility(root: HTMLElement | null, reduced: boolean
       }
     }
 
-    const track = (part: Element, loop: Animation) => {
+    const track = (part: Element, loop: Animation, target: string) => {
       if (known.get(part) === loop) return
-      const node = group(part)
+      const node = anchor(part, target)
       let sweep = sweeps.get(node)
       if (!sweep) {
         if (node.closest(theme) !== root) return
@@ -87,15 +105,18 @@ export function useSkeletonVisibility(root: HTMLElement | null, reduced: boolean
     // The first start event discovers a whole newly mounted list in one pass.
     const discover = () => {
       for (const loop of root.getAnimations({ subtree: true })) {
-        if (!('animationName' in loop) || !names.has(String(loop.animationName))) continue
+        if (!('animationName' in loop)) continue
+        const target = targets.get(String(loop.animationName))
+        if (!target || loop.effect?.getTiming().iterations !== Infinity) continue
         const part = (loop.effect as KeyframeEffect | null)?.target
-        if (part instanceof win.Element && part.matches(parts)) track(part, loop)
+        if (part instanceof win.Element && part.matches(target)) track(part, loop, target)
       }
     }
     const start = (event: AnimationEvent) => {
-      if (!names.has(event.animationName) || !(event.target instanceof win.Element)) return
+      const target = targets.get(event.animationName)
+      if (!target || !(event.target instanceof win.Element)) return
       const el = event.target
-      if (el.matches(parts) && !known.has(el) && el.closest(theme) === root) discover()
+      if (el.matches(target) && !known.has(el) && el.closest(theme) === root) discover()
     }
     root.addEventListener('animationstart', start, true)
     if (root.querySelector(parts)) discover()

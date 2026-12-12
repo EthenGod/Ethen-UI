@@ -3,6 +3,7 @@
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Search, X } from 'lucide-react'
 import { useSpotlightPresence } from './spotlight-presence.js'
+import { useSearchChoice } from './choice.js'
 import { ScrollArea } from '../components/scroll-area.js'
 import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
 import type { SearchItem, SearchSurface, SpotlightSearchProps } from './types.js'
@@ -28,15 +29,15 @@ function highlight(text: string, query: string) {
   return <>{text.slice(0, start)}<mark>{text.slice(start, start + query.length)}</mark>{text.slice(start + query.length)}</>
 }
 
-const SpotlightOption = memo(function SpotlightOption({ title, description, icon, index, id, term, selected, onPoint, onActivate }: {
-  title: string; description?: string; icon?: ReactNode; index: number; id: string; term: string; selected: boolean
-  onPoint: (index: number) => void
+const SpotlightOption = memo(function SpotlightOption({ title, description, icon, index, id, itemId, term, selected, onPoint, onActivate }: {
+  title: string; description?: string; icon?: ReactNode; index: number; id: string; itemId: string; term: string; selected: boolean
+  onPoint: (id: string, index: number) => void
   onActivate: (index: number, event: MouseEvent<HTMLLIElement>) => void
 }) {
   return <li id={id} role="option" aria-selected={selected}
     onMouseDown={event => event.preventDefault()}
     onPointerMove={event => {
-      if (event.pointerType === 'mouse' && !event.buttons && (event.movementX || event.movementY)) onPoint(index)
+      if (event.pointerType === 'mouse' && !event.buttons && (event.movementX || event.movementY)) onPoint(itemId, index)
     }}
     onClick={event => onActivate(index, event)}>
     <span className="eu-spot-item-icon" aria-hidden="true">{icon ?? <Search data-eu-icon-action="focus" size={18} aria-hidden="true" />}</span>
@@ -59,10 +60,10 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
   const size = useRef<Animation | null>(null), fade = useRef<Animation | null>(null)
   const before = useRef<{ height: number; opacity: number } | null>(null)
   const [showing, setShowing] = useState(false), [query, setQuery] = useState('')
-  const [draft, setDraft] = useState<string | null>(null), [choice, setChoice] = useState(0)
+  const [draft, setDraft] = useState<string | null>(null)
   const term = query.trim().toLocaleLowerCase()
   const found = useMemo(() => term ? items.filter(item => match(item, term)) : items, [items, match, term])
-  const active = found.length ? Math.min(choice, found.length - 1) : -1
+  const { active, select, point } = useSearchChoice(found, viewport, showing, query, true)
   const optionId = (index: number) => id + '-option-' + index
 
   function stopMotion() {
@@ -74,10 +75,9 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
     const box = panel.current!, list = rows.current!
     before.current = reduced ? null : { height: box.getBoundingClientRect().height, opacity: fade.current ? Number(getComputedStyle(list).opacity) : .75 }
     stopMotion()
-    setQuery(text); setChoice(0)
+    setQuery(text); select(undefined)
   }
   useLayoutEffect(() => {
-    if (viewport.current) viewport.current.scrollTop = 0
     const from = before.current
     before.current = null
     if (!showing || !from || reduced) return
@@ -112,7 +112,7 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
       before.current = null; composing.current = false; press.current = null
       box.style.removeProperty('--eu-spot-lines')
       delete box.dataset.multiline
-      setQuery(''); setDraft(null); setChoice(0)
+      setQuery(''); setDraft(null); select(undefined)
       box.style.setProperty('--eu-spot-strength', '0')
       box.showModal()
       setShowing(true)
@@ -250,9 +250,9 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
       if (active >= 0) choose(found[active])
     } else if (found.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault()
-      const next = (active + (event.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length
-      setChoice(next)
-      input.current?.ownerDocument.getElementById(optionId(next))?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+      const down = event.key === 'ArrowDown'
+      const next = active < 0 ? (down ? 0 : found.length - 1) : (active + (down ? 1 : -1) + found.length) % found.length
+      select(found[next].id)
     }
   }
 
@@ -320,7 +320,7 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
         <ScrollArea className="eu-spot-scroll" viewport={<div ref={viewport} />}
           content={<ul ref={rows} role="listbox" id={id + '-results'} aria-label="搜索结果" />}>
           {found.map((item, index) => <SpotlightOption key={item.id} title={item.title} description={item.description} icon={item.icon} index={index}
-            id={optionId(index)} term={term} selected={index === active} onPoint={setChoice} onActivate={activateRow} />)}
+            id={optionId(index)} itemId={item.id} term={term} selected={index === active} onPoint={point} onActivate={activateRow} />)}
         </ScrollArea>
         {!found.length && <p className="eu-spot-empty">没有找到相关内容</p>}
       </Surface>

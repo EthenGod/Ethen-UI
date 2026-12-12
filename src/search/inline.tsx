@@ -3,15 +3,18 @@
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent } from 'react'
 import { useOverlayPosition } from 'react-aria/useOverlayPosition'
 import { ScrollArea } from '../components/scroll-area.js'
+import { useSearchChoice } from './choice.js'
 import { FocusShade } from './focus-shade.js'
 import type { FocusSearchProps, SearchFieldSkinProps, SearchItem, SearchSurface } from './types.js'
 
 const Suggestion = memo(function Suggestion({ listId, itemId, title, name, index, active, onPoint, onActivate }: {
   listId: string; itemId: string; title: string; name?: string; index: number; active: boolean
-  onPoint: (id: string) => void; onActivate: (index: number, detail: number) => void
+  onPoint: (id: string, index: number) => void; onActivate: (index: number, detail: number) => void
 }) {
-  return <li role="option" id={listId + '-' + itemId} aria-selected={active}
-    onPointerMove={event => { if (!event.buttons && event.pointerType === 'mouse') onPoint(itemId) }}
+  return <li role="option" id={listId + '-' + index} aria-selected={active}
+    onPointerMove={event => {
+      if (event.pointerType === 'mouse' && !event.buttons && (event.movementX || event.movementY)) onPoint(itemId, index)
+    }}
     onClick={event => onActivate(index, event.detail)}>
     <span>{title}</span>{name && <code>{name}</code>}
   </li>
@@ -31,8 +34,8 @@ export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, r
   const [draft, setDraft] = useState<string | null>(null)
   const [request, setRequest] = useState<'all' | 'query' | null>(null)
   const [focused, setFocused] = useState(false)
-  const [active, setActive] = useState<string | null>(null)
   const open = Boolean(request && (request === 'all' || value.trim()) && matches.length && draft === null)
+  const { active, select, point } = useSearchChoice(matches, list, open, value)
   const [retained, setRetained] = useState<readonly T[]>([])
   const options = open ? matches : retained
   const [resultSide, setResultSide] = useState<'bottom end' | 'top end'>('bottom end')
@@ -100,22 +103,13 @@ export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, r
     }
   }, [focused])
 
-  useLayoutEffect(() => {
-    const menu = list.current
-    const option = active && menu?.querySelector<HTMLElement>('[aria-selected="true"]')
-    if (!open || !menu || !option) return
-    const top = option.offsetTop, bottom = top + option.offsetHeight
-    if (top < menu.scrollTop) menu.scrollTop = top
-    else if (bottom > menu.scrollTop + menu.clientHeight) menu.scrollTop = bottom - menu.clientHeight
-  }, [open, active])
-
-  const close = useCallback(() => { setRequest(null); setActive(null) }, [])
+  const close = useCallback(() => { setRequest(null); select(undefined) }, [select])
   const dismiss = useCallback(() => { close(); setFocused(false) }, [close])
   function change(text: string) {
     if (input.current?.ownerDocument.activeElement === input.current) setFocused(true)
     if (composing.current) { setDraft(text); return }
     setRequest(text.trim() && input.current?.ownerDocument.activeElement === input.current ? 'query' : null)
-    setActive(null)
+    select(undefined)
     onValueChange(text)
   }
   const choose = useCallback((item: T) => {
@@ -147,14 +141,13 @@ export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, r
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       if (!matches.length) return
       event.preventDefault()
-      const i = open ? matches.findIndex(item => item.id === active) : -1
+      const i = open ? active : -1
       const step = event.key === 'ArrowDown' ? 1 : -1
       const next = i < 0 ? (step > 0 ? 0 : matches.length - 1) : Math.max(0, Math.min(i + step, matches.length - 1))
-      setFocused(true); setRequest('all'); setActive(matches[next].id)
+      setFocused(true); setRequest('all'); select(matches[next].id)
     } else if (event.key === 'Enter' && open) {
       event.preventDefault()
-      const item = matches.find(option => option.id === active)
-      if (item) choose(item)
+      if (active >= 0) choose(matches[active])
       else dismiss()
     } else if (event.key === 'Tab') dismiss()
   }
@@ -172,7 +165,7 @@ export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, r
         onPointerCancel={() => { press.current = null }}
         onMouseDown={event => { if ((event.target as Element).closest('[role="option"]')) event.preventDefault() }} />}>
         {options.map((item, index) => <Suggestion key={item.id} listId={id} itemId={item.id} title={item.title}
-          name={item.name} index={index} active={active === item.id} onPoint={setActive} onActivate={activate} />)}
+          name={item.name} index={index} active={active === index} onPoint={point} onActivate={activate} />)}
       </ScrollArea>
     </Surface>
   </div> : null
@@ -204,7 +197,7 @@ export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, r
     <FocusShade active={focused} reduced={reduced} field={field} popup={layer} popupOpen={open} results={resultsRef} onDismiss={dismiss} />
     <Field label={label} placeholder={placeholder} clearLabel={clearLabel} inputRef={input} value={draft ?? value} onChange={change} suggestions={popup}
       inputProps={{ role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': open,
-        'aria-controls': open ? id : undefined, 'aria-activedescendant': open && active ? id + '-' + active : undefined,
+        'aria-controls': open ? id : undefined, 'aria-activedescendant': open && active >= 0 ? id + '-' + active : undefined,
         autoComplete: 'off', autoCorrect: 'off', autoCapitalize: 'none', spellCheck: false }} />
   </div>
 }

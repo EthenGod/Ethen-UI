@@ -2,8 +2,8 @@
 
 /*! Adapted from Desktop-UI-Kit theme.tsx and glass-surface.tsx, GPL-3.0-only.
  * Copyright EthenGod and contributors; revision 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. */
-import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef } from 'react'
-import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider'
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentPropsWithoutRef } from 'react'
+import { PortalHost } from '../lib/portal-host.js'
 import { mountGlass } from './glass-runtime.js'
 import { useSystemDark } from '../lib/media.js'
 import { useLoadingVisibility } from '../lib/loading-visibility.js'
@@ -26,7 +26,6 @@ export function GlassTheme({ mode = 'system', effects = true, motion = 'system',
   const reduced = useThemeReducedMotion(motion === 'reduced')
   useLoadingVisibility(container, reduced)
   const resolved = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode
-  const getContainer = useMemo(() => () => container ?? (typeof document === 'undefined' ? null : document.body), [container])
   useEffect(() => {
     if (container && effects) return mountGlass(container, !reduced)
   }, [container, effects, reduced])
@@ -35,7 +34,7 @@ export function GlassTheme({ mode = 'system', effects = true, motion = 'system',
     <div {...props} ref={setContainer} className={['eu-glass-theme', 'dk-theme', className].filter(Boolean).join(' ')}
       data-dk-theme="graphite-sky" data-dk-mode={resolved} data-eu-glass-reduced={reduced ? 'true' : undefined}>
       <ThemeMotionContext.Provider value={reduced}>
-        <UNSAFE_PortalProvider getContainer={getContainer}>{children}</UNSAFE_PortalProvider>
+        <PortalHost container={container}>{children}</PortalHost>
       </ThemeMotionContext.Provider>
     </div>
   )

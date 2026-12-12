@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useState, type HTMLAttributes } from 'react'
-import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider'
+import { PortalHost } from './lib/portal-host.js'
 import { useSystemDark } from './lib/media.js'
 import { ThemeMotionContext, useThemeReducedMotion } from './lib/theme-motion.js'
 import { useLoadingVisibility } from './lib/loading-visibility.js'
@@ -37,13 +37,12 @@ export function Theme({ mode = 'system', density = 'comfortable', accent = 'blue
   const resolvedMode = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode
   useLoadingVisibility(portalContainer, reducedMotion)
   const value = useMemo(() => ({ mode, resolvedMode, density, accent, motion, reducedMotion, portalContainer }), [mode, resolvedMode, density, accent, motion, reducedMotion, portalContainer])
-  const getContainer = useMemo(() => () => portalContainer ?? (typeof document === 'undefined' ? null : document.body), [portalContainer])
 
   return (
     <ThemeContext.Provider value={value}>
       <div {...props} ref={setContainer} className={cn('eu-theme', resolvedMode, className)} data-theme={resolvedMode} data-eu-mode={resolvedMode} data-eu-density={density} data-eu-accent={accent} data-reduce-motion={reducedMotion ? 'true' : undefined}>
         <ThemeMotionContext.Provider value={reducedMotion}>
-          <UNSAFE_PortalProvider getContainer={getContainer}>{children}</UNSAFE_PortalProvider>
+          <PortalHost container={portalContainer}>{children}</PortalHost>
         </ThemeMotionContext.Provider>
       </div>
     </ThemeContext.Provider>

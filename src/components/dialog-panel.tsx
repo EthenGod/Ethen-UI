@@ -1,10 +1,10 @@
 'use client'
 
-import { Modal } from '@heroui/react/modal'
-import { ScrollArea } from './scroll-area.js'
-import { Drawer } from './drawer.js'
 import { useId, type ReactNode } from 'react'
 import { cn } from '../lib/cn.js'
+import { Drawer } from './drawer.js'
+import { Modal } from './modal.js'
+import { ScrollArea } from './scroll-area.js'
 
 export interface DialogPanelProps {
   open: boolean

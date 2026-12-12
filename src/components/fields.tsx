@@ -6,7 +6,7 @@ import { Input, type InputProps } from "@heroui/react/input";
 import { Label } from "@heroui/react/label";
 import { ListBox } from "@heroui/react/list-box";
 import { SearchField, type SearchFieldProps } from "@heroui/react/search-field";
-import { Select, type SelectProps } from "@heroui/react/select";
+import type { SelectProps } from "@heroui/react/select";
 import { Switch, type SwitchProps } from "@heroui/react/switch";
 import { TextField, type TextFieldProps } from "@heroui/react/textfield";
 import { Search, X } from "lucide-react";
@@ -14,6 +14,7 @@ import { useMemo, useState, type ReactNode, type Ref } from "react";
 import type { PressEvent } from "react-aria";
 import { fieldMessage } from "./field-message.js";
 import { ScrollArea } from "./scroll-area.js";
+import { Select } from "./select.js";
 import { cn } from "../lib/cn.js";
 
 export interface FieldProps

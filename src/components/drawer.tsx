@@ -2,6 +2,7 @@
 
 import { Drawer as HeroDrawer, type DrawerDialogProps, type DrawerProps } from '@heroui/react/drawer'
 import { useLayoutEffect, useRef, type ComponentProps, type PointerEvent as ReactPointerEvent, type PointerEventHandler } from 'react'
+import { usePortalReady } from '../lib/portal-host.js'
 
 interface Drag {
   element: HTMLElement
@@ -95,11 +96,17 @@ function DrawerDialog({ render, ...props }: DrawerDialogProps) {
   return <HeroDrawer.Dialog {...props} render={attributes => <DrawerSurface attributes={attributes} render={render} />} />
 }
 
+function DrawerBackdrop(props: ComponentProps<typeof HeroDrawer.Backdrop>) {
+  if (!usePortalReady(props.UNSTABLE_portalContainer)) return <></>
+  return <HeroDrawer.Backdrop {...props} />
+}
+
 function DrawerRoot(props: DrawerProps) { return <HeroDrawer.Root {...props} /> }
 
 export const Drawer: typeof HeroDrawer = /* @__PURE__ */ (() => {
   const Dialog = Object.assign(DrawerDialog, { displayName: HeroDrawer.Dialog.displayName })
   const Root = Object.assign(DrawerRoot, { displayName: HeroDrawer.displayName })
-  return Object.assign(Root, HeroDrawer, { Root, Dialog })
+  const Backdrop = Object.assign(DrawerBackdrop, { displayName: HeroDrawer.Backdrop.displayName })
+  return Object.assign(Root, HeroDrawer, { Root, Backdrop, Dialog })
 })()
 export type Drawer = import('@heroui/react').Drawer

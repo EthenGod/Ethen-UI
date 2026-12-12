@@ -9,6 +9,7 @@ import {
   Switch as AriaSwitch,
   type ButtonProps as AriaButtonProps, type TooltipProps as AriaTooltipProps,
 } from 'react-aria-components'
+import { usePortalReady } from '../lib/portal-host.js'
 import { SharedTooltip, SharedTooltipGroup } from '../components/tooltip-group.js'
 import { fieldMessage } from '../components/field-message.js'
 import { pointerBeyondViewport, pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
@@ -437,7 +438,7 @@ export function GlassDialog({ trigger, title, description, children, actions, va
     onOpenChange?.(next)
   }
   const hasTrigger = trigger != null
-  const overlay = <ModalOverlay className="eu-glass-overlay" isDismissable onEnter={onEnter} onExit={onExit}
+  const overlay = usePortalReady(portalContainer) && <ModalOverlay className="eu-glass-overlay" isDismissable onEnter={onEnter} onExit={onExit}
     UNSTABLE_portalContainer={portalContainer ?? undefined}
     {...(!hasTrigger ? { isOpen, onOpenChange: changeOpen } : {})}>
       <GlassOverlayScrollLock />

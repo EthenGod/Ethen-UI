@@ -364,7 +364,9 @@
 }
 .eu-theme :where(.tabs__list-container .tabs__list[data-orientation="horizontal"] > .tabs__tab) {
   --eu-tab-limit: calc(100% - 2 * var(--eu-tab-edge) + var(--eu-tab-gutter));
-  contain: layout;
+  /* Equal-width tabs must be able to shrink the spacers, even if the
+     caller keeps their labels on one line. The default strip won't shrink. */
+  min-inline-size: 0; contain: layout;
   flex: 1 0 auto; width: max-content; max-inline-size: max(58px, var(--eu-tab-limit));
 }
 .eu-theme :where(.tabs--secondary > .tabs__list-container .tabs__list[data-orientation="horizontal"] > .tabs__tab) {

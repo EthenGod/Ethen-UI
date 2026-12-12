@@ -36,6 +36,9 @@ export async function checkNarrowControls(browser, baseUrl) {
             }))
           assert.equal(contained.length, 5)
           assert(contained.every(Boolean), 'Button and tab labels must fit their cards')
+          const strip = page.locator('[data-component="tabs"] .tabs__list-container__scroller')
+          const overflow = await strip.evaluate(node => node.scrollWidth - node.clientWidth)
+          assert(overflow <= 1, 'Equal-width tabs must fit without a scroll arrow over a label')
           if (size === 16) {
             const divider = page.getByRole('separator', { name: '调整演示分栏宽度' })
             await divider.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))

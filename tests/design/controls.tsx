@@ -1,9 +1,23 @@
 import { useId, useState } from 'react'
 import { Accordion, Button, ButtonGroup, Checkbox, CheckboxGroup, Chip, ComboBox, Description, Field, FieldError, Form, Input, Label, ListBox,
-  Notice, Panel, ProgressBar, Radio, RadioGroup, Separator, Skeleton, StatusBadge, Tabs, TextArea, TextField, Tooltip,
+  Notice, Panel, ProgressBar, Radio, RadioGroup, Separator, Skeleton, StatusBadge, Tabs, TextArea, TextField, Tooltip, TooltipGroup,
   useTheme, useThemeContainer } from '../../src/index.js'
 import { AnimatedNumber, BorderBeam, ContentTransition, MotionProvider, Reveal, StaggerList, useReducedMotionPreference } from '../../src/motion/index.js'
 import { GlassButton, GlassField, GlassSegmented, GlassSelect, GlassSurface, GlassSwitch, GlassTheme, GlassTooltip, GlassTooltipGroup } from '../../src/glass/index.js'
+
+export function AlbumHints({ glass }: { glass: boolean }) {
+  const Group = glass ? GlassTooltipGroup : TooltipGroup
+  const Item = glass ? GlassTooltip : TooltipGroup.Item
+  const Action = glass ? GlassButton : Button
+  const line = <div className="eu-review-line">
+    <Action>返回</Action>
+    <Group>
+      <Item label="按修改时间排序并展开影集里的共享文件、拍摄日期与地点"><Action>详情</Action></Item>
+      <Item label="收藏"><Action>星标</Action></Item>
+    </Group>
+  </div>
+  return glass ? <GlassTheme>{line}</GlassTheme> : line
+}
 
 export function TransferProgress() {
   const [waiting, setWaiting] = useState(true)

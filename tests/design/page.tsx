@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { Theme, type Accent, type Density } from '../../src/index.js'
 import { GlassTheme } from '../../src/glass/index.js'
 import { SearchCase } from './search.js'
-import { AlbumPermissions, Controls, GlassStates, ManualTabs, MotionCase, TransferProgress } from './controls.js'
+import { AlbumHints, AlbumPermissions, Controls, GlassStates, ManualTabs, MotionCase, TransferProgress } from './controls.js'
 import { cases as caseNames } from '../../scripts/design-coverage.mjs'
 import { Recipes } from './recipes.js'
 import { DrawerGesture } from './drawer-gesture.js'
@@ -44,6 +44,7 @@ function Program({ name }: { name: string }) {
 }
 function ReviewCase() {
   if (id === 'controls') {
+    if (params.has('hints')) return <AlbumHints glass={params.has('glass')} />
     if (params.has('progress')) {
       return <Theme mode={mode} motion={params.has('quiet') ? 'reduced' : 'system'}><TransferProgress /></Theme>
     }

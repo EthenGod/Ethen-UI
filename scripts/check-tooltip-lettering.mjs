@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict'
+import { expect } from '@playwright/test'
+import { sampleAnimation } from './browser-animation-sampling.mjs'
+
+// Scrub the actual pair of browser animations. Measuring only the final label
+// misses the horizontal stretch halfway through a change of aspect ratio.
+function measureLettering(bubble) {
+  const animations = bubble.getAnimations({ subtree: true })
+  const lens = animations.find(a => a.effect.target === bubble && a.effect.getKeyframes()[0].translate)
+  const text = animations.find(a => a.effect.target !== bubble && a.effect.getKeyframes()[0].scale)
+  if (!lens || !text) throw new Error('Expected a shared bubble and an animated label')
+  const range = document.createRange()
+  const node = text.effect.target.firstChild
+  range.setStart(node, 0)
+  range.setEnd(node, 1)
+  const measure = fraction => {
+    for (const a of [lens, text]) a.currentTime = a.effect.getTiming().duration * fraction
+    return range.getBoundingClientRect()
+  }
+  lens.pause()
+  text.pause()
+  const end = measure(1)
+  let drift = 0
+  for (let n = 0; n < 50; n++) {
+    const { width, height } = measure(n / 50)
+    drift = Math.max(drift, Math.abs(width / end.width - 1), Math.abs(height / end.height - 1))
+  }
+  lens.finish()
+  text.finish()
+  return drift
+}
+
+export async function checkTooltipLettering(page, origin) {
+  const size = page.viewportSize()
+  try {
+    await page.setViewportSize({ width: 390, height: 720 })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    for (const skin of ['default', 'glass']) {
+      await page.goto(new URL('./review/?case=controls&hints&' + skin, origin).href)
+      await page.getByRole('button', { name: '返回', exact: true }).focus()
+      await page.keyboard.press('Tab')
+      const tip = page.getByRole('tooltip')
+      await expect(tip).toContainText('共享文件')
+      await tip.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)).then(() => null))
+      for (const key of ['Tab', 'Shift+Tab']) {
+        const drift = await sampleAnimation(page, async () => {
+          await page.keyboard.press(key)
+          await expect(tip).toContainText(key === 'Tab' ? '收藏' : '共享文件')
+          return tip.evaluate(measureLettering)
+        }, .1)
+        assert(drift < .01, skin + ' ' + key + ' glyph size drift ' + drift)
+      }
+    }
+  } finally {
+    await page.setViewportSize(size)
+  }
+}

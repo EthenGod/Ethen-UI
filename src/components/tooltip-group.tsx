@@ -28,6 +28,25 @@ function neighbors(a: Element | null, b: Element | null) {
   return Math.hypot(gapX, gapY) <= 24
 }
 
+// The bubble scales linearly in eased time but the text needs the reciprocal.
+// Bound the scale ratio between samples on each axis. A ratio of 1.18 keeps
+// the interpolated glyph error (r - 1)² / (4r) below 0.7% for ordinary sizes.
+function letteringFrames(sx: number, sy: number) {
+  const offsets = new Set([0, 1])
+  for (const scale of [sx, sy]) {
+    const steps = Math.min(24, Math.ceil(Math.abs(Math.log(scale)) / Math.log(1.18)))
+    for (let i = 1; i < steps; i++) {
+      offsets.add((scale ** (1 - i / steps) - scale) / (1 - scale))
+    }
+  }
+  return [...offsets].sort((a, b) => a - b).map(offset => ({
+    offset,
+    scale: `${1 / (sx + (1 - sx) * offset)} ${1 / (sy + (1 - sy) * offset)}`,
+    transformOrigin: 'center',
+    opacity: .35 + .65 * offset,
+  }))
+}
+
 // Take the painted box before React replaces the label and React Aria positions
 // it at the new anchor. An interrupted trip therefore starts at its current frame.
 type MovingProps = { item: Active; reduced: boolean; clear: (ref: Item['triggerRef']) => void }
@@ -65,15 +84,7 @@ class MovingTooltip extends Component<MovingProps> {
       { translate: `${before.left - after.left}px ${before.top - after.top}px`, scale: `${sx} ${sy}`, transformOrigin: '0 0' },
       { translate: '0px 0px', scale: '1 1', transformOrigin: '0 0' },
     ], options)
-    // Keep the glyphs at their reading size inside the changing lens, including
-    // a short one-line hint switching to a long, wrapped one at a viewport edge.
-    const textFrames = [0, .125, .25, .5, .75, 1].map(offset => ({
-      offset,
-      scale: `${1 / (sx + (1 - sx) * offset)} ${1 / (sy + (1 - sy) * offset)}`,
-      transformOrigin: 'center',
-      opacity: .35 + .65 * offset,
-    }))
-    this.lettering = this.label.current?.animate(textFrames, options)
+    this.lettering = this.label.current?.animate(letteringFrames(sx, sy), options)
   }
 
   componentWillUnmount() {

@@ -154,7 +154,8 @@ function ButtonDemoContent() {
     setStatus('pending')
     timer.current = setTimeout(() => setStatus('done'), 800)
   }
-  return <Button onPress={run} isPending={status === 'pending'}>
+  return <Button style={{ minInlineSize: 'min(100%, 10em)' }}
+    onPress={run} isPending={status === 'pending'}>
     {status === 'pending' && <Spinner size="sm" color="current" aria-hidden="true" />}
     {status === 'pending' ? '处理中' : status === 'done' ? '完成，再试一次' : '试试点击'}
   </Button>

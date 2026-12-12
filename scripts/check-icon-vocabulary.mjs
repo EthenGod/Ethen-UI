@@ -45,7 +45,10 @@ async function coverFeedback(page, base, skin, reduced) {
   const title = page.getByRole('textbox', {name:'封面标题'})
   const original = await title.inputValue()
   const alert = page.locator('.eu-proof-fields .eu-field-message')
+  const button = page.locator('.eu-proof-fields > button')
   await title.fill('')
+  await expect(button).toBeDisabled()
+  if (skin === 'default') assert(await opacity(button) < 1)
   await expect(title).toHaveAccessibleDescription('请输入封面标题')
   await expect(title).toBeFocused()
   await expect(alert).toHaveCSS('opacity','1')
@@ -56,9 +59,11 @@ async function coverFeedback(page, base, skin, reduced) {
   await title.fill(original)
   await expect(alert).toHaveCount(0)
   await expect(title).not.toHaveAttribute('aria-invalid','true')
+  await expect(button).toBeEnabled()
   await page.locator('.eu-proof-states').getByText('等待', {exact:true}).click()
-  const button = page.locator('.eu-proof-fields > button')
   await expect(button).toHaveAttribute('data-pending', 'true')
+  await expect(button).toHaveAttribute('aria-disabled', 'true')
+  await expect(button).toHaveCSS('opacity', '1')
   const glyph = button.locator(skin === 'default' ? '[data-slot="spinner"]' : '.lucide-loader-circle')
   // A symmetric easing can be nonlinear even if the halfway angle is 180°.
   const result = await glyph.evaluate(el => {
@@ -82,6 +87,7 @@ async function coverFeedback(page, base, skin, reduced) {
   }
   await page.locator('.eu-proof-states').getByText('正常', {exact:true}).click()
   await expect(glyph).toHaveCount(0)
+  await expect(button).toBeEnabled()
 }
 
 async function checkNoticeAndEmpty(page, skin) {

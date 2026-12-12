@@ -5,8 +5,11 @@
   --eu-surface-secondary: #f0f2f5;
   --eu-text: #20252d;
   --eu-muted: #697381;
-  --eu-field-caption: color-mix(in srgb, var(--eu-muted) 88%, var(--eu-text));
+  --eu-secondary-text: color-mix(in srgb, var(--eu-muted) 88%, var(--eu-text));
+  --eu-field-caption: var(--eu-secondary-text);
   --eu-field-error: #b62937;
+  --eu-button-danger: color-mix(in srgb, var(--danger) 81%, black);
+  --eu-button-danger-hover: color-mix(in srgb, var(--eu-button-danger) 92%, black);
   --eu-border: #dce1e7;
   --eu-control-border: #cdd4dd;
   --eu-primary: #176bdb;
@@ -94,8 +97,10 @@
   --eu-surface-secondary: #252c35;
   --eu-text: #eff3f8;
   --eu-muted: #a1acbb;
-  --eu-field-caption: var(--eu-muted);
+  --eu-secondary-text: var(--eu-muted);
   --eu-field-error: #ff8a8d;
+  --eu-button-danger: color-mix(in srgb, var(--danger) 88%, black);
+  --eu-button-danger-hover: color-mix(in srgb, var(--danger) 94%, black);
   --eu-border: #333d49;
   --eu-control-border: #465260;
   --eu-primary: #7bb2ff;
@@ -155,6 +160,18 @@
 }
 .eu-theme :where(.button--outline) { border-color: var(--eu-control-border); }
 .eu-theme :where(.button--ghost) { --button-fg: var(--eu-muted); }
+.eu-theme :where(.button--ghost:not(:disabled)) { --button-fg: var(--eu-secondary-text); }
+.eu-theme :where(.button--danger:not(:disabled)) {
+  --button-bg: var(--eu-button-danger);
+  --button-bg-hover: var(--eu-button-danger-hover);
+  --button-bg-pressed: var(--button-bg-hover);
+}
+.eu-theme :where(.button--danger-soft:not(:disabled)) {
+  --button-fg: color-mix(in srgb, var(--danger-soft-foreground) 88%, var(--eu-text));
+}
+/* Pending uses aria-disabled to block a second press. Keep the progress
+   label and spinner at full contrast unless the button is also disabled. */
+.eu-theme :where(.button[data-pending="true"]:not(:disabled)) { opacity: 1; }
 .eu-theme :where(.button:not(.button-group .button)):not(:disabled, [aria-disabled="true"], [data-pending="true"]):is(:active, [data-pressed="true"]) { transform: translateY(1px) scale(.985); }
 /* A quick touch can cancel the press colour and transform in the same frame.
    React Aria's transition tracker then holds focus after a scroll-interrupted

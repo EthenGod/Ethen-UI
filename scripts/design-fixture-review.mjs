@@ -112,7 +112,20 @@ async function exercise(page, id, shot, touch, size, mode) {
     await press(trigger); await expect(dialog).toBeVisible()
     if (await dialog.getByRole('textbox').count()) await dialog.getByRole('textbox').fill('复核')
     await shoot(page, shot + '-open'); await close(); await expect(trigger).toBeFocused()
-  } else if (['default-buttons', 'default-card', 'default-feedback', 'glass-glass-buttons'].includes(id)) {
+  } else if (['default-buttons', 'glass-glass-buttons'].includes(id)) {
+    const action = button().first()
+    const width = () => action.evaluate(el => el.offsetWidth)
+    const initial = await width()
+    await press(action)
+    if (phase === 'after') {
+      assert.equal(await width(), initial, 'Activating the example must preserve its layout width')
+      // Capture the pending state before waiting for the final label.
+      return async () => {
+        await expect(action).toHaveText(id === 'default-buttons' ? '完成，再试一次' : '已添加')
+        assert.equal(await width(), initial, 'The final label must fit the reserved space')
+      }
+    }
+  } else if (['default-card', 'default-feedback'].includes(id)) {
     await press(button().first())
   } else if (id === 'default-accordion') {
     await press(button().first()); await expect(button().first()).toHaveAttribute('aria-expanded', 'false')
@@ -237,8 +250,9 @@ try {
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
         await shoot(page, name, ['controls','settings','glass'].includes(id))
         if (phase === 'after') assert(overflow <= 1, id + ' has horizontal overflow')
-        await exercise(page, id, name, size === 'narrow', size, mode)
+        const finish = await exercise(page, id, name, size === 'narrow', size, mode)
         await shoot(page, name + '-state')
+        await finish?.()
         report.cases.push({ size, id, overflow, passed: true })
       } catch (error) {
         report.cases.push({ size, id, passed: false, detail: error.message.slice(0, 480) })

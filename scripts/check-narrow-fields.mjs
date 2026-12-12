@@ -117,6 +117,24 @@ export async function checkNarrowFields(page, origin) {
       await page.getByRole('option', { name: '香港' }).click()
       await expect(input).toHaveValue('香港')
       await expect(input).toBeFocused()
+      // A translated column does not resize. With no intersection events
+      // the veil and menu still need to follow it after a delayed start.
+      await page.reload()
+      await column.evaluate(() => { window.IntersectionObserver = undefined })
+      await input.focus()
+      await input.press('ArrowDown')
+      const panel = field.locator('.eu-suite-search-layer')
+      await expect(panel).toHaveAttribute('data-side', 'bottom')
+      await panel.evaluate(node => Promise.all(node.getAnimations().map(effect => effect.finished)))
+      await column.evaluate(async node => {
+        const travel = innerHeight - node.getBoundingClientRect().top - 94
+        node.style.transition = 'transform 180ms ease 60ms'
+        node.style.transform = 'translateY(' + travel + 'px)'
+        await Promise.all(node.getAnimations().map(effect => effect.finished))
+      })
+      await expect.poll(() => field.evaluate(visibleAbove)).toBe(true)
+      await input.press('Escape')
+      await expect(input).toBeFocused()
     }
   } finally {
     await page.setViewportSize(size)

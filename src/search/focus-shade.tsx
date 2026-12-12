@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { placeSuggestions, watchPosition } from './suggestion-layout.js'
+import { placeSuggestions, watchPosition, watchSuggestionLayout } from './suggestion-layout.js'
 
 interface FocusShadeProps {
   active: boolean
@@ -39,10 +39,11 @@ export function FocusShade({ active, reduced, field, popup, list, results, popup
     const menu = popupOpen ? popup.current : null
     const scrollport = menu && list.current
     const region = results?.current
+    let frame = 0
     const fieldPosition = watchPosition(anchor, queue)
     const regionPosition = region && watchPosition(region, queue)
+    const layout = watchSuggestionLayout(anchor, menu, scrollport, region, queue)
     const theme = anchor.closest<HTMLElement>('[data-dk-mode],[data-eu-mode],[data-theme]')
-    let frame = 0
     function position() {
       frame = 0
       const bounds = veil!.getBoundingClientRect()
@@ -78,21 +79,12 @@ export function FocusShade({ active, reduced, field, popup, list, results, popup
         (win!.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
       // ResizeObserver skips compositor travel. Follow a moving result or menu
       // only while its visible entrance or filter reflow is running.
-      if ([menu, region].some(node => node?.getAnimations?.().some(animation =>
-        animation.playState === 'running' && animation.effect?.getComputedTiming().endTime !== Infinity))) queue()
+      if (layout.inMotion()) queue()
     }
     function queue() { if (!frame) frame = win!.requestAnimationFrame(position) }
     function unwatch() { fieldPosition.disconnect(); regionPosition?.disconnect() }
     function resizeView() { unwatch(); queue() }
     function scroll(event: Event) { if (!menu?.contains(event.target as Node)) queue() }
-    const resize = new ResizeObserver(queue)
-    for (const node of [anchor, menu, scrollport?.firstElementChild, region]) if (node) resize.observe(node)
-    const changes = new MutationObserver(queue)
-    // Direction changes can move the menu while the anchor stays still.
-    for (let node: HTMLElement | null = anchor; node; node = node.parentElement) {
-      changes.observe(node, { attributes: true, attributeFilter: ['dir', 'style', 'class', 'data-dk-mode', 'data-eu-mode', 'data-theme'] })
-    }
-    if (region) changes.observe(region, { attributes: true, attributeFilter: ['dir', 'style', 'class'] })
     position()
     doc.addEventListener('scroll', scroll, { capture: true, passive: true })
     win.addEventListener('resize', resizeView)
@@ -101,8 +93,7 @@ export function FocusShade({ active, reduced, field, popup, list, results, popup
     return () => {
       win.cancelAnimationFrame(frame)
       unwatch()
-      resize.disconnect()
-      changes.disconnect()
+      layout.disconnect()
       doc.removeEventListener('scroll', scroll, true)
       win.removeEventListener('resize', resizeView)
       view?.removeEventListener('resize', queue)

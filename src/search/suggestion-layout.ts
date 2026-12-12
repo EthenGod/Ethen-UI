@@ -70,3 +70,50 @@ export function watchPosition(node: HTMLElement, queue: () => void) {
   }
   return { measure, disconnect }
 }
+
+/** Listen only while the search is active. A resized sibling or a transformed
+ * column can move the input without resizing the input itself. */
+export function watchSuggestionLayout(field: HTMLElement, menu: HTMLElement | null, list: HTMLElement | null,
+  results: HTMLElement | null | undefined, queue: () => void) {
+  const doc = field.ownerDocument
+  const fallback = !doc.defaultView?.IntersectionObserver
+  const moving = [menu, results]
+  const resize = new ResizeObserver(queue)
+  for (const node of [field, menu, list?.firstElementChild, results]) if (node) resize.observe(node)
+  // A notice inserted above an active field can grow again as it loads.
+  const changes = new MutationObserver(fallback ? records => {
+    for (const { addedNodes, removedNodes } of records) {
+      for (const node of removedNodes) if (node instanceof Element) resize.unobserve(node)
+      for (const node of addedNodes) if (node instanceof Element && node.nextElementSibling) resize.observe(node)
+    }
+    queue()
+  } : queue)
+  const attributeFilter = ['dir', 'style', 'class', 'data-dk-mode', 'data-eu-mode', 'data-theme']
+  // Without intersection events, include each column and its immediately
+  // preceding sibling, even when the column has a fixed height.
+  for (const start of [field, fallback ? results?.parentElement : null]) {
+    for (let node = start; node; node = node.parentElement) {
+      if (fallback && moving.includes(node)) break
+      changes.observe(node, { attributeFilter, childList: fallback })
+      if (!fallback) continue
+      moving.push(node)
+      resize.observe(node)
+      if (node.previousElementSibling) resize.observe(node.previousElementSibling)
+    }
+  }
+  if (results) changes.observe(results, { attributeFilter: ['dir', 'style', 'class'] })
+  // Engines without getAnimations still report CSS completion and reversal.
+  const events = ['transitionend', 'transitioncancel', 'animationend', 'animationcancel']
+  function finish(event: Event) { if (moving.includes(event.target as HTMLElement)) queue() }
+  if (fallback) for (const event of events) doc.addEventListener(event, finish, true)
+  return {
+    inMotion: () => moving.some(node => node?.getAnimations?.().some(animation =>
+      animation.playState === 'running' && animation.playbackRate !== 0 &&
+      animation.effect?.getComputedTiming().endTime !== Infinity)),
+    disconnect() {
+      resize.disconnect()
+      changes.disconnect()
+      if (fallback) for (const event of events) doc.removeEventListener(event, finish, true)
+    },
+  }
+}

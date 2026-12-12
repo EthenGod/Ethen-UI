@@ -96,7 +96,12 @@ async function checkSelectionLayout(page) {
       () => {
         el.closest('.eu-lg-segmented-demo').classList.remove('eu-lg-segmented-demo')
         host.style.width = '180px'
-        day.textContent = 'WorkspacePreferencesForThisComputerAndAccount'
+        host.dir = 'rtl'
+        const caption = day.querySelector('.eu-glass-segment-label')
+        const title = 'WorkspacePreferencesForThisComputerAndAccount'
+        if (caption) caption.dataset.euLabel = title
+        const text = caption?.firstElementChild ?? day
+        text.textContent = title
       },
     ]) {
       change()
@@ -114,14 +119,44 @@ async function checkSelectionLayout(page) {
     }
     return result
   })
-  expect(rows.map(x => x.direction)).toEqual(['rtl', 'ltr', 'rtl', 'ltr', 'ltr'])
+  expect(rows.map(x => x.direction)).toEqual(['rtl', 'ltr', 'rtl', 'ltr', 'rtl'])
   for (const row of rows) {
     expect(row.checked).toBe('true')
     expect(row.gap).toBeLessThanOrEqual(1)
     expect(row.overflow).toBeLessThanOrEqual(1)
     expect(row.moving).toBe(false)
   }
-  return rows
+  // In RTL both the long first row and the short second row end at
+  // the right edge. Seeking on the selection mutation also covers slow CI.
+  const trace = await group.evaluateHandle(el => {
+    const long = el.querySelector('button'), surface = el.querySelector('.dk-selection-pane')
+    const before = [long.offsetWidth, long.offsetHeight, el.offsetHeight]
+    const overflow = []
+    const observer = new MutationObserver(() => {
+      const moves = surface.getAnimations().filter(a => ['transform', 'width', 'height'].includes(a.transitionProperty))
+      if (!moves.length) return
+      for (const time of [40, 125, 180]) {
+        moves.forEach(a => { a.pause(); a.currentTime = time })
+        overflow.push(surface.getBoundingClientRect().right - el.getBoundingClientRect().right)
+      }
+    })
+    observer.observe(el, { subtree: true, attributeFilter: ['aria-checked'] })
+    return { before, overflow, observer }
+  })
+  try {
+    const long = group.getByRole('radio', { name: 'WorkspacePreferencesForThisComputerAndAccount', exact: true })
+    await long.press('ArrowLeft')
+    await expect(group.getByRole('radio', { name: '周' })).toBeChecked()
+    const { before, overflow } = await trace.evaluate(({ before, overflow }) => ({ before, overflow }))
+    expect(overflow).toHaveLength(3)
+    expect(Math.max(...overflow)).toBeLessThanOrEqual(1)
+    expect(await long.evaluate(el => [el.offsetWidth, el.offsetHeight, el.parentElement.offsetHeight])).toEqual(before)
+    return { rows, overflow }
+  } finally {
+    await trace.evaluate(({ observer }) => observer.disconnect())
+    await trace.dispose()
+    await pane.evaluate(el => el.getAnimations().forEach(a => a.finish()))
+  }
 }
 
 // Exercise the bundled CSS. A language tag is not a reliable substitute for

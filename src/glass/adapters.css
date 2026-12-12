@@ -39,6 +39,23 @@
   .dk-glass-surface, .dk-button, .dk-segments, .dk-tab-list,
   .dk-segments > button, .dk-tab-list > button { touch-action: manipulation; }
   :is(.dk-segments, .dk-tab-list) > button { max-inline-size: 100%; overflow-wrap: anywhere; }
+  /* Reserve the selected weight before it is needed. Both versions share
+     the same grid cell so a longer caption also reserves its line breaks. */
+  .eu-glass-segment-label { display: grid; pointer-events: none; }
+  .eu-glass-segment-label > span, .eu-glass-segment-label::after {
+    grid-area: 1 / 1;
+    align-self: center;
+  }
+  .eu-glass-segment-label::after {
+    content: attr(data-eu-label);
+    font-weight: 600;
+    visibility: hidden;
+  }
+  /* Keep both ends of the lens on the same trajectory when it narrows.
+     Ease-out on size alone lets the trailing edge cross the track. */
+  [data-dk-selection-ready] > .dk-selection-pane {
+    transition-timing-function: var(--dk-spring), var(--dk-spring), var(--dk-spring), ease-out;
+  }
 
   @supports (appearance: base-select) and selector(::picker(select)) {
     select[data-dk-picker] { --dk-menu-shift: 0px; }
@@ -318,13 +335,17 @@
   @media (forced-colors: active) {
     /* Keep the system selection colors paired. Automatic text backplates
        would otherwise put a Canvas patch behind HighlightText. */
-    .dk-segments[data-dk-selection-ready] > .dk-selection-pane { transition: none; }
-    .dk-segments > button[aria-checked='true'] {
+    [data-dk-selection-ready] > .dk-selection-pane,
+    :is(.dk-segments, .dk-tab-list) > button { transition: none; }
+    [data-dk-selection-ready] > button:is([aria-checked='true'], [aria-selected='true']) {
       forced-color-adjust: none;
       color: HighlightText;
-      background: Highlight;
+      background: transparent;
     }
-    .dk-segments > button[aria-checked='true']:focus-visible { outline-color: HighlightText; }
+    [data-dk-selection-ready] > button:is([aria-checked='true'], [aria-selected='true']):focus-visible {
+      outline: 2px solid HighlightText;
+      outline-offset: -4px;
+    }
     .dk-field :is(input, select), .dk-dialog, .dk-tooltip { background: Canvas; color: CanvasText; border-color: ButtonText; }
     .eu-glass-shade { background: Canvas; opacity: .8; }
     .dk-switch { background: ButtonFace; border-color: ButtonText; forced-color-adjust: none; }

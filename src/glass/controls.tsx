@@ -396,7 +396,9 @@ export function GlassSegmented<Value extends string>({ label, value, options, on
       {options.map(option => <button key={option.value} type="button" role="radio"
         aria-checked={value === option.value} disabled={option.disabled} tabIndex={option === active ? 0 : -1}
         onKeyDown={event => navigate(event, enabled.indexOf(option))}
-        onClick={() => choose(option.value)}>{option.label}</button>)}
+        onClick={() => choose(option.value)}>
+        <span className="eu-glass-segment-label" data-eu-label={option.label}><span>{option.label}</span></span>
+      </button>)}
     </div>
     {name && enabled.some(option => option.value === value) && <input type="hidden" name={name} value={value} />}
   </fieldset>

@@ -80,6 +80,34 @@ export async function checkChoiceStates(page, origin) {
         })
         assert.deepEqual(paint.slice(0, 3), [colors[1].track, colors[1].thumb, colors[1].thumb])
         assert(paint[3] <= -2)
+
+        const glass = await open('glass-glass-segmented', mode)
+        const group = glass.locator('[data-dk-selection-ready]')
+        const pane = group.locator('.dk-selection-pane')
+        await group.getByRole('radio').first().press('End')
+        const button = group.locator('button:focus')
+        await expect(button).toBeChecked()
+        await expect(pane).toHaveCSS('background-color', colors[1].track)
+        // The same GlassSelection also follows aria-selected in a custom group.
+        // A Canvas text backplate can hide HighlightText even when its RGB is correct.
+        for (const attribute of ['aria-checked', 'aria-selected']) {
+          if (attribute === 'aria-selected') {
+            await group.evaluate(el => {
+              el.className = 'dk-tab-list'
+              el.setAttribute('role', 'tablist')
+              for (const tab of el.querySelectorAll('button')) {
+                tab.setAttribute('role', 'tab')
+                tab.setAttribute('aria-selected', tab.getAttribute('aria-checked'))
+                tab.removeAttribute('aria-checked')
+              }
+            })
+          }
+          await expect(button).toHaveAttribute(attribute, 'true')
+          await expect(button).toHaveCSS('forced-color-adjust', 'none')
+          await expect(button).toHaveCSS('color', colors[1].thumb)
+          await expect(button).toHaveCSS('outline-color', colors[1].thumb)
+          await expect(pane).toHaveCSS('transition-duration', '0s')
+        }
       }
       rows.push({ mode, forced, colors, radio })
     }

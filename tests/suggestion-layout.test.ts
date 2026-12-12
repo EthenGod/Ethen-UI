@@ -8,16 +8,16 @@ it('only follows finite, advancing suggestion animations', () => {
   Object.defineProperty(menu, 'getAnimations', { value: () => [motion] })
   const layout = watchSuggestionLayout(field, menu, null, null, vi.fn())
   try {
-    expect(layout.inMotion()).toBe(true)
+    expect(layout.needsNextFrame()).toBe(true)
     motion.playbackRate = 0
-    expect(layout.inMotion()).toBe(false)
+    expect(layout.needsNextFrame()).toBe(false)
     motion.playbackRate = -1
-    expect(layout.inMotion()).toBe(true)
+    expect(layout.needsNextFrame()).toBe(true)
     motion.playState = 'paused'
-    expect(layout.inMotion()).toBe(false)
+    expect(layout.needsNextFrame()).toBe(false)
     motion.playState = 'running'
     timing.endTime = Infinity
-    expect(layout.inMotion()).toBe(false)
+    expect(layout.needsNextFrame()).toBe(false)
   } finally { layout.disconnect() }
 })
 
@@ -52,6 +52,12 @@ it('follows notices and both columns without observing the whole page when inter
     queue.mockClear()
     column.dispatchEvent(new Event('transitionend'))
     expect(queue).toHaveBeenCalledOnce()
+    // The final step can be painted a frame after the completion event.
+    expect(layout.needsNextFrame()).toBe(true)
+    expect(layout.needsNextFrame()).toBe(false)
+    note.dispatchEvent(new Event('animationend'))
+    expect(queue).toHaveBeenCalledOnce()
+    expect(layout.needsNextFrame()).toBe(false)
     layout.disconnect()
     expect(observed.size).toBe(0)
     column.dispatchEvent(new Event('transitionend'))

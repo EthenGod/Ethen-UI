@@ -106,12 +106,22 @@ export function watchSuggestionLayout(field: HTMLElement, menu: HTMLElement | nu
   if (!resize && list) changes.observe(list, { childList: true, characterData: true, subtree: true })
   // Engines without getAnimations still report CSS completion and reversal.
   const events = ['transitionend', 'transitioncancel', 'animationend', 'animationcancel']
-  function finish(event: Event) { if (moving.includes(event.target as HTMLElement)) queue() }
+  let settling = false
+  function finish(event: Event) {
+    if (!moving.includes(event.target as HTMLElement)) return
+    // WebKit can report animationend for steps() one frame before the
+    // last transform reaches the measured box. Check it once after paint.
+    settling = true
+    queue()
+  }
   if (fallback) for (const event of events) doc.addEventListener(event, finish, true)
   return {
-    inMotion: () => moving.some(node => node?.getAnimations?.().some(animation =>
-      animation.playState === 'running' && animation.playbackRate !== 0 &&
-      animation.effect?.getComputedTiming().endTime !== Infinity)),
+    needsNextFrame() {
+      if (settling) { settling = false; return true }
+      return moving.some(node => node?.getAnimations?.().some(animation =>
+        animation.playState === 'running' && animation.playbackRate !== 0 &&
+        animation.effect?.getComputedTiming().endTime !== Infinity))
+    },
     disconnect() {
       resize?.disconnect()
       changes.disconnect()

@@ -24,11 +24,15 @@ function aligned(field) {
 function visibleAbove(field) {
   const menu = field.querySelector('.eu-suite-search-layer:not([data-closed])')
   const row = menu?.querySelector('[aria-selected="true"]')
-  if (!row) return false
+  const opening = document.querySelector('.eu-focus-veil[data-active] mask g rect')
+  if (!row || !opening) return false
   const view = menu.querySelector('.eu-scroll-viewport').getBoundingClientRect()
   const item = row.getBoundingClientRect()
-  const gap = field.getBoundingClientRect().top - menu.getBoundingClientRect().bottom
-  return gap >= 5 && gap <= 10 && item.top >= view.top - 1 && item.bottom <= view.bottom + 1 &&
+  const box = field.getBoundingClientRect(), panel = menu.getBoundingClientRect()
+  const gap = box.top - panel.bottom
+  const y = opening.y.baseVal.value
+  return y <= panel.top && y + opening.height.baseVal.value >= box.bottom &&
+    gap >= 5 && gap <= 10 && item.top >= view.top - 1 && item.bottom <= view.bottom + 1 &&
     row.contains(document.elementFromPoint(item.left + item.width / 2, item.top + item.height / 2))
 }
 
@@ -128,7 +132,8 @@ export async function checkNarrowFields(page, origin) {
       await panel.evaluate(node => Promise.all(node.getAnimations().map(effect => effect.finished)))
       await column.evaluate(async node => {
         const travel = innerHeight - node.getBoundingClientRect().top - 94
-        node.style.transition = 'transform 180ms ease 60ms'
+        // A discrete last step makes a stale mask visible after transitionend.
+        node.style.transition = 'transform 180ms steps(3, end) 60ms'
         node.style.transform = 'translateY(' + travel + 'px)'
         await Promise.all(node.getAnimations().map(effect => effect.finished))
       })

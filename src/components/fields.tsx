@@ -12,6 +12,7 @@ import { TextField, type TextFieldProps } from "@heroui/react/textfield";
 import { Search, X } from "lucide-react";
 import { useMemo, useState, type ReactNode, type Ref } from "react";
 import type { PressEvent } from "react-aria";
+import { fieldMessage } from "./field-message.js";
 import { ScrollArea } from "./scroll-area.js";
 import { cn } from "../lib/cn.js";
 
@@ -63,7 +64,7 @@ export function Field({
         placeholder={placeholder}
       />
       {description && !error ? <Description>{description}</Description> : null}
-      <FieldError>{error}</FieldError>
+      <FieldError>{fieldMessage(error)}</FieldError>
     </TextField>
   );
 }
@@ -98,7 +99,7 @@ export function ToggleField({
         </Switch.Control>
       </Switch.Content>
       {description && !error ? <Description>{description}</Description> : null}
-      <FieldError>{error}</FieldError>
+      <FieldError>{fieldMessage(error)}</FieldError>
     </Switch>
   );
 }
@@ -199,7 +200,7 @@ export function SelectField({
         <Select.Indicator />
       </Select.Trigger>
       {description && !error ? <Description>{description}</Description> : null}
-      <FieldError>{error}</FieldError>
+      <FieldError>{fieldMessage(error)}</FieldError>
       <Select.Popover
         placement="bottom start"
         containerPadding={12}

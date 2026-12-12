@@ -5,6 +5,8 @@
   --eu-surface-secondary: #f0f2f5;
   --eu-text: #20252d;
   --eu-muted: #697381;
+  --eu-field-caption: color-mix(in srgb, var(--eu-muted) 88%, var(--eu-text));
+  --eu-field-error: #b62937;
   --eu-border: #dce1e7;
   --eu-control-border: #cdd4dd;
   --eu-primary: #176bdb;
@@ -92,6 +94,8 @@
   --eu-surface-secondary: #252c35;
   --eu-text: #eff3f8;
   --eu-muted: #a1acbb;
+  --eu-field-caption: var(--eu-muted);
+  --eu-field-error: #ff8a8d;
   --eu-border: #333d49;
   --eu-control-border: #465260;
   --eu-primary: #7bb2ff;
@@ -168,7 +172,26 @@
 .eu-theme :where(.select__value) { min-inline-size: 0; overflow-wrap: anywhere; }
 .eu-theme[data-eu-density="compact"] :where(.input) { height: var(--eu-control-height); }
 .eu-theme[data-eu-density="compact"] :where(.select__trigger) { padding-block: 4px; }
-.eu-theme :where(.input[readonly]) { background: var(--eu-surface-secondary); color: var(--eu-muted); }
+.eu-theme :where(.input[readonly]) { background: var(--eu-surface-secondary); color: var(--eu-field-caption); }
+.eu-theme :where(.textfield, .select, .eu-toggle-field) > :where(.description) { color: var(--eu-field-caption); }
+/* Local to fields. Danger buttons and filled status indicators use different
+   foreground/background pairs, especially on dark surfaces. */
+.eu-theme :where(.label, .input, .textarea, .select__trigger, .search-field__group) { --danger: var(--eu-field-error); }
+.eu-theme :where(.field-error) {
+  color: var(--eu-field-error);
+  overflow-wrap: anywhere;
+}
+.eu-theme :where(.textfield, .select) > .field-error { padding-inline: 0; }
+/* Let a visible message carry the error. Keep the field label legible and
+   reserve its change of colour for validation without a message. */
+.eu-theme :where(.textfield, .select, .eu-toggle-field):where([data-invalid]:not([data-disabled]):has(> .field-error:not(:empty)))
+  :where(.label:not(.label--invalid)) { color: var(--eu-text); }
+@media (forced-colors: none) {
+  .eu-theme :where(.input[data-invalid], .textarea[data-invalid], .select[data-invalid] > .select__trigger) {
+    border-color: var(--eu-field-error);
+    outline-width: 0;
+  }
+}
 /* One extra pixel follows the existing field edge without moving the text.
    Keep HeroUI's own shadow stack so autofill still paints its inset layer. */
 .eu-theme :where(.input:focus, .textarea:focus, .search-field__group:focus-within) {

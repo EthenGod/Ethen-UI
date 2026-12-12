@@ -10,6 +10,7 @@ import {
   type ButtonProps as AriaButtonProps, type TooltipProps as AriaTooltipProps,
 } from 'react-aria-components'
 import { GroupTooltipContent, SharedTooltipGroup } from '../components/tooltip-group.js'
+import { fieldMessage } from '../components/field-message.js'
 import { pointerBeyondViewport, pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
 import { observePickerScroll } from './picker-scroll.js'
 import { ScrollArea } from '../components/scroll-area.js'
@@ -55,7 +56,7 @@ export function GlassField({ label, error, description, id, className, 'aria-des
     <label htmlFor={inputId}>{label}{props.required && <span className="eu-glass-required" aria-hidden="true">*</span>}</label>
     <input {...props} id={inputId} aria-invalid={error ? true : props['aria-invalid']} aria-describedby={detail || undefined} />
     {description && <div id={inputId + '-description'} className="dk-muted">{description}</div>}
-    {error && <div id={inputId + '-error'} className="dk-error">{error}</div>}
+    {error && <div id={inputId + '-error'} className="dk-error">{fieldMessage(error)}</div>}
   </div>
 }
 
@@ -120,7 +121,7 @@ export function GlassSelect({ label, id, children, className, error, description
     {isPicker ? <div className="dk-picker-anchor" ref={picker} onFocusCapture={positionPickerMotion} onBlurCapture={positionPickerMotion}
       onKeyDown={dismissPickerFirst}>{select}</div> : select}
     {description && <div id={selectId + '-description'} className="dk-muted">{description}</div>}
-    {error && <div id={selectId + '-error'} className="dk-error">{error}</div>}
+    {error && <div id={selectId + '-error'} className="dk-error">{fieldMessage(error)}</div>}
   </div>
 }
 

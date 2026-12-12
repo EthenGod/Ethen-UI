@@ -1,6 +1,19 @@
 /* A waiting cycle gains and releases speed without stopping at the seam.
    Equal, nonzero endpoint slopes keep consecutive turns continuous. */
 .eu-theme, .eu-glass-theme { --eu-icon-wait-ease: cubic-bezier(.38,.18,.62,.82); }
+/* Keep the icon on the first line. The message and outline are available
+   immediately, only the two inner marks use the existing danger feedback. */
+.eu-field-message {
+  display: grid;
+  grid-template-columns: 1.167em minmax(0, 1fr);
+  column-gap: .333em;
+  overflow-wrap: anywhere;
+}
+.eu-field-message > svg {
+  width: 100%;
+  height: auto;
+  margin-block-start: max(0px, calc(.5lh - .583em));
+}
 @media (prefers-reduced-motion: no-preference) {
   .eu-theme :where([data-slot="spinner"].spinner) {
     animation-timing-function: var(--eu-icon-wait-ease);

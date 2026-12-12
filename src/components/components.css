@@ -181,7 +181,8 @@
     overflow-wrap: anywhere;
   }
 
-  .eu-toggle-field > [data-slot="description"] {
+  /* The label starts this row, so align help and errors to its leading edge. */
+  .switch.eu-toggle-field > :is([data-slot="description"], [data-slot="field-error"]) {
     max-width: 60ch;
     padding-inline: 0;
   }

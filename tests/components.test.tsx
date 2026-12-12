@@ -81,6 +81,22 @@ describe("Field", () => {
     expect(input).toHaveAttribute("aria-required", "true");
     expect(input).toHaveAccessibleDescription("请输入有效邮箱");
   });
+
+  it("leaves custom errors intact and keeps the same input when help and errors alternate", () => {
+    const props = { label: "相册名称", description: "用于本地检索", defaultValue: "夏日校样" };
+    const view = render(<Field {...props} />);
+    const input = screen.getByRole("textbox", { name: "相册名称" });
+    view.rerender(<Field {...props} error="名称已被使用" />);
+    expect(input).toHaveAccessibleDescription("名称已被使用");
+    expect(view.container.querySelector(".field-error svg")).toHaveAttribute("aria-hidden", "true");
+    view.rerender(<Field {...props} error={<strong>名称过长</strong>} />);
+    expect(input).toHaveAccessibleDescription("名称过长");
+    expect(view.container.querySelector(".field-error svg")).toBeNull();
+    view.rerender(<Field {...props} />);
+    expect(input).toBe(screen.getByRole("textbox", { name: "相册名称" }));
+    expect(input).toHaveAccessibleDescription("用于本地检索");
+    expect(input).toHaveValue("夏日校样");
+  });
 });
 
 describe("ToggleField", () => {

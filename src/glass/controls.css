@@ -40,6 +40,9 @@
   visibility: hidden;
   pointer-events: none;
 }
+/* Height records the inherited sign separately. CSS can pin the local
+   direction while the surrounding dir changes, or the other way around. */
+.dk-switch .eu-glass-direction { height: calc(2px - 1px * var(--eu-inline-sign, 1)); }
 .dk-button {
   display: inline-flex;
   align-items: center;
@@ -240,7 +243,7 @@
   --eu-switch-scale-y: calc(var(--eu-switch-lens-scale) * (1 - .10 * var(--eu-switch-stretch)));
   /* Animate travel along the track. Mirror only the displayed offset, so a
      direction change cannot tween through a position outside the track. */
-  --eu-switch-lens-offset: calc(8px + (var(--eu-switch-offset) - 8px) * var(--eu-inline-sign, 1) - 1.65px * var(--eu-switch-pose));
+  --eu-switch-lens-offset: calc(8px + (var(--eu-switch-offset) - 8px) * var(--eu-switch-sign, var(--eu-inline-sign, 1)) - 1.65px * var(--eu-switch-pose));
   position: relative;
   display: inline-flex;
   align-items: center;

@@ -35,6 +35,7 @@ export function mountSwitchWash(root, wash, size, owns, queue) {
     tracks.delete(track)
     visible.delete(track)
     intersection.unobserve(track)
+    if (entry.direction) layout.unobserve(entry.direction)
     if (entry.host !== root) {
       const count = hostCounts.get(entry.host) - 1
       if (count) hostCounts.set(entry.host, count)
@@ -46,19 +47,21 @@ export function mountSwitchWash(root, wash, size, owns, queue) {
     if (!owns(track)) return
     const host = track.closest('[data-eu-glass-host],.dk-dialog') ?? root
     const lens = track.querySelector('.dk-thumb')
+    const direction = track.querySelector('.eu-glass-direction')
     const existing = tracks.get(track)
     if (!lens) { remove(track); return }
-    if (existing?.host === host && existing.lens === lens) return
+    if (existing?.host === host && existing.lens === lens && existing.direction === direction) return
     remove(track)
     // These attributes change for one interacting switch. Transitions do not
     // mutate style every frame; the events below keep just that lens sampled.
-    const entry = { host, lens, rect: null, running: new Set(), motion: new MutationObserver(() => {
+    const entry = { host, lens, direction, rect: null, running: new Set(), motion: new MutationObserver(() => {
       entry.rect = null
       if (visible.has(track)) queue()
     }) }
     entry.motion.observe(track, { attributes: true, attributeFilter: ['style','data-checked','data-eu-switch-moving','data-eu-switch-dragging'] })
     if (track.parentElement) entry.motion.observe(track.parentElement, { attributes: true, attributeFilter: ['data-pressed'] })
     if (!tracks.size) layout.observe(root)
+    if (direction) layout.observe(direction)
     tracks.set(track, entry)
     if (host !== root) {
       const count = hostCounts.get(host) ?? 0

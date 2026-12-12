@@ -100,8 +100,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       }
       frame = win.requestAnimationFrame(tick)
     }
-    function measure() {
-      const next = rail.clientWidth, direction = rightToLeft()
+    function measure(next = rail.clientWidth, direction = rightToLeft()) {
       const reversed = direction !== rtl
       if (drag && (next !== width || reversed)) finish(undefined, true)
       width = next
@@ -323,12 +322,25 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     input.ownerDocument.addEventListener('visibilitychange', () => {
       if (input.ownerDocument.hidden) finish(undefined, true)
     }, options)
-    win.addEventListener('resize', () => { finish(undefined, true); measure() }, options)
     reduced?.addEventListener('change', () => reflect.current?.(), options)
-    const observer = win.ResizeObserver && new win.ResizeObserver(measure)
-    observer?.observe(rail)
-    observer?.observe(hit.firstElementChild!)
-    measure()
+    const observer = win.ResizeObserver && new win.ResizeObserver(entries => {
+      // All measurements are from one layout. Reading clientWidth or computed
+      // styles here would flush the previous slider's writes on a long form.
+      let next = width, direction = rtl
+      for (const { target, contentRect } of entries) {
+        if (target === rail) next = Math.round(contentRect.width)
+        else if (contentRect.height) direction = !contentRect.width
+      }
+      measure(next, direction)
+    })
+    if (observer) {
+      observer.observe(rail)
+      observer.observe(hit.firstElementChild!)
+    } else measure()
+    win.addEventListener('resize', () => {
+      finish(undefined, true)
+      if (!observer) measure()
+    }, options)
     reflect.current = () => {
       if (drag && (input.disabled || drag.min !== Number(input.min) || drag.max !== Number(input.max) ||
         drag.step !== (Number(input.step) || 1))) finish(undefined, true)

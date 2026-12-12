@@ -179,12 +179,12 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
     const axisObserver = win.ResizeObserver && new win.ResizeObserver(([entry]) => {
       if (!entry.contentRect.height) return
       const next = entry.contentRect.width ? 1 : -1
-      if (next === lastDirection) return
-      if (lastDirection !== undefined) cancelGesture?.()
+      if (lastDirection !== undefined && next !== lastDirection) cancelGesture?.()
       lastDirection = next
-      // Local CSS can pin direction while a parent's dir attribute changes.
-      // Keep the measured sign even when it currently matches the inherited one.
-      track.style.setProperty('--eu-inline-sign', String(next))
+      // The ordinary dir case needs no write or second style pass.
+      const inherited = entry.contentRect.height > 2 ? -1 : 1
+      if (next !== inherited) track.style.setProperty('--eu-switch-sign', String(next))
+      else track.style.removeProperty('--eu-switch-sign')
     })
     axisObserver?.observe(track.querySelector('.eu-glass-direction')!)
     const input = target.querySelector<HTMLInputElement>('input')!
@@ -341,7 +341,7 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       target.removeEventListener('click', preventCancelledClick, true)
       selection.disconnect()
       axisObserver?.disconnect()
-      track.style.removeProperty('--eu-inline-sign')
+      track.style.removeProperty('--eu-switch-sign')
       cancelGesture?.()
       stopMoving()
     }

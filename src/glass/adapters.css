@@ -38,6 +38,7 @@
   /* Glass surfaces can live in horizontal as well as vertical scrollports. */
   .dk-glass-surface, .dk-button, .dk-segments, .dk-tab-list,
   .dk-segments > button, .dk-tab-list > button { touch-action: manipulation; }
+  :is(.dk-segments, .dk-tab-list) > button { max-inline-size: 100%; overflow-wrap: anywhere; }
 
   @supports (appearance: base-select) and selector(::picker(select)) {
     select[data-dk-picker] { --dk-menu-shift: 0px; }

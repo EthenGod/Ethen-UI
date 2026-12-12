@@ -75,6 +75,55 @@ async function checkSliderDirection(page) {
   await expect(input).toHaveValue(committed)
 }
 
+async function checkSelectionLayout(page) {
+  const group = page.locator('[data-component="glass-segmented"] .dk-segments')
+  await group.getByRole('radio', { name: '周' }).press('Home')
+  await expect(group.getByRole('radio', { name: '日' })).toBeChecked()
+  const pane = group.locator('.dk-selection-pane')
+  await pane.evaluate(el => el.getAnimations().forEach(animation => animation.finish()))
+  const rows = await group.evaluate(async el => {
+    const host = el.parentElement
+    const surface = el.querySelector('.dk-selection-pane')
+    const day = el.querySelector('[aria-checked=true]')
+    const result = []
+    // Keep the same value and dimensions. Only the reading direction flips.
+    host.lang = 'zh'
+    for (const change of [
+      () => { host.dir = 'rtl' },
+      () => { host.style.direction = 'ltr' },
+      () => { host.style.removeProperty('direction') },
+      () => { host.dir = 'ltr' },
+      () => {
+        el.closest('.eu-lg-segmented-demo').classList.remove('eu-lg-segmented-demo')
+        host.style.width = '180px'
+        day.textContent = 'WorkspacePreferencesForThisComputerAndAccount'
+      },
+    ]) {
+      change()
+      // Let resize observers run, then check the next frame without waiting
+      // for a spurious selection animation to finish.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const a = surface.getBoundingClientRect(), b = day.getBoundingClientRect()
+      result.push({
+        direction: getComputedStyle(el).direction,
+        gap: Math.max(...['x', 'y', 'width', 'height'].map(k => Math.abs(a[k] - b[k]))),
+        overflow: Math.max(el.scrollWidth - el.clientWidth, day.scrollWidth - day.clientWidth),
+        checked: day.getAttribute('aria-checked'),
+        moving: surface.getAnimations().some(a => ['transform', 'width', 'height'].includes(a.transitionProperty)),
+      })
+    }
+    return result
+  })
+  expect(rows.map(x => x.direction)).toEqual(['rtl', 'ltr', 'rtl', 'ltr', 'ltr'])
+  for (const row of rows) {
+    expect(row.checked).toBe('true')
+    expect(row.gap).toBeLessThanOrEqual(1)
+    expect(row.overflow).toBeLessThanOrEqual(1)
+    expect(row.moving).toBe(false)
+  }
+  return rows
+}
+
 // Exercise the bundled CSS. A language tag is not a reliable substitute for
 // an explicit direction, especially inside a differently directed parent.
 export async function checkInlineDirection(browser, base) {
@@ -131,6 +180,7 @@ export async function checkInlineDirection(browser, base) {
     expect(Math.round(positions[11])).toBe(30)
     await checkSliderDirection(page)
     await checkScaledSwitch(page, label)
+    const selectionLayout = await checkSelectionLayout(page)
     await page.goto(base + '?sample&mode=dark#default')
     const group = page.getByRole('radiogroup', { name: '预览按钮状态' })
     const choices = group.getByRole('radio')
@@ -152,6 +202,6 @@ export async function checkInlineDirection(browser, base) {
         selections++
       }
     }
-    return { directions: cases.length, selections }
+    return { directions: cases.length, selections, selectionLayout }
   } finally { await page.close() }
 }

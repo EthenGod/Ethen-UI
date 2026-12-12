@@ -6,6 +6,7 @@ import { chromium, expect } from '@playwright/test'
 import { sampleAnimation, samplingRate } from './browser-animation-sampling.mjs'
 import { checkChoiceStates } from './check-choice-states.mjs'
 import { checkAccordionExit } from './check-accordion-exit.mjs'
+import { checkProgressMotion } from './check-progress-motion.mjs'
 
 const [origin = 'http://127.0.0.1:4184/', phase = 'after', output = 'artifacts/motion-audit/default'] = process.argv.slice(2)
 assert(['before', 'after'].includes(phase))
@@ -411,6 +412,7 @@ try {
     for (const placement of ['left', 'right', 'top', 'bottom']) await checkDrawerGesture(placement)
     report.choices = await checkChoiceStates(page, origin)
     await checkAccordionExit(page, origin)
+    await checkProgressMotion(page, origin)
   }
   assert.deepEqual(report.errors, [])
   console.log(phase, report.overlays.map(({ name, rebound }) => name + ' ' + rebound.toFixed(3)).join(', '),

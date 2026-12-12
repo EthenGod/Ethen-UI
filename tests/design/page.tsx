@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { Theme, type Accent, type Density } from '../../src/index.js'
 import { GlassTheme } from '../../src/glass/index.js'
 import { SearchCase } from './search.js'
-import { AlbumPermissions, Controls, GlassStates, ManualTabs, MotionCase } from './controls.js'
+import { AlbumPermissions, Controls, GlassStates, ManualTabs, MotionCase, TransferProgress } from './controls.js'
 import { cases as caseNames } from '../../scripts/design-coverage.mjs'
 import { Recipes } from './recipes.js'
 import { DrawerGesture } from './drawer-gesture.js'
@@ -42,22 +42,38 @@ function Program({ name }: { name: string }) {
     {previewed && <output>{title}</output>}</div>
   return name.startsWith('glass-') ? <GlassTheme mode={mode}>{form}</GlassTheme> : form
 }
+function ReviewCase() {
+  if (id === 'controls') {
+    if (params.has('progress')) {
+      return <Theme mode={mode} motion={params.has('quiet') ? 'reduced' : 'system'}><TransferProgress /></Theme>
+    }
+    if (params.has('accordion')) return <AlbumPermissions />
+    if (params.has('tabs')) return <ManualTabs />
+    if (drawerPlacement) return <DrawerGesture placement={drawerPlacement} />
+    return <Controls />
+  }
+  if (id === 'motion') return <MotionCase />
+  if (id === 'list' || id === 'settings') return <Recipes initial={id} />
+  if (id.endsWith('inline-and-global')) return <SearchCase glass={id.startsWith('glass-')} mode={mode} />
+  if (id === 'glass') return <GlassStates mode={mode} effects={!params.has('static')} />
+  if (id === 'starter') {
+    const Starter = Object.values(starter)[0].SettingsStarter
+    return <Starter initialValues={{ name: '潮汐', notifications: true }} save={() => Promise.resolve()} />
+  }
+  return <div className="eu-review-program"><Program name={id} /></div>
+}
+
 function ControlsPage() {
   const options = [...pages, ...Object.keys(examples)]
   const labels: Record<string,string> = caseNames
   const next = new URLSearchParams(params)
   next.set('mode', mode === 'light' ? 'dark' : 'light')
-  const Starter = Object.values(starter)[0].SettingsStarter
   return <><header className="eu-review-nav" data-mode={mode}>
     <label>巡检项目 <select aria-label="巡检项目" value={id} onChange={e => { params.set('case', e.target.value); location.search = params.toString() }}>
       {options.map(key => <option key={key} value={key}>{labels[key] ?? key}</option>)}</select></label>
     <a href={'?' + next.toString()}>切换明暗</a><a href="../">展厅</a>
   </header><Theme mode={mode} accent={accent} density={density} motion={params.has('reduced') ? 'reduced' : 'system'} data-review-case={id}>
-    {id === 'controls' && params.has('accordion') ? <AlbumPermissions />
-      : id === 'controls' && params.has('tabs') ? <ManualTabs /> : id === 'controls' && drawerPlacement ? <DrawerGesture placement={drawerPlacement} /> : id === 'controls' ? <Controls /> : id === 'motion' ? <MotionCase /> : id === 'list' || id === 'settings' ? <Recipes initial={id} />
-      : id.endsWith('inline-and-global') ? <SearchCase glass={id.startsWith('glass-')} mode={mode} />
-      : id === 'glass' ? <GlassStates mode={mode} effects={!params.has('static')} /> : id === 'starter'
-      ? <Starter initialValues={{ name: '潮汐', notifications: true }} save={() => Promise.resolve()} /> : <div className="eu-review-program"><Program name={id} /></div>}
+    <ReviewCase />
   </Theme></>
 }
 createRoot(document.getElementById('root')!).render(<ControlsPage />)

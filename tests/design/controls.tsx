@@ -5,6 +5,18 @@ import { Accordion, Button, ButtonGroup, Checkbox, CheckboxGroup, Chip, ComboBox
 import { AnimatedNumber, BorderBeam, ContentTransition, MotionProvider, Reveal, StaggerList, useReducedMotionPreference } from '../../src/motion/index.js'
 import { GlassButton, GlassField, GlassSegmented, GlassSelect, GlassSurface, GlassSwitch, GlassTheme, GlassTooltip, GlassTooltipGroup } from '../../src/glass/index.js'
 
+export function TransferProgress() {
+  const [waiting, setWaiting] = useState(true)
+  return <div style={{ display: 'grid', gap: 16, maxWidth: 284 }}>
+    <ProgressBar isIndeterminate={waiting} value={89}>
+      <Label>Album_Export_2026_December_Public_Shared_Gallery_Volume_6</Label>
+      <ProgressBar.Output />
+      <ProgressBar.Track><ProgressBar.Fill /></ProgressBar.Track>
+    </ProgressBar>
+    <Button onPress={() => setWaiting(value => !value)}>{waiting ? '继续导出' : '重新准备'}</Button>
+  </div>
+}
+
 export function AlbumPermissions() {
   const [expanded, setExpanded] = useState(new Set<string | number>(['team']))
   return <div style={{ maxWidth: 360 }}>

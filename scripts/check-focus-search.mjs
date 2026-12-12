@@ -51,17 +51,39 @@ async function pickerThreshold(browser, url) {
         return visible[Math.floor(visible.length / 2)]
       })
       assert(point, 'The top-layer picker exposes a visible wheel target')
-      await page.mouse.move(point.x, point.y)
       const active = () => picker.evaluate(el => el.parentElement.hasAttribute('data-scroll-active'))
       const offset = () => picker.evaluate(el => el.options[0].getBoundingClientRect().y - el.getBoundingClientRect().y)
-      // Let the real pointer hover finish before measuring a separate wheel gesture.
-      await expect.poll(active).toBe(true)
+      // Watch before input. On a slow runner the 500ms highlight can finish
+      // before the driver receives the first reply from the top layer.
       await expect.poll(active).toBe(false)
+      const changes = await picker.evaluateHandle(el => {
+        const anchor = el.parentElement, shown = []
+        const observer = new MutationObserver(() => {
+          if (anchor.hasAttribute('data-scroll-active')) {
+            shown.push(el.options[0].getBoundingClientRect().y - el.getBoundingClientRect().y)
+          }
+        })
+        observer.observe(anchor, { attributes: true, attributeFilter: ['data-scroll-active'] })
+        return { shown, observer }
+      })
+      const activations = () => changes.evaluate(({ shown }) => [...shown])
+      await page.mouse.move(point.x, point.y)
+      await expect.poll(activations).not.toEqual([])
+      await expect.poll(active).toBe(false)
+      await changes.evaluate(({ shown }) => { shown.length = 0 })
       const start = await offset()
       await page.mouse.wheel(0, distance)
       await expect.poll(offset).toBe(start - distance)
-      if (distance === 127) assert.equal(await active(), false)
-      else await expect.poll(active).toBe(true)
+      if (distance === 127) {
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+        assert.deepEqual(await activations(), [])
+        assert.equal(await active(), false)
+      } else {
+        await expect.poll(activations).toContain(start - distance)
+        await expect.poll(active).toBe(false)
+      }
+      await changes.evaluate(({ observer }) => observer.disconnect())
+      await changes.dispose()
       await page.keyboard.press('Escape')
       await expect(picker).toBeFocused()
       await expect.poll(() => picker.evaluate(el => getComputedStyle(el, '::picker(select)').display)).toBe('none')

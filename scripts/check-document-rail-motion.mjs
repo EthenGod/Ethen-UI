@@ -35,11 +35,15 @@ export async function checkDocumentRailMotion(browser, base) {
           const track = node.getBoundingClientRect()
           const offset = performance.now()
           window.railSeekFrames = []
+          let first
           const record = () => {
             const now = performance.now()
+            // The seek starts on its first rAF. Retain input latency in the
+            // trace without spending the sampling window before that frame.
+            first ??= now
             const thumb = node.firstElementChild.getBoundingClientRect()
             window.railSeekFrames.push([now - offset, scrollY, thumb.top - track.top])
-            if (now - offset < 380) requestAnimationFrame(record)
+            if (now - first < 380) requestAnimationFrame(record)
           }
           requestAnimationFrame(record)
         }, { once: true })
@@ -64,12 +68,18 @@ export async function checkDocumentRailMotion(browser, base) {
       await p.mouse.move(x, high)
       await p.mouse.down()
       await p.clock.runFor(80)
-      await p.mouse.wheel(0, 210)
+      const beforeWheel = await state()
+      const delta = 210
+      await p.mouse.wheel(0, delta)
       await p.mouse.up()
       await expect.poll(() => p.evaluate(() => window.railWheelStart)).not.toBeUndefined()
       const wheelStart = await p.evaluate(() => window.railWheelStart)
       await p.clock.runFor(400)
       await p.clock.resume()
+      // runFor advances script time, not the compositor's native wheel scroll.
+      // Require the actual delta before starting the independent thumb test.
+      const wheelGoal = Math.min(beforeWheel.y + delta, beforeWheel.extent)
+      await expect.poll(async () => (await state()).y).toBe(wheelGoal)
       const interrupted = await state()
       const highGoal = (high - start.top - start.thumbSize / 2) / start.travel * start.extent
       assert(wheelStart > highGoal + 8 && interrupted.y >= wheelStart - 4,
@@ -77,34 +87,32 @@ export async function checkDocumentRailMotion(browser, base) {
 
       // Native positioning can change earlier than the painted thumb, then
       // the small lag converges. Reduced motion and the scrollbar value are direct.
-      const timing = await p.evaluate(async () => {
-        const node = document.querySelector('.eu-document-scrollbar')
-        const track = node.getBoundingClientRect()
-        const handle = node.firstElementChild
+      // Native scroll events run independently of Playwright's frame clock.
+      // Wait for delivery, then sample the first frame and the same 195ms tail
+      // even if the renderer stalls between two driver calls.
+      await p.clock.pauseAt(await p.evaluate(() => Date.now() + 1000))
+      const y = await p.evaluate(() => {
         const extent = document.documentElement.scrollHeight - document.documentElement.clientHeight
-        const travel = track.height - handle.getBoundingClientRect().height
-        const error = () => Math.abs(handle.getBoundingClientRect().top - track.top - (travel * scrollY / extent))
         const y = Math.round(extent * .35)
+        window.addEventListener('scroll', () => { window.railNativeTop = scrollY }, { once: true })
         scrollTo({ top: y, behavior: 'instant' })
-        const step = () => new Promise(requestAnimationFrame)
-        await step()
-        const real = scrollY
-        const initial = error()
-        const timestamp = performance.now()
-        let last = initial
-        while (performance.now() - timestamp < 195 && last > .3) {
-          await step()
-          last = error()
-        }
-        return { y, real, initial, last }
+        return y
       })
+      await expect.poll(() => p.evaluate(() => window.railNativeTop)).toBe(y)
+      await p.clock.runFor(16)
+      const first = await state()
+      await p.clock.runFor(195)
+      const end = await state()
+      await p.clock.resume()
+      const timing = { y, real: first.y, initial: Math.abs(first.value - first.goal), last: Math.abs(end.value - end.goal) }
       assert.equal(timing.y, timing.real)
-      assert(timing.initial > .3 && timing.last < .6, 'the visual thumb catches the already-scrolled page')
+      assert.equal(end.y, y)
+      assert(timing.initial > .3 && timing.last < .6, 'the visual thumb catches the already-scrolled page ' + JSON.stringify({ skin, timing }))
       await p.emulateMedia({ reducedMotion: 'reduce' })
       await p.mouse.click(x, high)
       const reduced = await state()
       assert(reduced.y < destination * .15 && Math.abs(reduced.value - reduced.goal) < .5, 'reduced motion seeks and paints directly')
-      rows.push({ skin, start, frames, destination, lowInk, interrupted, timing, reduced })
+      rows.push({ skin, start, frames, destination, lowInk, wheelStart, wheelGoal, interrupted, timing, reduced })
     } finally {
       await p.close()
     }

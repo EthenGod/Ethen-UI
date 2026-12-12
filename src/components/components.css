@@ -41,6 +41,10 @@
     visibility: hidden;
   }
 
+  .eu-select-field .select__value:not([data-placeholder]) {
+    font-weight: 500;
+  }
+
   .eu-select-field__popover {
     --eu-select-row-height: 40px;
     display: flex;

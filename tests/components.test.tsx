@@ -1,6 +1,6 @@
 import { createRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   Button,
@@ -153,6 +153,34 @@ describe("SelectField", () => {
     await user.click(trigger);
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("keeps one visible field label when replacing the selected value with an error and back", async () => {
+    const user = userEvent.setup();
+    const props = { label: "显示密度", items, placeholder: "选择密度", description: "影响正文" };
+    const view = render(<SelectField {...props} value="comfortable" />);
+    const trigger = screen.getByRole("button", { name: /显示密度/ });
+    expect(trigger).toHaveAccessibleDescription("影响正文");
+    const label = screen.getByText("显示密度");
+    const labelId = label.id;
+    expect(labelId).toBeTruthy();
+
+    view.rerender(<SelectField {...props} value={null} error="请选择密度" />);
+    expect(trigger).toHaveAccessibleName(/选择密度.*显示密度/);
+    expect(trigger).toHaveAccessibleDescription("请选择密度");
+    expect(label).toHaveAttribute("id", labelId);
+    await user.click(label);
+    expect(trigger).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(await screen.findByRole("listbox", { name: /显示密度/ })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "舒适" })).toHaveAccessibleDescription("更宽松的行距");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(trigger).toHaveFocus());
+
+    view.rerender(<SelectField {...props} value="compact" />);
+    expect(trigger).toHaveAccessibleName(/紧凑.*显示密度/);
+    expect(trigger).toHaveAccessibleDescription("影响正文");
+    expect(document.querySelectorAll(`[id="${labelId}"]`)).toHaveLength(1);
   });
 });
 

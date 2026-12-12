@@ -191,7 +191,11 @@ export function SelectField({
           }
         }}
       >
-        <Select.Value />
+        {/* Reusing the option's Label inside the trigger registers a second
+            field label. Clearing the selection then unregisters both. */}
+        <Select.Value>
+          {({ isPlaceholder, defaultChildren, selectedText }) => isPlaceholder ? defaultChildren : selectedText}
+        </Select.Value>
         <Select.Indicator />
       </Select.Trigger>
       {description && !error ? <Description>{description}</Description> : null}

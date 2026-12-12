@@ -127,12 +127,23 @@ const libraryChoice = library => stylesNav().getByRole('button', { name: collect
 const detailChoice = (dialog, label) => dialog.getByRole('button', { name: label, exact: true })
   .or(dialog.getByRole('radio', { name: label, exact: true }))
 // A neighboring trigger takes the actual accessible surface, including its lens.
-async function expectHintHandoff(previous, next, text, { shared = true, resize = false } = {}) {
+async function expectHintHandoff(previous, next, text, { shared = true, resize = false, reverseTab = false } = {}) {
   const tip = page.getByRole('tooltip')
   const surface = await tip.elementHandle()
   const width = await surface.evaluate(node => node.offsetWidth)
   try {
-    await next.hover()
+    if (reverseTab) {
+      const id = await surface.getAttribute('id')
+      await page.keyboard.down('Shift')
+      try {
+        await frames()
+        assert.equal(await previous.getAttribute('aria-describedby'), id, 'Shift alone must keep the active tooltip')
+        await page.keyboard.press('Tab')
+      } finally {
+        await page.keyboard.up('Shift')
+      }
+      await expect(next).toBeFocused()
+    } else await next.hover()
     await expect(tip).toHaveText(text)
     assert.equal(await tip.evaluate((node, prior) => node === prior, surface), shared, 'Only nearby tips share a DOM surface')
     if (resize) assert.notEqual(await tip.evaluate(node => node.offsetWidth), width, 'The bubble must fit the new text')
@@ -714,6 +725,10 @@ try {
     await page.keyboard.press('Shift+Tab')
     await expect(hint).toBeFocused()
     await expect(page.getByRole('tooltip')).toContainText('也支持键盘聚焦')
+    await page.keyboard.press('Tab')
+    await expect(trigger).toBeFocused()
+    await expect(page.getByRole('tooltip')).toHaveText('选择强调色')
+    await expectHintHandoff(trigger, hint, '也支持键盘聚焦', { reverseTab: true })
     await trigger.click()
     const popover = page.getByRole('dialog', { name: '选择强调色', exact: true })
     await expect(popover).toBeVisible()
@@ -1150,10 +1165,15 @@ try {
     await page.keyboard.press('Escape')
     await expect(page.getByRole('tooltip')).not.toBeVisible()
     await page.mouse.move(1, 1)
-    await card('glass-tooltip').getByRole('button', { name: '下载', exact: true }).focus()
+    const download = card('glass-tooltip').getByRole('button', { name: '下载', exact: true })
+    await download.focus()
     await page.keyboard.press('Tab')
     await expect(info).toBeFocused()
     await expect(page.getByRole('tooltip')).toHaveText('查看组件信息')
+    await expectHintHandoff(info, download, '下载组件示例', { reverseTab: true })
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('tooltip')).not.toBeAttached()
+    await expect(download).toBeFocused()
     return { sheetGaps: gaps, portalMode: 'dark' }
   })
 

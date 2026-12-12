@@ -6,10 +6,10 @@
 import { useEffect, useId, useRef, useState, type ComponentPropsWithoutRef, type FocusEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import {
   Button as AriaButton, Dialog as AriaDialog, DialogTrigger, Heading, Modal, ModalOverlay,
-  Switch as AriaSwitch, TooltipTrigger,
+  Switch as AriaSwitch,
   type ButtonProps as AriaButtonProps, type TooltipProps as AriaTooltipProps,
 } from 'react-aria-components'
-import { GroupTooltipContent, SharedTooltipGroup } from '../components/tooltip-group.js'
+import { SharedTooltip, SharedTooltipGroup } from '../components/tooltip-group.js'
 import { fieldMessage } from '../components/field-message.js'
 import { pointerBeyondViewport, pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
 import { observePickerScroll } from './picker-scroll.js'
@@ -473,8 +473,5 @@ export function GlassTooltipGroup({ children }: { children: ReactNode }) {
 }
 
 export function GlassTooltip({ label, children, placement = 'top' }: GlassTooltipProps) {
-  return <TooltipTrigger delay={500} closeDelay={100}>
-    {children}
-    <GroupTooltipContent label={label} placement={placement} className="dk-tooltip" offset={8} />
-  </TooltipTrigger>
+  return <SharedTooltip label={label} placement={placement} className="dk-tooltip" offset={8}>{children}</SharedTooltip>
 }

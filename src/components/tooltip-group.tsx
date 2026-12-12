@@ -15,7 +15,7 @@ type Item = {
   className: string
   offset: number
 }
-type Active = Item & { session: number }
+type Active = Item & { anchor: Element | null; session: number }
 type GroupActions = { show: (item: Item) => void; hide: (ref: Item['triggerRef']) => void }
 const GroupContext = createContext<GroupActions | null>(null)
 
@@ -105,10 +105,13 @@ export function SharedTooltipGroup({ children, reduced }: { children: ReactNode;
   const [active, setActive] = useState<Active | null>(null)
   const actions = useMemo<GroupActions>(() => ({
     show(item) {
+      const anchor = item.triggerRef.current
       setActive(last => {
         const same = last?.triggerRef === item.triggerRef
-        const nearby = last && !same && neighbors(last.triggerRef.current, item.triggerRef.current)
-        return { ...item, state: { ...item.state, shouldSkipAnimation: !!nearby },
+        // Shift+Tab can focus an earlier sibling before React reattaches the
+        // previous ref. Check the last bound element while it's still connected.
+        const nearby = last && !same && neighbors(last.triggerRef.current ?? last.anchor, anchor)
+        return { ...item, anchor, state: { ...item.state, shouldSkipAnimation: !!nearby },
           session: (last?.session ?? 0) + (last && !same && !nearby ? 1 : 0) }
       })
     },
@@ -127,7 +130,7 @@ export function SharedTooltipGroup({ children, reduced }: { children: ReactNode;
 }
 
 type ContentProps = Pick<Item, 'label' | 'placement' | 'className' | 'offset'>
-export function GroupTooltipContent({ label, placement, className, offset }: ContentProps) {
+function GroupTooltipContent({ label, placement, className, offset }: ContentProps) {
   const group = useContext(GroupContext)
   const state = useContext(TooltipTriggerStateContext)
   const binding = useSlottedContext(TooltipContext)
@@ -138,17 +141,38 @@ export function GroupTooltipContent({ label, placement, className, offset }: Con
   useLayoutEffect(() => {
     if (!group || !open || !state || !binding || !triggerRef) return
     group.show({ binding, triggerRef, state, label, placement, className, offset })
-    return () => group.hide(triggerRef)
+    const trigger = triggerRef.current
+    const close = () => state.close(true)
+    const onKey = (event: Event) => {
+      if ('key' in event && typeof event.key === 'string'
+        && !['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'AltGraph'].includes(event.key)) close()
+    }
+    trigger?.addEventListener('pointerdown', close)
+    trigger?.addEventListener('keydown', onKey)
+    return () => {
+      trigger?.removeEventListener('pointerdown', close)
+      trigger?.removeEventListener('keydown', onKey)
+      group.hide(triggerRef)
+    }
   }, [group, open, triggerRef, label, placement, className, offset])
   if (group || (state && !state.isOpen && state.shouldSkipAnimation)) return null
   return <Tooltip className={className} placement={placement} offset={offset}>{label}</Tooltip>
 }
 
-function TooltipGroupItem({ label, children, placement = 'top' }: { label: string; children: ReactNode; placement?: TooltipProps['placement'] }) {
-  return <TooltipTrigger delay={500} closeDelay={100}>
+export function SharedTooltip({ children, ...content }: ContentProps & { children: ReactNode }) {
+  const group = useContext(GroupContext)
+  const [open, setOpen] = useState(false)
+  // React Aria treats any keydown as a press, including Shift before Tab.
+  // Keep its warmup cancellation. Once open, let focus move between neighbors
+  // and close on actual activation, Escape or blur.
+  return <TooltipTrigger delay={500} closeDelay={100} isOpen={open} onOpenChange={setOpen} shouldCloseOnPress={!group || !open}>
     {children}
-    <GroupTooltipContent label={label} placement={placement} className="tooltip" offset={6} />
+    <GroupTooltipContent {...content} />
   </TooltipTrigger>
+}
+
+function TooltipGroupItem({ label, children, placement = 'top' }: { label: string; children: ReactNode; placement?: TooltipProps['placement'] }) {
+  return <SharedTooltip label={label} placement={placement} className="tooltip" offset={6}>{children}</SharedTooltip>
 }
 
 function DefaultTooltipGroup({ children }: { children: ReactNode }) {

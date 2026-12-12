@@ -145,4 +145,13 @@ GlassDialog 传入 trigger 时自带触发按钮与关闭行为。省略 trigger
 
 从 `@ethengod/ui/motion` 导入。MotionProvider 统一偏好；Reveal 用于出现；StaggerList 用于短列表；AnimatedNumber 用于数值变化；ContentTransition 用于内容交接；BorderBeam 是可选装饰。
 
-这些能力仍使用 `styles.css` 中的动效样式。源码和类型随包提供，来源见 `src/motion/SOURCES.md`。不要让控件与外层动效同时控制同一节点的 transform 或退出时机。
+默认风格加载 `styles.css`，液态玻璃加载 `glass.css`。两份样式各自包含动效所需的规则。下面的片段放在 GlassTheme 内。用 `const [total, setTotal] = useState(23)` 保存数量，从 `@ethengod/ui/glass` 导入 GlassSurface 和 GlassButton。
+
+```tsx
+<GlassSurface style={{ padding: 16 }}>
+  <p>已归档 <AnimatedNumber value={total} /> 张</p>
+  <GlassButton onPress={() => setTotal(n => n + 8)}>归档下一批</GlassButton>
+</GlassSurface>
+```
+
+动效组件会读取系统、Theme 和 GlassTheme 的减少动画偏好。要让整个区域静止，在所选主题上设置 `motion="reduced"`。只想让一组可选动效静止时，用 `<MotionProvider reducedMotion="always">` 包裹它们。源码和类型随包提供，来源见 `src/motion/SOURCES.md`。不要让控件与外层动效同时控制同一节点的 transform 或退出时机。

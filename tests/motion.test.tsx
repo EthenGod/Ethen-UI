@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { AnimatedNumber, BorderBeam, ContentTransition, MotionProvider, Reveal, StaggerList } from '../src/motion/index.js'
+import { AnimatedNumber, BorderBeam, ContentTransition, MotionProvider, Reveal, StaggerList, useReducedMotionPreference } from '../src/motion/index.js'
+import { GlassTheme } from '../src/glass/index.js'
 import { Theme } from '../src/theme.js'
 
 beforeEach(() => {
@@ -27,6 +28,33 @@ function mediaPreferences() {
 }
 
 describe('optional motion', () => {
+  for (const provider of [true, false]) it('follows live GlassTheme motion with provider ' + provider, () => {
+    function Preference() {
+      return <output>{useReducedMotionPreference() ? '静止' : '动态'}</output>
+    }
+    const scene = (value: number, reduced: boolean) => {
+      const contents = <>
+        <Preference />
+        <AnimatedNumber value={value} />
+        <ContentTransition stateKey={value}><button>打开 {value}</button></ContentTransition>
+      </>
+      return <GlassTheme effects={false} motion={reduced ? 'reduced' : 'system'}>
+        {provider ? <MotionProvider>{contents}</MotionProvider> : contents}
+      </GlassTheme>
+    }
+    const view = render(scene(23, false))
+    expect(screen.getByText('动态')).toBeInTheDocument()
+    view.rerender(scene(50, true))
+    expect(screen.getByText('静止')).toBeInTheDocument()
+    expect(screen.getByText('50', { selector: '[aria-hidden="true"]' })).toBeInTheDocument()
+    view.rerender(scene(82, true))
+    expect(screen.queryByText('打开 50')).toBeNull()
+    expect(screen.getByRole('button', { name: '打开 82' })).toBeEnabled()
+    expect(screen.getByText('82', { selector: '.eu-motion-sr-only' })).toBeInTheDocument()
+    view.rerender(scene(82, false))
+    expect(screen.getByText('动态')).toBeInTheDocument()
+  })
+
   it('honours the application reduced-motion setting and exposes final numbers to assistive technology', () => {
     const view = render(<Theme motion="reduced"><MotionProvider><Reveal data-testid="reveal"><AnimatedNumber value={1200} locales="en-US" /></Reveal><StaggerList><button>立即操作</button></StaggerList></MotionProvider></Theme>)
     expect(screen.getByTestId('reveal')).not.toHaveStyle({ opacity: '0' })

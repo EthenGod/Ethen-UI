@@ -96,6 +96,15 @@ async function exercise(page, id, shot, touch, size, mode) {
   } else if (id.startsWith('guide-')) {
     const alert = page.waitForEvent('dialog'); await Promise.all([alert.then(async d => { assert.equal(d.message(), '已完成'); await d.accept() }), press(button('继续'))])
   } else if (['manual-glass', 'default-modal', 'default-popover', 'glass-glass-dialog', 'glass-glass-sheet'].includes(id)) {
+    if (id === 'manual-glass' && (phase === 'after' || await button('归档下一批').count())) {
+      const number = content.locator('.eu-animated-number')
+      const spoken = number.locator('.eu-motion-sr-only')
+      await expect(spoken).toHaveCSS('position', 'absolute')
+      await expect(spoken).toHaveText('23')
+      await press(button('归档下一批'))
+      await expect(spoken).toHaveText('31')
+      await expect(number.locator('[aria-hidden=true]')).toHaveText('31')
+    }
     const trigger = button(({ 'manual-glass': '打开详情', 'default-modal': '打开弹窗', 'default-popover': '点开浮层', 'glass-glass-dialog': '新建项目', 'glass-glass-sheet': '打开偏好' })[id])
     if (id === 'default-popover' && phase === 'after') {
       await checkHintGroup(button('悬停提示'), '键盘聚焦时也会显示', trigger, '选择强调色')

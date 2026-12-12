@@ -128,6 +128,11 @@ createRoot(document.getElementById('root')!).render(<SearchPage />);
   if (/@import\s+["'](?:tailwindcss|@heroui)/.test(styles)) throw new Error('CSS still requires consumer-side Tailwind compilation')
   const glassStyles = readFileSync(join(installed, 'dist/glass.css'), 'utf8')
   if (/@import\s+["']/.test(glassStyles)) throw new Error('Glass CSS still has external imports')
+  for (const [file, css] of [['styles.css', styles], ['glass.css', glassStyles]]) {
+    for (const selector of ['.eu-motion-sr-only', '.eu-animated-number', '.eu-content-transition', '.eu-stagger-list', '.eu-border-beam-light']) {
+      if (!css.includes(selector)) throw new Error(`Missing optional motion style ${selector} in ${file}`)
+    }
+  }
   stage = 'check basic consumer bundle'
   const modules = JSON.parse(readFileSync(join(work, 'included-modules.json'), 'utf8'))
   if (!modules.length) throw new Error('Bundler did not expose rendered modules; cannot verify optional runtime boundary')

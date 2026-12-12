@@ -1292,7 +1292,7 @@
       "styles": [
         "@ethengod/ui/styles.css"
       ],
-      "useWhen": "统一动效偏好，尊重系统和 Theme reduced motion",
+      "useWhen": "统一动效偏好，尊重系统、Theme 和 GlassTheme reduced motion",
       "source": {
         "name": "Ethen UI",
         "version": "0.1.0",
@@ -1301,7 +1301,8 @@
       "sourcePath": "src/motion/index.ts",
       "docs": "COMPONENTS.md",
       "constraints": [
-        "reducedMotion: user | always；不会强制覆盖系统的减少动画。"
+        "reducedMotion 可选 user 或 always。系统或主题已要求减少动效时保持静止。",
+        "默认风格用 styles.css，液态玻璃用 glass.css。两份样式都包含按需动效所需的规则。"
       ]
     },
     {

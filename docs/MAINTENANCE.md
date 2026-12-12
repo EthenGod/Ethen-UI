@@ -40,7 +40,7 @@
 | --- | --- | --- |
 | `@ethengod/ui` | Theme、HeroUI 基础控件、自有字段与内容组合 | `styles.css`；普通入口不引入玻璃、Motion 或分栏运行时 |
 | `@ethengod/ui/glass` | GlassTheme、玻璃控件、材质与浮层 | 独立 `glass.css`；无需默认 Theme 或 styles.css |
-| `@ethengod/ui/motion` | 动效偏好、入场、内容过渡、数字与装饰效果 | 使用 styles.css；不改变区域选定的视觉风格 |
+| `@ethengod/ui/motion` | 动效偏好、入场、内容过渡、数字与装饰效果 | 默认风格用 styles.css，液态玻璃用 glass.css。两份样式各自包含共用的动效规则，脚本按需加载 |
 | `@ethengod/ui/layout` | 可调整分栏 | 使用 styles.css；按 react-resizable-panels v4 API 接入 |
 | `@ethengod/ui/recipes` | AppShell、SettingsPage、DataListPage、DetailDrawer | 默认风格页面组合；没有对应的完整 Glass 版本 |
 

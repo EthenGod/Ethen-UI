@@ -2,13 +2,13 @@
 
 /*! Adapted from Desktop-UI-Kit theme.tsx and glass-surface.tsx, GPL-3.0-only.
  * Copyright EthenGod and contributors; revision 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. */
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef } from 'react'
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef } from 'react'
 import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider'
 import { mountGlass } from './glass-runtime.js'
 import { useSystemDark, useSystemReducedMotion } from '../lib/media.js'
 import { useTheme } from '../theme.js'
+import { GlassMotionContext } from './motion-context.js'
 
-const GlassMotionContext = createContext(false)
 export function useGlassReducedMotion() { return useContext(GlassMotionContext) }
 
 export interface GlassThemeProps extends ComponentPropsWithoutRef<'div'> {

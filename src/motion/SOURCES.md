@@ -23,6 +23,6 @@
 
 ## 自有组合
 
-MotionProvider、Reveal、StaggerList 为 Ethen UI 自有组合。统一跟随系统设置和 Theme 的减少动画选项。StaggerList 的额外交错延迟最多 240ms，避免长列表等待。
+MotionProvider、Reveal、StaggerList 为 Ethen UI 自有组合。统一跟随系统设置和所在 Theme 或 GlassTheme 的减少动画选项。StaggerList 的额外交错延迟最多 240ms，避免长列表等待。
 
 Animate UI、React Bits 和 Aceternity 的源代码未收录。它们的分发条款与以上 MIT 来源不同；新来源必须逐项记录许可与固定版本。

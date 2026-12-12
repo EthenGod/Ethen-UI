@@ -13,6 +13,7 @@
 @import './scrollbar.css';
 @import './skeleton.css';
 @import '../components/skeleton-wave.css';
+@import '../motion/motion.css';
 
 .eu-glass-theme { min-width: 0; }
 .eu-glass-theme[data-eu-glass-reduced='true'] .dk-glass-surface,

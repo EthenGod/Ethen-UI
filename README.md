@@ -95,7 +95,7 @@ export function GlassPreferences({ mode }: { mode?: 'light' | 'dark' | 'system' 
 | `@ethengod/ui/layout` | 可调整分栏 |
 | `@ethengod/ui/motion` | 按需使用的入场、内容过渡、连续数字等动效 |
 | `@ethengod/ui/styles.css` | 默认、页面组合、分栏与动效样式 |
-| `@ethengod/ui/glass.css` | 独立玻璃样式 |
+| `@ethengod/ui/glass.css` | 独立玻璃样式，包含按需动效所需的样式 |
 
 普通入口不导入玻璃、Motion 或分栏运行时。保存请求和业务数据由应用提供。默认设置页的完整接入见 [SettingsStarter](registry/settings-starter.tsx)。
 

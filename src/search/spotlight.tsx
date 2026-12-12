@@ -3,7 +3,7 @@
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Search, X } from 'lucide-react'
 import { useSpotlightPresence } from './spotlight-presence.js'
-import { useSearchChoice } from './choice.js'
+import { useSearchChoice, withSelection } from './choice.js'
 import { ScrollArea } from '../components/scroll-area.js'
 import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
 import type { SearchItem, SearchSurface, SpotlightSearchProps } from './types.js'
@@ -45,10 +45,11 @@ const SpotlightOption = memo(function SpotlightOption({ title, description, icon
   </li>
 })
 
-export function Spotlight<T extends SearchItem>({ items, onSelect, match = includesText, label = '全局搜索',
-  placeholder = '搜索…', defaultOpen = false, shortcuts = true, className, Surface, Action, reduced }: SpotlightSearchProps<T> & {
-    Surface: SearchSurface; Action: ComponentType<SearchActionProps>; reduced: boolean
-  }) {
+export function Spotlight<T extends SearchItem>(props: SpotlightSearchProps<T> & {
+  Surface: SearchSurface; Action: ComponentType<SearchActionProps>; reduced: boolean
+}) {
+  const { items, onSelect, match = includesText, label = '全局搜索',
+    placeholder = '搜索…', defaultOpen = false, shortcuts = true, className, Surface, Action, reduced } = props
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null), input = useRef<HTMLTextAreaElement>(null)
   const mirror = useRef<HTMLSpanElement>(null), initiallyOpen = useRef(defaultOpen)
@@ -64,7 +65,7 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
   const term = query.trim().toLocaleLowerCase()
   const found = useMemo(() => term ? items.filter(item => match(item, term)) : items, [items, match, term])
   const { active, select, point } = useSearchChoice(found, viewport, showing, query, true)
-  const optionId = (index: number) => id + '-option-' + index
+  const optionId = useCallback((index: number) => id + '-option-' + index, [id])
 
   function stopMotion() {
     size.current?.cancel(); fade.current?.cancel()
@@ -280,6 +281,10 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
     }
   })
   const activateRow = useCallback((index: number, event: MouseEvent<HTMLLIElement>) => activate.current(index, event), [])
+  // Refresh labels on every parent render, even if the caller reuses the array.
+  const options = useMemo(() => found.map((item, index) => <SpotlightOption key={item.id} title={item.title} description={item.description}
+    icon={item.icon} index={index} id={optionId(index)} itemId={item.id} term={term} selected={false} onPoint={point} onActivate={activateRow} />),
+    [props, found, optionId, term, point, activateRow])
 
   return <><Action className={['eu-spot-trigger', className].filter(Boolean).join(' ')} onPress={open}
     aria-label={label} aria-haspopup="dialog" aria-controls={id} aria-expanded={showing}>
@@ -321,8 +326,7 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
       <Surface className="eu-spot-panel">
         <ScrollArea className="eu-spot-scroll" viewport={<div ref={viewport} />}
           content={<ul ref={rows} role="listbox" id={id + '-results'} aria-label="搜索结果" />}>
-          {found.map((item, index) => <SpotlightOption key={item.id} title={item.title} description={item.description} icon={item.icon} index={index}
-            id={optionId(index)} itemId={item.id} term={term} selected={index === active} onPoint={point} onActivate={activateRow} />)}
+          {withSelection(options, active)}
         </ScrollArea>
         {!found.length && <p className="eu-spot-empty">没有找到相关内容</p>}
       </Surface>

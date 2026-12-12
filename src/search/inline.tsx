@@ -1,17 +1,17 @@
 'use client'
 
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent } from 'react'
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent } from 'react'
 import { useOverlayPosition } from 'react-aria/useOverlayPosition'
 import { ScrollArea } from '../components/scroll-area.js'
-import { useSearchChoice } from './choice.js'
+import { useSearchChoice, withSelection } from './choice.js'
 import { FocusShade } from './focus-shade.js'
 import type { FocusSearchProps, SearchFieldSkinProps, SearchItem, SearchSurface } from './types.js'
 
-const Suggestion = memo(function Suggestion({ listId, itemId, title, name, index, active, onPoint, onActivate }: {
-  listId: string; itemId: string; title: string; name?: string; index: number; active: boolean
+const Suggestion = memo(function Suggestion({ listId, itemId, title, name, index, selected, onPoint, onActivate }: {
+  listId: string; itemId: string; title: string; name?: string; index: number; selected: boolean
   onPoint: (id: string, index: number) => void; onActivate: (index: number, detail: number) => void
 }) {
-  return <li role="option" id={listId + '-' + index} aria-selected={active}
+  return <li role="option" id={listId + '-' + index} aria-selected={selected}
     onPointerMove={event => {
       if (event.pointerType === 'mouse' && !event.buttons && (event.movementX || event.movementY)) onPoint(itemId, index)
     }}
@@ -20,9 +20,10 @@ const Suggestion = memo(function Suggestion({ listId, itemId, title, name, index
   </li>
 })
 
-export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, resultsRef, className = '', onValueChange,
-  label = '搜索', placeholder = '搜索…', clearLabel = '清除搜索', suggestionsLabel = '搜索建议', Field, Surface, reduced }:
+export function InlineSearch<T extends SearchItem>(props:
   FocusSearchProps<T> & { Field: ComponentType<SearchFieldSkinProps>; Surface: SearchSurface; reduced: boolean }) {
+  const { value, matches, inputRef, resultsRef, className = '', onValueChange,
+    label = '搜索', placeholder = '搜索…', clearLabel = '清除搜索', suggestionsLabel = '搜索建议', Field, Surface, reduced } = props
   const ownInput = useRef<HTMLInputElement>(null)
   const input = inputRef ?? ownInput
   const id = useId()
@@ -152,6 +153,9 @@ export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, r
     } else if (event.key === 'Tab') dismiss()
   }
   const room = overlayProps.style?.maxHeight
+  // Refresh labels on every parent render, even if the caller reuses the array.
+  const rows = useMemo(() => options.map((item, index) => <Suggestion key={item.id} listId={id} itemId={item.id} title={item.title}
+    name={item.name} index={index} selected={false} onPoint={point} onActivate={activate} />), [props, options, id, point, activate])
   const popup = options.length ? <div ref={layer} className="eu-suite-search-layer"
     style={{ ...overlayProps.style, '--eu-suggestion-room': typeof room === 'number' ? room + 'px' : room, zIndex: 6 } as CSSProperties} data-side={placement ?? 'bottom'}
     data-closed={open ? undefined : ''} aria-hidden={open ? undefined : true} inert={!open}>
@@ -164,8 +168,7 @@ export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, r
         }}
         onPointerCancel={() => { press.current = null }}
         onMouseDown={event => { if ((event.target as Element).closest('[role="option"]')) event.preventDefault() }} />}>
-        {options.map((item, index) => <Suggestion key={item.id} listId={id} itemId={item.id} title={item.title}
-          name={item.name} index={index} active={active === index} onPoint={point} onActivate={activate} />)}
+        {withSelection(rows, active)}
       </ScrollArea>
     </Surface>
   </div> : null

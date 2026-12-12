@@ -1,7 +1,15 @@
 'use client'
 
-import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { cloneElement, useCallback, useLayoutEffect, useRef, useState, type ReactElement, type RefObject } from 'react'
 import type { SearchItem } from './types.js'
+
+/** Reuse the unselected elements when just the current choice moves. */
+export function withSelection(rows: ReactElement<{ selected: boolean }>[], active: number) {
+  if (!rows[active]) return rows
+  const options = rows.slice()
+  options[active] = cloneElement(rows[active], { selected: true })
+  return options
+}
 
 /** Keep an explicit choice on the same result as a caller refreshes the list. */
 export function useSearchChoice(items: readonly SearchItem[], viewport: RefObject<HTMLDivElement | null>,

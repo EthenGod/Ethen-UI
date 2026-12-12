@@ -26,9 +26,10 @@ function expectChoice(input: HTMLElement, title?: string) {
 for (const glass of [false, true]) for (const global of [false, true]) {
   const Inline = glass ? GlassFocusSearch : FocusSearch
   const Global = glass ? GlassSpotlightSearch : SpotlightSearch
-  function search(options: typeof items, submit: (item: typeof first) => void) {
+  function search(options: typeof items, submit: (item: typeof first) => void,
+    onChange = (_: string, item?: typeof first) => { if (item) submit(item) }) {
     const field = global ? <Global items={options} onSelect={submit} /> :
-      <Inline value="" matches={options} onValueChange={(_, item) => { if (item) submit(item) }} />
+      <Inline value="" matches={options} onValueChange={onChange} />
     return glass ? <GlassTheme effects={false}>{field}</GlassTheme> : field
   }
   async function start(move = true) {
@@ -98,6 +99,23 @@ for (const glass of [false, true]) for (const global of [false, true]) {
       await user.keyboard('{Enter}')
       expect(submit).not.toHaveBeenCalled()
       expect(latest).toHaveBeenCalledExactlyOnceWith(updated)
+    })
+    it('refreshes reused results before moving and submitting with stable handlers', async () => {
+      const { user, submit, input, rerender } = await start()
+      const copy = items.map(item => ({ ...item }))
+      const change = (_: string, item?: typeof first) => { if (item) submit(item) }
+      rerender(search(copy, submit, change))
+      copy[1].title = '晚霞'
+      const next = [...copy]
+      rerender(search(next, submit, change))
+      expectChoice(input, '晚霞')
+      copy[2].title = '林间拂晓'
+      rerender(search(next, submit, change))
+      expect(screen.getByRole('option', { name: '林间拂晓' })).toHaveAttribute('aria-selected', 'false')
+      await user.keyboard('{ArrowDown}')
+      expectChoice(input, '林间拂晓')
+      await user.keyboard('{Enter}')
+      expect(submit).toHaveBeenCalledExactlyOnceWith({ id: third.id, title: '林间拂晓' })
     })
     it('drops a removed choice without silently promoting or restoring a result', async () => {
       const { user, submit, input, rerender } = await start()

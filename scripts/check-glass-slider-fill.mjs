@@ -389,7 +389,15 @@ export async function checkGlassSliderFill(browser, baseUrl) {
     await page.mouse.move(rail.x + rail.width * .3, rail.y + rail.height / 2)
     await expect.poll(async () => (await geometry()).endError).toBeLessThan(.6)
     await page.mouse.up()
-    await page.emulateMedia({ forcedColors: 'active' })
+    await page.emulateMedia({ contrast: 'more' })
+    const highContrast = await lens.evaluate(el => {
+      const rail = el.closest('.dk-slider-rail')
+      const { width, height } = el.getBoundingClientRect()
+      return { width, height, edge: getComputedStyle(el).borderWidth, track: getComputedStyle(rail).backgroundSize }
+    })
+    assert.deepEqual(highContrast, { width: 42, height: 28, edge: '2px', track: '100% 2px' })
+    assert((await geometry()).endError < .6)
+    await page.emulateMedia({ contrast: 'no-preference', forcedColors: 'active' })
     const colors = await input.evaluate(node => {
       const rail = node.parentElement.querySelector('.dk-slider-rail')
       const clip = rail.querySelector('.dk-slider-fill-clip'), fill = clip.firstElementChild
@@ -401,7 +409,7 @@ export async function checkGlassSliderFill(browser, baseUrl) {
     })
     assert.notEqual(colors.track, colors.fill, 'Forced colors hid the fill against its track')
     assert.equal(await filter(),'none','Forced colors should disable the optical filter')
-    return { readings, follow, opticalFrame, travel, colors, touchTrack: await checkTouchTrack(browser, baseUrl) }
+    return { readings, follow, opticalFrame, travel, highContrast, colors, touchTrack: await checkTouchTrack(browser, baseUrl) }
   } finally {
     await page.close()
   }

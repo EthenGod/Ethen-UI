@@ -382,6 +382,8 @@
     height: 6px;
     border-radius: 3px;
     background: var(--dk-border);
+    /* The panel border can disappear over a similarly coloured scene. */
+    background: color-mix(in srgb, var(--dk-text) 20%, transparent);
     pointer-events: none;
   }
   .dk-slider-fill-clip {
@@ -718,7 +720,7 @@
         box-shadow: none;
       }
       .dk-slider-fill {
-        background: color-mix(in srgb, var(--dk-accent) 55%, transparent);
+        background: color-mix(in srgb, var(--dk-accent) 85%, transparent);
       }
       .dk-slider-thumb,
       .dk-slider-control:is(:hover, .is-scrubbing) .dk-slider-thumb {
@@ -821,6 +823,9 @@
   @media (prefers-reduced-transparency: reduce),
     (prefers-contrast: more),
     (forced-colors: active) {
+    .dk-slider-rail {
+      background: color-mix(in srgb, var(--dk-text) 35%, var(--dk-surface));
+    }
     .dk-glass-surface,
     .dk-segments,
     .dk-tab-list,
@@ -856,6 +861,14 @@
     .dk-tab-page:not([hidden], [inert]) {
       animation: none;
     }
+  }
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    /* A thin remainder and a full-height fill also differ in silhouette. */
+    .dk-slider-rail {
+      background: linear-gradient(var(--dk-text), var(--dk-text)) center / 100% 2px no-repeat;
+    }
+    .dk-slider-thumb { border: 2px solid var(--dk-text); }
+    .dk-slider-control:is(:hover, .is-scrubbing) .dk-slider-thumb { border-color: var(--dk-accent); }
   }
   @media (forced-colors: active) {
     .dk-slider-fill-clip {

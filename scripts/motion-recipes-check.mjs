@@ -308,7 +308,30 @@ try {
         await button('生成下一版').click()
         await expect(field).toHaveValue('第 2 版')
         await expect(page.locator('.eu-content-transition input')).toHaveCount(1)
-        results.motionDraft.push({ skin, steps })
+        const beam = page.locator('.eu-border-beam')
+        const light = beam.locator('.eu-border-beam-light')
+        await beam.scrollIntoViewIfNeeded()
+        const position = () => light.evaluate(el => parseFloat(getComputedStyle(el).offsetDistance))
+        const path = [await position()]
+        for (let i = 0; i < 2; i++) {
+          await page.emulateMedia({ reducedMotion: 'no-preference' })
+          await expect(beam).toHaveAttribute('data-running', 'true')
+          // Scrub one tenth of the real perimeter animation, then stop via
+          // the system preference. A resume must continue from this point.
+          await light.evaluate(el => {
+            const [animation] = el.getAnimations()
+            animation.pause()
+            animation.currentTime = Number(animation.effect.getTiming().duration) / 10
+          })
+          path.push(await position())
+          await page.emulateMedia({ reducedMotion: 'reduce' })
+          await expect(beam).toHaveAttribute('data-running', 'false')
+          path.push(await position())
+          assert.equal(await light.evaluate(el => el.getAnimations().length), 0)
+        }
+        const expected = [25, 15, 15, 5, 5]
+        assert(path.every((point, i) => Math.abs(point - expected[i]) < .01), 'Reverse beam lost its position: ' + path)
+        results.motionDraft.push({ skin, steps, path })
       } finally { await page.close() }
     }
     results.largeList = []

@@ -76,7 +76,10 @@ function MotionDraft({ glass }: { glass: boolean }) {
         {['云端相册', '共享相册'].map(name => <Action key={name} onPress={() => choose(name)}>{name}</Action>)}
       </StaggerList>
     </>}
-    <output>保存到{place}</output>
+    <div className="eu-review-beam">
+      {revision > 1 && <BorderBeam initialOffset={25} reverse duration={8} />}
+      <output>保存到{place}</output>
+    </div>
     <Action onPress={() => setRevision(n => n + 1)}>生成下一版</Action>
   </div>
   return glass ? <GlassTheme mode={resolvedMode} className="eu-review-glass">{form}</GlassTheme> : form

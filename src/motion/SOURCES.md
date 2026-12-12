@@ -19,7 +19,7 @@
 - 固定提交：`1278d872938a718a27fd026da314f3c0f48d85e6`。
 - BorderBeam 原文件：https://github.com/magicuidesign/magicui/blob/1278d872938a718a27fd026da314f3c0f48d85e6/apps/www/registry/magicui/border-beam.tsx
 - 原 blob：`f35bb34ccbeb836013f4b3b4b4bebe1084a8482d`。
-- 保留掩膜、渐变光点和 offsetPath 边框运动；将 Tailwind 类改为 eu- CSS，页面隐藏、离屏或减少动画时停止控制器。
+- 保留掩膜、渐变光点和 offsetPath 边框运动，使用 eu- CSS 和浏览器的 Web Animations API。首圈从 initialOffset 指定的百分比开始，reverse 只改变行进方向。页面隐藏、离屏或减少动画时停在当前位置，恢复后接着走。无法绘制边框路径或启用强制颜色时隐藏装饰。
 
 ## 自有组合
 

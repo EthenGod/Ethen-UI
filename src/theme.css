@@ -473,6 +473,20 @@
 .eu-theme .tooltip { max-inline-size: min(20rem, calc(100vw - 24px)); }
 .eu-theme :where(.list-box-item) { border-radius: 7px; }
 .eu-theme :where(.select__popover .list-box-item[data-selected="true"]) { background: var(--accent-soft); }
+/* The popup is positioned and animated as a unit. Let a direct listbox
+   scroll independently so moving the surface cannot undo option focus. */
+.eu-theme .select__popover:has(> [role="listbox"]) {
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+}
+.eu-theme .select__popover > [role="listbox"] {
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: inherit;
+  scrollbar-width: inherit;
+}
 .eu-theme .eu-select-field__popover { border-radius: calc(var(--eu-radius-sm) + 4px); }
 .eu-theme .eu-select-field__popover .list-box-item { border-radius: var(--eu-radius-sm); }
 @media (hover: hover) {
@@ -615,7 +629,7 @@
 }
 .eu-theme :where(.popover, .select__popover, .tooltip)[data-entering="true"] { animation-duration: var(--eu-enter); animation-timing-function: var(--eu-ease-out); }
 .eu-theme :where(.popover, .select__popover, .tooltip)[data-exiting="true"] { animation-duration: var(--eu-exit); animation-timing-function: var(--eu-ease-in); }
-.eu-theme .popover[data-exiting] { pointer-events: auto; }
+.eu-theme :is(.popover, .select__popover)[data-exiting] { pointer-events: auto; }
 /* Keep HeroUI’s paired backdrop and container transitions reversible. Engines
    without starting styles retain the upstream keyframes. */
 @supports (transition-behavior: allow-discrete) {

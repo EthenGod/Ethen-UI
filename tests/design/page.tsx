@@ -4,6 +4,7 @@ import { Theme, type Accent, type Density } from '../../src/index.js'
 import { GlassTheme } from '../../src/glass/index.js'
 import { SearchCase } from './search.js'
 import { NarrowFields } from './narrow-fields.js'
+import { AlbumSelect } from './album-select.js'
 import { AlbumHints, AlbumPermissions, Controls, GlassStates, ManualTabs, MotionCase, TransferProgress } from './controls.js'
 import { cases as caseNames } from '../../scripts/design-coverage.mjs'
 import { Recipes } from './recipes.js'
@@ -46,6 +47,7 @@ function Program({ name }: { name: string }) {
 function ReviewCase() {
   if (id === 'controls') {
     if (params.has('narrow')) return <NarrowFields glass={params.has('glass')} />
+    if (params.has('album-select')) return <AlbumSelect compound={params.has('compound')} />
     if (params.has('hints')) return <AlbumHints glass={params.has('glass')} />
     if (params.has('progress')) {
       return <Theme mode={mode} motion={params.has('quiet') ? 'reduced' : 'system'}><TransferProgress /></Theme>

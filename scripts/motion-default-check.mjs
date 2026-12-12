@@ -9,6 +9,7 @@ import { checkAccordionExit } from './check-accordion-exit.mjs'
 import { checkProgressMotion } from './check-progress-motion.mjs'
 import { checkTooltipLettering } from './check-tooltip-lettering.mjs'
 import { checkNarrowFields } from './check-narrow-fields.mjs'
+import { checkSelectReturn } from './check-select-return.mjs'
 
 const [origin = 'http://127.0.0.1:4184/', phase = 'after', output = 'artifacts/motion-audit/default'] = process.argv.slice(2)
 assert(['before', 'after'].includes(phase))
@@ -417,6 +418,7 @@ try {
     await checkProgressMotion(page, origin)
     await checkTooltipLettering(page, origin)
     await checkNarrowFields(page, origin)
+    await checkSelectReturn(page, origin)
   }
   assert.deepEqual(report.errors, [])
   console.log(phase, report.overlays.map(({ name, rebound }) => name + ' ' + rebound.toFixed(3)).join(', '),

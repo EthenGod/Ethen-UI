@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium, expect } from '@playwright/test'
+import { sampleAnimation, samplingRate } from './browser-animation-sampling.mjs'
 import { checkChoiceStates } from './check-choice-states.mjs'
 import { checkAccordionExit } from './check-accordion-exit.mjs'
 
@@ -40,6 +41,7 @@ async function checkOverlay(item) {
   await expect.poll(() => panel.evaluate(el => Number(getComputedStyle(el).opacity))).toBeGreaterThan(.99)
   await page.keyboard.press('Escape')
   await expect(panel).toHaveCount(0)
+  const unobserved = []
   let trace
   for (let attempt = 0; attempt < 3; attempt++) {
     // Close on a specific painted frame. Playwright's actionability waiting
@@ -80,13 +82,28 @@ async function checkOverlay(item) {
       }
       requestAnimationFrame(sample)
     }) }), item)
-    try {
+    const dismiss = async () => {
       await openOverlay(item, trigger)
-      trace = await probe.evaluate(state => state.done)
+      return probe.evaluate(state => state.done)
+    }
+    // A reversed transition can finish between two paints. Only slow the
+    // browser clock after a real dismissal with no observable exit frame.
+    const rate = unobserved.length ? samplingRate : 1
+    try {
+      trace = rate === 1 ? await dismiss() : await sampleAnimation(page, dismiss, rate)
+      trace.rate = rate
     } finally { await probe.dispose() }
-    if (trace.closed && trace.before) break
+    if (trace.closed && trace.before) {
+      if (trace.frames.some(frame => frame.exiting)) break
+      unobserved.push(trace)
+      continue
+    }
     await page.keyboard.press('Escape')
     await expect(panel).toHaveCount(0)
+  }
+  if (unobserved.length) {
+    report.unobservedExits ??= []
+    report.unobservedExits.push({ name: item.name, attempts: unobserved })
   }
   assert(trace.closed && trace.before, item.name + ' did not capture a mid-entry dismissal')
   const exit = trace.frames.filter(frame => frame.exiting)

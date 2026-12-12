@@ -24,7 +24,52 @@ function anchor(part: Element, target: string) {
 
 type Sweep = { visible: boolean; loops: Set<Animation> }
 
-// Keep the component and ref intact. One observer per active theme watches
+// Changing animation-iteration-count can reuse a CSSAnimation without firing
+// another animationstart. Keep offscreen one-shots able to reach animationend.
+function watchTiming(win: Window & typeof globalThis, update: (loop: Animation) => void) {
+  const hidden = new Map<Animation, Element>()
+  const refresh = () => hidden.forEach((_, loop) => update(loop))
+  let observer: MutationObserver | undefined
+  let watched = new WeakSet<Element>()
+  const changed = (changes: MutationRecord[]) => {
+    // A new stylesheet or many edits in one commit can affect the whole list.
+    if (changes.length > 4 || changes.some(c => c.type !== 'attributes')) return refresh()
+    for (const [loop, part] of hidden) {
+      if (changes.some(c => c.target.contains(part))) update(loop)
+    }
+  }
+  const clear = () => {
+    observer?.disconnect()
+    observer = undefined
+    hidden.clear()
+    watched = new WeakSet()
+    win.removeEventListener('resize', refresh)
+  }
+  return {
+    add(loop: Animation) {
+      if (hidden.has(loop)) return
+      const part = (loop.effect as KeyframeEffect | null)?.target
+      if (!(part instanceof win.Element)) return
+      hidden.set(loop, part)
+      if (!observer) {
+        observer = new win.MutationObserver(changed)
+        observer.observe(win.document.head, { childList: true, characterData: true, subtree: true })
+        win.addEventListener('resize', refresh)
+      }
+      // Watch the actual indicator and its ancestors, never a theme subtree.
+      for (let node: Element | null = part; node && !watched.has(node); node = node.parentElement) {
+        watched.add(node)
+        observer.observe(node, { attributes: true })
+      }
+    },
+    remove(loop: Animation) {
+      if (hidden.delete(loop) && !hidden.size) clear()
+    },
+    clear,
+  }
+}
+
+// Keep the component and ref intact. One intersection observer per theme watches
 // loading indicators and whole skeleton rows, including pseudo-elements.
 export function useLoadingVisibility(root: HTMLElement | null, reduced: boolean) {
   useEffect(() => {
@@ -45,17 +90,26 @@ export function useLoadingVisibility(root: HTMLElement | null, reduced: boolean)
     }
     // Calling CSSAnimation.pause()/play() would permanently take control of
     // animation-play-state from the consumer's styles. Freeze time instead.
+    const suspend = (loop: Animation) => {
+      if (loop.effect?.getTiming().iterations !== Infinity) return resume(loop)
+      if (loop.playbackRate === 0 || paused.has(loop)) return
+      paused.set(loop, loop.playbackRate)
+      loop.playbackRate = 0
+      // The first intersection after a media change can precede WebKit's
+      // animation start time. Keep that new sweep on its first frame.
+      const t = loop.currentTime
+      if (typeof t === 'number' && t < 0) loop.currentTime = 0
+    }
+    const timing = watchTiming(win, suspend)
     const update = (sweep: Sweep) => {
-      if (sweep.visible && !doc.hidden) sweep.loops.forEach(resume)
-      else for (const loop of sweep.loops) {
-        // Changing iteration-count in CSS can reuse the Animation object.
-        if (loop.playbackRate === 0 || loop.effect?.getTiming().iterations !== Infinity) continue
-        paused.set(loop, loop.playbackRate)
-        loop.playbackRate = 0
-        // The first intersection after a media change can precede WebKit's
-        // animation start time. Keep that new sweep on its first frame.
-        const t = loop.currentTime
-        if (typeof t === 'number' && t < 0) loop.currentTime = 0
+      for (const loop of sweep.loops) {
+        if (sweep.visible && !doc.hidden) {
+          timing.remove(loop)
+          resume(loop)
+        } else {
+          timing.add(loop)
+          suspend(loop)
+        }
       }
     }
     const refresh = () => sweeps.forEach(update)
@@ -91,6 +145,7 @@ export function useLoadingVisibility(root: HTMLElement | null, reduced: boolean)
       // Removing even a paused, offscreen node cancels its CSS animations.
       const release = () => {
         if (known.get(part) === loop) known.delete(part)
+        timing.remove(loop)
         paused.delete(loop)
         if (!sweep.loops.delete(loop) || sweep.loops.size || !sweeps.delete(node)) return
         observer?.unobserve(node)
@@ -125,6 +180,7 @@ export function useLoadingVisibility(root: HTMLElement | null, reduced: boolean)
       doc.removeEventListener('visibilitychange', refresh)
       observer?.disconnect()
       sweeps.clear()
+      timing.clear()
       for (const loop of paused.keys()) resume(loop)
     }
   }, [root, reduced])

@@ -8,8 +8,8 @@ import { observeScrollTravel, scrollActivity } from '../lib/scroll-activity.js'
 import { cn } from '../lib/cn.js'
 import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
 
-function Scrollbar({ orientation, viewport }: {
-  orientation: 'vertical' | 'horizontal'; viewport: RefObject<HTMLDivElement | null>
+function Scrollbar({ orientation, viewport, resetKey }: {
+  orientation: 'vertical' | 'horizontal'; viewport: RefObject<HTMLDivElement | null>; resetKey?: string
 }) {
   const track = useRef<HTMLDivElement>(null)
   const thumb = useRef<HTMLDivElement>(null)
@@ -58,12 +58,18 @@ function Scrollbar({ orientation, viewport }: {
   }, [vertical, viewport])
 
   useLayoutEffect(() => {
-    const rail = track.current!
     const view = viewport.current!
+    // Returning to a fresh set of results starts a new scroll gesture.
+    // Establish the origin before the browser delivers its scroll event.
+    if (resetKey !== undefined) view.scrollTop = 0
+    return observeScrollTravel(view, track.current!, vertical)
+  }, [resetKey, vertical, viewport])
+
+  useLayoutEffect(() => {
+    const rail = track.current!
     const handle = thumb.current!
     const win = rail.ownerDocument.defaultView ?? window
     const doc = win.document
-    const stopTravel = observeScrollTravel(view, rail, vertical)
     const hover = scrollActivity(win, () => rail.removeAttribute('data-pointer-moving'))
     let activePointer: number | null = null
     let listening: AbortController | undefined
@@ -120,7 +126,6 @@ function Scrollbar({ orientation, viewport }: {
     rail.addEventListener('pointermove', move)
     rail.addEventListener('pointerleave', hoverRest)
     return () => {
-      stopTravel()
       hoverRest()
       rail.removeEventListener('pointerdown', grab, true)
       stopListening()
@@ -176,8 +181,10 @@ function Scrollbar({ orientation, viewport }: {
 
 const noAnimations = () => []
 
-export function ScrollArea({ label, children, className, content, viewport: renderViewport }: {
+export function ScrollArea({ label, children, className, content, viewport: renderViewport, resetKey }: {
   label?: string; children: ReactNode; className?: string; content?: ReactElement; viewport?: ReactElement
+  /** Reset vertical travel and position when opening or changing a result set. */
+  resetKey?: string
 }) {
   const viewport = useRef<HTMLDivElement>(null)
   const bindViewport = useCallback((node: HTMLDivElement | null) => {
@@ -193,7 +200,7 @@ export function ScrollArea({ label, children, className, content, viewport: rend
       {...(!label && { tabIndex: -1 })}>
       <BaseScrollArea.Content render={content} className="eu-scroll-content" style={{ minWidth: 0 }}>{children}</BaseScrollArea.Content>
     </BaseScrollArea.Viewport>
-    <Scrollbar orientation="vertical" viewport={viewport} />
+    <Scrollbar orientation="vertical" viewport={viewport} resetKey={resetKey} />
     <Scrollbar orientation="horizontal" viewport={viewport} />
     <BaseScrollArea.Corner />
   </BaseScrollArea.Root>

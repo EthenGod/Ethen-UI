@@ -329,9 +329,26 @@ export async function checkFocusSearch(browser, base) {
       await expect(field).toHaveValue('输入/')
       await expect(dialog).toHaveCount(0)
       await trigger.click()
+      if (narrow) {
+        // The dialog keeps its viewport between openings. A new search at
+        // the top should not reveal a rail for the previous search's offset.
+        await input.press('ArrowUp')
+        await expect.poll(() => resultsList.evaluate(node => node.parentElement.scrollTop)).toBeGreaterThanOrEqual(128)
+      }
       await input.press('Escape')
       await expect(trigger).toBeFocused()
       await trigger.click()
+      if (narrow) {
+        const fresh = await resultsList.evaluate(async node => {
+          // Let the native scroll notification from returning to zero arrive.
+          await new Promise(requestAnimationFrame)
+          await new Promise(requestAnimationFrame)
+          const view = node.parentElement
+          const rail = view.parentElement.querySelector('.eu-scrollbar[data-orientation="vertical"]')
+          return [view.scrollTop, rail.hasAttribute('data-scroll-travel'), getComputedStyle(rail).opacity]
+        })
+        assert.deepEqual(fresh, [0, false, '0'])
+      }
       if (narrow) await page.touchscreen.tap(2, 2)
       else await page.mouse.click(2, 2)
       await expect(dialog).toHaveCount(0)

@@ -35,7 +35,7 @@ export function InlineSearch<T extends SearchItem>(props:
   const [request, setRequest] = useState<'all' | 'query' | null>(null)
   const [focused, setFocused] = useState(false)
   const open = Boolean(request && (request === 'all' || value.trim()) && matches.length && draft === null)
-  const { active, select, move } = useSearchChoice(matches, list, open, value)
+  const { active, select, move } = useSearchChoice(matches, list, open)
   const [retained, setRetained] = useState<readonly T[]>([])
   const options = open ? matches : retained
 
@@ -135,7 +135,7 @@ export function InlineSearch<T extends SearchItem>(props:
   const popup = options.length ? <div ref={layer} className="eu-suite-search-layer"
     data-closed={open ? undefined : ''} aria-hidden={open ? undefined : true} inert={!open}>
     <Surface className="eu-suite-suggestions">
-      <ScrollArea className="eu-suite-suggestion-scroll" viewport={<div ref={list} />}
+      <ScrollArea className="eu-suite-suggestion-scroll" viewport={<div ref={list} />} resetKey={open ? value : undefined}
         content={<ul id={id} role="listbox" aria-label={suggestionsLabel}
         onPointerDown={event => { press.current = { x: event.clientX, y: event.clientY, moved: false } }}
         onPointerMove={event => {

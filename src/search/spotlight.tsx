@@ -65,7 +65,7 @@ export function Spotlight<T extends SearchItem>(props: SpotlightSearchProps<T> &
   const term = query.trim().toLocaleLowerCase()
   // A fresh render from the caller can replace entries in the same array.
   const found = useMemo(() => term ? items.filter(item => match(item, term)) : items, [props, items, match, term])
-  const { active, select, move } = useSearchChoice(found, viewport, showing, query, true)
+  const { active, select, move } = useSearchChoice(found, viewport, showing, true)
   const optionId = useCallback((index: number) => id + '-option-' + index, [id])
 
   function stopMotion() {
@@ -325,7 +325,7 @@ export function Spotlight<T extends SearchItem>(props: SpotlightSearchProps<T> &
     </Surface>
     <div ref={panel} className="eu-spot-results">
       <Surface className="eu-spot-panel">
-        <ScrollArea className="eu-spot-scroll" viewport={<div ref={viewport} />}
+        <ScrollArea className="eu-spot-scroll" viewport={<div ref={viewport} />} resetKey={showing ? query : undefined}
           content={<ul ref={rows} role="listbox" id={id + '-results'} aria-label="搜索结果" />}>
           {withSelection(options, active)}
         </ScrollArea>

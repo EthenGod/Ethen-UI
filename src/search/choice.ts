@@ -30,7 +30,7 @@ function revealChoice(view: HTMLElement, option: Element) {
 
 /** Keep an explicit choice on the same result as a caller refreshes the list. */
 export function useSearchChoice(items: readonly SearchItem[], viewport: RefObject<HTMLDivElement | null>,
-  open: boolean, query: string, autoFirst = false) {
+  open: boolean, autoFirst = false) {
   // undefined follows the initial policy. null means a choice was removed:
   // Enter must not confirm a neighbour or revive a result that reappears.
   const [choice, setChoice] = useState<string | null>()
@@ -103,10 +103,6 @@ export function useSearchChoice(items: readonly SearchItem[], viewport: RefObjec
       view.removeAttribute('data-eu-choice-sized')
     }
   }, [open, viewport])
-
-  useLayoutEffect(() => {
-    if (open && viewport.current) viewport.current.scrollTop = 0
-  }, [open, query, viewport])
 
   useLayoutEffect(() => {
     tracked.current = null

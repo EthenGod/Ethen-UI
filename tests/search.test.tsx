@@ -27,9 +27,9 @@ for (const glass of [false, true]) for (const global of [false, true]) {
   const Inline = glass ? GlassFocusSearch : FocusSearch
   const Global = glass ? GlassSpotlightSearch : SpotlightSearch
   function search(options: typeof items, submit: (item: typeof first) => void,
-    onChange = (_: string, item?: typeof first) => { if (item) submit(item) }) {
+    onChange = (_: string, item?: typeof first) => { if (item) submit(item) }, value = '') {
     const field = global ? <Global items={options} onSelect={submit} /> :
-      <Inline value="" matches={options} onValueChange={onChange} />
+      <Inline value={value} matches={options} onValueChange={onChange} />
     return glass ? <GlassTheme effects={false}>{field}</GlassTheme> : field
   }
   async function start(move = true) {
@@ -100,6 +100,28 @@ for (const glass of [false, true]) for (const global of [false, true]) {
       await user.keyboard('{Enter}')
       expect(submit).not.toHaveBeenCalled()
       expect(latest).toHaveBeenCalledExactlyOnceWith(updated)
+    })
+
+    it('starts a fresh scroll at the top on a new query with the same results', async () => {
+      const { input, user, submit, rerender } = await start()
+      const view = screen.getByRole('listbox').parentElement!
+      const rail = view.parentElement!.querySelector('.eu-scrollbar[data-orientation="vertical"]')!
+      Object.defineProperty(view, 'scrollHeight', { value: 900 })
+      function scroll(top: number) {
+        view.scrollTop = top
+        fireEvent.scroll(view)
+      }
+      scroll(154)
+      expect(rail).toHaveAttribute('data-scroll-travel')
+      if (global) await user.type(input, ' ')
+      else rerender(search(items, submit, undefined, '新'))
+      expect(view.scrollTop).toBe(0)
+      fireEvent.scroll(view)
+      expect(rail).not.toHaveAttribute('data-scroll-travel')
+      scroll(127)
+      expect(rail).not.toHaveAttribute('data-scroll-travel')
+      scroll(128)
+      expect(rail).toHaveAttribute('data-scroll-travel')
     })
 
     it('keeps both edges inside the scrollport with fractional line heights and zoom', async () => {

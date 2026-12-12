@@ -109,6 +109,7 @@
 .dk-button:is([aria-busy="true"], [data-pending]) { opacity: 1; cursor: progress; }
 
 .dk-field { display: grid; min-width: 0; gap: 6px; overflow-wrap: anywhere; }
+.dk-field > .dk-picker-anchor { min-inline-size: 0; }
 .dk-field > label { font-size: var(--dk-caption); line-height: 18px; color: var(--dk-muted); }
 .dk-field :is(input, select) {
   width: 100%;

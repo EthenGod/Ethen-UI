@@ -184,6 +184,8 @@
 .eu-theme :where(.button):is(:disabled, [aria-disabled="true"]) { box-shadow: none; }
 .eu-theme :where(.button):is([data-focus-visible="true"], :focus-visible) { outline-offset: 3px; }
 
+.eu-theme :where(.textfield, .combo-box) { min-inline-size: 0; }
+.eu-theme :where(.input, .textarea) { min-inline-size: 0; max-inline-size: 100%; }
 .eu-theme :where(.input, .select__trigger, .search-field__group, .textarea) { border-radius: var(--eu-radius-md); }
 .eu-theme :where(.input, .select__trigger, .search-field__group) { min-height: var(--eu-control-height); }
 .eu-theme :where(.avatar__fallback) { font-size: var(--eu-type-body); }

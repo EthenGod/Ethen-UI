@@ -1,7 +1,6 @@
 'use client'
 
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent } from 'react'
-import { useOverlayPosition } from 'react-aria/useOverlayPosition'
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent } from 'react'
 import { ScrollArea } from '../components/scroll-area.js'
 import { useSearchChoice, withSelection } from './choice.js'
 import { FocusShade } from './focus-shade.js'
@@ -39,19 +38,12 @@ export function InlineSearch<T extends SearchItem>(props:
   const { active, select, move } = useSearchChoice(matches, list, open, value)
   const [retained, setRetained] = useState<readonly T[]>([])
   const options = open ? matches : retained
-  const [resultSide, setResultSide] = useState<'bottom end' | 'top end'>('bottom end')
-  const { overlayProps, placement, updatePosition } = useOverlayPosition({
-    targetRef: field, overlayRef: layer, scrollRef: list, placement: resultsRef ? resultSide : 'bottom end',
-    shouldFlip: !resultsRef,
-    offset: 6, containerPadding: 10, isOpen: open,
-  })
 
   useLayoutEffect(() => {
     const anchor = field.current, results = resultsRef?.current
     if (!open || !anchor || !results) return
     const box = anchor.getBoundingClientRect(), region = results.getBoundingClientRect()
     const above = region.bottom <= box.top
-    setResultSide(above ? 'top end' : 'bottom end')
     const win = anchor.ownerDocument.defaultView!, view = win.visualViewport
     const top = view?.offsetTop ?? 0, height = view?.height ?? win.innerHeight
     const room = above ? box.top - top : top + height - box.bottom
@@ -60,23 +52,8 @@ export function InlineSearch<T extends SearchItem>(props:
     // later scrolling leaves the user in control and only limits menu height.
     if (room < Math.min(112, height / 3)) {
       anchor.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
-      updatePosition()
     }
-  }, [open, resultsRef, updatePosition])
-
-  useEffect(() => {
-    if (!open) return
-    let frame = 0
-    // An outer scrollport can move the trigger. Scrolling suggestions never
-    // repositions their own panel.
-    function scroll() {
-      if (!frame) frame = requestAnimationFrame(() => { frame = 0; updatePosition() })
-    }
-    const doc = field.current!.ownerDocument
-    function moved(event: Event) { if (!list.current?.contains(event.target as Node)) scroll() }
-    doc.addEventListener('scroll', moved, { capture: true, passive: true })
-    return () => { doc.removeEventListener('scroll', moved, true); cancelAnimationFrame(frame) }
-  }, [open, updatePosition])
+  }, [open, resultsRef])
 
   useLayoutEffect(() => {
     if (open) { setRetained(matches); return }
@@ -152,12 +129,10 @@ export function InlineSearch<T extends SearchItem>(props:
       else dismiss()
     } else if (event.key === 'Tab') dismiss()
   }
-  const room = overlayProps.style?.maxHeight
   // Refresh labels on every parent render, even if the caller reuses the array.
   const rows = useMemo(() => options.map((item, index) => <Suggestion key={item.id} listId={id} itemId={item.id} title={item.title}
     name={item.name} index={index} selected={false} onPoint={select} onActivate={activate} />), [props, options, id, select, activate])
   const popup = options.length ? <div ref={layer} className="eu-suite-search-layer"
-    style={{ ...overlayProps.style, '--eu-suggestion-room': typeof room === 'number' ? room + 'px' : room, zIndex: 6 } as CSSProperties} data-side={placement ?? 'bottom'}
     data-closed={open ? undefined : ''} aria-hidden={open ? undefined : true} inert={!open}>
     <Surface className="eu-suite-suggestions">
       <ScrollArea className="eu-suite-suggestion-scroll" viewport={<div ref={list} />}
@@ -197,7 +172,7 @@ export function InlineSearch<T extends SearchItem>(props:
       setDraft(null)
       change(input.current.value)
     }}>
-    <FocusShade active={focused} reduced={reduced} field={field} popup={layer} popupOpen={open} results={resultsRef} onDismiss={dismiss} />
+    <FocusShade active={focused} reduced={reduced} field={field} popup={layer} list={list} popupOpen={open} results={resultsRef} onDismiss={dismiss} />
     <Field label={label} placeholder={placeholder} clearLabel={clearLabel} inputRef={input} value={draft ?? value} onChange={change} suggestions={popup}
       inputProps={{ role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': open,
         'aria-controls': open ? id : undefined, 'aria-activedescendant': open && active >= 0 ? id + '-' + active : undefined,

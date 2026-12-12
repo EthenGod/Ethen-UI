@@ -80,7 +80,7 @@ export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, r
   useLayoutEffect(() => {
     if (open) { setRetained(matches); return }
     // The glass and its last rows stay together until the exit has painted.
-    const motion = layer.current?.getAnimations() ?? []
+    const motion = layer.current?.getAnimations?.() ?? []
     if (!motion.length) { setRetained(previous => previous.length ? [] : previous); return }
     let current = true
     void Promise.allSettled(motion.map(animation => animation.finished)).then(() => {

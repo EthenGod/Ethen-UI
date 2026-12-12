@@ -3,7 +3,7 @@
 /*! Adapted from EthenGod/Desktop-UI-Kit, src/components/scroll-area, revision
  * 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. GPL-3.0-only. */
 import { ScrollArea as BaseScrollArea } from '@base-ui/react/scroll-area'
-import { useLayoutEffect, useRef, type ReactElement, type ReactNode, type RefObject } from 'react'
+import { useCallback, useLayoutEffect, useRef, type ReactElement, type ReactNode, type RefObject } from 'react'
 import { scrollActivity } from '../lib/scroll-activity.js'
 import { secondaryScrollDistance } from '../lib/scroll-distance.js'
 import { cn } from '../lib/cn.js'
@@ -198,12 +198,22 @@ function Scrollbar({ orientation, viewport }: {
   </BaseScrollArea.Scrollbar>
 }
 
+const noAnimations = () => []
+
 export function ScrollArea({ label, children, className, content, viewport: renderViewport }: {
   label?: string; children: ReactNode; className?: string; content?: ReactElement; viewport?: ReactElement
 }) {
   const viewport = useRef<HTMLDivElement>(null)
+  const bindViewport = useCallback((node: HTMLDivElement | null) => {
+    // Base UI queries the viewport for finite animations before remeasuring
+    // its thumb. Keep the empty fallback local to this mounted node.
+    const previous = viewport.current
+    if (previous?.getAnimations === noAnimations) Reflect.deleteProperty(previous, 'getAnimations')
+    if (node && !node.getAnimations) node.getAnimations = noAnimations
+    viewport.current = node
+  }, [])
   return <BaseScrollArea.Root className={cn('eu-scroll-frame', className)}>
-    <BaseScrollArea.Viewport ref={viewport} render={renderViewport} className="eu-scroll-viewport" role={label ? "region" : undefined} aria-label={label}
+    <BaseScrollArea.Viewport ref={bindViewport} render={renderViewport} className="eu-scroll-viewport" role={label ? "region" : undefined} aria-label={label}
       {...(!label && { tabIndex: -1 })}>
       <BaseScrollArea.Content render={content} className="eu-scroll-content" style={{ minWidth: 0 }}>{children}</BaseScrollArea.Content>
     </BaseScrollArea.Viewport>

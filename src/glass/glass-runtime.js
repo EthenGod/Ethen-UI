@@ -1397,7 +1397,7 @@ export function mountGlass(root, animate = true) {
     wave?.cancel()
     contact = { ...next, id }
     material = next.surface
-    wave = spread.animate(
+    wave = spread.animate?.(
       [
         {
           transform:
@@ -1408,7 +1408,7 @@ export function mountGlass(root, animate = true) {
       ],
       { duration: 160, easing: 'ease-out', fill: 'forwards' },
     )
-    wave.onfinish = queue
+    if (wave) wave.onfinish = queue
     queue()
   }
   function release(event) {
@@ -1423,11 +1423,11 @@ export function mountGlass(root, animate = true) {
       return
     }
     const surface = pulseTarget
-    wave = spread.animate(
+    wave = spread.animate?.(
       [from, { transform: 'translate(-50%,-50%) scale(1.2)', opacity: 0 }],
       { duration: 260, easing: 'ease-out' },
     )
-    wave.onfinish = () => {
+    function finish() {
       wave = null
       pulseTarget = null
       if (!point || !mouse) {
@@ -1435,6 +1435,8 @@ export function mountGlass(root, animate = true) {
         material = null
       }
     }
+    if (wave) wave.onfinish = finish
+    else finish()
     if (!surface?.isConnected) clear()
     else queue()
   }

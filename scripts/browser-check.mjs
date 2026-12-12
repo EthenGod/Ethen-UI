@@ -12,6 +12,7 @@ import { checkSpotlightInput } from './check-spotlight-input.mjs'
 import { checkFocusSearch } from './check-focus-search.mjs'
 import { checkSpotlightPresence } from './check-spotlight-presence.mjs'
 import { checkGallerySearch } from './check-gallery-search.mjs'
+import { checkMotionFallbacks } from './check-motion-fallbacks.mjs'
 import { checkGallerySkeleton } from './check-gallery-skeleton.mjs'
 import { checkInlineDirection } from './check-inline-direction.mjs'
 import { checkResponsiveGallery } from './check-responsive-gallery.mjs'
@@ -525,6 +526,7 @@ try {
 
   await check('catalog-suggestions-composition-and-dismissal', () => checkGallerySearch(browser, baseUrl))
   await check('inline-mask-and-gallery-spotlight', () => checkFocusSearch(browser, baseUrl))
+  await check('search-and-theme-without-web-animations', () => checkMotionFallbacks(browser, baseUrl))
   await check('both-gallery-skeletons-loading-geometry-and-retry', () => checkGallerySkeleton(browser, baseUrl))
   await check('switch-and-segment-direction', () => checkInlineDirection(browser, baseUrl))
   await check('responsive-gallery-breakpoints-and-native-code', () => checkResponsiveGallery(browser, baseUrl))

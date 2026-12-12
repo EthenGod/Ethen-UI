@@ -56,6 +56,20 @@ for (const glass of [false, true]) for (const global of [false, true]) {
     return { user, submit, input, ...view }
   }
   describe([glass ? 'glass' : 'default', global ? 'spotlight' : 'inline'].join(' '), () => {
+    if (global) it('filters and submits without installing animation APIs on other elements', async () => {
+      const original = Element.prototype.getAnimations
+      const { user, submit, input, unmount } = await start()
+      const viewport = screen.getByRole('listbox').closest('.eu-scroll-viewport')!
+      expect(typeof viewport.getAnimations).toBe('function')
+      expect(document.createElement('div').getAnimations).toBe(original)
+      await user.type(input, '湿地')
+      expectChoice(input, third.title)
+      await user.keyboard('{Enter}')
+      expect(submit).toHaveBeenCalledExactlyOnceWith(third)
+      unmount()
+      expect(viewport.getAnimations).toBe(original)
+    })
+
     if (global) it('switches from automatic first result to an explicit mouse choice', async () => {
       const { submit, input, rerender } = await start(false)
       rerender(search([second, first, third], submit))

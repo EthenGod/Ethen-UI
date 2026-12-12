@@ -72,7 +72,7 @@ export function FocusShade({ active, reduced, field, popup, results, popupOpen, 
         (win!.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
       // ResizeObserver skips compositor travel. Follow a moving result or menu
       // only while its visible entrance or filter reflow is running.
-      if ([menu, results?.current].some(node => node?.getAnimations().some(animation =>
+      if ([menu, results?.current].some(node => node?.getAnimations?.().some(animation =>
         animation.playState === 'running' && animation.effect?.getComputedTiming().endTime !== Infinity))) queue()
     }
     function queue() { if (!frame) frame = win!.requestAnimationFrame(position) }

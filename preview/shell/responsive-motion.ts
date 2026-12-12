@@ -24,7 +24,7 @@ type Layout = Group & { nodes?: HTMLElement[]; sample?: Snapshot; observer?: Mut
 export function useResponsiveMotion(root: HTMLElement | null, route: 'gallery' | 'album',
   reduced: boolean, skin: string | null) {
   useLayoutEffect(() => {
-    if (!root || reduced || skin === null || !Element.prototype.animate) return
+    if (!root?.animate || !root.getAnimations || reduced || skin === null) return
     const media = matchMedia('(prefers-reduced-motion: reduce)')
     // The glass segmented track resizes its lens in live layout. Translating the
     // full sticky nav re-rasterizes that nested optic during the next resize.

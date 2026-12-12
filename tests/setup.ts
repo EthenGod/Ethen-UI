@@ -8,8 +8,6 @@ vi.stubGlobal('ResizeObserver', ResizeObserverMock)
 class IntersectionObserverMock { root = null; rootMargin = ''; thresholds = [0]; observe() {} unobserve() {} disconnect() {} takeRecords() { return [] } }
 vi.stubGlobal('IntersectionObserver', IntersectionObserverMock)
 if (!window.PointerEvent) vi.stubGlobal('PointerEvent', MouseEvent)
-// Base UI measures settled scroll geometry after finite animations. JSDOM has no Web Animations API.
-Element.prototype.getAnimations ??= () => []
 HTMLElement.prototype.scrollIntoView = vi.fn()
 HTMLElement.prototype.hasPointerCapture = () => false
 HTMLElement.prototype.setPointerCapture = () => {}

@@ -19,7 +19,7 @@ export function useFilterMotion(visible: ShowcaseItem[], library: LibraryStyle, 
 
   function capture(next: ShowcaseItem[]) {
     const host = grid.current
-    if (!host || reduced || next.map(item => item.id).join(' ') === order) return
+    if (!host?.animate || reduced || next.map(item => item.id).join(' ') === order) return
     const bounds = host.getBoundingClientRect()
     const remaining = new Set(next.map(item => item.id))
     const before = new Map<string, { rect: DOMRect; strength: number }>()

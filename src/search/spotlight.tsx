@@ -73,7 +73,9 @@ export function Spotlight<T extends SearchItem>({ items, onSelect, match = inclu
   function change(text: string) {
     if (text === query || dialog.current?.dataset.presence === 'exiting') return
     const box = panel.current!, list = rows.current!
-    before.current = reduced ? null : { height: box.getBoundingClientRect().height, opacity: fade.current ? Number(getComputedStyle(list).opacity) : .75 }
+    before.current = reduced || !box.animate || !list.animate ? null : {
+      height: box.getBoundingClientRect().height, opacity: fade.current ? Number(getComputedStyle(list).opacity) : .75,
+    }
     stopMotion()
     setQuery(text); select(undefined)
   }

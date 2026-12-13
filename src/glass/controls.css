@@ -80,7 +80,7 @@
   padding: 4px 10px;
   font-size: var(--dk-caption);
 }
-.dk-button[data-size="icon"] { min-width: 32px; padding: 0 4px; }
+.dk-button[data-size="icon"] { min-width: 32px; padding: 4px; }
 .dk-button:is([data-hovered], [data-pressed]):not(:disabled, [aria-disabled="true"]) {
   background: var(--dk-button-hover);
   color: var(--dk-text);

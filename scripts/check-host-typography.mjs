@@ -43,8 +43,33 @@ export async function checkHostTypography(page, origin) {
     await preview.click()
     await expect(cover.locator('output')).toHaveText('潮汐')
     await checkFeedbackColumn(page, origin)
+    await checkIconButtons(page, origin)
   } finally {
     await page.setViewportSize(size)
+  }
+}
+
+async function checkIconButtons(page, origin) {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.goto(new URL('./review/?case=controls&tools&density=compact', origin).href)
+  const buttons = page.locator('[data-album-tools] button')
+  await expect(buttons).toHaveCount(4)
+  for (const size of [16, 32]) {
+    const [add, disabled, glass, wide] = await buttons.evaluateAll((nodes, size) => {
+      document.documentElement.style.fontSize = size + 'px'
+      return nodes.map(node => {
+        const box = node.getBoundingClientRect()
+        const svg = node.querySelector('svg').getBoundingClientRect()
+        return { width: box.width, height: box.height, gap: Math.min(svg.left - box.left, box.right - svg.right,
+          svg.top - box.top, box.bottom - svg.bottom) }
+      })
+    }, size)
+    for (const box of [add, disabled, glass]) {
+      assert(box.width === box.height && box.gap >= 3, 'Icon button at ' + size + 'px: ' + JSON.stringify(box))
+      if (size === 16) assert.equal(box.width, 32)
+    }
+    assert.equal(wide.width, 88)
+    assert.equal(wide.height, glass.height)
   }
 }
 

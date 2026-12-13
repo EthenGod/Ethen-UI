@@ -139,8 +139,9 @@
 
 /* The default collection keeps one compact geometry across upstream controls. */
 .eu-theme :where(.button) {
-  height: var(--eu-control-height);
-  min-height: max(var(--eu-control-height), 1.5em);
+  --eu-button-size: var(--eu-control-height);
+  height: var(--eu-button-size);
+  min-height: max(var(--eu-button-size), 1.5em);
   border: 1px solid transparent;
   --eu-button-radius: var(--eu-radius-md);
   border-radius: var(--eu-button-radius);
@@ -150,16 +151,17 @@
   letter-spacing: 0;
   transition: transform var(--eu-enter) var(--eu-spring), background-color var(--eu-fast) ease-out, border-color var(--eu-fast) ease-out, box-shadow var(--eu-fast) ease-out;
 }
-.eu-theme :where(.button--sm) { --eu-button-radius: var(--eu-radius-sm); height: 32px; min-height: max(32px, 1.5em); padding-inline: 12px; font-size: var(--eu-type-caption); }
-.eu-theme :where(.button--lg) { --eu-button-radius: 12px; height: 44px; min-height: max(44px, 1.5em); padding-inline: 20px; font-size: var(--eu-type-body); }
+.eu-theme :where(.button--sm) { --eu-button-radius: var(--eu-radius-sm); --eu-button-size: 32px; padding-inline: 12px; font-size: var(--eu-type-caption); }
+.eu-theme :where(.button--lg) { --eu-button-radius: 12px; --eu-button-size: 44px; padding-inline: 20px; font-size: var(--eu-type-body); }
 .eu-theme :where(.button-group .button) { border-radius: 0; }
 .eu-theme :where(.button-group--horizontal .button:first-child) { border-start-start-radius: var(--eu-button-radius); border-end-start-radius: var(--eu-button-radius); }
 .eu-theme :where(.button-group--horizontal .button:last-child) { border-start-end-radius: var(--eu-button-radius); border-end-end-radius: var(--eu-button-radius); }
 .eu-theme :where(.button-group--vertical .button:first-child) { border-start-start-radius: var(--eu-button-radius); border-start-end-radius: var(--eu-button-radius); }
 .eu-theme :where(.button-group--vertical .button:last-child) { border-end-start-radius: var(--eu-button-radius); border-end-end-radius: var(--eu-button-radius); }
-.eu-theme :where(.button--icon-only) { width: var(--eu-control-height); padding: 0; }
-.eu-theme :where(.button--icon-only.button--sm) { width: 32px; }
-.eu-theme :where(.button--icon-only.button--lg) { width: 44px; }
+/* The text minimum also applies to icon buttons. Leave room around an SVG
+   when its root-relative size grows faster than a compact control. */
+.eu-theme :where(.button--icon-only) { width: max(var(--eu-button-size), 1.5em); padding: 0; }
+.eu-theme :where(.button--icon-only > svg) { max-width: calc(100% - 6px); max-height: calc(100% - 6px); }
 .eu-theme :where(:is(.eu-notice__action, .eu-panel__action, .eu-empty-state__action,
   .eu-page-header__actions, .eu-setting-row__control) > .button:not(.button--icon-only)) {
   max-width: 100%;

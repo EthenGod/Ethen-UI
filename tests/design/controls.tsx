@@ -32,6 +32,22 @@ export function AlbumFeedback() {
   </div>
 }
 
+export function AlbumTools() {
+  const add = <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" stroke="currentColor">
+    <path d="M4 12h16M12 4v16" />
+  </svg>
+  return <div data-album-tools="">
+    <ButtonGroup aria-label="照片">
+      <Button isIconOnly aria-label="添加照片">{add}</Button>
+      <Button isIconOnly isDisabled aria-label="添加视频">{add}</Button>
+    </ButtonGroup>
+    <GlassTheme>
+      <GlassButton size="icon" aria-label="添加素材">{add}</GlassButton>
+      <GlassButton size="icon" aria-label="添加文件夹" style={{ width: 88 }}>{add}</GlassButton>
+    </GlassTheme>
+  </div>
+}
+
 export function AlbumLevels() {
   return <div style={{ maxWidth: 312, padding: 24 }}>
     {(['horizontal', 'vertical'] as const).map(axis => <div key={axis} style={{ height: axis === 'vertical' ? 292 : 100 }}>

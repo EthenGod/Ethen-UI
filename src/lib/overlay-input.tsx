@@ -19,7 +19,21 @@ export function withScrollLock<T>(children: ReactNode | ((values: T) => ReactNod
 
 // An inline consumer ref can be replaced midway through the same exit.
 // Keep the focus target tied to the actual shell across that replacement.
-const resume = new WeakMap<HTMLElement, HTMLElement>()
+type FocusTargets = { parent?: HTMLElement, previous?: HTMLElement }
+const focusTargets = new WeakMap<HTMLElement, FocusTargets>()
+
+function focusFor(shell: HTMLElement, HtmlElement: typeof HTMLElement) {
+  const saved = focusTargets.get(shell)
+  if (saved) return saved
+  const origin = shell.ownerDocument.activeElement
+  const targets: FocusTargets = {}
+  if (origin instanceof HtmlElement && !shell.contains(origin) &&
+      origin.closest('[role="dialog"], [role="alertdialog"], dialog[open]')) {
+    targets.parent = origin
+  }
+  focusTargets.set(shell, targets)
+  return targets
+}
 
 // Keep the shell in place for the exit animation and hit testing. The controls
 // it contains can no longer accept a press or submit their old form.
@@ -27,12 +41,21 @@ function watchExit(shell: HTMLElement) {
   const doc = shell.ownerDocument
   const HtmlElement = doc.defaultView?.HTMLElement ?? HTMLElement
   const muted = new Set<HTMLElement>()
+  const focus = focusFor(shell, HtmlElement)
+  let temporaryTabIndex = false
   function suppress(event: Event) {
     event.preventDefault()
     event.stopPropagation()
   }
+  // A closing portal is no longer in the overlay stack. Intercept only a
+  // press on this surface before the parent's document-level outside handler.
+  function shield(event: Event) {
+    if (event.composedPath().includes(shell)) suppress(event)
+  }
   function reset() {
-    shell.removeEventListener('pointerdown', suppress, true)
+    if (temporaryTabIndex && shell.getAttribute('tabindex') === '-1') shell.removeAttribute('tabindex')
+    temporaryTabIndex = false
+    doc.defaultView?.removeEventListener('pointerdown', shield, true)
     shell.removeEventListener('click', suppress, true)
     for (const child of muted) child.inert = false
     muted.clear()
@@ -40,14 +63,14 @@ function watchExit(shell: HTMLElement) {
   function sync() {
     if (!shell.hasAttribute('data-exiting')) {
       reset()
-      const previous = resume.get(shell)
-      resume.delete(shell)
+      const { previous } = focus
+      delete focus.previous
       if (previous && shell.contains(previous) && (doc.activeElement === doc.body || doc.activeElement === shell)) {
         previous.focus({ preventScroll: true })
       }
       return
     }
-    shell.addEventListener('pointerdown', suppress, true)
+    doc.defaultView?.addEventListener('pointerdown', shield, true)
     shell.addEventListener('click', suppress, true)
     const active = doc.activeElement
     for (const child of shell.children) {
@@ -57,8 +80,17 @@ function watchExit(shell: HTMLElement) {
       }
     }
     if (active instanceof HtmlElement && shell.contains(active)) {
-      if (!resume.has(shell)) resume.set(shell, active)
-      if (active !== shell) active.blur()
+      focus.previous ??= active
+      // A parent dialog may still run its delayed accessibility focus pass.
+      // Keep focus in the closing scope so its trigger can be restored.
+      if (active !== shell && focus.parent) {
+        if (!shell.hasAttribute('tabindex')) {
+          shell.tabIndex = -1
+          temporaryTabIndex = true
+        }
+        shell.focus({ preventScroll: true })
+      }
+      if (active !== shell && doc.activeElement === active) active.blur()
     }
   }
   const observer = new MutationObserver(sync)
@@ -66,6 +98,17 @@ function watchExit(shell: HTMLElement) {
   sync()
   return () => {
     observer.disconnect()
+    // An outer dialog's delayed entry focus can run before the next-frame
+    // focus restoration. Hand control back after detachment if it is still free.
+    const parentTrigger = focus.parent
+    if (parentTrigger && shell.contains(doc.activeElement)) {
+      queueMicrotask(() => {
+        if (!shell.isConnected && parentTrigger.isConnected && doc.activeElement === doc.body &&
+            !parentTrigger.closest('[inert], [hidden], [data-exiting], [aria-hidden="true"]')) {
+          parentTrigger.focus({ preventScroll: true })
+        }
+      })
+    }
     reset()
   }
 }

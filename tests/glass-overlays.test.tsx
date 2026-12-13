@@ -39,6 +39,50 @@ function installPendingExits(available: () => boolean = () => true) {
 }
 
 describe('glass overlay lifecycle', () => {
+  it('keeps a parent dialog open and returns focus to its trigger after a nested exit', async () => {
+    const user = userEvent.setup()
+    const native = installPendingExits()
+    const onParentChange = vi.fn()
+    try {
+      render(<GlassTheme effects={false}>
+        <GlassDialog trigger="打开归档" title="归档详情" onOpenChange={onParentChange}>
+          <GlassDialog trigger="确认交付" title="确认交付影像">
+            <GlassButton slot="close">完成</GlassButton>
+          </GlassDialog>
+        </GlassDialog>
+      </GlassTheme>)
+      const outer = screen.getByRole('button', { name: '打开归档' })
+      await user.click(outer)
+      const panel = screen.getByRole('dialog', { name: '归档详情' })
+      const inner = screen.getByRole('button', { name: '确认交付' })
+      await user.click(inner)
+      const done = screen.getByRole('button', { name: '完成' })
+      act(() => done.focus())
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(done).not.toHaveFocus())
+      expect(done).toBeInTheDocument()
+      // Press where the child is still visible. Its portal is separate from
+      // the parent's DOM, but this isn't a dismissal of the parent.
+      const surface = done.closest('.eu-glass-overlay')!
+      fireEvent.pointerDown(surface, { button: 0 })
+      fireEvent.pointerUp(surface, { button: 0 })
+      fireEvent.click(surface)
+      expect(onParentChange.mock.calls).toEqual([[true]])
+      // React Aria may retry the outer dialog's initial focus during this exit.
+      // Exercise the actual condition without depending on a particular delay.
+      act(() => { if (document.activeElement === document.body) panel.focus() })
+      await act(async () => { for (const animation of native.active.values()) animation.complete() })
+      await waitFor(() => expect(done).not.toBeInTheDocument())
+      await waitFor(() => expect(inner).toHaveFocus())
+      expect(document.documentElement.style.overflow).toBe('hidden')
+      await user.keyboard('{Escape}')
+      await act(async () => { for (const animation of native.active.values()) animation.complete() })
+      await waitFor(() => expect(outer).toHaveFocus())
+      expect(onParentChange.mock.calls).toEqual([[true], [false]])
+      expect(document.documentElement.style.overflow).not.toBe('hidden')
+    } finally { native.restore() }
+  })
+
   it('places a dialog in the chosen glass host outside its trigger subtree', async () => {
     const user = userEvent.setup()
     function Example() {

@@ -15,9 +15,9 @@ const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefi
 
 async function screenshot(page, name) {
   await settledFrame(page)
-  const file = name + '.png'
-  const png = await page.screenshot({path:join(dir,file),caret:'hide'})
-  result.shots.push(file)
+  const file = name && name + '.png'
+  const png = await page.screenshot({path:file && join(dir,file),caret:'hide'})
+  if (file) result.shots.push(file)
   return png.toString('base64')
 }
 
@@ -38,8 +38,9 @@ async function edge(page, name) {
     const root = document.documentElement, cs = getComputedStyle(root)
     const rgb = (x,y,layer=ctx) => [...layer.getImageData(x,y,1,1).data].slice(0,3)
     const enhanced=root.hasAttribute('data-eu-document-rail')
-    const centerX = Math.floor((innerWidth + document.body.clientWidth) / 2)
+    const column = document.querySelector('.eu-suite-main')?.getBoundingClientRect()
     const handle=document.querySelector('.eu-document-scrollbar > .eu-scroll-thumb')?.getBoundingClientRect()
+    const centerX = Math.floor(enhanced && handle ? handle.left + handle.width/2 : (innerWidth + document.body.clientWidth) / 2)
     const headerBottom=Math.max(0,document.querySelector('.eu-suite-header')?.getBoundingClientRect().bottom ?? 0)
     const thumbY=enhanced && handle ? Math.round(handle.top + handle.height / 2) : 23
     const rail=document.querySelector('.eu-document-scrollbar')
@@ -50,7 +51,7 @@ async function edge(page, name) {
     }))
     ctx.clearRect(0,0,1,1); ctx.fillStyle=cs.backgroundColor; ctx.fillRect(0,0,1,1)
     return { viewport:innerWidth, content:root.getBoundingClientRect().width, client:root.clientWidth,
-      enhanced, margin:parseFloat(cs.marginInlineEnd), body:document.body.clientWidth, scheme:cs.colorScheme, gutter:cs.scrollbarGutter, bar:cs.scrollbarColor,
+      enhanced, margin:parseFloat(cs.marginInlineEnd), body:document.body.clientWidth, column:column?.width, scheme:cs.colorScheme, gutter:cs.scrollbarGutter, bar:cs.scrollbarColor,
       canvas:cs.backgroundColor, canvasRgb:rgb(0,0), overflow:cs.overflowY, pixels, thumbY, headerBottom, railVisible }
   },{png,bare:bare.toString('base64')})
   result.edges.push({name,...row})
@@ -58,8 +59,11 @@ async function edge(page, name) {
     assert.equal(row.gutter,row.enhanced?'auto':'stable',name)
     assert.equal(row.content,row.body,name)
     const railWidth = name.startsWith('glass-') ? 10 : 12
-    assert.equal(row.margin,row.enhanced?railWidth:0,name+' reserves exactly one rail')
-    assert(Math.abs(row.viewport-row.content-railWidth) <= 1,name+' keeps the themed rail reserved')
+    // The enhanced rail reserves space in the browsing column only.
+    assert.equal(row.margin,0,name+' keeps the root unshifted')
+    assert.equal(row.viewport-row.content,row.enhanced ? 0 : railWidth,name+' native reservation')
+    assert(Math.abs(row.viewport-row.column-railWidth) <= 1,name+' reserves exactly one rail')
+    if (name.includes('-dark-')) assert(row.railVisible,name+' exposes a draggable thumb')
     assert.equal(row.scheme,name.includes('-dark-')?'dark':'light',name)
     if (row.railVisible) {
       for (const {track,backing} of row.pixels) {
@@ -85,8 +89,26 @@ async function edge(page, name) {
 
 async function enter(page,lib,mode) {
   await page.goto(base+'?mode='+mode+'#'+lib)
-  await expect(page.locator('[data-component]')).toHaveCount(lib==='glass'?10:12)
+  // The historical before build predates the two skeleton cards.
+  await page.locator('[data-component]').first().waitFor({ state: 'attached' })
+  const skeleton = page.locator('[data-component$="skeleton"]')
+  const legacy = phase === 'before' && !await skeleton.count()
+  if (!legacy) await expect(skeleton).toHaveCount(1)
+  const count = lib === 'glass' ? 11 : 13
+  await expect(page.locator('[data-component]')).toHaveCount(legacy ? count - 1 : count)
   await expect(page.locator('.eu-suite-root')).toHaveAttribute('data-eu-mode',mode)
+}
+
+// A current build can also be the "before" side of a comparison.
+const hasAdaptiveRail = page => phase === 'after' || page.evaluate(() =>
+  getComputedStyle(document.documentElement).getPropertyValue('--eu-doc-reveal').trim() !== '')
+
+async function revealRail(page) {
+  // Moving a real pointer activates the rail on mixed touch/mouse devices.
+  await page.mouse.move(4, 4)
+  await page.mouse.move(6, 4)
+  await expect(page.locator('html')).toHaveAttribute('data-eu-document-gap', '')
+  await expect(page.locator('.eu-document-scrollbar')).toHaveCSS('opacity', '1')
 }
 
 async function scrollbar(page, native) {
@@ -95,18 +117,23 @@ async function scrollbar(page, native) {
     await enter(page,lib,'dark')
     // Horizontal overflow legitimately restores the browser's two native axes.
     // Test that path in the browser profile which actually paints OS scrollbars.
-    const overflow = phase==='after' && native ? await page.evaluateHandle(() => {
+    const adaptive = await hasAdaptiveRail(page)
+    const overflow = adaptive && native ? await page.evaluateHandle(() => {
       const spacer=document.createElement('div')
       spacer.style.cssText='width:calc(100vw + 64px);height:1px'
       document.body.append(spacer);window.dispatchEvent(new Event('resize'))
       return spacer
     }) : null
-    if (phase==='after') await expect.poll(()=>page.locator('html').evaluate(el=>el.hasAttribute('data-eu-document-rail'))).toBe(!native)
+    if (adaptive) {
+      await expect.poll(()=>page.locator('html').evaluate(el=>el.hasAttribute('data-eu-document-rail'))).toBe(!native)
+      if (!native) await revealRail(page)
+    }
     await edge(page,lib+'-dark-'+kind)
-    if (native || phase==='after') {
+    if (native || adaptive) {
       const grip = await page.evaluate(() => {
         const box=document.querySelector('.eu-document-scrollbar > .eu-scroll-thumb')?.getBoundingClientRect()
-        return { x: Math.floor((innerWidth + document.body.clientWidth)/2), y: box?.height ? box.top+box.height/2 : 23 }
+        return box?.height ? { x: box.left+box.width/2, y: box.top+box.height/2 } :
+          { x: Math.floor((innerWidth + document.body.clientWidth)/2), y: 23 }
       })
       await page.mouse.move(grip.x,grip.y); await page.mouse.down()
       await page.mouse.move(grip.x,grip.y+190,{steps:12}); await page.mouse.up()
@@ -123,6 +150,7 @@ async function scrollbar(page, native) {
     }
   }
   await enter(page,'glass','light')
+  if (await hasAdaptiveRail(page)) await revealRail(page)
   const trigger = page.getByRole('button',{name:'版面设置',exact:true})
   const width = await page.locator('.eu-suite-root').evaluate(el=>el.clientWidth)
   await trigger.click()
@@ -148,14 +176,15 @@ async function scrollbar(page, native) {
 // Use the real material under each glyph, including the scene, lens and overlay.
 // A second screenshot suppresses glyph paint only. Geometry, opacity, images and
 // material stay in place. Match painted pixels and calculate contrast in sRGB.
-async function textContrast(page, target, prefix, selector, center=true) {
+async function textContrast(page, target, prefix, selector, { center = true, capture = true, required = {} } = {}) {
   if (center) await target.evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}))
   await settledFrame(page)
-  const regions = await target.evaluate((root,sel)=>{
+  const regions = await target.evaluate((root,{selector,required,prefix})=>{
     const c = document.createElement('canvas').getContext('2d',{willReadFrequently:true})
     const rect = r=>({x:r.left,y:r.top,w:r.width,h:r.height})
     const rows=[]
-    for(const el of root.querySelectorAll(sel)) {
+    const measured = new Set()
+    for(const el of root.querySelectorAll(selector)) {
       if (!el.checkVisibility({checkOpacity:true}) || el.getBoundingClientRect().height < 4) continue
       const css=getComputedStyle(el)
       const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT)
@@ -171,12 +200,18 @@ async function textContrast(page, target, prefix, selector, center=true) {
         let opacity=rgba[3]/255
         for(let a=el;a;a=a.parentElement) opacity*=Number(getComputedStyle(a).opacity)
         rows.push({text,tag:el.tagName,ink:rgba.slice(0,3),opacity,boxes})
+        measured.add(el)
       }
+    }
+    // Card headings and footers must never be the only measured glyphs.
+    for (const [part, count] of Object.entries(required)) {
+      const matches = [...measured].filter(node => node.matches(part))
+      if (matches.length < count) throw Error(prefix + ' missing visible text for ' + part)
     }
     root.setAttribute('data-measure-glyphs','')
     return rows
-  },selector)
-  const normal = await screenshot(page,prefix)
+  },{selector,required,prefix})
+  const normal = await screenshot(page,capture ? prefix : undefined)
   let hidden
   const style = await page.addStyleTag({content:'[data-measure-glyphs], [data-measure-glyphs] * { -webkit-text-fill-color:transparent!important; text-shadow:none!important; }'})
   try { hidden=(await page.screenshot({caret:'hide'})).toString('base64') }
@@ -215,7 +250,7 @@ async function glassForms(page) {
     const group=page.locator('.eu-reading-controls')
     const prefix='glass-dark-'+scene+'-'
     await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}))
-    await textContrast(page,group,prefix+'first-screen',sel,false)
+    await textContrast(page,group,prefix+'first-screen',sel,{ center: false })
     await textContrast(page,group,prefix+'reading',sel)
     const field=page.getByRole('textbox',{name:'文档标题'})
     const original=await field.inputValue()
@@ -239,6 +274,34 @@ async function glassForms(page) {
   }
   await page.goto(base+'?sample&mode=dark#glass')
   await textContrast(page,page.locator('.eu-proof-settings'),'glass-dark-cover','label,.dk-muted,.dk-error,.eu-glass-required,.eu-proof-states > span')
+}
+
+// Keep the historical screenshot pairs intact. The extra contrasts live in
+// measurements.json and cover both the pane and text directly over the scene.
+async function glassCaptions(page) {
+  const narrow = page.viewportSize()
+  const parts = {
+    segmented: { '.eu-glass-segment-label > span': 3, '.eu-lg-state': 1 },
+    slider: { '.dk-range output': 1, '.dk-slider-endpoints span': 2 },
+    select: { '.dk-muted': 1 },
+    buttons: { '.dk-button[data-variant="ghost"]': 1, '.eu-lg-state': 1 },
+  }
+  try {
+    for (const mode of ['light','dark']) {
+      await page.setViewportSize(mode === 'light' ? { width: 1440, height: 900 } : narrow)
+      await enter(page, 'glass', mode)
+      for (const [scene, title] of Object.entries(scenes)) {
+        const background = page.getByRole('button', { name: title + '背景', exact: true })
+        await background.click()
+        await expect(background).toHaveAttribute('aria-pressed', 'true')
+        for (const [id, required] of Object.entries(parts)) {
+          const selector = [...Object.keys(required), '.eu-suite-card-foot code'].join(',')
+          const card = page.locator('[data-component="glass-' + id + '"]')
+          await textContrast(page, card, 'captions-' + mode + '-' + scene + '-' + id, selector, { capture: false, required })
+        }
+      }
+    }
+  } finally { await page.setViewportSize(narrow) }
 }
 
 async function fallback(page) {
@@ -339,7 +402,12 @@ for (const native of [false,true]) {
     const page=await browser.newPage({viewport:{width:320,height:700},deviceScaleFactor:1,hasTouch:true})
     page.on('pageerror',e=>result.errors.push(e.message))
     await scrollbar(page,native)
-    if (native) { await glassForms(page); await usagePanes(page); await fallback(page) }
+    if (native) {
+      await glassForms(page)
+      if (phase === 'after') await glassCaptions(page)
+      await usagePanes(page)
+      await fallback(page)
+    }
     assert.deepEqual(await verify(), build)
   } finally {
     await browser.close()

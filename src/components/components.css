@@ -405,6 +405,7 @@
     font-size: var(--eu-type-heading, 1.0625rem);
     font-weight: 600;
     overflow-wrap: anywhere;
+    text-wrap: balance;
   }
 
   .eu-empty-state__description {
@@ -414,6 +415,7 @@
     line-height: 1.65;
     color: var(--muted);
     overflow-wrap: anywhere;
+    text-wrap: balance;
   }
 
   .eu-empty-state__action {

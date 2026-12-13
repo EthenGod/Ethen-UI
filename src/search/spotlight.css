@@ -92,7 +92,7 @@
 .eu-spot-panel strong { font-size:var(--eu-type-heading,1.0625rem); line-height:1.5; font-weight:600; }
 .eu-spot-panel p { color:var(--eu-spot-muted); margin:3px 0 0; font-size:var(--eu-type-body,.875rem); line-height:1.5; }
 .eu-spot-panel mark { color:var(--dk-accent,var(--eu-primary)); background:transparent; }
-.eu-spot-panel p.eu-spot-empty { min-height:0; overflow:auto; margin:0; padding:clamp(4px,3dvh,24px) 16px; text-align:center; }
+.eu-spot-panel p.eu-spot-empty { min-height:0; overflow:auto; margin:0; padding:clamp(4px,3dvh,24px) 16px; text-align:center; text-wrap:balance; }
 .eu-glass-theme :is(.eu-spot-bar,.eu-spot-panel) > .eu-search-material {
   position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:0;
   --dk-glass-control-tint:var(--dk-glass-panel-tint); --dk-glass-blur:var(--dk-glass-panel-blur);

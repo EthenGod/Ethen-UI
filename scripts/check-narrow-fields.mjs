@@ -71,6 +71,8 @@ export async function checkNarrowFields(page, origin) {
       const column = page.locator('[data-narrow]')
       const field = column.locator('.eu-suite-search-wrap')
       const input = column.getByRole('combobox', { name: '查找城市' })
+      await column.evaluate(() => { document.documentElement.style.fontSize = '10px' })
+      await expect(input).toHaveCSS('font-size', '14px')
       await column.evaluate(() => { document.documentElement.style.fontSize = '23px' })
       await expect.poll(() => column.evaluate(fitsColumn)).toBe(true)
       await field.evaluate(measureOpening)
@@ -139,6 +141,17 @@ export async function checkNarrowFields(page, origin) {
       })
       await expect.poll(() => field.evaluate(visibleAbove)).toBe(true)
       await input.press('Escape')
+      await expect(input).toBeFocused()
+      // Enlarge a live field and its results together, including glass-only
+      // styles. Navigation and the edit line must still fit the same column.
+      await page.reload()
+      await input.press('ArrowDown')
+      await column.evaluate(() => { document.documentElement.style.fontSize = '32px' })
+      await expect(input).toHaveCSS('font-size', '28px')
+      await expect(field.getByRole('option').first()).toHaveCSS('font-size', '28px')
+      await expect.poll(() => column.evaluate(fitsColumn)).toBe(true)
+      await input.press('Enter')
+      await expect(input).toHaveValue('香港')
       await expect(input).toBeFocused()
     }
   } finally {

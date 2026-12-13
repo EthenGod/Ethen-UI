@@ -5,6 +5,12 @@
   initial-value: 1;
 }
 .eu-glass-theme {
+  --eu-type-caption: max(12px, .75rem);
+  --eu-type-body: max(14px, .875rem);
+  --eu-type-heading: max(17px, 1.0625rem);
+  --eu-type-title: max(26px, 1.625rem);
+  --dk-body: var(--eu-type-body);
+  --dk-caption: var(--eu-type-caption);
   min-width: 0;
   color: var(--dk-text);
   font: var(--dk-body)/1.5 var(--dk-font);
@@ -22,9 +28,11 @@
   .dk-field > label, .dk-segmented > legend, .dk-range-heading > label {
     color: var(--dk-text);
     font-size: var(--dk-body);
-    line-height: 20px;
     font-weight: 500;
   }
+  .dk-field > label, .dk-segmented > legend, .dk-range-heading > label,
+  .dk-button:not([data-size="icon"]) { line-height: max(20px, 1.42857em); }
+  :is(.dk-segments, .dk-tab-list) > button, .dk-slider-endpoints { font-size: var(--dk-caption); }
   .dk-field:has(:is(input, select):disabled) > label { color: var(--dk-muted); }
   .dk-field :is(input, select)[aria-invalid='true'] {
     --dk-field-ring: var(--eu-glass-error, #b42318);
@@ -151,8 +159,8 @@
     outline: none;
   }
   .dk-dialog-header {
-    --eu-glass-heading-size: 1.625rem;
-    --eu-glass-heading-line: 2rem;
+    --eu-glass-heading-size: var(--eu-type-title);
+    --eu-glass-heading-line: max(32px, 2rem);
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -160,7 +168,7 @@
   }
   .dk-dialog-header > div { min-width: 0; overflow-wrap: anywhere; }
   .dk-dialog[data-variant] .dk-dialog-header h2 {
-    margin: 0 0 .5rem;
+    margin: 0 0 max(8px, .5rem);
     font-size: var(--eu-glass-heading-size);
     line-height: var(--eu-glass-heading-line);
     font-weight: 600;
@@ -189,7 +197,7 @@
     background-color: color-mix(in srgb, var(--dk-text) 12%, transparent);
   }
   @media (max-width: 26rem), (max-height: 30rem) {
-    .dk-dialog-header { --eu-glass-heading-size: 1.0625rem; --eu-glass-heading-line: 1.5rem; }
+    .dk-dialog-header { --eu-glass-heading-size: var(--eu-type-heading); --eu-glass-heading-line: max(24px, 1.5rem); }
   }
   .dk-dialog-body {
     overflow: auto;

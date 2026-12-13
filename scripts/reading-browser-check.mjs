@@ -480,6 +480,13 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
       await preview.getByRole('button', { name: '关闭阅读预览' }).click()
       await expect(button('阅读预览')).toBeFocused()
       await expect(original).toHaveCSS('opacity', '1')
+      const demo = page.locator(`[data-component="${library === 'glass' ? 'glass-fields' : 'fields'}"]`)
+      const draft = demo.getByRole('textbox', { name: '项目名称' })
+      await draft.fill('影集草稿')
+      await title.fill('海岸图志 · 再版')
+      await expect(original.locator('h3')).toHaveText('海岸图志 · 再版')
+      await expect(draft).toHaveValue('影集草稿')
+      await title.fill('海岸图志')
       const other = library === 'glass' ? '默认风格' : '液态玻璃'
       await page.getByRole('navigation', { name: '组件库风格' }).getByText(other, { exact: true }).click()
       await expect(title).toHaveValue('海岸图志')

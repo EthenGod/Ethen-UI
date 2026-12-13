@@ -198,7 +198,11 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       setLibrary(next)
     }
   }
-  function inspect(item: ShowcaseItem, tab: InspectMode) { setInspected(item); setInspectorTab(tab); setInspectorOpen(true) }
+  const inspect = useCallback((item: ShowcaseItem, tab: InspectMode) => {
+    setInspected(item)
+    setInspectorTab(tab)
+    setInspectorOpen(true)
+  }, [])
   const openSearchResult = (item: ShowcaseItem) => inspect(item, 'preview')
   if (!library) return loading
   return <ActiveSkin library={library}><div ref={attachShell} className="eu-suite-shell" onFocusCapture={event => {

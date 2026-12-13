@@ -9,6 +9,7 @@ import {
   Switch as AriaSwitch,
   type ButtonProps as AriaButtonProps, type TooltipProps as AriaTooltipProps,
 } from 'react-aria-components'
+import { useButtonActions } from '../lib/button-actions.js'
 import { OverlayScrollLock, useOverlayInput } from '../lib/overlay-input.js'
 import { usePortalReady } from '../lib/portal-host.js'
 import { SharedTooltip, SharedTooltipGroup } from '../components/tooltip-group.js'
@@ -34,7 +35,8 @@ export interface GlassButtonProps extends Omit<AriaButtonProps, 'children' | 'cl
 export function GlassButton({ variant = 'outline', size = 'default', pending = false, isPending, render,
   className, children, type = 'button', ...props }: GlassButtonProps) {
   const busy = pending || isPending
-  return <AriaButton {...props} type={type} className={classes('dk-button', className)}
+  const actions = useButtonActions(props, busy)
+  return <AriaButton {...actions} type={type} className={classes('dk-button', className)}
     data-variant={variant} data-size={size} isPending={busy} render={busy ? (dom, state) => {
       const buttonProps = { ...dom, 'aria-busy': true as const }
       return render ? render(buttonProps, state) : <button {...buttonProps} />

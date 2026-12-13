@@ -182,6 +182,7 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
 .eu-suite-grid[data-library="glass"] .eu-suite-stage { height:var(--eu-stage-height); }
 .eu-suite-card-foot { position:relative; display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:54px; padding:0 13px 0 18px; }
 .eu-suite-card-foot > code { font:var(--eu-preview-caption)/1.4 'Cascadia Code','SFMono-Regular',Consolas,monospace; color:var(--suite-muted); overflow-wrap:anywhere; }
+.eu-suite-glass .eu-suite-card-foot > code { color:var(--eu-glass-secondary-text); }
 .eu-suite-card-foot > :is(.button,.dk-button) { flex:none; gap:6px; padding-inline:8px; font-size:var(--eu-preview-caption); }
 .eu-suite-glass .eu-suite-card-head { min-height:54px; }
 .eu-suite-glass .eu-suite-card-foot { min-height:48px; padding-block:5px; }

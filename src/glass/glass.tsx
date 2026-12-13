@@ -47,6 +47,12 @@ export function GlassSurface({ className, ...props }: GlassSurfaceProps) {
 
 /** One physical selection pane follows a button marked aria-selected/aria-checked. */
 export function GlassSelection() {
+  return <SelectionPane watchLayout />
+}
+
+// Segmented controls own a fixed track. Only consumer-defined groups
+// need to observe style changes that can move a button without resizing.
+export function SelectionPane({ watchLayout = false }: { watchLayout?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
     const surface = ref.current!
@@ -106,7 +112,19 @@ export function GlassSelection() {
         if (element.childElementCount) element.querySelectorAll('button').forEach(observe)
       }
     }
+    // Fixed-width controls can move without resizing, for example when
+    // their group changes gap or alignment. Ignore the pane's own writes
+    // and the runtime's per-frame transforms on a pressed control.
+    const relevant = (record: MutationRecord) => {
+      if (record.attributeName !== 'style' && record.attributeName !== 'class') return true
+      const element = record.target as Element
+      if (element !== group && element.localName !== 'button') return false
+      return record.attributeName === 'class' || !element.hasAttribute('data-dk-glass-motion')
+    }
+    const attributeFilter = ['aria-checked', 'aria-selected', 'dir']
+    if (watchLayout) attributeFilter.push('class', 'style')
     const changes = new win.MutationObserver(records => {
+      if (watchLayout && !records.some(relevant)) return
       for (const record of records) {
         if (record.type !== 'childList') continue
         syncButtons(record.removedNodes, false)
@@ -114,7 +132,7 @@ export function GlassSelection() {
       }
       measure()
     })
-    changes.observe(group, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-checked', 'aria-selected', 'dir'] })
+    changes.observe(group, { childList: true, subtree: true, attributes: true, attributeFilter })
     win.addEventListener('resize', measure)
     return () => {
       changes.disconnect()
@@ -123,6 +141,6 @@ export function GlassSelection() {
       win.cancelAnimationFrame(ready)
       group.removeAttribute('data-dk-selection-ready')
     }
-  }, [])
+  }, [watchLayout])
   return <span ref={ref} className="dk-selection-pane" aria-hidden="true"><span className="eu-glass-direction" /></span>
 }

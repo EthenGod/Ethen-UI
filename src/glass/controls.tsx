@@ -17,7 +17,7 @@ import { fieldMessage } from '../components/field-message.js'
 import { pointerBeyondViewport, pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
 import { observePickerScroll } from './picker-scroll.js'
 import { ScrollArea } from '../components/scroll-area.js'
-import { GlassSelection, useGlassReducedMotion } from './glass.js'
+import { SelectionPane, useGlassReducedMotion } from './glass.js'
 import { useGlassOverlayAnimations } from './overlay-lifecycle.js'
 import { bendLens, type LensAxis } from './lens-spring.js'
 
@@ -396,7 +396,7 @@ export function GlassSegmented<Value extends string>({ label, value, options, on
   }
   return <fieldset className={classes('dk-segmented', className)}><legend id={id}>{label}</legend>
     <div className="dk-segments" ref={track} role="radiogroup" aria-labelledby={id}>
-      <GlassSelection />
+      <SelectionPane />
       {options.map(option => <button key={option.value} type="button" role="radio"
         aria-checked={value === option.value} disabled={option.disabled} tabIndex={option === active ? 0 : -1}
         onKeyDown={event => navigate(event, enabled.indexOf(option))}

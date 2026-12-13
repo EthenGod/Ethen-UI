@@ -43,6 +43,23 @@ describe('glass material isolation', () => {
     expect(pane.style.transform).toMatch(/translate\(80px(?:, ?0px)?\)/)
   })
 
+  it('follows fixed-size buttons when only their group alignment or spacing changes', async () => {
+    render(<GlassTheme effects={false}><div role="tablist" aria-label="查看方式">
+      <GlassSelection /><button role="tab" aria-selected="true">列表</button><button role="tab" aria-selected="false">网格</button>
+    </div></GlassTheme>)
+    const track = screen.getByRole('tablist')
+    const selected = screen.getByRole('tab', { name: '列表' })
+    const pane = track.querySelector('.dk-selection-pane') as HTMLElement
+    Object.defineProperty(selected, 'offsetLeft', {
+      configurable: true,
+      get: () => track.classList.contains('aligned') ? 4 : 80 + parseInt(track.style.gap || '0', 10),
+    })
+    track.style.gap = '12px'
+    await waitFor(() => expect(pane.style.transform).toContain('translate(92px'))
+    track.classList.add('aligned')
+    await waitFor(() => expect(pane.style.transform).toContain('translate(4px'))
+  })
+
   it('removes the original runtime host and input handlers when disposed', () => {
     const oldCanvas = Object.getOwnPropertyDescriptor(window, 'CanvasRenderingContext2D')
     const oldCSS = Object.getOwnPropertyDescriptor(window, 'CSS')

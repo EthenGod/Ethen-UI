@@ -29,6 +29,10 @@ function watchDismissal(list) {
 }
 
 async function dismissOverSubmit(page, list, trigger) {
+  // A positioned row is hit-testable even at zero opacity. Escape before
+  // the first visible frame can legitimately unmount it without an exit.
+  const popup = page.locator('.select__popover, .combo-box__popover').filter({ has: list })
+  await expect(popup).toHaveCSS('opacity', '1')
   const dismissal = await list.evaluateHandle(watchDismissal)
   await page.keyboard.press('Escape')
   await expect(list).toHaveCount(0)

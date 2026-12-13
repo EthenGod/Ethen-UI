@@ -30,6 +30,28 @@ function measureLettering(bubble) {
   return drift
 }
 
+// A handoff can be cancelled while the exit is already under way. Keep
+// the compositor clock still to exercise the same cancellation on fast hosts.
+async function checkInterruptedDismissal(page, tip) {
+  await sampleAnimation(page, async () => {
+    await page.keyboard.press('Tab')
+    await expect(tip).toHaveText('收藏')
+    await page.keyboard.press('Escape')
+    await expect(tip).toHaveAttribute('data-exiting', 'true')
+    const cancelled = await tip.evaluate(el => {
+      const trip = el.getAnimations().find(a => !a.transitionProperty && a.effect.getKeyframes()[0].translate)
+      if (!trip) return false
+      trip.cancel()
+      return true
+    })
+    assert(cancelled, 'Expected a moving tooltip on dismissal')
+  }, 0)
+  await expect(tip).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '星标', exact: true })).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(tip).toContainText('共享文件')
+}
+
 async function checkToolbarReflow(page, tip) {
   // Stack the same buttons without changing their size or closing the hint.
   await page.locator('.eu-review-line').evaluate(line => { line.style.flexDirection = 'column' })
@@ -70,6 +92,7 @@ export async function checkTooltipLettering(page, origin) {
         }, .1)
         assert(drift < .01, skin + ' ' + key + ' glyph size drift ' + drift)
       }
+      await checkInterruptedDismissal(page, tip)
       await page.emulateMedia({ reducedMotion: 'reduce' })
       const reduced = skin === 'glass' ? '[data-eu-glass-reduced=true]' : '[data-reduce-motion=true]'
       await page.locator(reduced).first().waitFor()

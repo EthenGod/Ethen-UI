@@ -5,7 +5,7 @@ import { GlassTheme } from '../../src/glass/index.js'
 import { SearchCase } from './search.js'
 import { NarrowFields } from './narrow-fields.js'
 import { AlbumSelect } from './album-select.js'
-import { AlbumHints, AlbumLevels, AlbumPermissions, Controls, GlassStates, ManualTabs, MotionCase, TransferProgress } from './controls.js'
+import { AlbumFeedback, AlbumHints, AlbumLevels, AlbumPermissions, Controls, GlassStates, ManualTabs, MotionCase, TransferProgress } from './controls.js'
 import { cases as caseNames } from '../../scripts/design-coverage.mjs'
 import { Recipes } from './recipes.js'
 import { DrawerGesture } from './drawer-gesture.js'
@@ -50,6 +50,7 @@ function ReviewCase() {
     if (params.has('album-select')) return <AlbumSelect compound={params.has('compound')} editable={params.has('editable')} />
     if (params.has('hints')) return <AlbumHints glass={params.has('glass')} />
     if (params.has('levels')) return <AlbumLevels />
+    if (params.has('feedback')) return <AlbumFeedback />
     if (params.has('progress')) {
       return <Theme mode={mode} motion={params.has('quiet') ? 'reduced' : 'system'}><TransferProgress /></Theme>
     }

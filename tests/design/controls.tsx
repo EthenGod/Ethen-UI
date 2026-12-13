@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Accordion, Button, ButtonGroup, Checkbox, CheckboxGroup, Chip, ComboBox, Description, Field, FieldError, Form, Input, Label, ListBox,
+import { Accordion, Button, ButtonGroup, Checkbox, CheckboxGroup, Chip, ComboBox, Description, EmptyState, Field, FieldError, Form, Input, Label, ListBox,
   Notice, Panel, ProgressBar, Radio, RadioGroup, Separator, Skeleton, Slider, StatusBadge, Tabs, TextArea, TextField, Tooltip, TooltipGroup,
   useTheme, useThemeContainer } from '../../src/index.js'
 import { AnimatedNumber, BorderBeam, ContentTransition, MotionProvider, Reveal, StaggerList, useReducedMotionPreference } from '../../src/motion/index.js'
@@ -17,6 +17,19 @@ export function AlbumHints({ glass }: { glass: boolean }) {
     </Group>
   </div>
   return glass ? <GlassTheme>{line}</GlassTheme> : line
+}
+
+export function AlbumFeedback() {
+  const [failed, fail] = useState(true)
+  return <div data-feedback="" style={{ width: 216 }}>
+    <Panel title="海岸" action={<StatusBadge>UploadingOriginals</StatusBadge>}>
+      <Notice tone={failed ? 'danger' : 'success'} title={failed ? '归档失败' : '归档完成'}
+        action={<Button onPress={() => fail(false)}>完成归档并返回</Button>}>
+        {failed ? '你的更改已保留，请检查网络后重试。' : '协作者已收到影集更新。'}
+      </Notice>
+    </Panel>
+    <EmptyState title="还没有照片" action={<Button>从共享相册导入新的照片</Button>} />
+  </div>
 }
 
 export function AlbumLevels() {

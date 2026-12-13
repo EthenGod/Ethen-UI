@@ -188,8 +188,11 @@
   }
 
   .eu-panel {
+    --eu-panel-inset: var(--eu-space-panel, 1.5rem);
     min-width: 0;
-    padding: var(--eu-space-panel, 1.5rem);
+    padding: var(--eu-panel-inset);
+    /* Keep 6rem for the content when enlarging text in narrow columns. */
+    padding-inline: min(var(--eu-panel-inset), max(12px, 50% - 3rem));
     border: 1px solid var(--separator);
     border-radius: var(--eu-radius-lg, 1rem);
     background: var(--surface);
@@ -293,7 +296,12 @@
     background: color-mix(in srgb, var(--eu-feedback-tone) 11%, var(--surface));
   }
 
-  .eu-status-badge .chip__label { padding-inline: 0; }
+  .eu-status-badge .chip__label {
+    min-width: 0;
+    padding-inline: 0;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
 
   .eu-status-badge__dot {
     flex: none;
@@ -306,9 +314,10 @@
   .eu-notice {
     display: flex;
     align-items: flex-start;
-    gap: 0.75rem;
+    gap: min(.75rem, 12px);
     min-width: 0;
-    padding: 1rem;
+    padding: min(1rem, 16px);
+    padding-inline: min(1rem, 16px, 6.25%);
     border: 1px solid color-mix(in srgb, var(--eu-feedback-tone) 20%, var(--separator));
     border-radius: var(--eu-radius-md, 0.75rem);
     background: color-mix(in srgb, var(--eu-feedback-tone) 5%, var(--surface));
@@ -322,13 +331,27 @@
   }
 
   .eu-notice__icon {
+    --eu-icon-size: clamp(18px, 1.125rem, 24px);
     flex: none;
-    margin-block-start: 0.125rem;
+    width: var(--eu-icon-size);
+    height: var(--eu-icon-size);
+    margin-block-start: max(2px, calc((1.5 * var(--eu-type-body, .875rem) - var(--eu-icon-size)) / 2));
     color: var(--eu-feedback-ink);
   }
 
+  /* Keep the icon beside the first line. The action wraps below the text
+     if it would leave less than 12em for the message. */
+  .eu-notice__content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: inherit;
+  }
+
   .eu-notice__copy {
-    flex: 1 1 auto;
+    flex: 1 1 12em;
     min-width: 0;
   }
 
@@ -360,7 +383,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 3rem 1.5rem;
+    padding: 3rem min(1.5rem, 24px);
     text-align: center;
   }
 
@@ -394,6 +417,7 @@
   }
 
   .eu-empty-state__action {
+    max-width: 100%;
     margin-block-start: 1.25rem;
   }
 
@@ -450,10 +474,8 @@
   }
 
   @media (max-width: 480px) {
-    .eu-panel { padding: 1.125rem; }
-    .eu-notice { flex-wrap: wrap; }
-    .eu-notice__copy { flex-basis: calc(100% - 2rem); }
-    .eu-notice__action { margin-inline-start: 1.875rem; }
+    .eu-panel { --eu-panel-inset: min(1.125rem, 18px); }
+    .eu-notice__copy { flex-basis: 100%; }
     .eu-setting-row__control { flex-basis: 100%; }
   }
 }

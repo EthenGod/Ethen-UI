@@ -42,7 +42,39 @@ export async function checkHostTypography(page, origin) {
     assert(Math.min(...gaps) >= 2, 'Enlarged preview icon touches the button edge: ' + gaps)
     await preview.click()
     await expect(cover.locator('output')).toHaveText('潮汐')
+    await checkFeedbackColumn(page, origin)
   } finally {
     await page.setViewportSize(size)
   }
+}
+
+async function checkFeedbackColumn(page, origin) {
+  await page.goto(new URL('./review/?case=controls&feedback', origin).href)
+  const column = page.locator('[data-feedback]')
+  const notice = column.getByRole('alert')
+  await expect(notice).toBeVisible()
+  // A fixed sidebar can be much narrower than the desktop viewport.
+  for (const [width, size, dir] of [[320, 10, 'ltr'], [1280, 16, 'ltr'], [1280, 32, 'rtl']]) {
+    await page.setViewportSize({ width, height: 900 })
+    const layout = await column.evaluate((host, { size, dir }) => {
+      host.dir = dir
+      document.documentElement.style.fontSize = size + 'px'
+      const rect = selector => host.querySelector(selector).getBoundingClientRect()
+      const icon = rect('.eu-notice__icon')
+      const title = rect('.eu-notice__title')
+      const copy = rect('.eu-notice__copy')
+      const action = rect('.eu-notice button')
+      const start = box => dir === 'rtl' ? box.right : box.left
+      const fits = [host, ...host.querySelectorAll('.eu-status-badge, .eu-notice, .eu-empty-state, button')]
+        .every(node => node.scrollWidth <= node.clientWidth + 1)
+      return { fits, below: action.top > copy.bottom, indent: start(action) - start(copy),
+        centers: icon.top + icon.height / 2 - title.top - title.height / 2 }
+    }, { size, dir })
+    assert(layout.fits && layout.below && Math.abs(layout.indent) <= 1 && Math.abs(layout.centers) <= 2,
+      'Narrow feedback at ' + size + 'px: ' + JSON.stringify(layout))
+  }
+  const retry = column.getByRole('button', { name: '完成归档并返回' })
+  await retry.press('Space')
+  await expect(column.getByRole('status')).toContainText('归档完成')
+  await expect(retry).toBeFocused()
 }

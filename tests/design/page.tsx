@@ -47,7 +47,7 @@ function Program({ name }: { name: string }) {
 function ReviewCase() {
   if (id === 'controls') {
     if (params.has('narrow')) return <NarrowFields glass={params.has('glass')} />
-    if (params.has('album-select')) return <AlbumSelect compound={params.has('compound')} />
+    if (params.has('album-select')) return <AlbumSelect compound={params.has('compound')} editable={params.has('editable')} />
     if (params.has('hints')) return <AlbumHints glass={params.has('glass')} />
     if (params.has('progress')) {
       return <Theme mode={mode} motion={params.has('quiet') ? 'reduced' : 'system'}><TransferProgress /></Theme>

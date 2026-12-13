@@ -5,9 +5,13 @@ import userEvent from "@testing-library/user-event";
 import {
   Accordion,
   Button,
+  ComboBox,
   DialogPanel,
   Field,
   FieldGroup,
+  Input,
+  Label,
+  ListBox,
   Notice,
   Panel,
   Popover,
@@ -20,6 +24,39 @@ import {
   ToggleField,
   TooltipGroup,
 } from "../src/components/index.js";
+
+describe("ComboBox", () => {
+  it("keeps the multiple-selection API and the editable input when a row is chosen", async () => {
+    const user = userEvent.setup();
+    const albums = [{ id: "sea", title: "海边" }, { id: "sun", title: "晚霞" }];
+    const selected: string[][] = [];
+    const props: ComboBox<(typeof albums)[number], "multiple">["Props"] = {
+      defaultItems: albums,
+      selectionMode: "multiple",
+      defaultValue: ["sea"],
+      onChange: keys => selected.push(keys.map(String)),
+    };
+    render(
+      <ComboBox.Root {...props}>
+        <Label>影集</Label>
+        <ComboBox.InputGroup>
+          <Input />
+          <ComboBox.Trigger aria-label="选择影集" />
+        </ComboBox.InputGroup>
+        <ComboBox.Popover>
+          <ListBox>{(item: (typeof albums)[number]) =>
+            <ListBox.Item id={item.id} textValue={item.title}>{item.title}</ListBox.Item>}
+          </ListBox>
+        </ComboBox.Popover>
+      </ComboBox.Root>,
+    );
+    const input = screen.getByRole("combobox", { name: "影集" });
+    await user.click(screen.getByRole("button", { name: /选择影集/ }));
+    await user.click(await screen.findByRole("option", { name: "晚霞" }));
+    expect(selected).toEqual([["sea", "sun"]]);
+    expect(input).toHaveFocus();
+  });
+});
 
 describe("TooltipGroup", () => {
   it("does not skip the first delay when an earlier hint unmounts during warmup", () => {

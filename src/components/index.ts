@@ -7,7 +7,7 @@ export { Card } from "@heroui/react/card";
 export { Checkbox } from "@heroui/react/checkbox";
 export { CheckboxGroup } from "@heroui/react/checkbox-group";
 export { Chip } from "@heroui/react/chip";
-export { ComboBox } from "@heroui/react/combo-box";
+export { ComboBox } from "./combo-box.js";
 export { Description } from "@heroui/react/description";
 export { FieldError } from "@heroui/react/field-error";
 export { Form } from "@heroui/react/form";

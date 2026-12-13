@@ -5,6 +5,30 @@ import { Accordion, Button, ButtonGroup, Checkbox, CheckboxGroup, Chip, ComboBox
 import { AnimatedNumber, BorderBeam, ContentTransition, MotionProvider, Reveal, StaggerList, useReducedMotionPreference } from '../../src/motion/index.js'
 import { GlassButton, GlassField, GlassSegmented, GlassSelect, GlassSurface, GlassSwitch, GlassTheme, GlassTooltip, GlassTooltipGroup } from '../../src/glass/index.js'
 
+export function AlbumActions({ glass }: { glass: boolean }) {
+  const [busy, setBusy] = useState(false)
+  const [second, setSecond] = useState(false)
+  const [events, setEvents] = useState<string[]>([])
+  const Action = glass ? GlassButton : Button
+  const record = (event: string) => setEvents(list => [...list, event + (second ? 'B' : 'A')])
+  const actions = {
+    isPending: busy,
+    onPress: () => record('press'),
+    onClick: () => record('click'),
+  }
+  const view = <div className="eu-review-frame eu-review-grid">
+    <label><input type="checkbox" checked={busy} onChange={e => setBusy(e.target.checked)} />同步中</label>
+    <label><input type="checkbox" checked={second} onChange={e => setSecond(e.target.checked)} />下一本相册</label>
+    <form onSubmit={e => { e.preventDefault(); record('submit') }} onReset={() => record('reset')}>
+      <label>草稿<input defaultValue="初稿" /></label>
+      <Action {...actions} type="submit">提交</Action>
+      <Action {...actions} type="reset">重置</Action>
+    </form>
+    <output>{events.join(' ')}</output>
+  </div>
+  return glass ? <GlassTheme>{view}</GlassTheme> : view
+}
+
 export function AlbumHints({ glass }: { glass: boolean }) {
   const Group = glass ? GlassTooltipGroup : TooltipGroup
   const Item = glass ? GlassTooltip : TooltipGroup.Item

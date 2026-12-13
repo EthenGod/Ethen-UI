@@ -5,7 +5,7 @@ import { GlassTheme } from '../../src/glass/index.js'
 import { SearchCase } from './search.js'
 import { NarrowFields } from './narrow-fields.js'
 import { AlbumSelect } from './album-select.js'
-import { AlbumFeedback, AlbumHints, AlbumLevels, AlbumPermissions, AlbumTools, Controls, GlassStates, ManualTabs, MotionCase, TransferProgress } from './controls.js'
+import { AlbumActions, AlbumFeedback, AlbumHints, AlbumLevels, AlbumPermissions, AlbumTools, Controls, GlassStates, ManualTabs, MotionCase, TransferProgress } from './controls.js'
 import { cases as caseNames } from '../../scripts/design-coverage.mjs'
 import { Recipes } from './recipes.js'
 import { DrawerGesture } from './drawer-gesture.js'
@@ -46,6 +46,7 @@ function Program({ name }: { name: string }) {
 }
 function ReviewCase() {
   if (id === 'controls') {
+    if (params.has('actions')) return <AlbumActions glass={params.has('glass')} />
     if (params.has('narrow')) return <NarrowFields glass={params.has('glass')} />
     if (params.has('album-select')) return <AlbumSelect compound={params.has('compound')} editable={params.has('editable')} />
     if (params.has('hints')) return <AlbumHints glass={params.has('glass')} />

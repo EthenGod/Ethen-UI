@@ -11,6 +11,7 @@ import { checkProgressMotion } from './check-progress-motion.mjs'
 import { checkTooltipLettering } from './check-tooltip-lettering.mjs'
 import { checkNarrowFields } from './check-narrow-fields.mjs'
 import { checkHostTypography } from './check-host-typography.mjs'
+import { checkFormActions } from './check-form-actions.mjs'
 import { checkSelectReturn } from './check-select-return.mjs'
 
 const [origin = 'http://127.0.0.1:4184/', phase = 'after', output = 'artifacts/motion-audit/default'] = process.argv.slice(2)
@@ -423,6 +424,7 @@ try {
     await checkNarrowFields(page, origin)
     await checkHostTypography(page, origin)
     await checkSelectReturn(page, origin)
+    await checkFormActions(page, origin)
   }
   assert.deepEqual(report.errors, [])
   console.log(phase, report.overlays.map(({ name, rebound }) => name + ' ' + rebound.toFixed(3)).join(', '),

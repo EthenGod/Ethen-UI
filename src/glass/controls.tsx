@@ -33,10 +33,10 @@ export interface GlassButtonProps extends Omit<AriaButtonProps, 'children' | 'cl
 }
 
 export function GlassButton({ variant = 'outline', size = 'default', pending = false, isPending, render,
-  className, children, type = 'button', ...props }: GlassButtonProps) {
+  className, children, ...props }: GlassButtonProps) {
   const busy = pending || isPending
   const actions = useButtonActions(props, busy)
-  return <AriaButton {...actions} type={type} className={classes('dk-button', className)}
+  return <AriaButton {...actions} type={actions.type ?? 'button'} className={classes('dk-button', className)}
     data-variant={variant} data-size={size} isPending={busy} render={busy ? (dom, state) => {
       const buttonProps = { ...dom, 'aria-busy': true as const }
       return render ? render(buttonProps, state) : <button {...buttonProps} />

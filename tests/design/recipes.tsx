@@ -3,7 +3,8 @@ import { Button, Field, Input, Panel, SettingRow } from '../../src/index.js'
 import { AppShell, DataListPage, DetailDrawer, SettingsPage } from '../../src/recipes/index.js'
 
 const rows = [{ id: 'coast', title: '小巴哈马浅滩', kind: 'photo' }, { id: 'proof', title: 'CoastalSurvey_2026_FinalContactSheet_OriginalResolution', kind: 'proof' }]
-if (new URLSearchParams(location.search).has('long-list')) {
+const params = new URLSearchParams(location.search)
+if (params.has('long-list')) {
   for (let i = 0; i < 600; i++) rows.push({ id: 'frame-' + i, title: '沿海影像 ' + i + (i % 2 ? ' 精选' : ''), kind: 'photo' })
 }
 const links = [{ id: 'list', label: '影像资料' }, { id: 'settings', label: '项目设置' }, ...Array.from({ length: 7 }, (_, i) => ({ id: 'album-' + i, label: '相册 ' + (i + 1) }))]
@@ -21,6 +22,7 @@ export function Recipes({ initial }: { initial: string }) {
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
   return <AppShell brand="潮汐档案" items={links} activeItem={page} onNavigate={navigate} header={<strong>影像工作室</strong>}>
     {page === 'settings' ? <SettingsPage title="项目设置" dirty={saved !== draft} pending={pending} saveError={error}
+      saveLabel={params.has('long-save') ? '保存项目设置并同步到共享影集' : undefined}
       onReset={() => { setDraft(saved); setError('') }} onSave={() => {
         setPending(true)
         timer.current = setTimeout(() => { setPending(false); setError(draft.trim() ? '' : '请填写名称'); if (draft.trim()) setSaved(draft) }, 500)

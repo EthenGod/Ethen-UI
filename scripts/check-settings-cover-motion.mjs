@@ -60,12 +60,29 @@ async function cover(page, library, profile) {
 async function settings(page, profile) {
   const entry = new URL('?case=settings', review)
   if (profile[2] === 'app') entry.searchParams.set('reduced', '1')
+  const longLabel = profile[0] === 320 && profile[2] === 'app'
+  if (longLabel) entry.searchParams.set('long-save', '1')
   await page.goto(entry.href)
   const field = page.getByRole('textbox', { name: '项目名称' })
-  const save = page.getByRole('button', { name: '保存设置' })
+  const save = page.getByRole('button', { name: longLabel ? '保存项目设置并同步到共享影集' : '保存设置', exact: true })
   const footer = page.locator('.eu-settings-footer')
+  const initial = await footer.evaluate(pageTop)
   await field.fill('')
   await save.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  // Capture the layout boxes when the request changes state. A delayed
+  // assertion can miss pending, and the press transform is intentional.
+  const record = await footer.evaluateHandle(node => {
+    const form = node.closest('form')
+    const sample = () => ({
+      busy: form.getAttribute('aria-busy'),
+      overflow: node.scrollWidth - node.clientWidth,
+      buttons: [...node.querySelectorAll('button')].map(b => [b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight]),
+    })
+    const frames = [sample()]
+    const observer = new MutationObserver(() => frames.push(sample()))
+    observer.observe(form, { attributeFilter: ['aria-busy'] })
+    return () => { observer.disconnect(); return frames }
+  })
   const before = await footer.evaluate(pageTop)
   await save.press('Space')
   const error = page.getByText('请填写名称', { exact: true })
@@ -76,8 +93,17 @@ async function settings(page, profile) {
   await expect(error).toHaveCount(0)
   await expect(page.locator('.eu-settings-form')).toHaveAttribute('aria-busy', 'false')
   const retried = await footer.evaluate(pageTop)
-  assert(Math.max(before, failed, retried) - Math.min(before, failed, retried) <= 1, 'A response displaced the retry buttons')
-  report.settings.push({ profile, before, failed, retried })
+  const positions = [initial, before, failed, retried]
+  assert(Math.max(...positions) - Math.min(...positions) <= 1, 'A status change displaced the save controls')
+  const actions = await record.evaluate(stop => stop())
+  await record.dispose()
+  assert.deepEqual(actions.map(v => v.busy), ['false', 'true', 'false', 'true', 'false'])
+  assert.equal(actions[0].buttons.length, 2)
+  for (const frame of actions) {
+    assert(frame.overflow <= 1, 'Settings actions must fit the footer')
+    assert.deepEqual(frame.buttons, actions[0].buttons, 'A request moved a settings action')
+  }
+  report.settings.push({ profile, initial, before, failed, retried, actions })
 }
 
 async function notice(page, profile, reduced) {
@@ -133,6 +159,11 @@ try {
       for (const library of ['default', 'glass']) await cover(page, library, profile)
       await settings(page, profile)
       await notice(page, profile, preference !== 'full')
+      if (width === 320 && preference === 'full') {
+        // The saved and dirty badges used to straddle a wrap boundary here.
+        await page.setViewportSize({ width: 390, height })
+        await settings(page, [390, height, preference])
+      }
     } finally { await page.close() }
   }
   assert.deepEqual(report.errors, [])

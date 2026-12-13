@@ -154,6 +154,38 @@ describe('AppShell mobile navigation', () => {
     vi.spyOn(window, 'matchMedia').mockImplementation(query => ({ matches: query === '(max-width: 900px)', media: query, onchange: null, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn() }))
   }
 
+  it('keeps keyboard navigation after removing a focused item without reclaiming an editor', async () => {
+    mockMobileWidth()
+    const user = userEvent.setup()
+    const navigate = vi.fn()
+    const items = [{ id: 'photos', label: '相册' }, { id: 'team', label: '共享', badge: 0 }]
+    const shell = (start: number) => (
+      <AppShell brand="Ethen UI" items={items.slice(start)} activeItem="photos" onNavigate={navigate}>
+        <input aria-label="标题" />
+      </AppShell>
+    )
+    const { rerender } = render(shell(0))
+    const toggle = screen.getByRole('button', { name: '展开导航' })
+    await user.click(toggle)
+    expect(screen.getByRole('button', { name: '相册' })).toHaveFocus()
+    rerender(shell(1))
+    expect(screen.getByRole('button', { name: /^共享\s*0$/ })).toHaveFocus()
+    expect(screen.getByText('0')).toHaveClass('eu-app-nav-badge')
+    rerender(shell(2))
+    expect(toggle).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+
+    rerender(shell(0))
+    await user.click(toggle)
+    const editor = screen.getByRole('textbox', { name: '标题' })
+    await user.type(editor, '草稿')
+    rerender(shell(2))
+    expect(editor).toHaveFocus()
+    expect(editor).toHaveValue('草稿')
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
   it('aligns below an edited header without ResizeObserver and stops when dismissed', async () => {
     mockMobileWidth()
     const { ResizeObserver } = window

@@ -42,6 +42,37 @@ const frames = (page, count = 2) => page.evaluate(count => new Promise(done => {
   requestAnimationFrame(next)
 }), count)
 
+// The same shell can be embedded in content with a different direction.
+// Complete a round trip across the breakpoint with keyboard focus in it.
+async function checkMirroredNavigation(page, reduced) {
+  const size = page.viewportSize()
+  const shell = page.locator('.eu-app-shell')
+  const menu = shell.locator('.eu-app-menu-toggle')
+  const sidebar = shell.locator('.eu-app-sidebar')
+  const current = sidebar.locator('[aria-current="page"]')
+  await shell.evaluate(node => { node.dir = 'rtl' })
+  await startTrace(page, '.eu-app-sidebar')
+  await menu.press('Space')
+  await expect(current).toBeFocused()
+  await expect.poll(() => sidebar.evaluate(node =>
+    Math.abs(node.getBoundingClientRect().right - document.documentElement.clientWidth))).toBeLessThan(1)
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeFocused()
+  await expect(sidebar).toBeHidden()
+  const trace = await stopTrace(page)
+  const shown = trace.filter(row => row.width > 0)
+  assert(shown.length && shown.every(row => row.x > 0), 'RTL navigation stays on the right')
+  const moving = shown.filter(row => row.x + row.width > size.width + 1)
+  assert(reduced ? !moving.length : moving.length > 1, 'RTL motion follows the same preference as LTR')
+  await page.setViewportSize({ ...size, width: 1024 })
+  await expect(current).toBeFocused()
+  await page.setViewportSize(size)
+  await expect(menu).toBeFocused()
+  await expect(sidebar).toBeHidden()
+  await shell.evaluate(node => node.removeAttribute('dir'))
+  return trace
+}
+
 try {
   for (const [width, height, mode, preference] of cases) {
     const reduced = preference !== 'normal'
@@ -150,6 +181,7 @@ try {
         info.navigation = { ...aligned, frames: await stopTrace(page) }
         const partial = info.navigation.frames.filter(row => row.width > 0 && row.x < -1 && row.x > -270)
         if (final) assert(reduced ? !partial.length : partial.length > 1)
+        if (final) info.mirroredNavigation = await checkMirroredNavigation(page, reduced)
         await menu.click()
         if (height < 400) {
           const scrolled = await sidebar.evaluate(n => { n.scrollTop = n.scrollHeight; return n.scrollTop })

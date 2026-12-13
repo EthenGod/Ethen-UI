@@ -25,7 +25,12 @@ function ButtonsPreview() {
       <Button variant="secondary" onPress={() => setLiked(value => !value)} aria-pressed={liked}><Heart data-eu-icon-action="favorite" size={16} className="eu-show-favorite-icon" aria-hidden="true" fill={liked ? 'currentColor' : 'transparent'} />收藏</Button>
     </div>
     <div className="eu-show-button-line"><Button variant="outline" size="sm" onPress={tryAction} isDisabled={status === 'pending'}>描边</Button><Button variant="ghost" size="sm" onPress={tryAction} isDisabled={status === 'pending'}>轻量</Button><Button variant="danger-soft" size="sm" onPress={() => setLiked(false)}>重置收藏<RotateCcw size={14} data-eu-icon-action="reset" aria-hidden="true" /></Button></div>
-    <div className="eu-show-button-line eu-show-button-states"><Button size="sm" isDisabled>禁用状态</Button><span className="eu-show-foundation-note" role="status">{status === 'done' ? '操作完成' : ''}</span></div>
+    <div className="eu-show-button-line eu-show-button-states">
+      <Button size="sm" isDisabled>禁用状态</Button>
+      <span className="eu-show-foundation-note" role="status">
+        {status === 'done' ? '操作完成' : status === 'pending' ? '正在处理' : '等待操作'}
+      </span>
+    </div>
   </div>
 }
 

@@ -42,13 +42,52 @@ function FavoriteButton({ label, selected, onPress }: { label: string; selected:
 }
 
 function Buttons() {
+  const { reducedMotion } = useTheme()
   const [added, setAdded] = useState(false)
   const [saved, setSaved] = useState(false)
   const [favorite, setFavorite] = useState(false)
+  const [message, setMessage] = useState('')
+  function toggleProject() {
+    setAdded(!added)
+    setMessage(added ? '已从项目移除' : '已添加到项目')
+  }
+  function toggleFavorite() {
+    setFavorite(!favorite)
+    setMessage(favorite ? '已取消收藏' : '已收藏这个样式')
+  }
+  function save() {
+    setSaved(true)
+    setMessage('更改已保存')
+  }
+  function reset() {
+    setAdded(false)
+    setSaved(false)
+    setFavorite(false)
+    setMessage('已重置')
+  }
   return <GlassScene><div className="eu-lg-button-stack">
-    <div><GlassButton onPress={() => setAdded(!added)}>{added ? <SuccessIcon size={16} /> : <Plus data-eu-icon-action="add" size={16} aria-hidden="true" />}{added ? '已添加' : '添加到项目'}</GlassButton><FavoriteButton label="收藏玻璃样式" selected={favorite} onPress={() => setFavorite(value => !value)} /></div>
-    <div><GlassButton variant="primary" onPress={() => setSaved(true)}>{saved ? <SuccessIcon size={16} /> : <Save data-eu-icon-action="save" size={16} aria-hidden="true" />}<span className="eu-lg-save-label">{saved ? '已保存' : '保存更改'}</span></GlassButton><GlassButton variant="ghost" onPress={() => { setAdded(false); setSaved(false); setFavorite(false) }}>重置<RotateCcw size={14} data-eu-icon-action="reset" aria-hidden="true" /></GlassButton></div>
-    <div><GlassButton size="small" isDisabled><Lock data-eu-icon-passive="locked" aria-hidden="true" size={13} />不可用</GlassButton><span className="eu-lg-state" role="status">{favorite ? '已收藏这个样式' : saved ? '更改已保存' : '按下并轻轻拖动'}</span></div>
+    <div>
+      <GlassButton onPress={toggleProject}>
+        <span className="eu-lg-add-content">
+          {added ? <SuccessIcon size={16} /> : <Plus data-eu-icon-action="add" size={16} aria-hidden="true" />}
+          <span>{added ? '已添加' : '添加到项目'}</span>
+        </span>
+      </GlassButton>
+      <FavoriteButton label="收藏玻璃样式" selected={favorite} onPress={toggleFavorite} />
+    </div>
+    <div>
+      <GlassButton variant="primary" onPress={save}>
+        <span className="eu-lg-save-content">
+          {saved ? <SuccessIcon size={16} /> : <Save data-eu-icon-action="save" size={16} aria-hidden="true" />}
+          <span className="eu-lg-save-label">{saved ? '已保存' : '保存更改'}</span>
+        </span>
+      </GlassButton>
+      <GlassButton variant="ghost" onPress={reset}>重置<RotateCcw size={14} data-eu-icon-action="reset" aria-hidden="true" /></GlassButton>
+    </div>
+    <div>
+      <GlassButton size="small" isDisabled><Lock data-eu-icon-passive="locked" aria-hidden="true" size={13} />不可用</GlassButton>
+      <span className="eu-lg-state" role="status">{message || (reducedMotion ? '等待操作' : '按下并轻轻拖动')}</span>
+    </div>
   </div></GlassScene>
 }
 function Fields() {

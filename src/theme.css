@@ -130,7 +130,7 @@
 .eu-theme :where(.label, .description, .field-error, .switch__content,
     .checkbox__content, .radio__content,
     .tabs__tab, .list-box-item, .combo-box__input, .chip, .tooltip,
-    .progress-bar__output, .slider__output, .accordion__trigger,
+    .progress-bar__output, .slider__output, .slider__mark, .accordion__trigger,
     .accordion__body, .card__description) {
   --text-xs: var(--eu-type-caption);
   --text-sm: var(--eu-type-body);
@@ -601,18 +601,10 @@
 .eu-theme :where(.drawer__content)[data-entering="true"] { animation-duration: var(--eu-enter); }
 .eu-theme :where(.drawer__content)[data-exiting="true"] { animation-duration: var(--eu-exit); }
 
-/* A slim rail and a distinct thumb, with the upstream 28px drag target retained. */
-.eu-theme :where(.slider[data-orientation="horizontal"] .slider__track) { height: 8px; margin-block: 12px; border-radius: 5px; }
-.eu-theme :where(.slider[data-orientation="horizontal"] .slider__fill) { height: 100%; }
-.eu-theme :where(.slider[data-orientation="horizontal"] .slider__thumb) { height: 28px; width: 28px; background: transparent; border-radius: 50%; }
-.eu-theme :where(.slider[data-orientation="horizontal"] .slider__thumb)::after { height: 18px; width: 18px; border-radius: 50%; background: var(--eu-surface); border: 2px solid var(--eu-primary); box-shadow: 0 1px 3px #1018281a; }
-.eu-theme :where(.slider[data-orientation="horizontal"] .slider__thumb[data-dragging="true"])::after { scale: 1.12; box-shadow: 0 0 0 4px color-mix(in srgb, var(--eu-primary) 12%, transparent); }
-
 .eu-theme [data-reduce-motion="true"], .eu-theme[data-reduce-motion="true"] { --eu-fast: 0ms; --eu-enter: 0ms; --eu-exit: 0ms; }
 /* Theme resolves both the system preference and the in-app control here.
-   Keep press colour and the slider's drag ring without jumping in size. */
+   Keep press colour without jumping in size. */
 .eu-theme[data-reduce-motion="true"] :is(.button, .drawer__trigger, .eu-select-field__popover .list-box-item):is(:active, [data-pressed]) { transform: none; }
-.eu-theme[data-reduce-motion="true"] .slider__thumb[data-dragging="true"]::after { scale: 1; }
 /* Keep the selected dot at its resting size without the extra press pulse. */
 .eu-theme[data-reduce-motion="true"] :where(.radio__control) { scale: 1; }
 .eu-theme[data-reduce-motion="true"] :where(.radio[data-selected] .radio__indicator:empty)::before { scale: .4286; }
@@ -637,5 +629,4 @@
 }
 @media (forced-colors: active) {
   .eu-theme :where(.button, .eu-panel, .eu-status-badge) { border: 1px solid CanvasText; }
-  .eu-theme :where(.slider__thumb)::after { border-color: Highlight; }
 }

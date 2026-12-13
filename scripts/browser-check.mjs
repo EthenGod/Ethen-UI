@@ -16,6 +16,7 @@ import { checkOverlayInput } from './check-overlay-input.mjs'
 import { checkMotionFallbacks, checkObserverFallbacks } from './check-motion-fallbacks.mjs'
 import { checkGallerySkeleton } from './check-gallery-skeleton.mjs'
 import { checkInlineDirection } from './check-inline-direction.mjs'
+import { checkSliderGeometry } from './check-slider-geometry.mjs'
 import { checkResponsiveGallery } from './check-responsive-gallery.mjs'
 import { checkGalleryIconStates } from './check-gallery-icon-states.mjs'
 import { checkGalleryIcons } from './check-gallery-icons.mjs'
@@ -543,6 +544,7 @@ try {
   await check('controls-without-layout-observers', () => checkObserverFallbacks(browser, baseUrl))
   await check('both-gallery-skeletons-loading-geometry-and-retry', () => checkGallerySkeleton(browser, baseUrl))
   await check('switch-and-segment-direction', () => checkInlineDirection(browser, baseUrl))
+  await check('slider-pointer-and-contrast', () => checkSliderGeometry(browser, baseUrl))
   await check('responsive-gallery-breakpoints-and-native-code', () => checkResponsiveGallery(browser, baseUrl))
   await check('gallery-icons-favorite-and-expand-states', () => checkGalleryIconStates(browser, baseUrl))
   await checkGalleryIcons({ browser, baseUrl, check })

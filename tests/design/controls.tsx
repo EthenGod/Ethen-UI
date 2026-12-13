@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { Accordion, Button, ButtonGroup, Checkbox, CheckboxGroup, Chip, ComboBox, Description, Field, FieldError, Form, Input, Label, ListBox,
-  Notice, Panel, ProgressBar, Radio, RadioGroup, Separator, Skeleton, StatusBadge, Tabs, TextArea, TextField, Tooltip, TooltipGroup,
+  Notice, Panel, ProgressBar, Radio, RadioGroup, Separator, Skeleton, Slider, StatusBadge, Tabs, TextArea, TextField, Tooltip, TooltipGroup,
   useTheme, useThemeContainer } from '../../src/index.js'
 import { AnimatedNumber, BorderBeam, ContentTransition, MotionProvider, Reveal, StaggerList, useReducedMotionPreference } from '../../src/motion/index.js'
 import { GlassButton, GlassField, GlassSegmented, GlassSelect, GlassSurface, GlassSwitch, GlassTheme, GlassTooltip, GlassTooltipGroup } from '../../src/glass/index.js'
@@ -17,6 +17,17 @@ export function AlbumHints({ glass }: { glass: boolean }) {
     </Group>
   </div>
   return glass ? <GlassTheme>{line}</GlassTheme> : line
+}
+
+export function AlbumLevels() {
+  return <div style={{ maxWidth: 312, padding: 24 }}>
+    {(['horizontal', 'vertical'] as const).map(axis => <div key={axis} style={{ height: axis === 'vertical' ? 292 : 100 }}>
+      <Slider orientation={axis} defaultValue={25} minValue={0} maxValue={100}>
+        <Label>{axis === 'vertical' ? '亮度' : '音量'}</Label><Slider.Output />
+        <Slider.Track><Slider.Fill /><Slider.Thumb /></Slider.Track>
+      </Slider>
+    </div>)}
+  </div>
 }
 
 export function TransferProgress() {

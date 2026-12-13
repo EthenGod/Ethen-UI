@@ -1,0 +1,84 @@
+/* React Aria maps pointer distances to the track's border box. The fill,
+   marks and thumbs use its inner box. Put the two end caps outside both. */
+.eu-theme :where(.slider) { --eu-slider-edge: max(14px, .75rem); }
+.eu-theme :where(.slider__track) {
+  background: transparent;
+  border-width: 0;
+}
+.eu-theme :where(.slider__track)::before,
+.eu-theme :where(.slider__track)::after { content: ""; position: absolute; }
+.eu-theme :where(.slider__track)::before {
+  background: var(--eu-control-border);
+  border: 0 solid transparent;
+  border-radius: 5px;
+}
+/* The transparent hit area spans the full thumb, including both ends. */
+.eu-theme :where(.slider[data-orientation="horizontal"] .slider__track) {
+  width: auto;
+  height: 8px;
+  margin: 12px var(--eu-slider-edge);
+}
+.eu-theme :where(.slider[data-orientation="horizontal"] .slider__track)::before {
+  inset: 0 calc(-1 * var(--eu-slider-edge));
+  border-inline-width: var(--eu-slider-edge);
+}
+.eu-theme :where(.slider[data-orientation="horizontal"] .slider__track)::after { inset: -10px calc(-1 * var(--eu-slider-edge)); }
+.eu-theme :where(.slider[data-orientation="horizontal"] .slider__track[data-fill-start])::before { border-inline-start-color: var(--accent); }
+.eu-theme :where(.slider[data-orientation="horizontal"] .slider__track[data-fill-end])::before { border-inline-end-color: var(--accent); }
+.eu-theme :where(.slider[data-orientation="horizontal"] .slider__fill) { height: 100%; }
+.eu-theme :where(.slider[data-orientation="horizontal"] .slider__marks) { margin-inline: var(--eu-slider-edge); }
+
+.eu-theme :where(.slider [data-slot="label"]) { overflow-wrap: anywhere; }
+.eu-theme :where(.slider[data-orientation="vertical"] [data-slot="label"]) { justify-self: center; }
+.eu-theme :where(.slider[data-orientation="vertical"] .slider__track) {
+  width: 8px;
+  height: auto;
+  margin: var(--eu-slider-edge) 12px;
+}
+.eu-theme :where(.slider[data-orientation="vertical"] .slider__track)::before {
+  inset: calc(-1 * var(--eu-slider-edge)) 0;
+  border-block-width: var(--eu-slider-edge);
+}
+.eu-theme :where(.slider[data-orientation="vertical"] .slider__track)::after { inset: calc(-1 * var(--eu-slider-edge)) -10px; }
+.eu-theme :where(.slider[data-orientation="vertical"] .slider__track[data-fill-start])::before { border-bottom-color: var(--accent); }
+.eu-theme :where(.slider[data-orientation="vertical"] .slider__track[data-fill-end])::before { border-top-color: var(--accent); }
+.eu-theme :where(.slider[data-orientation="vertical"] .slider__fill) { width: 100%; }
+.eu-theme :where(.slider[data-orientation="vertical"] .slider__marks) { margin-block: var(--eu-slider-edge); }
+
+.eu-theme :where(.slider__thumb) { height: 28px; width: 28px; background: transparent; border-radius: 50%; }
+.eu-theme :where(.slider__thumb)::after {
+  height: 18px;
+  width: 18px;
+  border-radius: 50%;
+  background: var(--eu-surface);
+  border: 2px solid var(--eu-primary);
+  box-shadow: 0 1px 3px #1018281a;
+  transition-property: scale, box-shadow, background-color, border-color;
+}
+.eu-theme :where(.slider__thumb[data-dragging])::after {
+  scale: 1.12;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--eu-primary) 12%, transparent);
+}
+.eu-theme[data-reduce-motion="true"] .slider__thumb[data-dragging]::after { scale: 1; }
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  .eu-theme :where(.slider__track)::before { outline: 1px solid var(--eu-muted); }
+}
+@media (forced-colors: active) {
+  /* Preserve the filled portion and the focus ring when shadows disappear. */
+  .eu-theme :where(.slider__track) {
+    forced-color-adjust: none;
+    --accent: Highlight;
+    --accent-foreground: HighlightText;
+    --muted: CanvasText;
+    --eu-control-border: Canvas;
+    --eu-surface: Canvas;
+    --eu-primary: CanvasText;
+  }
+  .eu-theme :where(.slider[data-disabled]) { opacity: 1; }
+  .eu-theme :where(.slider[data-disabled] .slider__track) { --accent: GrayText; --eu-primary: GrayText; }
+  .eu-theme :where(.slider__track)::before { outline-color: var(--eu-primary); }
+  .eu-theme :where(.slider__thumb)::after { box-shadow: none; outline: 1px solid Canvas; }
+  .eu-theme :where(.slider__thumb[data-dragging])::after { background: CanvasText; }
+  .eu-theme :where(.slider__thumb[data-focus-visible]) { box-shadow: none; outline: 2px solid Highlight; outline-offset: 1px; }
+}

@@ -652,6 +652,7 @@ export function mountGlass(root, animate = true) {
     suppressClick = false
   const bound = (v, a, b) => Math.max(a, Math.min(b, v))
   const dragThreshold = 6
+  const omega = 36
   const customPicker = CSS?.supports('(appearance: base-select) and selector(::picker(select))')
   function isEditing(target) {
     if (!(target instanceof Element)) return false
@@ -844,8 +845,7 @@ export function mountGlass(root, animate = true) {
     const dt = Math.min(0.05, (now - motionTime) / 1000)
     motionTime = now
     let moving = false
-    const omega = 36,
-      damping = 32,
+    const damping = 32,
       f = Math.sqrt(omega * omega - damping * damping),
       decay = Math.exp(-damping * dt),
       cos = Math.cos(f * dt),
@@ -886,6 +886,21 @@ export function mountGlass(root, animate = true) {
     }
     if (moving) motionFrame = requestAnimationFrame(tickMotion)
   }
+  // Down and up can both arrive before the first paint. Carry that missing
+  // movement into the return spring. Fade the boost to zero by half travel
+  // and never slow a press already moving under its own momentum.
+  function finishButtonTap({ el, pose, peak, velocity }, g, event) {
+    if (!el.matches('.dk-button:not(:disabled,[aria-disabled="true"],[data-pending])')) return
+    const overButton = g.type === 'keyboard'
+      ? el.matches(':focus')
+      : event?.target instanceof window.Node && el.contains(event.target)
+    if (!overButton) return
+    const remaining = peak - 1 - 2 * Math.max(0, pose[2] - 1)
+    if (remaining <= 0) return
+    const speed = omega * remaining
+    velocity[2] = Math.max(velocity[2], speed)
+    velocity[3] = Math.max(velocity[3], speed)
+  }
   function endMotion(event, cancelled = false) {
     const g = gesture
     if (
@@ -901,6 +916,7 @@ export function mountGlass(root, animate = true) {
       state.el.removeAttribute('data-dk-glass-contact')
       state.el.removeAttribute('data-dk-glass-dragging')
       if (cancelled || performance.now() - g.last > 90) state.velocity.fill(0)
+      if (!cancelled && !g.moved && !g.native && !g.linked) finishButtonTap(state, g, event)
     }
     if (typeof g.id === 'number' && g.capture.hasPointerCapture?.(g.id))
       g.capture.releasePointerCapture(g.id)

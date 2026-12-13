@@ -196,7 +196,13 @@
 /* Pending uses aria-disabled to block a second press. Keep the progress
    label and spinner at full contrast unless the button is also disabled. */
 .eu-theme :where(.button[data-pending="true"]:not(:disabled)) { opacity: 1; }
-.eu-theme :where(.button:not(.button-group .button)):not(:disabled, [aria-disabled="true"], [data-pending="true"]):is(:active, [data-pressed="true"]) { transform: translateY(1px) scale(.985); }
+.eu-theme :where(.button:not(.button-group .button)):not(:disabled, [aria-disabled="true"], [data-pending="true"]):is(:active, [data-pressed="true"]) {
+  transform: translateY(1px) scale(.985);
+  /* Start the movement one frame in, so even a quick release has some
+     travel to reverse. Keep the resting transition and colour timing. */
+  transition-duration: var(--eu-fast);
+  transition-delay: -16ms, 0s, 0s, 0s;
+}
 /* A quick touch can cancel the press colour and transform in the same frame.
    React Aria's transition tracker then holds focus after a scroll-interrupted
    tap. Paint the press colour immediately and animate the press movement. */

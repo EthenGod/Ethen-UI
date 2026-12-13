@@ -35,6 +35,7 @@ import { checkDocumentRailControl } from './check-document-rail-control.mjs'
 import { checkGuideTextBoundary } from './check-guide-text-boundary.mjs'
 import { checkNarrowControls } from './check-narrow-controls.mjs'
 import { checkGlassSelectionTravel } from './check-glass-selection-travel.mjs'
+import { checkButtonFeedback } from './check-button-feedback.mjs'
 import { checkGlassSliderFill } from './check-glass-slider-fill.mjs'
 import { checkGlassPopupPresence } from './check-glass-popup-presence.mjs'
 import { checkGlassPointerLight, checkPressedGlassInk } from './check-glass-pointer-light.mjs'
@@ -896,6 +897,8 @@ try {
       await expect(reset).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     } finally { await touch.close() }
   })
+
+  await check('button-feedback-on-quick-release', () => checkButtonFeedback(browser, baseUrl))
 
   await check('glass-buttons-fields-select-and-switches', async () => {
     await fresh(1440, 1000, baseUrl + '#glass')

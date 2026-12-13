@@ -60,7 +60,8 @@
   overflow-wrap: anywhere;
   cursor: pointer;
   transition: background-color var(--dk-fast) ease-out, border-color var(--dk-fast) ease-out,
-    color var(--dk-fast) ease-out, opacity var(--dk-fast) ease-out, transform var(--dk-fast) ease-out;
+    color var(--dk-fast) ease-out, opacity var(--dk-fast) ease-out,
+    transform var(--dk-fast) ease-out var(--eu-glass-button-delay, 0s);
 }
 .dk-button[data-variant="primary"] {
   background: var(--dk-solid);
@@ -95,6 +96,11 @@
 .dk-button[data-pressed]:not(:disabled, [aria-disabled="true"]) {
   background: var(--dk-button-active);
   transform: scale(var(--dk-button-press));
+}
+/* Without a material spring, start the CSS press partway in. A tap within
+   one frame can then reverse without changing the release or colour timing. */
+.dk-button[data-pressed]:not([data-dk-glass-motion], :disabled, [aria-disabled="true"]) {
+  --eu-glass-button-delay: -32ms;
 }
 .dk-button[data-variant="primary"][data-pressed]:not(:disabled, [aria-disabled="true"]) {
   background: var(--dk-solid-hover);

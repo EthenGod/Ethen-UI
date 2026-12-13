@@ -232,7 +232,7 @@
     border-radius: 12px;
     transition:
       background-color 160ms ease-out,
-      transform 160ms var(--dk-spring);
+      transform 160ms var(--dk-spring) var(--eu-glass-button-delay, 0s);
   }
   .dk-button[data-variant='primary']:not([aria-busy='true'], [data-pending]):is(:disabled, [aria-disabled='true']) {
     background: var(--dk-hover);

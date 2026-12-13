@@ -17,6 +17,7 @@ export async function checkGlassRailMaterial(browser, base) {
     for (const width of [320,1226]) {
       const p=await browser.newPage({viewport:{width,height:width===320?700:1200},reducedMotion:'reduce'})
       try{
+        await p.clock.install()
         await p.goto(base+'?mode='+mode+'&scene='+scene+'#glass')
         await p.mouse.move(150, 145)
         const root=p.getByRole('scrollbar',{name:'页面滚动'})
@@ -37,10 +38,15 @@ export async function checkGlassRailMaterial(browser, base) {
         const b=await view.boundingBox()
         assert(b)
         await p.mouse.move(b.x+b.width*.24,b.y+Math.min(48,b.height/2))
+        // Keep both native wheel events in one gesture even when the runner
+        // spends a long time reading the first position and style.
+        await p.clock.pauseAt(await p.evaluate(() => Date.now() + 180))
         await p.mouse.wheel(0,120)
         await expect.poll(()=>view.evaluate(el=>el.scrollTop)).toBe(120)
         assert.equal((await geometry(rail)).opacity,0)
+        await p.clock.runFor(499)
         await p.mouse.wheel(0,8)
+        await expect.poll(()=>view.evaluate(el=>el.scrollTop)).toBe(128)
         await expect(rail).toHaveAttribute('data-scroll-travel','')
         await expect(rail).toHaveCSS('opacity','1')
         const current=await geometry(rail)
@@ -51,6 +57,10 @@ export async function checkGlassRailMaterial(browser, base) {
           assert(current.gradient.includes('linear-gradient'))
           assert.equal(current.filter,'blur(1px)')
         }
+        await p.clock.runFor(500)
+        await expect(rail).not.toHaveAttribute('data-scroll-travel','')
+        await expect(rail).toHaveCSS('opacity','0')
+        await p.clock.resume()
         if (scene==='ribbon'&&width===1226){
           await p.emulateMedia({forcedColors:'active'})
           await expect.poll(async ()=> (await geometry(rail)).filter).toBe('none')

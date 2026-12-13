@@ -8,12 +8,18 @@ const cases = [
   ['glass-sheet', '打开侧边面板', '面板自动同步', 'Space'],
 ]
 
-function observeExit(control) {
+function observeExit(control, { trigger, keyboard }) {
   const layer = control.closest('.modal__backdrop, .drawer__backdrop, .popover, .eu-glass-overlay')
   // React Aria exposes the switch through its visually hidden input.
   const hitArea = control.closest('label') ?? control
   const rect = hitArea.getBoundingClientRect()
-  const result = { activations: 0, exit: null }
+  const result = { activations: 0, exit: null, pressedAgain: false }
+  function nextPress(event) {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    document.removeEventListener('keydown', nextPress, true)
+    result.pressedAgain = !layer.isConnected && event.target === trigger
+  }
+  if (keyboard) document.addEventListener('keydown', nextPress, true)
   for (const event of ['click', 'change']) control.addEventListener(event, () => result.activations++)
   // Read the first exit, even when the next input arrives on a late frame.
   const observer = new MutationObserver(() => {
@@ -41,7 +47,19 @@ export async function checkOverlayInput(browser, baseUrl) {
       const glass = example.startsWith('glass-')
       await page.goto(baseUrl + '?mode=light#' + (glass ? 'glass' : 'default'))
       const trigger = page.getByRole('button', { name: label, exact: true })
+      if (repeat === 'click') {
+        // Enter the page before taking the reference position. The first
+        // pointer movement intentionally reserves the document rail.
+        await page.mouse.move(32, 170)
+        await expect.poll(() => page.evaluate(() => {
+          const root = document.documentElement
+          return !root.hasAttribute('data-eu-document-rail') ||
+            Number(getComputedStyle(root).getPropertyValue('--eu-doc-reveal')) === 1
+        })).toBe(true)
+      }
       await trigger.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+      const gutter = () => page.evaluate(() => document.documentElement.hasAttribute('data-eu-document-gap'))
+      const before = await gutter()
       await trigger.press('Space')
       const control = page.getByRole('dialog').getByRole(glass ? 'switch' : 'button', { name: action, exact: true })
       await expect(control).toBeVisible()
@@ -53,20 +71,32 @@ export async function checkOverlayInput(browser, baseUrl) {
         const box = hitArea.getBoundingClientRect()
         return hitArea.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
       }), { message: example + ' is ready for input' }).toBe(true)
-      const sample = await control.evaluateHandle(observeExit)
+      const opener = await trigger.elementHandle()
+      const sample = await control.evaluateHandle(observeExit, { trigger: opener, keyboard: repeat !== 'click' })
+      await opener.dispose()
       const rect = await control.boundingBox()
       const top = await page.evaluate(() => scrollY)
+      assert.equal(await gutter(), before, example + ' starts with the existing page gutter')
       await page.keyboard.press('Escape')
       if (repeat === 'click') await page.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2)
       else await page.keyboard.press(repeat)
-      await expect(page.locator('[role="dialog"]'), example + ' closes once').toHaveCount(0)
+      const { pressedAgain } = await sample.jsonValue()
+      if (pressedAgain) {
+        // A busy frame can finish the exit before keydown. A real new press
+        // on the restored trigger must open a fresh dialog and close normally.
+        await expect(page.getByRole('dialog')).toHaveCount(1)
+        await page.keyboard.press('Escape')
+      }
+      await expect(page.locator('[role="dialog"]'), example + ' releases its dialog').toHaveCount(0)
       await expect(trigger).toBeFocused()
       evidence[example] = await sample.jsonValue()
       await sample.dispose()
-      assert.deepEqual(evidence[example], {
-        activations: 0, exit: { stillFocused: false, stillClickable: false, shielded: true, scrollLocked: true },
+      assert.equal(evidence[example].activations, 0, example + ' blocks its old controls')
+      assert.deepEqual(evidence[example].exit, {
+        stillFocused: false, stillClickable: false, shielded: true, scrollLocked: true,
       }, example)
       await expect.poll(() => page.evaluate(() => scrollY)).toBe(top)
+      assert.equal(await gutter(), before, example + ' ends with the existing page gutter')
       if (example === 'modal') await expect(page.getByText('项目已创建', { exact: true })).toHaveCount(0)
       if (example === 'popover') await expect(page.getByText('当前选择：蓝色', { exact: true })).toBeVisible()
     }

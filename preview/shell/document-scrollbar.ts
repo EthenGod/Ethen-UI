@@ -356,11 +356,18 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     if (event.target === root && event.pointerType !== 'touch') leaveViewport(event)
   }
   function keydown(event: KeyboardEvent) {
-    if (!['Tab', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) return
+    if (locked || !['Tab', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) return
+    const target = event.target
+    // Space activates the popup. An already queued scroll (e.g. to its
+    // trigger) must not start a gutter transition as the page locks.
+    if (event.key === ' ' && target instanceof win.HTMLElement &&
+        target.closest('button[aria-expanded], button[aria-haspopup]:not([aria-haspopup="false"])')) {
+      stopSeek()
+      return
+    }
     // Text editing can consume Space, Home and the arrow keys without moving
     // the page. PageDown also moves the caret on some platforms. Let an
     // actual scroll reveal the rail, keeping the editor width steady otherwise.
-    const target = event.target
     if (event.key !== 'Tab' && target instanceof win.HTMLElement &&
         (target.isContentEditable || target instanceof win.HTMLTextAreaElement ||
           (target instanceof win.HTMLInputElement && target.selectionStart !== null))) {

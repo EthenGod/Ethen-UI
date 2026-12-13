@@ -7,7 +7,7 @@ import { PortalHost } from '../lib/portal-host.js'
 import { mountGlass } from './glass-runtime.js'
 import { useSystemDark } from '../lib/media.js'
 import { useLoadingVisibility } from '../lib/loading-visibility.js'
-import { ThemeMotionContext, useThemeReducedMotion } from '../lib/theme-motion.js'
+import { ThemeMotionContext, useFinishTransitions, useThemeReducedMotion } from '../lib/theme-motion.js'
 
 export function useGlassReducedMotion() { return useContext(ThemeMotionContext) }
 
@@ -25,6 +25,7 @@ export function GlassTheme({ mode = 'system', effects = true, motion = 'system',
   const systemDark = useSystemDark(mode === 'system')
   const reduced = useThemeReducedMotion(motion === 'reduced')
   useLoadingVisibility(container, reduced)
+  useFinishTransitions(container, reduced, '.dk-dialog, .dk-tooltip, .eu-glass-shade, .dk-segments > button, .dk-tab-list > button')
   const resolved = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode
   useEffect(() => {
     if (container && effects) return mountGlass(container, !reduced)

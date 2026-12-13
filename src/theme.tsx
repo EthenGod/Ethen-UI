@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, useState, type HTMLAttributes } from 'react'
 import { PortalHost } from './lib/portal-host.js'
 import { useSystemDark } from './lib/media.js'
-import { ThemeMotionContext, useThemeReducedMotion } from './lib/theme-motion.js'
+import { ThemeMotionContext, useFinishTransitions, useThemeReducedMotion } from './lib/theme-motion.js'
 import { useLoadingVisibility } from './lib/loading-visibility.js'
 import { cn } from './lib/cn.js'
 
@@ -36,6 +36,7 @@ export function Theme({ mode = 'system', density = 'comfortable', accent = 'blue
   const [portalContainer, setContainer] = useState<HTMLDivElement | null>(null)
   const resolvedMode = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode
   useLoadingVisibility(portalContainer, reducedMotion)
+  useFinishTransitions(portalContainer, reducedMotion, '[data-slot], .popover, .tooltip, [class^="eu-"], [class*=" eu-"]')
   const value = useMemo(() => ({ mode, resolvedMode, density, accent, motion, reducedMotion, portalContainer }), [mode, resolvedMode, density, accent, motion, reducedMotion, portalContainer])
 
   return (

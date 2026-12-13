@@ -533,86 +533,103 @@
 .eu-theme :where(.popover, .select__popover, .tooltip)[data-entering="true"] { animation-duration: var(--eu-enter); animation-timing-function: var(--eu-ease-out); }
 .eu-theme :where(.popover, .select__popover, .tooltip)[data-exiting="true"] { animation-duration: var(--eu-exit); animation-timing-function: var(--eu-ease-in); }
 .eu-theme :is(.popover, .select__popover, .combo-box__popover)[data-exiting] { pointer-events: auto; }
-/* Keep HeroUI’s paired backdrop and container transitions reversible. Engines
-   without starting styles retain the upstream keyframes. */
+/* Keep the same exit targets when motion is reduced mid-flight.
+   Cancelling an exit transition can strand the React Aria overlay. */
 @supports (transition-behavior: allow-discrete) {
-  @media (prefers-reduced-motion: no-preference) {
-    /* RAC can request exit before it clears the entering flag. Shared
-       transition targets let the browser reverse from the displayed frame. */
-    .eu-theme :is(.popover, .select__popover, .combo-box__popover, .tooltip) {
-      --eu-float-offset: 0 0;
-      transition-property: opacity, scale, translate;
-      transition-duration: var(--eu-enter);
-      transition-timing-function: var(--eu-ease-out);
-      &[data-placement='top'] { --eu-float-offset: 0 .25rem; }
-      &[data-placement='bottom'] { --eu-float-offset: 0 -.25rem; }
-      &[data-placement='left'] { --eu-float-offset: .25rem 0; }
-      &[data-placement='right'] { --eu-float-offset: -.25rem 0; }
-      &:is([data-entering], [data-exiting]) {
-        animation: none;
-        opacity: 0;
-        scale: .95;
-        translate: var(--eu-float-offset);
-      }
-      &[data-exiting] {
-        transition-duration: var(--eu-exit);
-        transition-timing-function: var(--eu-ease-in);
-      }
-      @starting-style { opacity: 0; scale: .95; translate: var(--eu-float-offset); }
+  /* RAC can request exit before it clears the entering flag. Shared
+     transition targets let the browser reverse from the displayed frame. */
+  .eu-theme :is(.popover, .select__popover, .combo-box__popover, .tooltip) {
+    --eu-float-offset: 0 0;
+    transition-property: opacity, scale, translate;
+    transition-duration: var(--eu-enter);
+    transition-timing-function: var(--eu-ease-out);
+    &[data-placement='top'] { --eu-float-offset: 0 .25rem; }
+    &[data-placement='bottom'] { --eu-float-offset: 0 -.25rem; }
+    &[data-placement='left'] { --eu-float-offset: .25rem 0; }
+    &[data-placement='right'] { --eu-float-offset: -.25rem 0; }
+    &:is([data-entering], [data-exiting]) {
+      animation: none;
+      opacity: 0;
+      scale: .95;
+      translate: var(--eu-float-offset);
     }
-    /* React Aria clips the popup while waiting for keyboard placement. If it
-       closes before reveal, a pending enter effect can cancel the exit
-       transition and leave focus in the invisible list. */
-    .eu-theme :is(.popover, .select__popover, .combo-box__popover)[data-exiting][style*="clip-path: inset(50%)"] {
-      transition-property: none;
-    }
-
-    /* Slide the panel by its own size. HeroUI keeps the separate transform
-       property for pointer-driven dismissal. */
-    .eu-theme .drawer__content {
-      --drawer-enter-ease: var(--eu-ease-out);
-      --drawer-exit-ease: var(--eu-ease-in);
-    }
-    .eu-theme .drawer__content[data-entering] { animation: none; }
-    .eu-theme .drawer__dialog {
-      --eu-drawer-offset: 0 100%;
-      transition-property: translate, transform;
-      &[data-placement='top'] { --eu-drawer-offset: 0 -100%; }
-      &[data-placement='left'] { --eu-drawer-offset: -100% 0; }
-      &[data-placement='right'] { --eu-drawer-offset: 100% 0; }
-    }
-    .eu-theme .drawer__content:is([data-entering], [data-exiting]) .drawer__dialog { translate: var(--eu-drawer-offset); }
-    @starting-style {
-      .eu-theme .drawer__content .drawer__dialog { translate: var(--eu-drawer-offset); }
-    }
-    .eu-theme .drawer__backdrop { transition-timing-function: var(--eu-ease-out); }
-    .eu-theme .drawer__backdrop[data-exiting] { transition-timing-function: var(--eu-ease-in); }
-
-    .eu-theme :is(.modal__backdrop, .modal__container) {
-      opacity: 1;
-      transition: opacity var(--eu-enter) var(--eu-ease-out);
-    }
-    .eu-theme .modal__container {
-      --eu-modal-offset: .25rem;
-      --eu-modal-scale: .97;
-    }
-    .eu-theme .modal__container[data-placement='top'] { --eu-modal-offset: -.25rem; }
-    .eu-theme .modal__container:has(.modal__dialog--full) { --eu-modal-offset: 0px; --eu-modal-scale: 1; }
-    /* The container owns presence while React Aria resolves keyboard placement.
-       Move its visible dialog through the same small offset in both directions. */
-    .eu-theme .modal__dialog { transition: transform var(--eu-enter) var(--eu-ease-out); }
-    .eu-theme :is(.modal__backdrop, .modal__container):is([data-entering], [data-exiting]) { animation: none; opacity: 0; }
-    .eu-theme .modal__container:is([data-entering], [data-exiting]) .modal__dialog { transform: translateY(var(--eu-modal-offset)) scale(var(--eu-modal-scale)); }
-    .eu-theme :is(.modal__backdrop, .modal__container)[data-exiting],
-    .eu-theme .modal__container[data-exiting] .modal__dialog {
+    &[data-exiting] {
       transition-duration: var(--eu-exit);
       transition-timing-function: var(--eu-ease-in);
     }
-    @starting-style {
-      .eu-theme :is(.modal__backdrop, .modal__container) { opacity: 0; }
-      .eu-theme .modal__dialog { transform: translateY(var(--eu-modal-offset)) scale(var(--eu-modal-scale)); }
-    }
+    @starting-style { opacity: 0; scale: .95; translate: var(--eu-float-offset); }
   }
+  /* React Aria clips the popup while waiting for keyboard placement. If it
+     closes before reveal, a pending enter effect can cancel the exit
+     transition and leave focus in the invisible list. */
+  .eu-theme :is(.popover, .select__popover, .combo-box__popover)[data-exiting][style*="clip-path: inset(50%)"] {
+    transition-property: none;
+  }
+
+  /* Slide the panel by its own size. HeroUI keeps the separate transform
+     property for pointer-driven dismissal. */
+  .eu-theme .drawer__content {
+    --drawer-enter-ease: var(--eu-ease-out);
+    --drawer-exit-ease: var(--eu-ease-in);
+  }
+  .eu-theme .drawer__content[data-entering] { animation: none; }
+  .eu-theme .drawer__dialog {
+    --eu-drawer-offset: 0 100%;
+    transition-property: translate, transform;
+    &[data-placement='top'] { --eu-drawer-offset: 0 -100%; }
+    &[data-placement='left'] { --eu-drawer-offset: -100% 0; }
+    &[data-placement='right'] { --eu-drawer-offset: 100% 0; }
+  }
+  .eu-theme .drawer__content:is([data-entering], [data-exiting]) .drawer__dialog { translate: var(--eu-drawer-offset); }
+  @starting-style {
+    .eu-theme .drawer__content .drawer__dialog { translate: var(--eu-drawer-offset); }
+  }
+  .eu-theme .drawer__backdrop { transition-timing-function: var(--eu-ease-out); }
+  .eu-theme .drawer__backdrop[data-exiting] { transition-timing-function: var(--eu-ease-in); }
+
+  .eu-theme :is(.modal__backdrop, .modal__container) {
+    opacity: 1;
+    transition: opacity var(--eu-enter) var(--eu-ease-out);
+  }
+  .eu-theme .modal__container {
+    --eu-modal-offset: .25rem;
+    --eu-modal-scale: .97;
+  }
+  .eu-theme .modal__container[data-placement='top'] { --eu-modal-offset: -.25rem; }
+  .eu-theme .modal__container:has(.modal__dialog--full) { --eu-modal-offset: 0px; --eu-modal-scale: 1; }
+  /* The container owns presence while React Aria resolves keyboard placement.
+     Move its visible dialog through the same small offset in both directions. */
+  .eu-theme .modal__dialog { transition: transform var(--eu-enter) var(--eu-ease-out); }
+  .eu-theme :is(.modal__backdrop, .modal__container):is([data-entering], [data-exiting]) { animation: none; opacity: 0; }
+  .eu-theme .modal__container:is([data-entering], [data-exiting]) .modal__dialog { transform: translateY(var(--eu-modal-offset)) scale(var(--eu-modal-scale)); }
+  .eu-theme :is(.modal__backdrop, .modal__container)[data-exiting],
+  .eu-theme .modal__container[data-exiting] .modal__dialog {
+    transition-duration: var(--eu-exit);
+    transition-timing-function: var(--eu-ease-in);
+  }
+  @starting-style {
+    .eu-theme :is(.modal__backdrop, .modal__container) { opacity: 0; }
+    .eu-theme .modal__dialog { transform: translateY(var(--eu-modal-offset)) scale(var(--eu-modal-scale)); }
+  }
+}
+/* HeroUI resets the animation names on both system and app reduction.
+   Keep the original placement and direction in the keyframe fallback so
+   changing only its duration still lets the entrance or exit resolve. */
+.eu-theme .drawer__backdrop { transition-property: opacity; }
+@supports not (transition-behavior: allow-discrete) {
+  .eu-theme .modal__backdrop[data-entering] { animation-name: heroui-overlay-fade-in; }
+  .eu-theme .modal__container[data-entering] { animation-name: heroui-overlay-enter-105; }
+  .eu-theme .modal__container[data-entering][data-placement="top"] { animation-name: heroui-overlay-enter-105-ny; }
+  .eu-theme .modal__container[data-entering][data-placement="bottom"] { animation-name: heroui-overlay-enter-105-y; }
+  @media (width < 40rem) {
+    .eu-theme .modal__container[data-entering][data-placement="auto"] { animation-name: heroui-overlay-enter-105-y; }
+  }
+  .eu-theme .modal__backdrop[data-exiting] { animation-name: heroui-overlay-fade-out; }
+  .eu-theme .modal__container[data-exiting][data-placement] { animation-name: heroui-overlay-exit; }
+  .eu-theme .drawer__content--top[data-entering] { animation-name: heroui-drawer-enter-top; }
+  .eu-theme .drawer__content--bottom[data-entering] { animation-name: heroui-drawer-enter-bottom; }
+  .eu-theme .drawer__content--left[data-entering] { animation-name: heroui-drawer-enter-left; }
+  .eu-theme .drawer__content--right[data-entering] { animation-name: heroui-drawer-enter-right; }
 }
 .eu-theme :where(.drawer__content)[data-entering="true"] { animation-duration: var(--eu-enter); }
 .eu-theme :where(.drawer__content)[data-exiting="true"] { animation-duration: var(--eu-exit); }

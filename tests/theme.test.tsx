@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { createPortal } from 'react-dom'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Theme, useTheme } from '../src/theme.js'
 
 function PortaledContent() {
@@ -27,5 +27,32 @@ describe('theme isolation', () => {
   it('allows app-level reduced motion independent of the OS preference', () => {
     const { container } = render(<Theme motion="reduced" />)
     expect(container.firstElementChild).toHaveAttribute('data-reduce-motion', 'true')
+  })
+  it('completes only active component transitions whose duration was reduced to zero', () => {
+    const demo = (motion: 'system' | 'reduced') => <Theme motion={motion}>
+      <span className="popover" style={{ transitionDuration: '0s' }} />
+      <span data-slot="custom" style={{ transitionDuration: '4s' }} />
+      <span style={{ transitionDuration: '0s' }} />
+    </Theme>
+    const { container, rerender } = render(demo('system'))
+    const root = container.firstElementChild!
+    const [panel, custom, host] = Array.from(root.querySelectorAll('span'))
+    const running = { effect: { target: panel }, playState: 'running', playbackRate: 1 }
+    const transition = { ...running, transitionProperty: 'opacity' }
+    const complete = vi.fn()
+    const leaveAlone = vi.fn()
+    Object.defineProperty(root, 'getAnimations', { value: () => [
+      { ...transition, finish: complete },
+      { ...transition, playbackRate: 0, finish: leaveAlone },
+      { ...transition, playState: 'paused', finish: leaveAlone },
+      { ...transition, effect: { target: custom }, finish: leaveAlone },
+      { ...transition, effect: { target: host }, finish: leaveAlone },
+      { ...running, finish: leaveAlone },
+    ] })
+    rerender(demo('system'))
+    expect(complete).not.toHaveBeenCalled()
+    rerender(demo('reduced'))
+    expect(complete).toHaveBeenCalledTimes(1)
+    expect(leaveAlone).not.toHaveBeenCalled()
   })
 })

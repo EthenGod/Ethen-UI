@@ -8,6 +8,7 @@ import { checkChoiceStates } from './check-choice-states.mjs'
 import { checkSliderGeometry } from './check-slider-geometry.mjs'
 import { checkAccordionExit } from './check-accordion-exit.mjs'
 import { checkProgressMotion } from './check-progress-motion.mjs'
+import { checkMotionChange } from './check-motion-change.mjs'
 import { checkTooltipLettering } from './check-tooltip-lettering.mjs'
 import { checkNarrowFields } from './check-narrow-fields.mjs'
 import { checkHostTypography } from './check-host-typography.mjs'
@@ -420,6 +421,7 @@ try {
     report.sliders = await checkSliderGeometry(browser, origin)
     await checkAccordionExit(page, origin)
     await checkProgressMotion(page, origin)
+    await checkMotionChange(page, origin)
     await checkTooltipLettering(page, origin)
     await checkNarrowFields(page, origin)
     await checkHostTypography(page, origin)

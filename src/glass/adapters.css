@@ -290,47 +290,46 @@
   @keyframes eu-glass-sheet-in { from { transform: var(--eu-glass-sheet-hidden); } to { transform: translateX(0); } }
   @keyframes eu-glass-sheet-out { from { transform: translateX(0); } to { transform: var(--eu-glass-sheet-hidden); } }
 
-  /* Native transitions reverse from the current shade, position and surface strength. */
+  /* Keep transition targets and fallback animation names stable through
+     a change of motion preference. The exit owns the shade and panel. */
   @supports (transition-behavior: allow-discrete) {
-    @media (prefers-reduced-motion: no-preference) {
-      .eu-glass-shade { opacity: 1; transition: opacity var(--dk-enter) ease-out; }
-      .eu-glass-overlay:is([data-entering], [data-exiting]) > .eu-glass-shade { animation: none; }
-      .eu-glass-overlay[data-exiting] > .eu-glass-shade { opacity: 0; transition: opacity var(--dk-exit) ease-in; }
-      .dk-dialog[data-variant] {
-        --eu-glass-panel-start: translateY(8px) scale(.97);
-        --eu-panel-time: var(--dk-enter);
-        --eu-panel-ease: var(--dk-spring);
-        transform: none;
-        transition: transform var(--eu-panel-time) var(--eu-panel-ease);
-      }
+    .eu-glass-shade { opacity: 1; transition: opacity var(--dk-enter) ease-out; }
+    .eu-glass-overlay:is([data-entering], [data-exiting]) > .eu-glass-shade { animation: none; }
+    .eu-glass-overlay[data-exiting] > .eu-glass-shade { opacity: 0; transition: opacity var(--dk-exit) ease-in; }
+    .dk-dialog[data-variant] {
+      --eu-glass-panel-start: translateY(8px) scale(.97);
+      --eu-panel-time: var(--dk-enter);
+      --eu-panel-ease: var(--dk-spring);
+      transform: none;
+      transition: transform var(--eu-panel-time) var(--eu-panel-ease);
+    }
+    .dk-dialog[data-variant='dialog'] {
+      transition-property: transform, --eu-glass-dialog-strength, background-color, border-color, box-shadow;
+      transition-timing-function: var(--eu-panel-ease), ease-out, ease-out, ease-out, ease-out;
+    }
+    .dk-dialog[data-variant='sheet'] { --eu-glass-panel-start: var(--eu-glass-sheet-hidden); }
+    .dk-dialog[data-variant]:is([data-entering], [data-exiting]) { animation: none; }
+    .dk-dialog[data-variant][data-entering]:not([data-exiting]) { transform: var(--eu-glass-panel-start); }
+    .dk-dialog[data-variant][data-exiting] {
+      --eu-panel-time: var(--dk-exit);
+      --eu-panel-ease: ease-in;
+      transition-timing-function: ease-in;
+      transform: var(--eu-glass-panel-start);
+    }
+    .dk-dialog[data-variant='dialog']:is([data-entering]:not([data-exiting]), [data-exiting]) {
+      --eu-glass-dialog-strength: 0;
+      background-color: var(--eu-dialog-frame-tint, transparent);
+      border-color: transparent;
+      box-shadow: none;
+    }
+    @starting-style {
+      .eu-glass-shade { opacity: 0; }
+      .dk-dialog[data-variant] { transform: var(--eu-glass-panel-start); }
       .dk-dialog[data-variant='dialog'] {
-        transition-property: transform, --eu-glass-dialog-strength, background-color, border-color, box-shadow;
-        transition-timing-function: var(--eu-panel-ease), ease-out, ease-out, ease-out, ease-out;
-      }
-      .dk-dialog[data-variant='sheet'] { --eu-glass-panel-start: var(--eu-glass-sheet-hidden); }
-      .dk-dialog[data-variant]:is([data-entering], [data-exiting]) { animation: none; }
-      .dk-dialog[data-variant][data-entering]:not([data-exiting]) { transform: var(--eu-glass-panel-start); }
-      .dk-dialog[data-variant][data-exiting] {
-        --eu-panel-time: var(--dk-exit);
-        --eu-panel-ease: ease-in;
-        transition-timing-function: ease-in;
-        transform: var(--eu-glass-panel-start);
-      }
-      .dk-dialog[data-variant='dialog']:is([data-entering]:not([data-exiting]), [data-exiting]) {
         --eu-glass-dialog-strength: 0;
         background-color: var(--eu-dialog-frame-tint, transparent);
         border-color: transparent;
         box-shadow: none;
-      }
-      @starting-style {
-        .eu-glass-shade { opacity: 0; }
-        .dk-dialog[data-variant] { transform: var(--eu-glass-panel-start); }
-        .dk-dialog[data-variant='dialog'] {
-          --eu-glass-dialog-strength: 0;
-          background-color: var(--eu-dialog-frame-tint, transparent);
-          border-color: transparent;
-          box-shadow: none;
-        }
       }
     }
   }
@@ -341,15 +340,18 @@
     --dk-exit: 0ms;
     --dk-slide: 0ms;
   }
-  :scope[data-eu-glass-reduced='true'] :is(.dk-button, .dk-switch, .dk-thumb, .dk-selection-pane, .dk-slider-thumb, .dk-dialog, .dk-tooltip) {
+  :scope[data-eu-glass-reduced='true'] :is(.dk-button, .dk-switch, .dk-thumb, .dk-selection-pane, .dk-slider-thumb) {
     transition: none !important;
     animation: none !important;
   }
-  :scope[data-eu-glass-reduced='true'] .eu-glass-shade { animation: none !important; }
-  :scope[data-eu-glass-reduced='true'] :is(.dk-button[data-pressed], .dk-tooltip) { transform: none !important; }
+  :scope[data-eu-glass-reduced='true'] :is(.dk-dialog, .dk-tooltip, .eu-glass-shade) {
+    transition-duration: 0s !important;
+    animation-duration: .001ms !important;
+  }
+  :scope[data-eu-glass-reduced='true'] .dk-button[data-pressed] { transform: none !important; }
   :scope[data-eu-glass-reduced='true'] .dk-slider-control.is-scrubbing .dk-slider-thumb { scale: 1; }
   @media (prefers-reduced-motion: reduce) {
-    .dk-dialog, .dk-tooltip, .eu-glass-shade { animation: none !important; }
+    .dk-dialog, .dk-tooltip, .eu-glass-shade { transition-duration: 0s !important; animation-duration: .001ms !important; }
     .dk-button, .dk-switch, .dk-thumb { transition: none !important; }
   }
   @media (forced-colors: active) {

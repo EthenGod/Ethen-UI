@@ -56,6 +56,9 @@ async function checkMirroredNavigation(page, reduced) {
   await expect(current).toBeFocused()
   await expect.poll(() => sidebar.evaluate(node =>
     Math.abs(node.getBoundingClientRect().right - document.documentElement.clientWidth))).toBeLessThan(1)
+  // In reduced motion the open, focus and close can all occur between
+  // paints. Keep the aligned sidebar open through a rendered frame.
+  await frames(page)
   await page.keyboard.press('Escape')
   await expect(menu).toBeFocused()
   await expect(sidebar).toBeHidden()

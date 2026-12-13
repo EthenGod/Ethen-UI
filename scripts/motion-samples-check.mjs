@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium, expect } from '@playwright/test'
+import { sampleAnimation, samplingRate } from './browser-animation-sampling.mjs'
 
 // Run against a production preview. "before" also records the original jumps.
 const [base = 'http://127.0.0.1:4184/', phase = 'after', output = 'artifacts/motion-audit/samples'] = process.argv.slice(2)
@@ -97,6 +98,80 @@ async function changeFormat(page, lib) {
   }
 }
 
+async function traceCrop(page, lib, reverse) {
+  const cover = page.locator('.eu-proof-mat .eu-proof-print')
+  const trace = await cover.evaluateHandle((print, reverse) => {
+    const native = document.querySelector('.eu-proof-fields select')
+    const initial = print.getBoundingClientRect()
+    const square = initial.height
+    return { finished: new Promise(resolve => {
+      const frames = []
+      const ends = []
+      let turn = null
+      const onEnd = event => {
+        if (event.target === print && event.propertyName === 'aspect-ratio') {
+          ends.push({ tick: document.timeline.currentTime, duration: event.elapsedTime * 1000 })
+        }
+      }
+      print.addEventListener('transitionend', onEnd)
+      const observer = new MutationObserver(() => {
+        observer.disconnect()
+        const start = performance.now()
+        function frame() {
+          const t = performance.now() - start
+          const r = print.getBoundingClientRect()
+          const transition = print.getAnimations().find(a => a.transitionProperty === 'aspect-ratio')
+          frames.push({
+            tick: document.timeline.currentTime, elapsed: transition?.currentTime, t: Math.round(t),
+            width: r.width, center: r.x + r.width / 2, opacity: getComputedStyle(print).opacity,
+          })
+          if (reverse && !turn && r.width <= initial.width - (initial.width - square) * .33) {
+            // The visible picker initiated the change. Retarget the same
+            // native form control at a measured intermediate width.
+            turn = { t: Math.round(t), width: r.width, index: frames.length - 1 }
+            native.value = '3:2'
+            native.dispatchEvent(new Event('change', { bubbles: true }))
+          }
+          // The reversal starts on its sampled frame. A late first paint
+          // can put the return transition beyond a fixed clock window.
+          const targetWidth = reverse ? initial.width : square
+          const atTarget = (!reverse || turn !== null) && Math.abs(r.width - targetWidth) < 1
+          const settled = atTarget && (!transition || transition.playState === 'finished')
+          // Keep the original observation window for late shifts and reduced motion.
+          if ((t < 520 || !settled) && t < 5000) requestAnimationFrame(frame)
+          else {
+            print.removeEventListener('transitionend', onEnd)
+            resolve({ initial: initial.width, square, turn, ends, frames, settled })
+          }
+        }
+        frame()
+      })
+      observer.observe(print, { attributes: true, attributeFilter: ['style'] })
+    }) }
+  }, reverse)
+  try {
+    await changeFormat(page, lib)
+    return await trace.evaluate(handle => handle.finished)
+  } finally { await trace.dispose() }
+}
+
+// A slow compositor can skip the turn or the shortened return. Replay only
+// when the actual transition ended on that tick and its remaining duration
+// fits between the two paints. A missing transition must still fail.
+function missedCropFrame({ turn, frames, ends, initial, square }, intermediates) {
+  if (!turn) return false
+  const atSquare = Math.abs(turn.width - square) < 1
+  const index = atSquare ? turn.index : turn.index + 1
+  const before = frames[index - 1], after = frames[index]
+  const end = ends.find(event => event.tick === after?.tick)
+  if (!before || !end?.duration) return false
+  // At the turn, the new transition starts at time zero.
+  const elapsed = atSquare ? before.elapsed : 0
+  if (elapsed == null || after.tick - before.tick + elapsed < end.duration) return false
+  if (atSquare) return before.width > initial - (initial - square) * .33
+  return intermediates.length === 1 && intermediates[0] === before && Math.abs(after.width - initial) < 1
+}
+
 async function formMotion(lib, width, mode) {
   const page = await openPage('?sample&mode=dark' + (mode === 'app' ? '&motion=reduced' : '') + '#' + lib,
     { width, height: width === 640 ? 340 : 760 }, mode === 'system')
@@ -134,59 +209,30 @@ async function formMotion(lib, width, mode) {
     if (mode !== 'full') assert.equal(loops, 0)
     await state('正常').click()
 
-    const cover = page.locator('.eu-proof-mat .eu-proof-print')
-    const trace = await cover.evaluateHandle((print, reverse) => {
-      const native = document.querySelector('.eu-proof-fields select')
-      const initial = print.getBoundingClientRect()
-      const square = initial.height
-      return { finished: new Promise(resolve => {
-        const frames = []
-        let turn = null
-        const observer = new MutationObserver(() => {
-          observer.disconnect()
-          const start = performance.now()
-          function frame() {
-            const t = performance.now() - start
-            const r = print.getBoundingClientRect()
-            frames.push({ t: Math.round(t), width: r.width, center: r.x + r.width / 2, opacity: getComputedStyle(print).opacity })
-            if (reverse && !turn && r.width <= initial.width - (initial.width - square) * .33) {
-              // The visible picker initiated the change. Retarget the same
-              // native form control at a measured intermediate width.
-              turn = { t: Math.round(t), width: r.width }
-              native.value = '3:2'
-              native.dispatchEvent(new Event('change', { bubbles: true }))
-            }
-            // The reversal starts on its sampled frame. A late first paint
-            // can put the return transition beyond a fixed clock window.
-            const targetWidth = reverse ? initial.width : square
-            const atTarget = (!reverse || turn !== null) && Math.abs(r.width - targetWidth) < 1
-            const settled = atTarget && !print.getAnimations().some(animation =>
-              animation.transitionProperty === 'aspect-ratio' && animation.playState !== 'finished')
-            // Keep the original observation window for late shifts and reduced motion.
-            if ((t < 520 || !settled) && t < 5000) requestAnimationFrame(frame)
-            else resolve({ initial: initial.width, square, turn, frames, settled })
-          }
-          frame()
-        })
-        observer.observe(print, { attributes: true, attributeFilter: ['style'] })
-      }) }
-    }, mode === 'full')
-    await changeFormat(page, lib)
-    const path = await trace.evaluate(handle => handle.finished)
-    await trace.dispose()
-    result.formats.push({ lib, width, mode, labelShift, loops, ...path })
-    if (changed) assert(path.settled, 'The crop did not settle at the requested width')
-    const intermediates = path.frames.filter(frame => frame.width > path.square + 1 && frame.width < path.initial - 1)
-    const centers = path.frames.map(frame => frame.center)
-    assert(Math.max(...centers) - Math.min(...centers) <= 1)
-    assert(path.frames.every(frame => frame.opacity === '1'))
-    if (changed && mode === 'full') {
-      assert(intermediates.length >= 2 && path.turn.width > path.square + 1, 'The crop must reverse from an intermediate width')
-      assert(Math.abs(path.frames.at(-1).width - path.initial) < 1, 'The crop did not return to its original format')
-    }
-    if (mode !== 'full') {
-      assert.equal(intermediates.length, 0)
-      assert(Math.abs(path.frames.at(-1).width - path.square) < 1)
+    const run = () => traceCrop(page, lib, mode === 'full')
+    for (const rate of [1, samplingRate]) {
+      const path = rate === 1 ? await run() : await sampleAnimation(page, run, rate)
+      const record = { lib, width, mode, labelShift, loops, rate, ...path }
+      const intermediates = path.frames.filter(frame => frame.width > path.square + 1 && frame.width < path.initial - 1)
+      const replay = changed && mode === 'full' && rate === 1 && missedCropFrame(path, intermediates)
+      if (replay) {
+        result.missedFrames ??= []
+        result.missedFrames.push(record)
+      } else result.formats.push(record)
+      if (changed) assert(path.settled, 'The crop did not settle at the requested width')
+      const centers = path.frames.map(frame => frame.center)
+      assert(Math.max(...centers) - Math.min(...centers) <= 1, 'The crop moved off center')
+      assert(path.frames.every(frame => frame.opacity === '1'), 'The crop changed opacity')
+      if (changed && mode === 'full') {
+        assert(Math.abs(path.frames.at(-1).width - path.initial) < 1, 'The crop did not return to its original format')
+        if (replay) continue
+        assert(intermediates.length >= 2 && path.turn.width > path.square + 1, 'The crop must reverse from an intermediate width')
+      }
+      if (mode !== 'full') {
+        assert.equal(intermediates.length, 0)
+        assert(Math.abs(path.frames.at(-1).width - path.square) < 1)
+      }
+      break
     }
   } finally { await page.close() }
 }

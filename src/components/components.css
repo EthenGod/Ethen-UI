@@ -413,7 +413,7 @@
 
   .eu-page-header__eyebrow {
     margin: 0 0 0.625rem;
-    color: var(--muted);
+    color: var(--eu-secondary-text, var(--muted));
     font-size: var(--eu-type-caption, .75rem);
     font-weight: 600;
     line-height: 1.4;
@@ -436,7 +436,7 @@
     margin: 0.625rem 0 0;
     font-size: var(--eu-type-body, .875rem);
     line-height: 1.65;
-    color: var(--muted);
+    color: var(--eu-secondary-text, var(--muted));
     overflow-wrap: anywhere;
   }
 

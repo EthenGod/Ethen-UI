@@ -16,7 +16,6 @@ import { checkOverlayInput } from './check-overlay-input.mjs'
 import { checkMotionFallbacks, checkObserverFallbacks } from './check-motion-fallbacks.mjs'
 import { checkGallerySkeleton } from './check-gallery-skeleton.mjs'
 import { checkInlineDirection } from './check-inline-direction.mjs'
-import { checkSliderGeometry } from './check-slider-geometry.mjs'
 import { checkResponsiveGallery } from './check-responsive-gallery.mjs'
 import { checkGalleryIconStates } from './check-gallery-icon-states.mjs'
 import { checkGalleryIcons } from './check-gallery-icons.mjs'
@@ -544,7 +543,6 @@ try {
   await check('controls-without-layout-observers', () => checkObserverFallbacks(browser, baseUrl))
   await check('both-gallery-skeletons-loading-geometry-and-retry', () => checkGallerySkeleton(browser, baseUrl))
   await check('switch-and-segment-direction', () => checkInlineDirection(browser, baseUrl))
-  await check('slider-pointer-and-contrast', () => checkSliderGeometry(browser, baseUrl))
   await check('responsive-gallery-breakpoints-and-native-code', () => checkResponsiveGallery(browser, baseUrl))
   await check('gallery-icons-favorite-and-expand-states', () => checkGalleryIconStates(browser, baseUrl))
   await checkGalleryIcons({ browser, baseUrl, check })
@@ -693,6 +691,12 @@ try {
     await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(beforeValue + 1)
     const afterDrag = Number(await slider.inputValue())
     assert(afterDrag <= 100)
+    // Press inside the thumb-sized target but below the painted track.
+    const targetX = rail.x + rail.width * .25
+    await page.mouse.click(targetX, rail.y + rail.height / 2 + 9)
+    await expect(slider).toHaveValue('25')
+    const landed = await firstSlider.locator('.slider__thumb').boundingBox()
+    assert(landed && Math.abs(landed.x + landed.width / 2 - targetX) <= 2)
     const pane = card('resizable').locator('.eu-show-resize-pane-first')
     await card('resizable').scrollIntoViewIfNeeded()
     const before = (await pane.boundingBox()).width

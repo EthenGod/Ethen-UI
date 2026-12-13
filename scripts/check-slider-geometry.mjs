@@ -6,7 +6,11 @@ export async function checkSliderGeometry(browser, baseUrl) {
   for (const forced of [false, true]) {
     const page = await browser.newPage({ viewport: { width: 360, height: 690 }, forcedColors: forced ? 'active' : 'none' })
     try {
-      await page.goto(baseUrl + 'review/?case=controls&levels' + (forced ? '&reduced' : ''))
+      const url = new URL('./review/?case=controls&levels', baseUrl)
+      if (forced) url.searchParams.set('reduced', '')
+      const response = await page.goto(url.href)
+      assert(response?.ok(), 'Run npm run review:build before checking the two slider axes')
+      await expect(page.locator('[data-review-case="controls"] .slider')).toHaveCount(2)
       for (const axis of ['horizontal', 'vertical']) {
         const slider = page.locator('.slider[data-orientation="' + axis + '"]')
         const input = slider.getByRole('slider')

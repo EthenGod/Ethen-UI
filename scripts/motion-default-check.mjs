@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path'
 import { chromium, expect } from '@playwright/test'
 import { sampleAnimation, samplingRate } from './browser-animation-sampling.mjs'
 import { checkChoiceStates } from './check-choice-states.mjs'
+import { checkSliderGeometry } from './check-slider-geometry.mjs'
 import { checkAccordionExit } from './check-accordion-exit.mjs'
 import { checkProgressMotion } from './check-progress-motion.mjs'
 import { checkTooltipLettering } from './check-tooltip-lettering.mjs'
@@ -415,6 +416,7 @@ try {
     await page.setViewportSize({ width: 1080, height: 760 })
     for (const placement of ['left', 'right', 'top', 'bottom']) await checkDrawerGesture(placement)
     report.choices = await checkChoiceStates(page, origin)
+    report.sliders = await checkSliderGeometry(browser, origin)
     await checkAccordionExit(page, origin)
     await checkProgressMotion(page, origin)
     await checkTooltipLettering(page, origin)

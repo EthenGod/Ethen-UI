@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import { previewNoticesFile } from './preview-notices.mjs'
 
 export const recordFile = '.vite/ethen-build.json'
 export const digest = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -45,7 +46,8 @@ export function previewBuildRecord(root = process.cwd()) {
       }
       const revision = startRevision && startRevision === cleanRevision(root) ? startRevision : null
       mkdirSync(join(dir, '.vite'), { recursive: true })
-      writeFileSync(file, JSON.stringify({ revision, entry: digest(readFileSync(join(dir, entry))), assets }) + '\n')
+      const notice = bundle[previewNoticesFile] && digest(readFileSync(join(dir, previewNoticesFile)))
+      writeFileSync(file, JSON.stringify({ revision, notice, entry: digest(readFileSync(join(dir, entry))), assets }) + '\n')
     },
   }
 }

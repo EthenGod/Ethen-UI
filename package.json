@@ -85,6 +85,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:browser": "node scripts/browser-check.mjs",
+    "stage:gallery": "node scripts/stage-gallery.mjs",
     "review:build": "node scripts/build-design-review.mjs",
     "review:gallery": "node scripts/design-gallery-review.mjs",
     "review:examples": "node scripts/design-fixture-review.mjs",

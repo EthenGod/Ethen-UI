@@ -141,6 +141,13 @@ Theme 与 GlassTheme 各自通过 PortalProvider 将浮层放入当前主题根�
 
 玻璃 Inspector 与其内部示例通过 `preview/shell/inspector-portals.tsx` 共用 `.eu-suite-overlay-target`，外层也必须进入同一容器。仅将内层放进预先空置的兄弟容器会受到外层 Modal 的 inert 处理；不能手工删除 inert 或将整个容器标成 top-layer。Inspector 宽度选择器需有明确优先级，避免被组件内部 @scope 的默认宽度覆盖。
 
+## 展厅交付
+
+1. 从干净的 Git 提交执行 `npm run verify`。该步骤验证开发包，并把源码版本、入口、依赖许可和静态资源摘要记在本机。
+2. 执行 `npm run stage:gallery`。脚本检查提交与包摘要，单独准备用户下载包，并用它在临时项目中验证安装、类型、示例入口和生产构建。下载包保留组件源码、公开接入文档、构建输入和许可，排除内部验收报告、交接记录与测试。
+3. 仅发布最后输出的 `artifacts/gallery-…/out/`。它的上级含开发包和验收文件。将同一份静态目录交给两站，GitHub Pages 另外保留空的 `.nojekyll`。用旁边的 `gallery.json` 核对源码提交及各文件 SHA-256，清单自身不上传。
+4. 从两个入口各验证深色首屏、切换风格、搜索、影集和「接入项目」下载。保留原有访问权限。准备目录不会触发发布。
+
 ## 目录、生成物与交付
 
 机器目录源为 `scripts/catalog-data.mjs`。`libraries` 仅有 default 与 glass，条目 `library` 表示风格，`category` 表示技术类型。新增或变更公开导出时，同步类型、手册、示例、来源，再运行 `build:catalog` 和 `check:catalog`；后者比较生成目录与真实构建入口。按所选 library 的 styles 接入，不给 glass 独立消费者额外加入默认 CSS。

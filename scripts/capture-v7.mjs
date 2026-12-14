@@ -232,6 +232,9 @@ async function capture() {
     await page.mouse.move(3,166)
     await separator.focus()
     await page.keyboard.press('ArrowRight')
+    await expect.poll(async () => (await rect(separator)).x).toBeGreaterThan(splitStart.x)
+    await separator.evaluate(el => Promise.allSettled(el.previousElementSibling.getAnimations()
+      .filter(a => a.transitionProperty === 'flex-grow').map(a => a.finished)))
     const newSplit = await rect(separator)
     await shot('05-key', 5, '键盘向右调节', [around(newSplit,400,206),around(newSplit,100,68,'分隔线细节')],
       '向右移动 '+round(newSplit.x-splitStart.x)+'px。')

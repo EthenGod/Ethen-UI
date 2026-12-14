@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium, expect } from '@playwright/test'
-import { settledFrame } from './design-screenshot.mjs'
+import { captureOptions, settledFrame } from './design-screenshot.mjs'
 import { captureBuild } from './design-capture-build.mjs'
 
 const [base = 'http://127.0.0.1:4184/', phase = 'after', output = 'artifacts/scrollbar-review', checkout = '.'] = process.argv.slice(2)
@@ -399,7 +399,7 @@ for (const native of [false,true]) {
     if (!build) build = await verify()
     else assert.deepEqual(await verify(), build)
     result.browser=browser.version()
-    const page=await browser.newPage({viewport:{width:320,height:700},deviceScaleFactor:1,hasTouch:true})
+    const page=await browser.newPage({ ...captureOptions, viewport:{width:320,height:700},hasTouch:true})
     page.on('pageerror',e=>result.errors.push(e.message))
     await scrollbar(page,native)
     if (native) {

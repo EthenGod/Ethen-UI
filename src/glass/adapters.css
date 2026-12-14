@@ -7,11 +7,8 @@
 .eu-glass-theme {
   /* Static and reduced themes must not inherit an outer surface's map. */
   --dk-glass-optics: initial;
-  --eu-type-caption: max(12px, .75rem);
-  --eu-type-body: max(14px, .875rem);
-  --eu-type-heading: max(17px, 1.0625rem);
-  --eu-type-title: max(26px, 1.625rem);
   --eu-glass-secondary-text: var(--dk-muted);
+  --dk-font: var(--eu-font-ui);
   --dk-body: var(--eu-type-body);
   --dk-caption: var(--eu-type-caption);
   min-width: 0;

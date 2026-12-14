@@ -223,6 +223,20 @@ registry 提供 AI 规则与默认设置页模板，不是已经托管的公共�
 
 只记录真正执行的结果，分别说明自动化、浏览器观察和未验证环境。通过类型检查或测试不能替代视觉验收；后续能力按实际项目需要加入，先明确用途、状态、风格、来源及验收目标。
 
+## 字体与截图复核
+
+按 [字体分工](../DESIGN.md#字体分工) 选择角色。两套 CSS 入口均单独引入 `src/typography.css`。玻璃通过适配层覆盖上游字体，保留上游快照。独立报告嵌入同一份样式，不在模板里另写字体列表。图标静态页和复核页用 `eu-typography` 显式启用，避免修改接入项目的全局根样式。
+
+静态对照使用同一浏览器版本、操作系统、已装字体、语言、视口、缩放与主题。复核入口共用 `captureOptions`（zh-CN、DPR 1），用 `settledFrame` 等待字体和画面稳定。记录动画过程时按原时点采帧。Linux 中文截图环境需有简体字形，推荐 Noto Sans、Noto Sans CJK SC、Noto Serif CJK SC、DejaVu Sans Mono 和 Liberation Serif。跨平台只比较角色、回退和可读性。
+
+运行 `npm run verify` 和 `npm run review:icons` 后，分别提供 `out/`、`artifacts/icons/` 的 HTTP 服务。在同一环境用同一脚本对照，旧版加 `--baseline` 只记录。将以下两个地址换成对应构建的根地址，保留尾斜杠。
+
+```sh
+node scripts/check-typography.mjs http://127.0.0.1:4184/ http://127.0.0.1:4221/ artifacts/typography/after
+```
+
+逐页查看 PNG 和 `fonts.json`。记录来自 Chromium 的实际字形统计，包含系统、浏览器、视口、CSS 字族和实际字体。再以窄窗检查换行、按钮、代码和标题裁切。不要用 Linux 的记录替代 Windows 实测。
+
 ## 展厅与文档示例复核
 
 展厅和影集的本地链接支持 mode、motion 和 scene 查询参数，离线 HTML 使用同一导航逻辑。展厅、影集与两套主题未指定 mode 时默认深色。复制示例单独运行时默认深色，显式传入 mode 可与宿主页面同步，使用 system 可跟随系统。补查页由 `npm run review:build` 独立构建。公开导出、示例或字号变更时，更新逐项覆盖并重走浏览器流程。[复验说明](verification/design-audit.md)

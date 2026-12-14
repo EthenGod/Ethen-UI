@@ -1,5 +1,5 @@
 .eu-theme {
-  --eu-font: 'Inter', 'Segoe UI Variable Text', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --eu-font: var(--eu-font-ui);
   --eu-bg: #f4f5f7;
   --eu-surface: #ffffff;
   --eu-surface-secondary: #f0f2f5;
@@ -23,10 +23,6 @@
   --eu-radius-xl: 20px;
   --eu-space-panel: 24px;
   --eu-control-height: 40px;
-  --eu-type-caption: max(12px, .75rem);
-  --eu-type-body: max(14px, .875rem);
-  --eu-type-heading: max(17px, 1.0625rem);
-  --eu-type-title: max(26px, 1.625rem);
   --eu-control-font-size: var(--eu-type-body);
   --eu-fast: 150ms;
   --eu-enter: 250ms;
@@ -90,8 +86,6 @@
   color: var(--eu-text);
   background: var(--eu-bg);
   font: var(--eu-type-body)/1.55 var(--eu-font);
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
 }
 .eu-theme[data-eu-mode="dark"] {
   --eu-bg: #111418;
@@ -125,7 +119,6 @@
 .eu-theme :where(button, input, textarea, select) { font-family: inherit; }
 .eu-theme :where(a, button, input, textarea, [tabindex]):focus-visible { outline-offset: 3px; }
 .eu-theme :where(svg) { flex-shrink: 0; }
-.eu-theme :where(code, pre) { font-family: 'Cascadia Code', 'SFMono-Regular', Consolas, monospace; }
 
 /* Keep HeroUI's type sizes local to its controls. A host may use a small
    rem grid and unrelated Tailwind utilities inside the same theme. */

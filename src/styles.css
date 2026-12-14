@@ -1,5 +1,6 @@
 @import "tailwindcss" source(none);
 @import "@heroui/styles";
+@import "./typography.css";
 @import "./theme.css";
 @import "./components/tabs.css";
 @import "./components/inline-direction.css";

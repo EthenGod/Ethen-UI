@@ -49,7 +49,7 @@
 }
 .eu-reading-proof figure { position: relative; margin: 0; overflow: hidden; }
 .eu-reading-proof img { display: block; width: 100%; height: clamp(135px, 13vw, 212px); object-fit: cover; object-position: 50% 52%; }
-.eu-reading-proof figcaption { position: absolute; right: 9px; bottom: 7px; padding: 2px 6px; border-radius: 3px; background: #102e35cf; color: #fff; font: var(--eu-preview-caption)/1.5 ui-monospace, monospace; letter-spacing: .02em; }
+.eu-reading-proof figcaption { position: absolute; right: 9px; bottom: 7px; padding: 2px 6px; border-radius: 3px; background: #102e35cf; color: #fff; font: var(--eu-preview-caption)/1.5 var(--eu-font-mono); letter-spacing: .02em; }
 .eu-reading-proof figcaption[aria-hidden="true"] { opacity: 0; visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .eu-reading-spread > .eu-reading-proof { transition: opacity 180ms ease-in; }
@@ -60,7 +60,7 @@
   [data-reduce-motion="true"] .eu-reading-proof figcaption { transition: none; }
 }
 .eu-reading-text { padding: clamp(16px, 2vw, 28px); overflow-wrap: anywhere; color: var(--suite-ink); }
-.eu-reading-text h3 { font-family: "Songti SC", "Noto Serif CJK SC", SimSun, serif; font-size: var(--eu-preview-title); line-height: 1.2; font-weight: 600; letter-spacing: -.03em; margin: 0 0 .625rem; }
+.eu-reading-text h3 { font-family: var(--eu-font-reading); font-size: var(--eu-preview-title); line-height: 1.2; font-weight: 600; letter-spacing: -.03em; margin: 0 0 .625rem; }
 .eu-reading-text p { margin: 0; max-width: 44em; }
 .eu-reading-text p + p { margin-block-start: .75em; }
 .eu-reading-modal { width: min(620px, 100%); }

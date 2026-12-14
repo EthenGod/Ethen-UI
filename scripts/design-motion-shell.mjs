@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { chromium, expect } from '@playwright/test'
-import { settledFrame } from './design-screenshot.mjs'
+import { captureOptions, settledFrame } from './design-screenshot.mjs'
 
 const [base = 'http://127.0.0.1:4184/', output = 'artifacts/motion-audit/shell'] = process.argv.slice(2)
 const dir = resolve(output)
@@ -11,7 +11,7 @@ const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_C
 const evidence = { browser: browser.version(), cold: [], reversal: null, lateActions: [], checks: [], errors: [] }
 
 async function pageFor(viewport, options = {}) {
-  const page = await browser.newPage({ viewport, deviceScaleFactor: 1, ...options })
+  const page = await browser.newPage({ ...captureOptions, viewport, ...options })
   page.on('pageerror', error => evidence.errors.push(error.message))
   return page
 }

@@ -1,12 +1,13 @@
 // node scripts/capture-v7.mjs before|after URL SOURCE_CHECKOUT FULL_SHA [FOLDER]
 // node scripts/capture-v7.mjs report|verify [FOLDER]
+import { reportTypography } from './design-typography.mjs'
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium, expect } from '@playwright/test'
 import { captureBuild, compareBuilds } from './design-capture-build.mjs'
-import { settledFrame } from './design-screenshot.mjs'
+import { captureOptions, settledFrame } from './design-screenshot.mjs'
 
 const [phase, url, source, revision, output] = process.argv.slice(2)
 const out = resolve((['report', 'verify'].includes(phase) ? url : output) || 'artifacts/v7-review/pairs')
@@ -81,7 +82,7 @@ async function capture() {
   try {
     const build = await captureBuild(browser, url, source, ['index.html'], revision)
     assert.equal(build.revision, revision, 'Use the clean production receipt')
-    const context = await browser.newContext({ viewport: desktop, deviceScaleFactor: 1, locale: 'zh-CN', colorScheme: 'dark' })
+    const context = await browser.newContext({ ...captureOptions, viewport: desktop, colorScheme: 'dark' })
     const page = await context.newPage()
     const records = [], errors = [], motion = {}
     page.on('pageerror', e => errors.push(e.message))
@@ -400,8 +401,8 @@ function report() {
     return '<section id="annotation-'+(index+1)+'"><h2>'+(index+1)+'. '+html(title)+'</h2>'+replay+states+trace+'</section>'
   })
   const page = [
-    '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>展厅 v6 批注对照</title>',
-    '<style>:root{color-scheme:light dark;font:15px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;--line:light-dark(#d3d6dc,#484c55);--panel:light-dark(#fff,#202329);color:light-dark(#232630,#eef0f4);background:light-dark(#f5f6f8,#141619)}*{box-sizing:border-box}body{margin:auto;max-width:1550px;padding:28px clamp(12px,3vw,44px) 64px}h1{font-size:25px;margin:0 0 6px}h2{font-size:18px;margin:0 0 8px}p,figure{margin:0}main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:22px}section{min-width:0;padding:16px;border:1px solid var(--line);background:var(--panel);border-radius:12px}details{border-top:1px solid var(--line)}summary{cursor:pointer;padding:9px 3px}small{font-size:12px;color:light-dark(#53606e,#bdc4ce)}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:3px 0 12px}figure{min-width:0}figcaption{font-weight:600}.photo{margin:4px 0 6px}.clip{position:relative;display:block;overflow:hidden;max-width:100%;background:#202328}.clip img{display:block;position:absolute;height:auto;max-width:none}.links{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}a{color:inherit}summary:focus-visible,a:focus-visible{outline:2px solid currentColor;outline-offset:2px}@media(max-width:680px){section{padding:10px}.pair{grid-template-columns:minmax(0,1fr)}} </style>',
+    '<!doctype html><html lang="zh-CN" class="eu-typography"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>展厅 v6 批注对照</title>',
+    '<style>' + reportTypography + ':root{color-scheme:light dark;font:var(--eu-type-body)/1.55 var(--eu-font-ui);--line:light-dark(#d3d6dc,#484c55);--panel:light-dark(#fff,#202329);color:light-dark(#232630,#eef0f4);background:light-dark(#f5f6f8,#141619)}*{box-sizing:border-box}body{margin:auto;max-width:1550px;padding:28px clamp(12px,3vw,44px) 64px}h1{font-size:25px;margin:0 0 6px}h2{font-size:18px;margin:0 0 8px}p,figure{margin:0}main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:22px}section{min-width:0;padding:16px;border:1px solid var(--line);background:var(--panel);border-radius:12px}details{border-top:1px solid var(--line)}summary{cursor:pointer;padding:9px 3px}small{font-size:12px;color:light-dark(#53606e,#bdc4ce)}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:3px 0 12px}figure{min-width:0}figcaption{font-weight:600}.photo{margin:4px 0 6px}.clip{position:relative;display:block;overflow:hidden;max-width:100%;background:#202328}.clip img{display:block;position:absolute;height:auto;max-width:none}.links{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}a{color:inherit}summary:focus-visible,a:focus-visible{outline:2px solid currentColor;outline-offset:2px}@media(max-width:680px){section{padding:10px}.pair{grid-template-columns:minmax(0,1fr)}} </style>',
     '<style>button[data-replay]{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 10px;margin:0 0 10px;cursor:pointer}button:focus-visible{outline:2px solid currentColor;outline-offset:2px}</style>',
     '<header><h1>展厅 v6 批注对照</h1><p>Windows Chrome '+html(before.browser)+'，DPR 1，深色蓝灰背景。按用户标记的控件复现。两侧使用同一操作、尺寸和浏览器。展开状态可对照局部，点图查看完整视口。</p></header>',
     '<main>'+groups.join('\n')+'</main><p class="links"><a href="before/capture.json">v6 采集记录</a><a href="after/capture.json">候选采集记录</a></p>',
@@ -419,7 +420,7 @@ async function verify() {
   const runs = ['before', 'after'].map(s=>JSON.parse(readFileSync(join(out,s,'capture.json'),'utf8')))
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
   try {
-    const context = await browser.newContext({ offline: true, viewport: desktop })
+    const context = await browser.newContext({ ...captureOptions, offline: true, viewport: desktop })
     const page = await context.newPage()
     const errors = [], network = []
     page.on('pageerror', error => errors.push(error.message))

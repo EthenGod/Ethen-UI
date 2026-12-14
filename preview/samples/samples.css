@@ -104,11 +104,11 @@
 .eu-proof-print img { position: absolute; width: 100%; height: 100%; inset: 0; object-fit: cover; }
 .eu-proof-print::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 23%, rgb(8 31 31 / 15%) 48%, rgb(7 23 24 / 77%)); }
 .eu-proof-titles { position: absolute; z-index: 1; inset: auto 7% 8%; }
-.eu-proof-titles span { display: block; margin-bottom: 1.1cqw; font: 500 var(--eu-preview-caption)/1.4 var(--eu-font); letter-spacing: .12em; text-transform: uppercase; }
-.eu-proof-titles strong { display: block; font: 400 var(--eu-preview-title)/1.02 'Baskervville', Georgia, 'Songti SC', SimSun, serif; letter-spacing: -.055em; overflow-wrap: anywhere; }
+.eu-proof-titles span { display: block; margin-bottom: 1.1cqw; font: 500 var(--eu-preview-caption)/1.4 var(--eu-preview-font); letter-spacing: .12em; text-transform: uppercase; }
+.eu-proof-titles strong { display: block; font: 400 var(--eu-preview-title)/1.02 var(--eu-font-display); letter-spacing: -.055em; overflow-wrap: anywhere; }
 .eu-proof-titles strong[data-long] { font-size: var(--eu-preview-heading); }
 .eu-proof-figure figcaption { align-items: baseline; flex-wrap: wrap; gap: 6px 12px; padding: 14px 2px 0; font-size: var(--eu-preview-body); }
-.eu-proof-figure figcaption span + span { font: 500 var(--eu-preview-caption)/1.5 ui-monospace, Consolas, monospace; color: var(--proof-muted); }
+.eu-proof-figure figcaption span + span { font: 500 var(--eu-preview-caption)/1.5 var(--eu-font-mono); color: var(--proof-muted); }
 .eu-proof-figure figcaption i, .eu-proof-footer i { font-style: normal; margin: 0 4px; opacity: .75; }
 .eu-proof-settings { grid-area: settings; position: relative; display: flex; flex-direction: column; gap: 20px; padding: clamp(18px, 2.2vw, 28px); min-width: 0; }
 .eu-proof-settings h2 { margin: 0; font-size: var(--eu-preview-heading); font-weight: 620; letter-spacing: -.045em; }
@@ -162,7 +162,7 @@
 }
 .eu-proof-code-head { align-self: end; width: 100%; margin-top: 10px; }
 .eu-proof-code-head h3 { font-size: var(--eu-preview-heading); }
-.eu-proof-sources pre { width: 100%; overflow: auto; margin: 0; border-radius: inherit; font: 12px/1.6 ui-monospace, Consolas, monospace; user-select: text; }
+.eu-proof-sources pre { width: 100%; overflow: auto; margin: 0; border-radius: inherit; font: 12px/1.6 var(--eu-font-mono); user-select: text; }
 .eu-proof-glass .eu-proof-sources > .eu-scroll-code { background: color-mix(in srgb, var(--dk-bg) 73%, transparent); }
 @media (max-width: 770px) {
   .eu-proof-page { --eu-proof-page-inset:40px; }

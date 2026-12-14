@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium, expect } from '@playwright/test'
 
-import { settledFrame } from './design-screenshot.mjs'
+import { captureOptions, settledFrame } from './design-screenshot.mjs'
 import { interfaceFontSizes, measureType } from './design-type-measure.mjs'
 import { captureBuild } from './design-capture-build.mjs'
 
@@ -135,7 +135,7 @@ try {
     for (const [size, [width, height]] of Object.entries(sizes)) {
       for (const mode of ['light', 'dark']) {
         const touch = size === 'narrow'
-        const context = await browser.newContext({ viewport: { width, height }, reducedMotion: size === 'short' ? 'reduce' : 'no-preference', hasTouch: touch })
+        const context = await browser.newContext({ ...captureOptions, viewport: { width, height }, reducedMotion: size === 'short' ? 'reduce' : 'no-preference', hasTouch: touch })
         try {
           const page = await context.newPage()
           page.on('pageerror', error => errors.push(error.message))

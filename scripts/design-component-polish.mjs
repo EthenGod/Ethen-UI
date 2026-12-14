@@ -1,9 +1,10 @@
+import { reportTypography } from './design-typography.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium, expect } from '@playwright/test'
-import { settledFrame } from './design-screenshot.mjs'
+import { captureOptions, settledFrame } from './design-screenshot.mjs'
 import { captureBuild, captureLabel, compareBuilds } from './design-capture-build.mjs'
 
 const windows = { wide: { width:1280, height:900 }, narrow: { width:320, height:700 } }
@@ -38,7 +39,7 @@ async function capture(phase) {
     const verify = () => captureBuild(browser, origin, source, ['index.html','review/index.html'], expectedRevision)
     const build = await verify()
     for (const [size, viewport] of Object.entries(windows)) for (const mode of modes) {
-      const context = await browser.newContext({ viewport, deviceScaleFactor:1, colorScheme:mode, hasTouch:size === 'narrow' })
+      const context = await browser.newContext({ ...captureOptions, viewport, colorScheme:mode, hasTouch:size === 'narrow' })
       try {
         const page = await context.newPage()
         page.on('pageerror', error => errors.push(error.message))
@@ -153,9 +154,10 @@ function report() {
     '<option value="' + size + '-' + mode + '">' + v.width + ' × ' + v.height + ' · ' + (mode === 'dark' ? '深色' : '浅色') + '</option>')).join('')
   const captions = Object.entries(records).map(([phase,r]) => '<figure><figcaption>' + (phase === 'before' ? '修改前' : '修改后') +
     ' · ' + captureLabel(r) + '</figcaption><a id="' + phase + '"><img alt=""></a></figure>').join('')
-  const html = `<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  const html = `<!doctype html><html lang="zh-CN" class="eu-typography"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>组件细节对照 · Ethen UI</title><style>
-*{box-sizing:border-box}html{color-scheme:light dark}body{margin:0;background:Canvas;color:CanvasText;font:14px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif}
+${reportTypography}
+*{box-sizing:border-box}html{color-scheme:light dark}body{margin:0;background:Canvas;color:CanvasText;font:var(--eu-type-body)/1.55 var(--eu-font-ui)}
 main{max-width:1360px;padding:18px clamp(12px,3vw,38px) 40px;margin:auto}h1{font-size:28px;margin:10px 0}a{color:LinkText;text-underline-offset:3px}
 nav,.filters{display:flex;gap:8px 18px;flex-wrap:wrap}label{min-width:0;max-width:100%;font-weight:600}select{display:block;font:inherit;padding:5px;max-width:100%}
 .pair{display:flex;align-items:flex-start;gap:16px}figure{margin:16px 0;min-width:0;max-width:calc(50% - 8px)}

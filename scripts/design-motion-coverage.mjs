@@ -1,3 +1,4 @@
+import { captureOptions } from './design-screenshot.mjs'
 import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -259,7 +260,7 @@ try {
   report.revision = build.revision
   report.build = build.entries
   for (const settings of profiles) {
-    const context = await browser.newContext({ viewport: { width: settings.width, height: settings.height },
+    const context = await browser.newContext({ ...captureOptions, viewport: { width: settings.width, height: settings.height },
       reducedMotion: settings.reduced ? 'reduce' : 'no-preference', colorScheme: settings.mode, hasTouch: Boolean(settings.touch) })
     try {
       const page = await context.newPage()

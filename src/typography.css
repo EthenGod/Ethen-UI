@@ -1,0 +1,17 @@
+/* Local faces only. Also opt in the standalone review pages without styling a host's root. */
+:where(.eu-theme, .eu-glass-theme, .eu-typography) {
+  --eu-font-ui: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans", "Noto Sans CJK SC", system-ui, sans-serif;
+  --eu-font-mono: "Cascadia Code", "SFMono-Regular", Consolas, "DejaVu Sans Mono", "Noto Sans Mono CJK SC", ui-monospace, monospace;
+  --eu-font-reading: "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+  --eu-font-display: Baskervville, Georgia, "Liberation Serif", var(--eu-font-reading);
+  --eu-type-caption: max(12px, .75rem);
+  --eu-type-body: max(14px, .875rem);
+  --eu-type-heading: max(17px, 1.0625rem);
+  --eu-type-title: max(26px, 1.625rem);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+:is(.eu-theme, .eu-glass-theme, .eu-typography) :where(code, pre) {
+  font-family: var(--eu-font-mono);
+}

@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url'
 import { setTimeout as wait } from 'node:timers/promises'
 import { chromium } from '@playwright/test'
 import { scenes } from './design-motion-replay-cases.mjs'
-import { settledFrame } from './design-screenshot.mjs'
+import { captureOptions, settledFrame } from './design-screenshot.mjs'
 import { captureBuild } from './design-capture-build.mjs'
 
 const rate = 60
@@ -110,7 +110,7 @@ async function capture() {
     const verify = () => captureBuild(browser, origin, source, ['index.html','review/index.html'], expected)
     const build = await verify()
     for (const scene of scenes) {
-      const context = await browser.newContext({ viewport: scene.viewport, deviceScaleFactor: 1, colorScheme: scene.theme,
+      const context = await browser.newContext({ ...captureOptions, viewport: scene.viewport, colorScheme: scene.theme,
         hasTouch: scene.viewport.width === 320, reducedMotion: scene.reduced ? 'reduce' : 'no-preference' })
       try {
         const page = await context.newPage()
@@ -149,7 +149,7 @@ async function checkPlayer() {
     ignoreDefaultArgs: ['--hide-scrollbars'] })
   try {
     for (const [scheme, href, viewport] of entries) {
-      const context = await browser.newContext({ viewport, offline: scheme === 'file', reducedMotion: 'reduce' })
+      const context = await browser.newContext({ ...captureOptions, viewport, offline: scheme === 'file', reducedMotion: 'reduce' })
       try {
         const page = await context.newPage(), errors = []
         page.on('pageerror', err => errors.push(err.message))

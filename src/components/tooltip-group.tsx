@@ -3,6 +3,7 @@
 import { Component, createContext, createRef, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Tooltip, TooltipContext, TooltipTrigger, TooltipTriggerStateContext, type TooltipProps } from 'react-aria-components/Tooltip'
 import { useSlottedContext } from 'react-aria-components/slots'
+import { TooltipFocus } from './tooltip-focus.js'
 import { useTheme } from '../theme.js'
 import { bubbleSize, measureGroup } from './tooltip-placement.js'
 import { useTooltipTarget, type TriggerState } from './tooltip-target.js'
@@ -116,12 +117,12 @@ class MovingTooltip extends Component<MovingProps> {
     const { state, binding, className, position, label } = this.props.item
     return <TooltipTriggerStateContext.Provider value={state}>
       <TooltipContext.Provider value={binding}>
-        <Tooltip ref={this.rememberBubble} className={className} {...position}
+        <TooltipFocus><Tooltip ref={this.rememberBubble} className={className} {...position}
           style={bubbleSize}>
           <span style={{ display: 'block', overflow: 'hidden' }}>
             <span ref={this.label} style={{ display: 'block' }}>{label}</span>
           </span>
-        </Tooltip>
+        </Tooltip></TooltipFocus>
       </TooltipContext.Provider>
     </TooltipTriggerStateContext.Provider>
   }
@@ -229,7 +230,7 @@ function GroupTooltipContent({ label, placement, className, offset, setLongGap }
     }
   }, [group, open, triggerRef, label, placement, className, offset, setLongGap])
   if (group || (state && !state.isOpen && state.shouldSkipAnimation)) return null
-  return <Tooltip className={className} placement={placement} offset={offset}>{label}</Tooltip>
+  return <TooltipFocus><Tooltip className={className} placement={placement} offset={offset}>{label}</Tooltip></TooltipFocus>
 }
 
 export function SharedTooltip({ children, ...content }: ContentProps & { children: ReactNode }) {

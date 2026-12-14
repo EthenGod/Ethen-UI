@@ -27,7 +27,7 @@ export { Spinner } from "@heroui/react/spinner";
 export { Switch } from "@heroui/react/switch";
 export { TextArea } from "@heroui/react/textarea";
 export { TextField } from "@heroui/react/textfield";
-export { Tooltip } from "@heroui/react/tooltip";
+export { Tooltip } from "./tooltip.js";
 
 export type {
   ButtonProps,

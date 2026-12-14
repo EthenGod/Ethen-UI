@@ -72,6 +72,36 @@ async function checkToolbarReflow(page, tip) {
   await expect(tip).toHaveCount(0)
 }
 
+// Focusing a clipped button can scroll the toolbar after the tooltip has
+// opened. Keep its description on this reveal, then release it on the wheel.
+async function checkFocusReveal(page, tip) {
+  const rail = page.locator('.eu-review-line')
+  await rail.evaluate(node => {
+    Object.assign(node.style, { flexDirection: 'row', flexWrap: 'nowrap', width: '270px', overflowX: 'auto' })
+  })
+  const star = page.getByRole('button', { name: '星标', exact: true })
+  await star.evaluate(node => { node.style.marginInlineStart = '360px' })
+  await page.getByRole('button', { name: '详情', exact: true }).focus()
+  await expect(tip).toContainText('共享文件')
+  await page.keyboard.press('Escape')
+  await expect(tip).toHaveCount(0)
+  await expect.poll(() => rail.evaluate(node => node.scrollLeft)).toBe(0)
+  await page.keyboard.press('Tab')
+  await expect(star).toBeFocused()
+  await expect.poll(() => rail.evaluate(node => node.scrollLeft)).toBeGreaterThan(0)
+  await expect(tip).toHaveText('收藏')
+  await expect(star).toHaveAttribute('aria-describedby', await tip.getAttribute('id'))
+  await expect.poll(() => star.evaluate(node => {
+    const box = node.getBoundingClientRect()
+    const hint = document.getElementById(node.getAttribute('aria-describedby'))?.getBoundingClientRect()
+    return hint && Math.abs(box.left + box.width / 2 - hint.left - hint.width / 2) < 2
+  })).toBe(true)
+  await rail.hover({ position: { x: 8, y: 12 } })
+  await page.mouse.wheel(-60, 0)
+  await expect(tip).toHaveCount(0)
+  await expect(star).toBeFocused()
+}
+
 export async function checkTooltipLettering(page, origin) {
   const size = page.viewportSize()
   try {
@@ -109,6 +139,7 @@ export async function checkTooltipLettering(page, origin) {
       await expect(tip).toHaveText('收藏')
       await page.keyboard.press('Escape')
       await expect(tip).toHaveCount(0)
+      await checkFocusReveal(page, tip)
     }
   } finally {
     await page.emulateMedia({ reducedMotion: 'no-preference' })

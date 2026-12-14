@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { checkAlbumReview } from './check-album-review.mjs'
 
 // A host may use 10px for its rem grid or enlarge all text. Check the copied
 // programs without relying on any size overrides from the gallery shell.
@@ -44,6 +45,7 @@ export async function checkHostTypography(page, origin) {
     await expect(cover.locator('output')).toHaveText('潮汐')
     await checkFeedbackColumn(page, origin)
     await checkIconButtons(page, origin)
+    await checkAlbumReview(page, origin)
   } finally {
     await page.setViewportSize(size)
   }

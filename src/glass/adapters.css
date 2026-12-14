@@ -29,6 +29,8 @@
     --eu-glass-secondary-text: color-mix(in srgb, var(--dk-muted) 70%, var(--dk-text));
   }
   :scope[data-dk-mode='dark'] { --eu-glass-error: #ff9b91; }
+  /* A sibling's wrapped error must not stretch the label, control or help rows. */
+  .dk-field { align-content: start; }
   .dk-field > label, .dk-segmented > legend, .dk-range-heading > label {
     color: var(--dk-text);
     font-size: var(--dk-body);
@@ -84,6 +86,17 @@
          Leave room for its two 4px margins when neither side fits half a viewport. */
       max-block-size: min(20rem, 50dvh, calc(100% - 8px));
       transform-origin: center top;
+    }
+    /* On native End, WebKit can use the unwrapped list height if its preferred
+       width depends on an anchor. Constrain intrinsic sizing to the field so
+       wrapped options contribute before the browser scrolls to the last row. */
+    @supports (min-inline-size: min(anchor-size(width), 100vi - 16px)) {
+      select[data-dk-picker]::picker(select) {
+        --eu-picker-width: min(anchor-size(width), 100vi - 16px);
+        inline-size: min-content;
+        min-inline-size: var(--eu-picker-width);
+        max-inline-size: var(--eu-picker-width);
+      }
     }
     select[data-eu-picker-side='above']::picker(select) { transform-origin: center bottom; }
     /* Keep the CSS-only lens painted outside its zero-height holder without

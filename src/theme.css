@@ -5,6 +5,7 @@
   --eu-surface-secondary: #f0f2f5;
   --eu-text: #20252d;
   --eu-muted: #697381;
+  --eu-soft-ink-weight: 88%;
   --eu-secondary-text: color-mix(in srgb, var(--eu-muted) 88%, var(--eu-text));
   --eu-field-caption: var(--eu-secondary-text);
   --eu-field-error: #b62937;
@@ -98,6 +99,7 @@
   --eu-surface-secondary: #252c35;
   --eu-text: #eff3f8;
   --eu-muted: #a1acbb;
+  --eu-soft-ink-weight: 100%;
   --eu-secondary-text: var(--eu-muted);
   --eu-field-error: #ff8a8d;
   --eu-button-danger: color-mix(in srgb, var(--danger) 88%, black);
@@ -129,7 +131,7 @@
    rem grid and unrelated Tailwind utilities inside the same theme. */
 .eu-theme :where(.label, .description, .field-error, .switch__content,
     .checkbox__content, .radio__content,
-    .tabs__tab, .list-box-item, .combo-box__input, .chip, .tooltip,
+    .tabs__tab, .list-box-item, .combo-box__input, .chip, .avatar, .tooltip,
     .progress-bar__output, .slider__output, .slider__mark, .accordion__trigger,
     .accordion__body, .card__description) {
   --text-xs: var(--eu-type-caption);
@@ -212,15 +214,48 @@
 .eu-theme :where(.button):is(:disabled, [aria-disabled="true"]) { box-shadow: none; }
 .eu-theme :where(.button):is([data-focus-visible="true"], :focus-visible) { outline-offset: 3px; }
 
+/* A host rem grid can shrink the line below the 12px minimum text size. */
+.eu-theme :where(.chip) {
+  line-height: max(20px, 1.25rem);
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+.eu-theme :where(.chip__label) { min-inline-size: 0; }
+
+/* Keep small text legible on soft fills. Use the chip token so a composed
+   StatusBadge retains its own foreground and matching indicator. */
+.eu-theme :where(.chip--primary.chip--danger) { --chip-bg: var(--eu-button-danger); }
+.eu-theme :where(.chip--accent, .avatar__fallback--accent) { --eu-label-tone: var(--accent-soft-foreground); }
+.eu-theme :where(.chip--success, .avatar__fallback--success) { --eu-label-tone: var(--success-soft-foreground); }
+.eu-theme :where(.chip--warning, .avatar__fallback--warning) { --eu-label-tone: var(--warning-soft-foreground); }
+.eu-theme :where(.chip--secondary, .chip--soft):where(.chip--accent, .chip--success, .chip--warning) {
+  --chip-fg: color-mix(in srgb, var(--eu-label-tone) var(--eu-soft-ink-weight), var(--eu-text));
+}
+.eu-theme :where(.avatar__fallback--accent, .avatar__fallback--success, .avatar__fallback--warning) {
+  color: color-mix(in srgb, var(--eu-label-tone) var(--eu-soft-ink-weight), var(--eu-text));
+}
+
+/* Keep initials inside the image bounds even on a 10px host rem grid. */
+.eu-theme :where(.avatar) {
+  --eu-avatar-min: 40px;
+  inline-size: max(var(--eu-avatar-min), var(--avatar-size));
+  block-size: max(var(--eu-avatar-min), var(--avatar-size));
+}
+.eu-theme :where(.avatar--sm) { --eu-avatar-min: 32px; }
+.eu-theme :where(.avatar--lg) { --eu-avatar-min: 48px; }
+
 .eu-theme :where(.textfield, .combo-box) { min-inline-size: 0; }
 .eu-theme :where(.input, .textarea) { min-inline-size: 0; max-inline-size: 100%; }
 .eu-theme :where(.input, .select__trigger, .search-field__group, .textarea) { border-radius: var(--eu-radius-md); }
 .eu-theme :where(.input, .select__trigger, .search-field__group) { min-height: var(--eu-control-height); }
-.eu-theme :where(.avatar__fallback) { font-size: var(--eu-type-body); }
 .eu-theme :where(.input, .select__trigger, .select__value, .textarea, .search-field__input) { font-size: var(--eu-control-font-size); }
 .eu-theme :where(.select__value) { min-inline-size: 0; overflow-wrap: anywhere; }
-.eu-theme[data-eu-density="compact"] :where(.input) { height: var(--eu-control-height); }
-.eu-theme[data-eu-density="compact"] :where(.select__trigger) { padding-block: 4px; }
+/* One line plus two 4px insets and the border. A fixed input height
+   clips large text while the adjacent select grows with its label. */
+.eu-theme[data-eu-density="compact"] :where(.input, .select__trigger) {
+  min-height: max(var(--eu-control-height), calc(1.5em + 10px));
+  padding-block: 4px;
+}
 .eu-theme :where(.input[readonly]) { background: var(--eu-surface-secondary); color: var(--eu-field-caption); }
 .eu-theme :where(.textfield, .select, .eu-toggle-field) > :where(.description) { color: var(--eu-field-caption); }
 /* Local to fields. Danger buttons and filled status indicators use different

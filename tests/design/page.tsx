@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { Theme, type Accent, type Density } from '../../src/index.js'
 import { GlassTheme } from '../../src/glass/index.js'
 import { SearchCase } from './search.js'
-import { NarrowFields } from './narrow-fields.js'
+import { AlbumReview, NarrowFields } from './narrow-fields.js'
 import { AlbumSelect } from './album-select.js'
 import { AlbumActions, AlbumFeedback, AlbumHints, AlbumLevels, AlbumPermissions, AlbumTools, Controls, GlassStates, ManualTabs, MotionCase, TransferProgress } from './controls.js'
 import { cases as caseNames } from '../../scripts/design-coverage.mjs'
@@ -47,6 +47,7 @@ function Program({ name }: { name: string }) {
 function ReviewCase() {
   if (id === 'controls') {
     if (params.has('actions')) return <AlbumActions glass={params.has('glass')} />
+    if (params.has('sizing')) return <AlbumReview />
     if (params.has('narrow')) return <NarrowFields glass={params.has('glass')} />
     if (params.has('album-select')) return <AlbumSelect compound={params.has('compound')} editable={params.has('editable')} />
     if (params.has('hints')) return <AlbumHints glass={params.has('glass')} />

@@ -242,7 +242,7 @@
   block-size: max(var(--eu-avatar-min), var(--avatar-size));
 }
 .eu-theme :where(.avatar--sm) { --eu-avatar-min: 32px; }
-.eu-theme :where(.avatar--lg) { --eu-avatar-min: 48px; }
+.eu-theme :where(.avatar--lg) { --eu-avatar-min: 48px; --text-base: var(--eu-type-heading); }
 
 .eu-theme :where(.textfield, .combo-box) { min-inline-size: 0; }
 .eu-theme :where(.input, .textarea) { min-inline-size: 0; max-inline-size: 100%; }

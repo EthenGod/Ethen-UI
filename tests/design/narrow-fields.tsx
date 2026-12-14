@@ -38,6 +38,7 @@ export function AlbumReview() {
     <div className="eu-review-line">
       <Avatar size="sm" color="accent"><Avatar.Fallback>陈晓</Avatar.Fallback></Avatar>
       <Avatar color="success" variant="soft"><Avatar.Fallback>王安</Avatar.Fallback></Avatar>
+      <Avatar size="lg" color="warning" variant="soft"><Avatar.Fallback>悦然</Avatar.Fallback></Avatar>
       <Chip color="success" variant="soft"><Chip.Label>已复核</Chip.Label></Chip>
       <Chip color="danger" variant="primary"><Chip.Label>未提交</Chip.Label></Chip>
       <Chip color="accent" size="sm" variant="secondary">

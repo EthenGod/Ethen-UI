@@ -25,7 +25,8 @@ function reviewLabels(root) {
     const bg = luminance()
     paint(getComputedStyle(label).color)
     const fg = luminance()
-    return { label: label.textContent, ratio: (Math.max(bg, fg) + .05) / (Math.min(bg, fg) + .05),
+    return { label: label.textContent, size: parseFloat(getComputedStyle(label).fontSize),
+      ratio: (Math.max(bg, fg) + .05) / (Math.min(bg, fg) + .05),
       fits: box.left >= -1 && box.right <= innerWidth + 1 &&
         text.top >= box.top - 1 && text.bottom <= box.bottom + 1 &&
         text.left >= box.left - 1 && text.right <= box.right + 1 }
@@ -49,7 +50,8 @@ export async function checkAlbumReview(page, origin) {
     for (const size of [10, 16, 24]) {
       await root.evaluate((_, px) => { document.documentElement.style.fontSize = px + 'px' }, size)
       const labels = await root.evaluate(reviewLabels)
-      assert.equal(labels.length, 5)
+      assert.equal(labels.length, 6)
+      if (size === 16) assert.deepEqual(labels.slice(0, 3).map(item => item.size), [12, 14, 17])
       for (const label of labels) assert(label.fits && label.ratio >= 4.5, mode + ' ' + size + 'px ' + JSON.stringify(label))
       const before = await measure()
       await root.getByRole('button', { name: '复核', exact: true }).press('Space')

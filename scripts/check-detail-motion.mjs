@@ -129,7 +129,10 @@ export async function checkDetailMotion(browser, base) {
       try {
         await page.goto(base + '#' + library)
         const repository = page.locator('a[aria-label="打开 GitHub 仓库"]')
-        await expect(repository.locator('.lucide-git-branch')).toHaveCount(1)
+        await expect(repository).toHaveAttribute('href', 'https://github.com/EthenGod/Ethen-UI')
+        const icon = repository.locator('svg[data-eu-icon-action="repository"]')
+        await expect(icon).toHaveCount(1)
+        await expect(icon.locator(':scope > path')).toHaveCount(2)
         await watch(page)
         const glass = library === 'glass'
         await picker(page, glass, reduced)

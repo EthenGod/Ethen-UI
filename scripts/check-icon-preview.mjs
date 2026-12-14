@@ -40,7 +40,10 @@ async function verify(skin) {
   await source.getByRole('button', { name:'全局搜索', exact:true }).click()
   const results = source.locator('.eu-spot-item-icon svg')
   await expect(results).toHaveCount(skin === 'glass' ? 11 : 13)
-  assert.deepEqual(await drawings(page.locator('[data-icon] .eu-spot-item-icon svg')), await drawings(results))
+  // The palette translates in. During that movement a screen-space DOMRect
+  // can be 18.00006px high. Compare the exact resting boxes and SVG nodes.
+  const originals = await drawings(page.locator('[data-icon] .eu-spot-item-icon svg'))
+  await expect.poll(() => drawings(results)).toEqual(originals)
   await source.close()
   const items = page.locator('[data-icon]')
   const ids = await items.evaluateAll(nodes => nodes.map(el => el.dataset.icon))

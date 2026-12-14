@@ -26,7 +26,7 @@ function Review() {
   const timer = useRef(0)
   const frame = useRef(0)
   const groups = useMemo(() => specimens(skin), [skin])
-  const updated = groups[0].items.filter(item => item.changed)
+  const updated = groups.flatMap(group => group.items.filter(item => item.changed))
   const current = groups.flatMap(g => g.items).find(item => item.id === selected) ?? updated[0]
   const reduced = system || quiet
 

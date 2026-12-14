@@ -44,6 +44,8 @@ async function verify(skin) {
   // can be 18.00006px high. Compare the exact resting boxes and SVG nodes.
   const originals = await drawings(page.locator('[data-icon] .eu-spot-item-icon svg'))
   await expect.poll(() => drawings(results)).toEqual(originals)
+  const repo = await drawings(page.locator('[data-icon=repository] svg'))
+  await expect.poll(() => drawings(source.locator('.eu-suite-repository svg'))).toEqual(repo)
   await source.close()
   const items = page.locator('[data-icon]')
   const ids = await items.evaluateAll(nodes => nodes.map(el => el.dataset.icon))
@@ -61,9 +63,10 @@ async function verify(skin) {
     await expect(page.locator('aside h2 span')).toHaveText(original.width + ' px')
   }
   await page.getByRole('button', { name:/本轮调整 \d+/ }).click()
-  const count = skin === 'glass' ? 9 : 11
+  const count = skin === 'glass' ? 10 : 13
   await expect(items).toHaveCount(count)
   await expect(items.locator('.eu-icon-dot')).toHaveCount(count)
+  await expect(page.locator('[data-icon=repository]')).toBeVisible()
   assert.equal(new URL(page.url()).searchParams.get('changed'), '1')
   await page.reload()
   await expect(items).toHaveCount(count)

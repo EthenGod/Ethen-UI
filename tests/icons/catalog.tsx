@@ -1,10 +1,10 @@
 import { cloneElement, type ReactElement, type CSSProperties } from 'react'
 import {
-  ArrowUpRight, BookOpen, CircleAlert, Code2, Copy, Download, Droplets, GitBranch, Heart, Info,
+  ArrowUpRight, BookOpen, CircleAlert, Code2, Copy, Download, Droplets, Heart, Info,
   Layers2, Maximize2, Moon, PanelRightOpen, Plus, RotateCcw, Save, Search, SearchX, Sun, Wifi, X,
   type LucideIcon,
 } from 'lucide-react'
-import { componentIcons } from '../../preview/gallery/component-icons.js'
+import { componentIcons, repositoryIcon } from '../../preview/gallery/component-icons.js'
 import { LevelIcon } from '../../preview/gallery/level-icon.js'
 import { ConfirmationGlyph } from '../../src/components/confirmation-glyph.js'
 
@@ -53,10 +53,10 @@ export function specimens(skin: Skin) {
       component('tabs', '标签页', '实心页签贴住内容框，切换时滑到另一侧。'),
       component('accordion', '折叠面板', '箭头从向右转为向下，指向展开的内容。'),
       component('popover', '浮层', '浮层从短横标记上方升起，触发点不动。'),
-      component('resizable', '可调整分栏', '只拖动分隔线，两栏共享同一个外框。', false),
+      component('resizable', '可调整分栏', '握柄与分隔线一起右移，左栏变宽、右栏变窄。'),
       component('feedback', '状态反馈', '铃铛绕挂点轻偏六度，停止后不重复摇摆。'),
     ]),
-    component(glass ? 'dialog' : 'modal', '模态弹窗', '内层窗口从中心展开，停在边框以内。'),
+    component(glass ? 'dialog' : 'modal', '模态弹窗', '带标题和确认按钮的弹窗从中心展开。'),
     component(glass ? 'surface' : 'card', '卡片', '只延长标题，保持内容与容器对齐。', false),
     component('skeleton', '骨架加载', '用头像和两行占位表示内容尚未就绪，短行延长一次。'),
   ]
@@ -68,7 +68,8 @@ export function specimens(skin: Skin) {
     action('download', '下载', '箭头落向托盘，托盘保持不动。', Download),
     action('expand', '放大预览', '对角的箭头分别移到画面两端。', Maximize2),
     action('launch', '打开链接', '箭头沿右上方向移出。', ArrowUpRight, 14),
-    action('repository', '代码仓库', '分支端点轻微放大，连线保持原位。', GitBranch, 18),
+    { id: 'repository', label: '代码仓库', note: '文件夹保持原位，代码标记轻轻上提。',
+      size: 18, changed: true, draw: (on: boolean) => interactive(repositoryIcon, on) },
     action('add', '添加', '加号从中心向外展开。', Plus),
     action('favorite', '收藏', '轻微放大心形，预示可收藏。', Heart),
     action('dismiss', '清空', '叉号向内收拢。', X, 14),

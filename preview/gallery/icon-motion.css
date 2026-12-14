@@ -26,8 +26,8 @@
   [data-eu-icon-action="page"] > :last-child { translate: calc(8px * var(--eu-icon-engaged,0)) 0; }
   [data-eu-icon-action="picker"] > path { transform-origin: center; scale: 1 calc(1 - 2 * var(--eu-icon-engaged,0)); }
   [data-eu-icon-action="rows"] > :last-child { transform-origin: 4.5px 12px; rotate: calc(90deg * var(--eu-icon-engaged,0)); }
-  [data-eu-icon-action="check"] > path,
-  [data-eu-icon-action="window"] > :last-child { transform-origin: center; scale: calc(.84 + .16 * var(--eu-icon-engaged,0)); }
+  [data-eu-icon-action="check"] > path { transform-origin: center; scale: calc(.84 + .16 * var(--eu-icon-engaged,0)); }
+  [data-eu-icon-action="window"] > g { transform-origin: center; scale: calc(.9 + .1 * var(--eu-icon-engaged,0)); }
   [data-eu-icon-action="stack"] > :nth-child(2) { transform-origin: 7px 9px; scale: calc(1 + .4 * var(--eu-icon-engaged,0)) 1; }
   [data-eu-icon-action="skeleton"] > :last-child { transform-origin: 4px 17px; scale: calc(1 + .33 * var(--eu-icon-engaged,0)) 1; }
   [data-eu-icon-action="drawer"] > :last-child { transform-origin: 19px 12px; scale: calc(1 + .45 * var(--eu-icon-engaged,0)) 1; }
@@ -36,11 +36,9 @@
   [data-eu-icon-action="bell"] > * { transform-origin: 12px 4px; rotate: calc(-6deg * var(--eu-icon-engaged,0)); }
 }
 
-/* Separate the repository link from code examples. Keep the branch anchored. */
-[data-eu-icon-action="repository"] > circle:first-of-type {
-  transform-box: fill-box;
-  transform-origin: center;
-  scale: calc(1 + .24 * var(--eu-icon-engaged, 0));
+/* Lift the code inside the stationary folder. */
+[data-eu-icon-action="repository"] > :last-child {
+  translate: 0 calc(-1.5px * var(--eu-icon-engaged, 0));
 }
 svg[data-eu-icon-state="signal"][data-on] > .eu-signal-off { opacity: 0; }
 svg[data-eu-icon-state="signal"][data-on="false"] > .eu-signal-off { opacity: 1; }

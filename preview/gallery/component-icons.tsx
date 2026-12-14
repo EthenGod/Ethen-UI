@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { Bell, Columns2 } from 'lucide-react'
+import { Bell } from 'lucide-react'
 
 // The catalog and the standalone review use the same 18px drawings. Each
 // moving part is independent of its frame and uses the same 24-unit grid.
@@ -12,8 +12,15 @@ const card = glyph('stack',
   <rect key="card" x="3" y="4" width="18" height="16" rx="3" />,
   <path key="title" d="M7 9h7" />, <path key="body" d="M7 14h10" />)
 const dialog = glyph('window',
-  <rect key="frame" x="2" y="4" width="20" height="16" rx="3" />,
-  <rect key="dialog" x="7" y="8" width="10" height="8" rx="1.5" />)
+  <g key="dialog">
+    <rect x="2" y="4" width="20" height="16" rx="3" />
+    <path d="M6.5 9h7" />
+    <path d="M14 15h3.5" strokeWidth="3" />
+  </g>)
+
+export const repositoryIcon = glyph('repository',
+  <path key="folder" d="M2 18V6a2 2 0 0 1 2-2h5l2.5 2.5H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z" />,
+  <path key="code" d="m10 11-2.5 2.5L10 16m4-5 2.5 2.5L14 16" />)
 
 export const componentIcons: Record<string, ReactElement> = {
   buttons: glyph('point',
@@ -56,7 +63,10 @@ export const componentIcons: Record<string, ReactElement> = {
   accordion: glyph('rows',
     <path key="rows" d="M11 6h10M11 12h10M11 18h7" />,
     <path key="chevron" d="m3 9 3 3-3 3" />),
-  resizable: <Columns2 size={18} aria-hidden="true" data-eu-icon-action="divide" />,
+  resizable: glyph('divide',
+    <rect key="frame" x="1.5" y="4" width="21" height="16" rx="3" />,
+    <path key="divider" d="M10.5 4v16" strokeWidth="1.65" />,
+    <path key="grip" d="M10.5 9.5v5" strokeWidth="4" />),
   skeleton: glyph('skeleton',
     <circle key="avatar" cx="5.5" cy="9" r="3.5" fill="currentColor" stroke="none" />,
     <path key="title" d="M13 9h8" strokeWidth="3" />,

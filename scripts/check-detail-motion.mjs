@@ -139,6 +139,8 @@ export async function checkDetailMotion(browser, base) {
         const gap = glass ? 10 : 12
         const reserved = await main.evaluate(el => innerWidth - el.getBoundingClientRect().width)
         assert.equal(reserved, reduced ? 0 : gap)
+        // Navigating to the sample creates a fresh document.
+        const transitions = await page.evaluate(() => window.detailEvents.map(e => e.kind))
         const layout = reduced ? 'reserve' : 'overlay'
         const sample = page.getByRole('link', { name: '交互样板', exact: true })
         const back = page.getByRole('link', { name: '组件目录', exact: true })
@@ -153,7 +155,7 @@ export async function checkDetailMotion(browser, base) {
         await page.mouse.move(100, 180)
         await expect.poll(() => main.evaluate(el => innerWidth - el.getBoundingClientRect().width))
           .toBe(reduced ? gap : 0)
-        results.push({ library, reduced, transitions: await page.evaluate(() => window.detailEvents.map(e => e.kind)) })
+        results.push({ library, reduced, transitions })
       } finally { await page.close() }
     }
   }

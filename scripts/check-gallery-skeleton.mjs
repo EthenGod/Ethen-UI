@@ -83,12 +83,14 @@ export async function checkGallerySkeleton(browser, base) {
         // after short transitions have already left the animation list.
         el.coverTransitions = null
         const observer = new MutationObserver(() => {
-          observer.disconnect()
-          if (!live) el.coverEvents?.abort()
           el.coverTransitions = el.getAnimations({ subtree: true })
             .filter(animation => animation.effect.target.matches('.eu-show-skeleton-item') &&
               animation.transitionProperty === 'opacity')
-          if (live) return
+          // Watch both commits of a rapid reversal with the same observer.
+          // Registering again from the driver can consume the remaining fade.
+          if (live && el.getAttribute('aria-busy') === 'true') return
+          observer.disconnect()
+          el.coverEvents?.abort()
           for (const animation of el.coverTransitions) {
             animation.pause()
             animation.currentTime = Math.min(75, animation.effect.getTiming().duration / 2)
@@ -103,30 +105,40 @@ export async function checkGallerySkeleton(browser, base) {
           el.querySelector('figure').style.transitionDelay = '0s, 1800ms'
           el.coverEvents = new AbortController()
           const key = () => {
-            if (el.getAttribute('aria-busy') === 'true') el.beforeEnter = Number(getComputedStyle(el.querySelector('figure')).opacity)
+            if (el.getAttribute('aria-busy') === 'true') {
+              el.beforeEnter = Number(getComputedStyle(el.querySelector('figure')).opacity)
+              el.coverTransitions = null
+            }
           }
           for (const type of ['keydown', 'keyup', 'click']) {
             el.ownerDocument.addEventListener(type, key, { capture: true, signal: el.coverEvents.signal })
           }
         }
       }, live)
-      const fadeFrame = async () => {
-        await expect.poll(() => region.evaluate(el => el.coverTransitions?.length ?? 0)).toBe(2)
-        const frame = await region.evaluate(el => {
-          const cover = el.querySelector('figure')
-          const placeholder = el.querySelector('.eu-show-skeleton-placeholder')
-          const style = getComputedStyle(cover)
-          const box = node => {
-            const { x, y, width, height } = node.querySelector('.eu-show-skeleton-cover').getBoundingClientRect()
-            return [x, y, width, height]
-          }
-          return { cover: Number(style.opacity), placeholder: Number(getComputedStyle(placeholder).opacity),
-            translate: style.translate, scale: style.scale, transform: style.transform,
-            coverBox: box(cover), placeholderBox: box(placeholder),
-            startingCover: Number(el.coverTransitions.find(a => a.effect.target === cover).effect.getKeyframes()[0].opacity),
-            beforeEnter: el.beforeEnter,
-            properties: el.coverTransitions.map(animation => animation.transitionProperty) }
-        })
+      const readFade = el => {
+        if (el.coverTransitions?.length !== 2) return null
+        const cover = el.querySelector('figure')
+        const placeholder = el.querySelector('.eu-show-skeleton-placeholder')
+        const style = getComputedStyle(cover)
+        const box = node => {
+          const { x, y, width, height } = node.querySelector('.eu-show-skeleton-cover').getBoundingClientRect()
+          return [x, y, width, height]
+        }
+        return { cover: Number(style.opacity), placeholder: Number(getComputedStyle(placeholder).opacity),
+          translate: style.translate, scale: style.scale, transform: style.transform,
+          coverBox: box(cover), placeholderBox: box(placeholder),
+          startingCover: Number(el.coverTransitions.find(a => a.effect.target === cover).effect.getKeyframes()[0].opacity),
+          beforeEnter: el.beforeEnter,
+          properties: el.coverTransitions.map(animation => animation.transitionProperty) }
+      }
+      const fadeFrame = async (reverse = false) => {
+        // Inspect opacity and geometry in the same browser turn. Another
+        // round trip can miss the remaining frames on a busy renderer.
+        let frame
+        await expect.poll(async () => {
+          frame = await region.evaluate(readFade)
+          return frame?.cover ?? 1
+        }).toBeLessThan(reverse ? .85 : 1)
         assert(frame.cover > 0 && frame.cover < 1 && frame.placeholder > 0 && frame.placeholder < 1)
         assert.deepEqual(frame.properties, ['opacity', 'opacity'])
         assert.deepEqual([frame.translate, frame.scale, frame.transform], ['none', 'none', 'none'])
@@ -152,16 +164,15 @@ export async function checkGallerySkeleton(browser, base) {
       assert.deepEqual(ready, waiting, 'Decoding the image must preserve the reserved geometry')
       if (!compact) await armFade(true)
       await card.getByRole('button', { name: '查看骨架' }).click()
-      await expect(region).toHaveAttribute('aria-busy', 'true')
-      await expect(holder).toHaveAttribute('aria-hidden', 'true')
-      await expect(region.getByRole('img')).toHaveCount(0)
-      let reverse, continued
-      if (!compact) {
-        await expect.poll(() => region.locator('figure').evaluate(el => Number(getComputedStyle(el).opacity))).toBeLessThan(.85)
-        reverse = await fadeFrame()
-        assert.equal(reverse.startingCover, 1)
-        await armFade()
-      }
+      // Start observing the real fade while checking the accessibility tree.
+      const [reverse] = await Promise.all([
+        compact ? undefined : fadeFrame(true),
+        expect(region).toHaveAttribute('aria-busy', 'true'),
+        expect(holder).toHaveAttribute('aria-hidden', 'true'),
+        expect(region.getByRole('img')).toHaveCount(0),
+      ])
+      if (!compact) assert.equal(reverse.startingCover, 1)
+      let continued
       await card.getByRole('button', { name: '查看封面' }).press('Enter')
       if (!compact) {
         continued = await fadeFrame()
@@ -191,6 +202,8 @@ export async function checkGallerySkeleton(browser, base) {
     await page.route(cover, route => route.abort())
     await page.goto(base)
     const card = page.locator('[data-component=skeleton]')
+    // The gallery is lazy. Start checking the failure state when it mounts.
+    await card.waitFor({ state: 'attached' })
     const region = card.locator('.eu-show-skeleton-frame')
     await expect(region.getByRole('alert')).toHaveText('封面载入失败')
     await expect(region).toHaveAttribute('aria-busy', 'false')

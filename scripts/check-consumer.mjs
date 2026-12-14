@@ -84,7 +84,7 @@ function App() {
     <GlassSpotlightSearch items={[{id:'one',title:'第一项'}]} onSelect={() => {}} />
     <GlassSelect label="画质" defaultValue="high"><option value="high">高清</option><option value="original">原始</option></GlassSelect>
     <GlassSwitch label="启用" checked={enabled} onCheckedChange={setEnabled} />
-    <GlassSlider label="音量" value={value} onValueChange={setValue} />
+    <GlassSlider label="音量" hideLabel value={value} onValueChange={setValue} />
     <GlassSegmented label="范围" value={selected} onChange={setSelected} options={[{value:'first',label:'第一项'},{value:'second',label:'第二项'}]} />
     <GlassTooltip label="保存内容"><GlassButton>保存</GlassButton></GlassTooltip>
     <GlassDialog trigger="打开偏好" title="偏好" variant="sheet"><p>独立玻璃弹层</p></GlassDialog>

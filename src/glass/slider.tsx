@@ -15,6 +15,8 @@ export interface GlassSliderProps {
   max?: number
   step?: number
   unit?: string
+  /** Keep the accessible name when the surrounding UI already identifies the control. */
+  hideLabel?: boolean
   name?: string
   disabled?: boolean
   className?: string
@@ -32,7 +34,7 @@ type Drag = {
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 const ease = (progress: number) => progress * progress * (3 - 2 * progress)
 
-export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, unit, disabled, className, onValueChange }: GlassSliderProps) {
+export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, unit, hideLabel, disabled, className, onValueChange }: GlassSliderProps) {
   const id = useId()
   const themeReduced = useGlassReducedMotion()
   const motion = useRef(themeReduced)
@@ -366,16 +368,15 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     }
   }, [])
   return <div className={cx('dk-range', className)} data-disabled={disabled || undefined}>
-    <div className="dk-range-heading"><label htmlFor={id}>{label}</label>
-      <output aria-hidden="true">{unit ? value + ' ' + unit : value}</output></div>
+    {!hideLabel && <label htmlFor={id}>{label}</label>}
     <div className="dk-slider-control">
       <span className="dk-slider-rail" aria-hidden="true"><span className="dk-slider-fill-clip">
         <span className="dk-slider-fill" /></span><span className="dk-slider-thumb"><span className="eu-slider-optical-plane" /></span></span>
       <input ref={ref} id={id} className="dk-slider-input" type="range" min={min} max={max} step={step}
-        disabled={disabled} name={name} value={value} aria-valuetext={unit ? value + ' ' + unit : undefined}
+        aria-label={hideLabel ? label : undefined} disabled={disabled} name={name} value={value} aria-valuetext={unit ? value + ' ' + unit : undefined}
         onChange={event => onValueChange(event.currentTarget.valueAsNumber)} />
       <span className="eu-slider-hit" aria-hidden="true"><span className="eu-glass-direction" /></span>
-      <div className="dk-slider-endpoints" aria-hidden="true"><span>{min}</span><span>{max}</span></div>
     </div>
+    <output aria-hidden="true">{unit ? value + ' ' + unit : value}</output>
   </div>
 }

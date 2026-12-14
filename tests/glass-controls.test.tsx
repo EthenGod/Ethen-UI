@@ -125,6 +125,16 @@ describe('complete glass controls', () => {
     expect(screen.getByRole('radio', { name: '音乐' })).toHaveAttribute('aria-checked', 'true')
   })
 
+  it('keeps an icon-only range named, form-associated and readable at zero', () => {
+    render(<GlassTheme effects={false}><form>
+      <GlassSlider label="音量" hideLabel name="volume" unit="%" value={0} onValueChange={() => {}} />
+    </form></GlassTheme>)
+    const input = screen.getByRole('slider', { name: '音量' })
+    expect(input).toHaveAttribute('aria-valuetext', '0 %')
+    expect(screen.queryByText('音量')).toBeNull()
+    expect(new FormData(input.closest('form')!).get('volume')).toBe('0')
+  })
+
   it('retains fractional slider values and reacts to controlled updates', () => {
     const changed = vi.fn()
     const view = render(<GlassTheme effects={false} motion="reduced"><GlassSlider label="强度" min={0} max={2} step={.1} value={.7} onValueChange={changed} unit="倍" /></GlassTheme>)

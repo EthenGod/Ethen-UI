@@ -38,12 +38,19 @@ export async function checkSearchChoice(options, reduced) {
     const selected = node.getAttribute('aria-selected') === 'true'
     const rect = node.getBoundingClientRect()
     const view = node.closest('.eu-scroll-viewport').getBoundingClientRect()
-    return { selected, marked: cue.backgroundImage.includes('radial-gradient') && cue.backgroundSize.includes('3px'),
+    return { selected, global: !!node.closest('.eu-spot-panel'), marked: cue.backgroundImage.includes('radial-gradient') && cue.backgroundSize.includes('3px'),
       visible: rect.y >= view.y - 1 && rect.bottom <= view.bottom + 1, motion: cue.animationName,
       retiring: !selected && node.getAnimations().some(a => a.transitionProperty === 'background-color'),
       moving: reduced && node.getAnimations({ subtree: true }).some(a => a.playState === 'running') }
   }), reduced)
   const [current] = rows.filter(row => row.selected)
+  if (current?.global) {
+    assert.equal(rows.filter(row => row.selected).length, 1)
+    assert.equal(rows.filter(row => row.marked).length, 0)
+    assert.equal(current.motion, 'none')
+    assert(current.visible && !rows.some(row => row.retiring || row.moving), JSON.stringify(rows))
+    return
+  }
   assert.equal(rows.filter(row => row.marked).length, 1)
   assert(current?.marked && current.visible && !rows.some(row => row.retiring || row.moving), JSON.stringify(rows))
   assert.equal(current.motion, reduced ? 'none' : 'eu-search-mark-in')

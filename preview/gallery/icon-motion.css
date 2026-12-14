@@ -14,3 +14,32 @@
     transition: rotate 175ms cubic-bezier(.3,.05,.3,1);
   }
 }
+
+/* Search previews. The list owns selection and reduced-motion handling. */
+.eu-spot-item-icon {
+  [data-eu-icon-action="point"] > path { translate: calc(-1px * var(--eu-icon-engaged,0)) calc(-1px * var(--eu-icon-engaged,0)); }
+  [data-eu-icon-action="caret"] > :is(:first-child,:nth-child(n+4)) { translate: calc(1.25px * var(--eu-icon-engaged,0)) 0; }
+  [data-eu-icon-action="toggle"] > circle { translate: calc(6px * var(--eu-icon-engaged,0)) 0; }
+  [data-eu-icon-action="divide"] > path { translate: calc(3px * var(--eu-icon-engaged,0)) 0; }
+  [data-eu-icon-action="tab"] > :last-child { translate: calc(12px * var(--eu-icon-engaged,0)) 0; }
+  [data-eu-icon-action="page"] > :last-child { translate: calc(8px * var(--eu-icon-engaged,0)) 0; }
+  [data-eu-icon-action="picker"] > path { transform-origin: center; rotate: calc(180deg * var(--eu-icon-engaged,0)); }
+  [data-eu-icon-action="rows"] > :last-child { transform-origin: 19px 11.5px; rotate: calc(180deg * var(--eu-icon-engaged,0)); }
+  [data-eu-icon-action="check"] > path,
+  [data-eu-icon-action="window"] > :last-child { transform-origin: center; scale: calc(.82 + .28 * var(--eu-icon-engaged,0)); }
+  [data-eu-icon-action="stack"] > :nth-child(2) { transform-origin: 7px 9px; scale: calc(1 + .4 * var(--eu-icon-engaged,0)) 1; }
+  [data-eu-icon-action="skeleton"] > :last-child { transform-origin: 3px 18px; scale: calc(1 + .42 * var(--eu-icon-engaged,0)) 1; }
+  [data-eu-icon-action="tune"] > :nth-child(2) { translate: calc(-4px * var(--eu-icon-engaged,0)) 0; }
+  [data-eu-icon-action="tune"] > :last-child { translate: calc(5px * var(--eu-icon-engaged,0)) 0; }
+  [data-eu-icon-action="speech"] > path { transform-origin: 4px 20px; scale: calc(1 + .07 * var(--eu-icon-engaged,0)); }
+  [data-eu-icon-action="bell"] > * { transform-origin: 12px 4px; rotate: calc(-9deg * var(--eu-icon-engaged,0)); }
+}
+
+/* Separate the repository link from code examples. Keep the branch anchored. */
+[data-eu-icon-action="repository"] > circle:first-of-type {
+  transform-box: fill-box;
+  transform-origin: center;
+  scale: calc(1 + .24 * var(--eu-icon-engaged, 0));
+}
+svg[data-eu-icon-state="signal"][data-on] > .eu-signal-off { opacity: 0; }
+svg[data-eu-icon-state="signal"][data-on="false"] > .eu-signal-off { opacity: 1; }

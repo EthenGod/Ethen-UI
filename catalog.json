@@ -1562,7 +1562,7 @@
       "docs": "COMPONENTS.md",
       "example": "<GlassSlider label=\"音量\" value={volume} onValueChange={setVolume} min={0} max={100} unit=\"%\" />",
       "constraints": [
-        "value 与 onValueChange 使用 number；min/max/step 沿用原生数值语义。",
+        "value 与 onValueChange 使用 number；min/max/step 沿用原生数值语义。标签可用 hideLabel 隐藏，仍须提供 label。",
         "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
         "GlassTheme effects=false 或减少动画时关闭可选运行时。"
       ]

@@ -485,9 +485,22 @@
 .dk-segments input:focus-visible + span { position: relative; z-index: 1; outline-offset: -2px; }
 .dk-segments input:disabled + span { opacity: .5; cursor: default; }
 
-.dk-range { min-inline-size: 0; }
-.dk-range-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; overflow-wrap: anywhere; }
-.dk-range-heading output { color: var(--dk-muted); font-variant-numeric: tabular-nums; }
+.dk-range {
+  min-inline-size: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(36%);
+  align-items: center;
+  column-gap: 9px;
+  overflow-wrap: anywhere;
+}
+.dk-range > label { grid-column: 1 / -1; }
+.dk-range > output {
+  min-inline-size: 5ch;
+  text-align: end;
+  color: var(--dk-muted);
+  font-variant-numeric: tabular-nums;
+}
+.dk-range > .dk-slider-control { min-inline-size: 0; }
 .dk-range-control {
   display: flex;
   align-items: center;

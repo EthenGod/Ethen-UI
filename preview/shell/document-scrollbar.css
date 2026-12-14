@@ -1,5 +1,10 @@
 /* Desktop UI Kit 6e2c8a6 scroll-area geometry on the document's native track.
    Keeping the document as the scroll owner preserves history, sticky controls and overlay locks. */
+@property --eu-doc-unlocked {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
 @property --eu-doc-reveal {
   syntax: '<number>';
   inherits: true;
@@ -82,6 +87,11 @@ html:has(.eu-proof-root[data-library="glass"][data-eu-mode="light"]) {
     transition: --eu-doc-reveal var(--eu-doc-rail-motion);
     scrollbar-width: none;
   }
+  /* Keep dense controls stationary. The rail still follows the same reveal. */
+  html[data-eu-document-rail][data-eu-document-layout="overlay"] { --eu-doc-reserved: 0px; }
+  @media (max-width: 640px) {
+    html[data-eu-document-rail]:not([data-eu-document-layout="reserve"]) { --eu-doc-reserved: 0px; }
+  }
   html[data-eu-document-rail][data-eu-document-gap] {
     --eu-doc-reveal: 1;
     --eu-doc-rail-motion: 250ms ease-out;
@@ -115,12 +125,16 @@ html:has(.eu-proof-root[data-library="glass"][data-eu-mode="light"]) {
   /* Layout and the page handle use the same progress. The track stays at the
      physical edge while content receives exactly the animated reservation. */
   html[data-eu-document-rail] .eu-document-scrollbar[data-orientation] {
-    opacity: var(--eu-doc-reveal);
-    transition: none;
+    opacity: calc(var(--eu-doc-reveal) * var(--eu-doc-unlocked, 1));
+    transition: --eu-doc-unlocked var(--dk-enter) ease-out;
   }
-  html[data-eu-document-rail][data-eu-document-gap] .eu-document-scrollbar:not([data-has-overflow-y]) {
-    opacity: 0;
-    transition: opacity var(--dk-exit) ease-in, visibility 0s var(--dk-exit);
+  /* A locked document keeps its gutter. Animate only the handle on unlock.
+     Native pickers may open without changing document overflow. */
+  html[data-eu-document-rail][data-eu-document-gap] .eu-document-scrollbar:is(:not([data-has-overflow-y]), html:has(select:open) *) {
+    visibility: hidden;
+    pointer-events: none;
+    --eu-doc-unlocked: 0;
+    transition: --eu-doc-unlocked var(--dk-exit) ease-in, visibility 0s var(--dk-exit);
   }
   html[data-eu-document-rail]:not([data-eu-document-gap]) .eu-document-scrollbar:not([data-has-overflow-y]) {
     visibility: visible;

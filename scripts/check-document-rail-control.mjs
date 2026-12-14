@@ -131,7 +131,7 @@ export async function checkDocumentRailControl(browser, base) {
         await expect.poll(async () => (await state()).gap, { message: `${skin}: pointer reveals gutter after resize ${width}px` }).toBe(fullGap)
         const current = await state()
         assert.equal(current.overflowX, false)
-        assert(Math.abs(current.body - (width - fullGap) / 2) < 1)
+        assert(Math.abs(current.body - (width - (width <= 640 ? 0 : fullGap)) / 2) < 1)
         assert(Math.abs(current.header - width / 2) < 1)
         widths.push(width)
       }

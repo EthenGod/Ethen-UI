@@ -82,3 +82,12 @@
   .eu-theme :where(.slider__thumb[data-dragging])::after { background: CanvasText; }
   .eu-theme :where(.slider__thumb[data-focus-visible]) { box-shadow: none; outline: 2px solid Highlight; outline-offset: 1px; }
 }
+
+/* Both ends of a range use the same curve as the corresponding thumbs. */
+@media (prefers-reduced-motion: no-preference) {
+  .eu-theme:not([data-reduce-motion="true"]) .slider__track:not([data-eu-direct]) {
+    --eu-slide: 155ms cubic-bezier(.2,.75,.25,1);
+    .slider__thumb { transition: left var(--eu-slide), right var(--eu-slide), bottom var(--eu-slide), top var(--eu-slide), box-shadow 150ms ease-out; }
+    .slider__fill { transition: left var(--eu-slide), right var(--eu-slide), bottom var(--eu-slide), top var(--eu-slide), width var(--eu-slide), height var(--eu-slide); }
+  }
+}

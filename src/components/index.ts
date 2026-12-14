@@ -22,7 +22,7 @@ export { RadioGroup } from "@heroui/react/radio-group";
 export { Select } from "./select.js";
 export { Separator } from "@heroui/react/separator";
 export { Skeleton } from "@heroui/react/skeleton";
-export { Slider } from "@heroui/react/slider";
+export { Slider } from "./slider.js";
 export { Spinner } from "@heroui/react/spinner";
 export { Switch } from "@heroui/react/switch";
 export { TextArea } from "@heroui/react/textarea";

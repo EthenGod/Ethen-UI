@@ -24,6 +24,14 @@ export function AlbumActions({ glass }: { glass: boolean }) {
       <Action {...actions} type="submit">提交</Action>
       <Action {...actions} type="reset">重置</Action>
     </form>
+    {glass && <GlassSurface>
+      <GlassButton variant={second ? 'primary' : 'ghost'} onPress={() => setSecond(value => !value)}>
+        切换相册
+      </GlassButton>
+      <GlassTheme effects={second} motion={second ? 'reduced' : 'system'}>
+        <GlassSurface>静态预览</GlassSurface>
+      </GlassTheme>
+    </GlassSurface>}
     <output>{events.join(' ')}</output>
   </div>
   return glass ? <GlassTheme>{view}</GlassTheme> : view

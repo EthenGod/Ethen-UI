@@ -586,29 +586,41 @@ export function mountGlass(root, animate = true) {
       records.set(el, { key: '', filter: null, timer: 0, surface })
       observer.observe(el)
     }
+    function unregister(el) {
+      const rec = records.get(el)
+      if (!rec) return
+      rec.surface.style.removeProperty('--dk-glass-optics')
+      if (rec.surface !== el) rec.surface.style.removeProperty('--dk-picker-height')
+      clearTimeout(rec.timer)
+      observer.unobserve(el)
+      rec.filter?.remove()
+      releaseNormals(rec)
+      records.delete(el)
+      pressureTransitions.delete(el)
+    }
     const opticsSelector = glassSelector + ',.dk-picker-size'
     root.querySelectorAll(opticsSelector).forEach(register)
     optics = { pressure }
-    watch(root, { childList: true, subtree: true }, (changes) => {
-      for (const change of changes)
+    watch(root, { childList: true, subtree: true, attributeFilter: ['data-variant'] }, (changes) => {
+      for (const change of changes) {
+        // A button can keep its DOM node and focus while its material changes.
+        if (change.type === 'attributes') {
+          const el = change.target
+          if (!el.matches('.dk-button')) continue
+          if (el.matches(glassSelector)) register(el)
+          else unregister(el)
+          continue
+        }
         for (const node of change.addedNodes) {
           if (!(node instanceof HTMLElement)) continue
           if (node.matches(opticsSelector)) register(node)
           node.querySelectorAll(opticsSelector).forEach(register)
         }
+      }
       // Adding a filter or a new control cannot detach an existing surface.
       if (!changes.some(change => change.removedNodes.length)) return
-      for (const [el, rec] of records)
-        if (!owns(el) || !root.contains(el)) {
-          rec.surface.style.removeProperty('--dk-glass-optics')
-          if (rec.surface !== el) rec.surface.style.removeProperty('--dk-picker-height')
-          clearTimeout(rec.timer)
-          observer.unobserve(el)
-          rec.filter?.remove()
-          releaseNormals(rec)
-          records.delete(el)
-          pressureTransitions.delete(el)
-        }
+      for (const el of records.keys())
+        if (!owns(el) || !root.contains(el)) unregister(el)
     })
     cleanup.push(() => {
       observer.disconnect()

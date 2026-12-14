@@ -44,5 +44,33 @@ export async function checkFormActions(page, origin) {
     await page.keyboard.press('Space')
     await expect(draft).toHaveValue('初稿')
     await expect(events).toHaveText('pressA clickA resetA pressB clickB submitB pressB clickB resetB')
+    if (suffix === '&glass') await checkActionMaterial(page)
   }
+}
+
+// Keep the same focused button when changing albums and materials.
+// A parent's URL can look valid here while using the wrong dimensions.
+async function checkActionMaterial(page) {
+  const button = page.getByRole('button', { name: '切换相册' })
+  const lens = () => button.evaluate(el => {
+    const own = el.style.getPropertyValue('--dk-glass-optics')
+    const id = own.match(/#([^"')]+)/)?.[1]
+    return id && document.getElementById(id)?.localName === 'filter' ? id : ''
+  })
+  const still = page.getByText('静态预览', { exact: true })
+  const inherited = () => still.evaluate(el => getComputedStyle(el).getPropertyValue('--dk-glass-optics').trim())
+  await expect(button).toHaveAttribute('data-variant', 'primary')
+  await expect.poll(lens).not.toBe('')
+  await expect.poll(inherited).toBe('')
+  const previous = await lens()
+  await button.press('Enter')
+  await expect(button).toHaveAttribute('data-variant', 'ghost')
+  await expect.poll(lens).toBe('')
+  await expect.poll(inherited).toBe('')
+  await expect(page.locator('filter[id="' + previous + '"]')).toHaveCount(0)
+  await expect(button).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(button).toHaveAttribute('data-variant', 'primary')
+  await expect.poll(lens).not.toBe('')
+  await expect(button).toBeFocused()
 }

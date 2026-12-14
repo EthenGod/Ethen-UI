@@ -13,6 +13,7 @@ import { checkFocusSearch } from './check-focus-search.mjs'
 import { checkSpotlightPresence } from './check-spotlight-presence.mjs'
 import { checkGallerySearch } from './check-gallery-search.mjs'
 import { checkOverlayInput } from './check-overlay-input.mjs'
+import { checkSampleMotion } from './check-sample-motion.mjs'
 import { checkMotionFallbacks, checkObserverFallbacks } from './check-motion-fallbacks.mjs'
 import { checkGallerySkeleton } from './check-gallery-skeleton.mjs'
 import { checkInlineDirection } from './check-inline-direction.mjs'
@@ -539,6 +540,7 @@ try {
 
   await check('catalog-suggestions-composition-and-dismissal', () => checkGallerySearch(browser, baseUrl))
   await check('dismissed-overlays-ignore-input', () => checkOverlayInput(browser, baseUrl))
+  await check('linked-samples-reduce-motion', () => checkSampleMotion(browser, baseUrl))
   await check('inline-mask-and-gallery-spotlight', () => checkFocusSearch(browser, baseUrl))
   await check('search-and-theme-without-web-animations', () => checkMotionFallbacks(browser, baseUrl))
   await check('controls-without-layout-observers', () => checkObserverFallbacks(browser, baseUrl))

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
 // Compare painted frames at one fixed coordinate and with the same SVG lens.
-async function comparePixels(page, a, b, glyph = false) {
+export async function comparePixels(page, a, b, glyph = false) {
   return page.evaluate(async ([before, after, ink]) => {
     async function pixels(png) {
       const bytes = Uint8Array.from(atob(png), c => c.charCodeAt(0))

@@ -34,6 +34,7 @@ import { checkNestedRailMotion } from './check-nested-rail-motion.mjs'
 import { checkDocumentRailMotion } from './check-document-rail-motion.mjs'
 import { checkDocumentRailControl } from './check-document-rail-control.mjs'
 import { checkDetailMotion } from './check-detail-motion.mjs'
+import { checkControlPaint } from './check-control-paint.mjs'
 import { checkGuideTextBoundary } from './check-guide-text-boundary.mjs'
 import { checkNarrowControls } from './check-narrow-controls.mjs'
 import { checkGlassSelectionTravel } from './check-glass-selection-travel.mjs'
@@ -557,6 +558,7 @@ try {
   await checkGalleryIcons({ browser, baseUrl, check })
   await check('gallery-contextual-icon-motion', () => checkIconVocabulary(browser, baseUrl))
   await check('gallery-detail-motion-and-sheet-slider', () => checkDetailMotion(browser, baseUrl))
+  await check('search-occlusion-sheet-lens-and-selection', () => checkControlPaint(browser, baseUrl))
   await check('gallery-semantic-icon-part-motion', () => checkSemanticIconMotion(browser, baseUrl))
   await check('gallery-intro-and-guide-text-boundary', () => checkGuideTextBoundary(browser, baseUrl))
   await check('glass-physical-scope-matrix', () => checkGlassPhysicalAudit(browser, baseUrl))

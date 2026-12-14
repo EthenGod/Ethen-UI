@@ -332,31 +332,29 @@ export function mountGlass(root, animate = true) {
       }
       return [canvas.toDataURL()]
     }
-    function updateOptics(el) {
-      const rec = records.get(el)
-      if (
-        !rec ||
-        !enabled() ||
-        !el.isConnected ||
-        el.offsetWidth < 2 ||
-        el.offsetHeight < 2
-      )
-        return
-      const style = getComputedStyle(el)
-      const liveW = el.offsetWidth,
-        liveH = el.offsetHeight,
-        header = el.matches('.dk-glass-surface'),
+    function updateOptics(elements) {
+      if (!enabled()) return
+      // Capture numeric values before writing any CSS or SVG. getComputedStyle
+      // is live, so keeping the style objects would still flush for each lens.
+      const measurements = []
+      for (const el of elements) {
+        const rec = records.get(el)
+        if (!rec || !el.isConnected) continue
+        const liveW = el.offsetWidth, liveH = el.offsetHeight
+        if (liveW < 2 || liveH < 2) continue
+        const style = getComputedStyle(el)
+        const r = Math.round(Math.min(parseFloat(style.borderTopLeftRadius) || 0, liveW / 2, liveH / 2))
+        const blur = parseFloat(style.getPropertyValue('--dk-glass-blur')) || 6
+        measurements.push({ el, rec, liveW, liveH, r, blur })
+      }
+      for (const measurement of measurements) paintOptics(measurement)
+    }
+    function paintOptics({ el, rec, liveW, liveH, r, blur }) {
+      const header = el.matches('.dk-glass-surface'),
         sliced = header
       if (rec.surface !== el) {
         rec.surface.style.setProperty('--dk-picker-height', liveH + 'px')
       }
-      const r = Math.round(
-        Math.min(
-          parseFloat(style.borderTopLeftRadius) || 0,
-          liveW / 2,
-          liveH / 2,
-        ),
-      )
       // Preserve the short-axis curve at full resolution, even on very wide toolbars.
       const cap = header
         ? Math.min(
@@ -366,9 +364,6 @@ export function mountGlass(root, animate = true) {
         : r
       const w = sliced ? 2 * cap + 2 : liveW,
         h = sliced ? 2 * cap + 2 : liveH
-      const blur =
-        parseFloat(style.getPropertyValue('--dk-glass-blur')) ||
-        6
       const slider = el.matches('.eu-slider-optical-plane'),
         switchLens = el.matches('.dk-switch .dk-thumb'),
         margin = header ? 16 : slider ? 24 : 48
@@ -547,37 +542,53 @@ export function mountGlass(root, animate = true) {
           height: h + margin * 2,
         })
     }
-    function schedule(el) {
-      const rec = records.get(el)
-      if (!rec) return
-      clearTimeout(rec.timer)
-      // The corners of a nine-slice surface depend on the short axis. Recheck
-      // the geometry on resize. updateOptics reuses the map for width-only changes.
-      if (
-        rec.surface !== el ||
-        rec.sliced ||
-        (!rec.filter && el.matches('.dk-glass-surface,.dk-tooltip,.dk-dialog,.eu-slider-optical-plane,.dk-switch .dk-thumb'))
-      ) {
-        updateOptics(el)
-        return
-      }
-      // Match the live panel bounds immediately; defer only the cached normal texture.
-      sizeOptics(rec, el.offsetWidth, el.offsetHeight)
-      rec.timer = setTimeout(() => {
-        rec.timer = 0
-        updateOptics(el)
-      }, 120)
+    function cancelUpdate(el, rec) {
+      const batch = rec.batch
+      if (!batch) return
+      batch.targets.delete(el)
+      rec.batch = null
+      if (!batch.targets.size) clearTimeout(batch.timer)
     }
-    const observer = new ResizeObserver((entries) =>
-      entries.forEach(({ target }) => schedule(target)),
-    )
+    function schedule(elements) {
+      const immediate = [], bounds = []
+      const batch = { targets: new Set(), timer: 0 }
+      for (const el of elements) {
+        const rec = records.get(el)
+        if (!rec) continue
+        cancelUpdate(el, rec)
+        // Recheck nine-slice corners against the new short axis. Transient
+        // surfaces must also have a lens on their first visible frame.
+        if (
+          rec.surface !== el ||
+          rec.sliced ||
+          (!rec.filter && el.matches('.dk-glass-surface,.dk-tooltip,.dk-dialog,.eu-slider-optical-plane,.dk-switch .dk-thumb'))
+        ) {
+          immediate.push(el)
+        } else {
+          if (rec.filter) bounds.push({ rec, w: el.offsetWidth, h: el.offsetHeight })
+          batch.targets.add(el)
+          rec.batch = batch
+        }
+      }
+      // Only the cached texture waits. Keep one deadline per delivery so a
+      // continuously resizing control never postpones its neighbours.
+      if (batch.targets.size) {
+        batch.timer = setTimeout(() => {
+          for (const el of batch.targets) records.get(el).batch = null
+          updateOptics(batch.targets)
+        }, 120)
+      }
+      if (immediate.length) updateOptics(immediate)
+      for (const { rec, w, h } of bounds) sizeOptics(rec, w, h)
+    }
+    const observer = new ResizeObserver(entries => schedule(entries.map(entry => entry.target)))
     function register(el) {
       if (!owns(el) || records.has(el)) return
       // The native popup is not observable. Its absolute sizing element tracks the
       // scrollport, while its sticky sibling paints the lens behind the options.
       const surface = el.matches('.dk-picker-size') ? el.previousElementSibling : el
       if (!surface) return
-      records.set(el, { key: '', filter: null, timer: 0, surface })
+      records.set(el, { key: '', filter: null, batch: null, surface })
       observer.observe(el)
     }
     function unregister(el) {
@@ -585,7 +596,7 @@ export function mountGlass(root, animate = true) {
       if (!rec) return
       rec.surface.style.removeProperty('--dk-glass-optics')
       if (rec.surface !== el) rec.surface.style.removeProperty('--dk-picker-height')
-      clearTimeout(rec.timer)
+      cancelUpdate(el, rec)
       observer.unobserve(el)
       rec.filter?.remove()
       releaseNormals(rec)
@@ -620,7 +631,7 @@ export function mountGlass(root, animate = true) {
       observer.disconnect()
       cancelAnimationFrame(pressureFrame)
       for (const [el, rec] of records) {
-        clearTimeout(rec.timer)
+        cancelUpdate(el, rec)
         rec.surface.style.removeProperty('--dk-glass-optics')
         if (rec.surface !== el) rec.surface.style.removeProperty('--dk-picker-height')
       }
@@ -632,7 +643,7 @@ export function mountGlass(root, animate = true) {
     })
     for (const preference of [opaque, forced, contrast])
       on(preference, 'change', () => {
-        if (enabled()) for (const el of records.keys()) schedule(el)
+        if (enabled()) schedule(records.keys())
       })
     for (const preference of [opaque, forced, contrast, reduced])
       on(preference, 'change', () => {

@@ -52,25 +52,35 @@ export async function checkFormActions(page, origin) {
 // A parent's URL can look valid here while using the wrong dimensions.
 async function checkActionMaterial(page) {
   const button = page.getByRole('button', { name: '切换相册' })
-  const lens = () => button.evaluate(el => {
+  const filterId = control => control.evaluate(el => {
     const own = el.style.getPropertyValue('--dk-glass-optics')
     const id = own.match(/#([^"')]+)/)?.[1]
     return id && document.getElementById(id)?.localName === 'filter' ? id : ''
   })
+  const lens = () => filterId(button)
+  const panel = page.locator('[data-album-summary]')
+  // The short view needs smaller corners. Keep the live filter through both resizes.
+  await expect.poll(() => filterId(panel)).not.toBe('')
+  const panelId = await filterId(panel)
+  const corner = () => page.locator('filter[id="' + panelId + '"] feImage').nth(1).evaluate(el => Number(el.getAttribute('x')))
   const still = page.getByText('静态预览', { exact: true })
   const inherited = () => still.evaluate(el => getComputedStyle(el).getPropertyValue('--dk-glass-optics').trim())
   await expect(button).toHaveAttribute('data-variant', 'primary')
   await expect.poll(lens).not.toBe('')
   await expect.poll(inherited).toBe('')
   const previous = await lens()
+  await expect.poll(corner).toBeGreaterThan(0)
+  const expanded = await corner()
   await button.press('Enter')
   await expect(button).toHaveAttribute('data-variant', 'ghost')
   await expect.poll(lens).toBe('')
+  await expect.poll(corner).toBeLessThan(expanded)
   await expect.poll(inherited).toBe('')
   await expect(page.locator('filter[id="' + previous + '"]')).toHaveCount(0)
   await expect(button).toBeFocused()
   await page.keyboard.press('Space')
   await expect(button).toHaveAttribute('data-variant', 'primary')
   await expect.poll(lens).not.toBe('')
+  await expect.poll(corner).toBe(expanded)
   await expect(button).toBeFocused()
 }

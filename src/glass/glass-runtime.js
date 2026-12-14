@@ -551,18 +551,12 @@ export function mountGlass(root, animate = true) {
       const rec = records.get(el)
       if (!rec) return
       clearTimeout(rec.timer)
-      if (rec.surface !== el) {
-        updateOptics(el)
-        return
-      }
-      if (rec.sliced && rec.filter) {
-        sizeOptics(rec, el.offsetWidth, el.offsetHeight)
-        return
-      }
-      // Small transient surfaces should not spend their first visible frame in an old blur.
+      // The corners of a nine-slice surface depend on the short axis. Recheck
+      // the geometry on resize. updateOptics reuses the map for width-only changes.
       if (
-        !rec.filter &&
-        el.matches('.dk-glass-surface,.dk-tooltip,.dk-dialog,.eu-slider-optical-plane,.dk-switch .dk-thumb')
+        rec.surface !== el ||
+        rec.sliced ||
+        (!rec.filter && el.matches('.dk-glass-surface,.dk-tooltip,.dk-dialog,.eu-slider-optical-plane,.dk-switch .dk-thumb'))
       ) {
         updateOptics(el)
         return

@@ -28,6 +28,10 @@ export function AlbumActions({ glass }: { glass: boolean }) {
       <GlassButton variant={second ? 'primary' : 'ghost'} onPress={() => setSecond(value => !value)}>
         切换相册
       </GlassButton>
+      <GlassSurface data-album-summary style={{ height: second ? 84 : 32, paddingInline: 12 }}>
+        <span>同步记录</span>
+        {second && <p>已保存 24 张照片</p>}
+      </GlassSurface>
       <GlassTheme effects={second} motion={second ? 'reduced' : 'system'}>
         <GlassSurface>静态预览</GlassSurface>
       </GlassTheme>

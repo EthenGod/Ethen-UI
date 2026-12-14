@@ -49,7 +49,7 @@
   ],
   "defaults": {
     "library": "default",
-    "mode": "system",
+    "mode": "dark",
     "accent": "blue",
     "density": "comfortable",
     "motion": "system"

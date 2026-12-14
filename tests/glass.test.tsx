@@ -8,6 +8,11 @@ beforeEach(() => {
 })
 
 describe('glass material isolation', () => {
+  it('defaults to dark when the system is light', () => {
+    const { container } = render(<GlassTheme effects={false} />)
+    expect(container.firstElementChild).toHaveAttribute('data-dk-mode', 'dark')
+  })
+
   it('keeps sibling themes independent and provides a usable surface without canvas', () => {
     render(<><GlassTheme mode="light" effects={false}><GlassSurface data-testid="light">浅色</GlassSurface></GlassTheme><GlassTheme mode="dark" effects={false}><GlassSurface data-testid="dark">深色</GlassSurface></GlassTheme><button>普通按钮</button></>)
     expect(screen.getByTestId('light').closest('[data-dk-mode]')).toHaveAttribute('data-dk-mode', 'light')
@@ -20,7 +25,7 @@ describe('glass material isolation', () => {
     const listeners = new Set<() => void>()
     const query = { matches: false, addEventListener: vi.fn((_event, fn: () => void) => listeners.add(fn)), removeEventListener: vi.fn((_event, fn: () => void) => listeners.delete(fn)) }
     vi.spyOn(window, 'matchMedia').mockReturnValue(query as unknown as MediaQueryList)
-    const view = render(<GlassTheme effects={false}><GlassSurface>材质</GlassSurface></GlassTheme>)
+    const view = render(<GlassTheme mode="system" effects={false}><GlassSurface>材质</GlassSurface></GlassTheme>)
     expect(view.container.firstChild).toHaveAttribute('data-dk-mode', 'light')
     act(() => { query.matches = true; listeners.forEach(notify => notify()) })
     expect(view.container.firstChild).toHaveAttribute('data-dk-mode', 'dark')

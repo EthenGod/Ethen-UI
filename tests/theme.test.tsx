@@ -10,6 +10,12 @@ function PortaledContent() {
 }
 
 describe('theme isolation', () => {
+  it('defaults to dark when the system is light', () => {
+    const { container } = render(<Theme><PortaledContent /></Theme>)
+    expect(container.firstElementChild).toHaveAttribute('data-eu-mode', 'dark')
+    expect(screen.getByTestId('portaled')).toHaveTextContent('dark')
+  })
+
   it('keeps nested themes and their portaled content in the correct scope', () => {
     const { container } = render(<Theme mode="light" accent="teal"><Theme mode="dark" accent="rose"><PortaledContent /></Theme></Theme>)
     const portaled = screen.getByTestId('portaled')

@@ -20,7 +20,7 @@ type ThemeContextValue = {
   portalContainer: HTMLDivElement | null
 }
 
-const ThemeContext = createContext<ThemeContextValue>({ mode: 'system', resolvedMode: 'light', density: 'comfortable', accent: 'blue', motion: 'system', reducedMotion: false, portalContainer: null })
+const ThemeContext = createContext<ThemeContextValue>({ mode: 'dark', resolvedMode: 'dark', density: 'comfortable', accent: 'blue', motion: 'system', reducedMotion: false, portalContainer: null })
 
 export interface ThemeProps extends HTMLAttributes<HTMLDivElement> {
   mode?: ColorMode
@@ -30,7 +30,7 @@ export interface ThemeProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /** Scoped theme. Overlays portal into the same root so nested themes stay independent. */
-export function Theme({ mode = 'system', density = 'comfortable', accent = 'blue', motion = 'system', className, children, ...props }: ThemeProps) {
+export function Theme({ mode = 'dark', density = 'comfortable', accent = 'blue', motion = 'system', className, children, ...props }: ThemeProps) {
   const systemDark = useSystemDark(mode === 'system')
   const reducedMotion = useThemeReducedMotion(motion === 'reduced')
   const [portalContainer, setContainer] = useState<HTMLDivElement | null>(null)

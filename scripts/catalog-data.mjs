@@ -109,7 +109,7 @@ export const catalog = {
     { id: 'default', label: '默认风格组件库', import: '@ethengod/ui', provider: 'Theme', styles: ['@ethengod/ui/styles.css'], recommended: ['Button', 'Field', 'ToggleField', 'SelectField', 'Panel', 'Modal'] },
     { id: 'glass', label: '液态玻璃风格组件库', import: '@ethengod/ui/glass', provider: 'GlassTheme', styles: ['@ethengod/ui/glass.css'], recommended: ['GlassButton', 'GlassField', 'GlassSwitch', 'GlassSelect', 'GlassSlider', 'GlassSegmented', 'GlassDialog'] },
   ],
-  defaults: { library: 'default', mode: 'system', accent: 'blue', density: 'comfortable', motion: 'system' },
+  defaults: { library: 'default', mode: 'dark', accent: 'blue', density: 'comfortable', motion: 'system' },
   readingOrder: ['AI_INTEGRATION.md', 'DESIGN.md', 'COMPONENTS.md', 'RECIPES.md'],
   selectionRules: ['先选择 default 或 glass；已有项目保持原风格。', 'default 使用 Theme 与默认控件；glass 使用 GlassTheme 与 Glass 前缀控件。不要混用两套状态属性。', '默认风格中先找 recipe，再用 composition，最后组合 primitive；玻璃风格先找对应 Glass 控件。', 'category 是技术分类，不是第三套视觉风格；motion、layout、recipes 仅为按需技术入口。', '复用既有的业务状态、校验与请求；组件库不提供后端。', '真实导出和类型是 API 依据；不要从其他库类推参数。'],
   entries: items,

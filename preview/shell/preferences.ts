@@ -24,7 +24,7 @@ export function initialPreferences(): Preferences {
   const mode = query.get('mode')
   const scene = query.get('scene')
   return {
-    mode: mode === 'dark' || mode === 'system' ? mode : 'light',
+    mode: mode === 'light' || mode === 'system' ? mode : 'dark',
     reduced: query.get('motion') === 'reduced',
     scene: scene === 'blue' || scene === 'neutral' ? scene : 'ribbon',
   }
@@ -32,7 +32,7 @@ export function initialPreferences(): Preferences {
 
 export function previewHref(library: LibraryStyle, sample: boolean, { mode, reduced, scene }: Preferences) {
   const params = sample ? ['sample'] : []
-  if (mode !== 'light') params.push('mode=' + mode)
+  if (mode !== 'dark') params.push('mode=' + mode)
   if (reduced) params.push('motion=reduced')
   if (scene !== 'ribbon') params.push('scene=' + scene)
   return '?' + params.join('&') + '#' + library

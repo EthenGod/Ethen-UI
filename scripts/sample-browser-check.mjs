@@ -17,7 +17,7 @@ export async function checkSamples({ page, baseUrl, offlineUrl, check, screensho
     await page.goto('about:blank')
     await page.setViewportSize({ width, height })
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
-    await page.goto(baseUrl + '?sample#' + library)
+    await page.goto(baseUrl + '?sample&mode=light#' + library)
     await title.waitFor()
     await page.locator('.eu-proof-mat img').evaluate(img => img.decode())
     if (mode === 'dark') await button('切换深色模式').click()

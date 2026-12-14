@@ -126,12 +126,6 @@
   justify-self: end;
   font-weight: 600;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .eu-proof-root:not([data-reduce-motion="true"]) .eu-proof-glass .eu-proof-fields > button[data-pending] > svg {
-    animation: eu-proof-preview-spin 900ms var(--eu-icon-wait-ease) infinite;
-  }
-}
-@keyframes eu-proof-preview-spin { to { rotate: 1turn; } }
 .eu-proof-states { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 17px; border-top: 1px solid var(--proof-rule); }
 .eu-proof-states > span { font-size: var(--eu-preview-caption); color: var(--proof-muted); }
 .eu-proof-footer { border-top: 1px solid var(--proof-rule); min-height: 72px; margin-top: clamp(30px, 5vw, 72px); font-size: var(--eu-preview-caption); color: var(--proof-muted); }

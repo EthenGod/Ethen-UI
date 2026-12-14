@@ -125,6 +125,17 @@ export async function checkGlassGestureScope(browser, base) {
       try {
         await expect(header).toHaveAttribute(contact, '')
         await expect.poll(async () => (await boxSet())[0].height / before[0].height).toBeGreaterThan(1.008)
+        // The drag captures its base on the first move beyond the threshold.
+        // A press can still be growing when it first crosses 1.008.
+        await expect.poll(() => header.evaluate(async node => {
+          const held = node.getBoundingClientRect()
+          for (let i = 0; i < 3; i++) {
+            await new Promise(requestAnimationFrame)
+            const box = node.getBoundingClientRect()
+            if (box.width !== held.width || box.height !== held.height) return false
+          }
+          return true
+        })).toBe(true)
         const heldScale = assertLocked(before, await boxSet())
         for (const [dx, dy] of [[60, 2], [-53, 0], [4, 44]]) {
           await page.mouse.move(x + dx, y + dy, { steps: 5 })

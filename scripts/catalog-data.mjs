@@ -62,7 +62,7 @@ const items = [
     source: { name: 'shadcn/ui', revision: '0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4', license: 'MIT' },
     constraints: ['react-resizable-panels v4 API：orientation 与百分比字符串尺寸。','只在需要可调整分栏时导入 /layout。'],
   })),
-  entry('MotionProvider', 'provider', 'motion', '统一动效偏好，尊重系统和 Theme reduced motion', { constraints: ['reducedMotion: user | always；不会强制覆盖系统的减少动画。'] }),
+  entry('MotionProvider', 'provider', 'motion', '统一动效偏好，尊重系统、Theme 和 GlassTheme reduced motion', { constraints: ['reducedMotion 可选 user 或 always。系统或主题已要求减少动效时保持静止。', '默认风格用 styles.css，液态玻璃用 glass.css。两份样式都包含按需动效所需的规则。'] }),
   entry('useReducedMotionPreference', 'hook', 'motion', '自定义动效读取统一偏好 reduced motion preference'),
   entry('Reveal', 'motion', 'motion', '短距离进入视口的入场反馈 reveal enter', { example: '<Reveal><Panel title="概览">{children}</Panel></Reveal>' }),
   entry('StaggerList', 'motion', 'motion', '少量项目的依次出现 stagger list', { constraints: ['避免用于高频更新或大量数据；额外交错延迟上限 240ms。'] }),

@@ -49,6 +49,16 @@ const contrastRows = Object.entries(scenes).map(([scene, label]) => {
   return '<tr><th scope="row"><a href="#' + lowest.view + '">' + label + '</a></th><td>' + scores.length + '</td><td>' +
     lowest.min.toFixed(2) + '∶1</td><td>' + lowest.text + '</td></tr>'
 }).join('')
+const captions = after.contrast.filter(group => group.name.startsWith('captions-'))
+const captionRows = [['light','浅色','1440 × 900'],['dark','深色','320 × 700']].map(([mode,label,size]) => {
+  const samples = captions.filter(group => group.name.startsWith('captions-' + mode + '-'))
+  if (!captions.length) return ''
+  assert.equal(samples.length, Object.keys(scenes).length * 4)
+  const scores = samples.flatMap(group => group.scores)
+  assert(scores.length && scores.every(score => score.min >= 4.5 && score.pixels > 0))
+  return '<tr><th scope="row">' + label + '</th><td>' + size + '</td><td>' + scores.length +
+    '</td><td>' + Math.min(...scores.map(score => score.min)).toFixed(2) + '∶1</td></tr>'
+}).join('')
 const [oldVersion, newVersion] = [before, after].map(captureLabel)
 const html = `<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>320px 展厅复核 · Ethen UI</title><style>
@@ -62,15 +72,16 @@ table{border-collapse:collapse;width:100%;text-align:left;margin-top:12px}td,th{
 </style><main>
 <nav><a id="preview" href="../?mode=dark#glass">试用玻璃展厅</a><a href="../design-audit/index.html">上一轮全量巡检</a></nav>
 <h1>320px 展厅复核</h1>
-<p>Chrome ${after.browser}，320 × 700，设备像素比 1。右侧为文档原生滚动条，默认展厅内容宽 ${after.edges.find(e => e.name === 'default-dark-native').body}px，玻璃展厅内容宽 ${after.edges.find(e => e.name === 'glass-dark-native').body}px。抽屉锁定页面后，该位置显示文档底色。滚动条支持鼠标拖动。</p>
+<p>Chromium ${after.browser}，对照图为 320 × 700，设备像素比 1。原生滚动条下，默认展厅内容宽 ${after.edges.find(e => e.name === 'default-dark-native').body}px，玻璃展厅内容宽 ${after.edges.find(e => e.name === 'glass-dark-native').body}px。另测了滚动条自动显隐时的鼠标拖动和抽屉锁定后的页面宽度。</p>
 <label for="view">查看前后对照（${files.length} 组）</label><select id="view">${options}</select>
 <nav><a href="#default-dark-native">默认深色</a><a href="#glass-dark-native">玻璃深色</a><a href="#glass-light-drawer-native">浅色抽屉</a><a href="#usage-buttons">最小用法</a></nav>
 <div class="pair"><figure><figcaption>修改前 · ${oldVersion}</figcaption><a id="old"><img width="320" height="700" alt=""></a></figure>
 <figure><figcaption>修改后 · ${newVersion}</figcaption><a id="current"><img width="320" height="700" alt=""></a></figure></div>
 <h2>深色玻璃表单</h2><p>在实际文字位置取样，用字形下方的合成背景和文字前景计算对比。覆盖标题、辅助文字、必填及错误提示、禁用标签、滑块、弹窗和抽屉。点击场景可查看对应原图。</p>
 <table><thead><tr><th>场景</th><th>样本</th><th>最低对比</th><th>文字</th></tr></thead><tbody>${contrastRows}</tbody></table>
-<h2>使用代码</h2><p>22 张组件卡及两套接入指南标为「最小用法」。影集的「封面表单源码」来自该页实际运行的表单，复制版本使用包的公开入口。</p>
-<h2>玻璃降级</h2><p>本机没有 Firefox。Chromium 中单独移除选择框增强规则后，可用原生选择框和键盘切换选项。减少透明度时两种配色均使用实色背景。强制颜色模式交还系统滚动条配色，抽屉可用 Escape 关闭并回焦。</p>
+${captionRows ? '<h2>玻璃控件文字</h2><p>单独核对修改后三种背景上的分段选项、滑块数值与端点、选择框说明和按钮反馈。仅统计取样区域。</p><table><thead><tr><th>配色</th><th>视口</th><th>样本</th><th>最低对比</th></tr></thead><tbody>' + captionRows + '</tbody></table>' : ''}
+<h2>使用代码</h2><p>两套展厅的组件卡提供「最小用法」。影集的「封面表单源码」来自该页实际运行的表单，复制版本使用包的公开入口。</p>
+<h2>玻璃降级</h2><p>Chromium 中单独移除选择框增强规则后，可用原生选择框和键盘切换选项。减少透明度时两种配色均使用实色背景。强制颜色模式交还系统滚动条配色，抽屉可用 Escape 关闭并回焦。</p>
 </main><script>
 const select=document.getElementById('view')
 function show() {

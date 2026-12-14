@@ -1,25 +1,28 @@
 'use client'
 
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent } from 'react'
-import { useOverlayPosition } from 'react-aria/useOverlayPosition'
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent } from 'react'
 import { ScrollArea } from '../components/scroll-area.js'
+import { useSearchChoice, withSelection } from './choice.js'
 import { FocusShade } from './focus-shade.js'
 import type { FocusSearchProps, SearchFieldSkinProps, SearchItem, SearchSurface } from './types.js'
 
-const Suggestion = memo(function Suggestion({ listId, itemId, title, name, index, active, onPoint, onActivate }: {
-  listId: string; itemId: string; title: string; name?: string; index: number; active: boolean
-  onPoint: (id: string) => void; onActivate: (index: number, detail: number) => void
+const Suggestion = memo(function Suggestion({ listId, itemId, title, name, index, selected, onPoint, onActivate }: {
+  listId: string; itemId: string; title: string; name?: string; index: number; selected: boolean
+  onPoint: (id: string, index: number) => void; onActivate: (index: number, detail: number) => void
 }) {
-  return <li role="option" id={listId + '-' + itemId} aria-selected={active}
-    onPointerMove={event => { if (!event.buttons && event.pointerType === 'mouse') onPoint(itemId) }}
+  return <li role="option" id={listId + '-' + index} aria-selected={selected}
+    onPointerMove={event => {
+      if (event.pointerType === 'mouse' && !event.buttons && (event.movementX || event.movementY)) onPoint(itemId, index)
+    }}
     onClick={event => onActivate(index, event.detail)}>
     <span>{title}</span>{name && <code>{name}</code>}
   </li>
 })
 
-export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, resultsRef, className = '', onValueChange,
-  label = '搜索', placeholder = '搜索…', clearLabel = '清除搜索', suggestionsLabel = '搜索建议', Field, Surface, reduced }:
+export function InlineSearch<T extends SearchItem>(props:
   FocusSearchProps<T> & { Field: ComponentType<SearchFieldSkinProps>; Surface: SearchSurface; reduced: boolean }) {
+  const { value, matches, inputRef, resultsRef, className = '', onValueChange,
+    label = '搜索', placeholder = '搜索…', clearLabel = '清除搜索', suggestionsLabel = '搜索建议', Field, Surface, reduced } = props
   const ownInput = useRef<HTMLInputElement>(null)
   const input = inputRef ?? ownInput
   const id = useId()
@@ -31,23 +34,16 @@ export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, r
   const [draft, setDraft] = useState<string | null>(null)
   const [request, setRequest] = useState<'all' | 'query' | null>(null)
   const [focused, setFocused] = useState(false)
-  const [active, setActive] = useState<string | null>(null)
   const open = Boolean(request && (request === 'all' || value.trim()) && matches.length && draft === null)
+  const { active, select, move } = useSearchChoice(matches, list, open)
   const [retained, setRetained] = useState<readonly T[]>([])
   const options = open ? matches : retained
-  const [resultSide, setResultSide] = useState<'bottom end' | 'top end'>('bottom end')
-  const { overlayProps, placement, updatePosition } = useOverlayPosition({
-    targetRef: field, overlayRef: layer, scrollRef: list, placement: resultsRef ? resultSide : 'bottom end',
-    shouldFlip: !resultsRef,
-    offset: 6, containerPadding: 10, isOpen: open,
-  })
 
   useLayoutEffect(() => {
     const anchor = field.current, results = resultsRef?.current
     if (!open || !anchor || !results) return
     const box = anchor.getBoundingClientRect(), region = results.getBoundingClientRect()
     const above = region.bottom <= box.top
-    setResultSide(above ? 'top end' : 'bottom end')
     const win = anchor.ownerDocument.defaultView!, view = win.visualViewport
     const top = view?.offsetTop ?? 0, height = view?.height ?? win.innerHeight
     const room = above ? box.top - top : top + height - box.bottom
@@ -56,28 +52,13 @@ export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, r
     // later scrolling leaves the user in control and only limits menu height.
     if (room < Math.min(112, height / 3)) {
       anchor.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
-      updatePosition()
     }
-  }, [open, resultsRef, updatePosition])
-
-  useEffect(() => {
-    if (!open) return
-    let frame = 0
-    // An outer scrollport can move the trigger. Scrolling suggestions never
-    // repositions their own panel.
-    function scroll() {
-      if (!frame) frame = requestAnimationFrame(() => { frame = 0; updatePosition() })
-    }
-    const doc = field.current!.ownerDocument
-    function moved(event: Event) { if (!list.current?.contains(event.target as Node)) scroll() }
-    doc.addEventListener('scroll', moved, { capture: true, passive: true })
-    return () => { doc.removeEventListener('scroll', moved, true); cancelAnimationFrame(frame) }
-  }, [open, updatePosition])
+  }, [open, resultsRef])
 
   useLayoutEffect(() => {
     if (open) { setRetained(matches); return }
     // The glass and its last rows stay together until the exit has painted.
-    const motion = layer.current?.getAnimations() ?? []
+    const motion = layer.current?.getAnimations?.() ?? []
     if (!motion.length) { setRetained(previous => previous.length ? [] : previous); return }
     let current = true
     void Promise.allSettled(motion.map(animation => animation.finished)).then(() => {
@@ -100,22 +81,13 @@ export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, r
     }
   }, [focused])
 
-  useLayoutEffect(() => {
-    const menu = list.current
-    const option = active && menu?.querySelector<HTMLElement>('[aria-selected="true"]')
-    if (!open || !menu || !option) return
-    const top = option.offsetTop, bottom = top + option.offsetHeight
-    if (top < menu.scrollTop) menu.scrollTop = top
-    else if (bottom > menu.scrollTop + menu.clientHeight) menu.scrollTop = bottom - menu.clientHeight
-  }, [open, active])
-
-  const close = useCallback(() => { setRequest(null); setActive(null) }, [])
+  const close = useCallback(() => { setRequest(null); select(undefined) }, [select])
   const dismiss = useCallback(() => { close(); setFocused(false) }, [close])
   function change(text: string) {
     if (input.current?.ownerDocument.activeElement === input.current) setFocused(true)
     if (composing.current) { setDraft(text); return }
     setRequest(text.trim() && input.current?.ownerDocument.activeElement === input.current ? 'query' : null)
-    setActive(null)
+    select(undefined)
     onValueChange(text)
   }
   const choose = useCallback((item: T) => {
@@ -147,23 +119,23 @@ export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, r
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       if (!matches.length) return
       event.preventDefault()
-      const i = open ? matches.findIndex(item => item.id === active) : -1
+      const i = open ? active : -1
       const step = event.key === 'ArrowDown' ? 1 : -1
       const next = i < 0 ? (step > 0 ? 0 : matches.length - 1) : Math.max(0, Math.min(i + step, matches.length - 1))
-      setFocused(true); setRequest('all'); setActive(matches[next].id)
+      setFocused(true); setRequest('all'); move(next)
     } else if (event.key === 'Enter' && open) {
       event.preventDefault()
-      const item = matches.find(option => option.id === active)
-      if (item) choose(item)
+      if (active >= 0) choose(matches[active])
       else dismiss()
     } else if (event.key === 'Tab') dismiss()
   }
-  const room = overlayProps.style?.maxHeight
+  // Refresh labels on every parent render, even if the caller reuses the array.
+  const rows = useMemo(() => options.map((item, index) => <Suggestion key={item.id} listId={id} itemId={item.id} title={item.title}
+    name={item.name} index={index} selected={false} onPoint={select} onActivate={activate} />), [props, options, id, select, activate])
   const popup = options.length ? <div ref={layer} className="eu-suite-search-layer"
-    style={{ ...overlayProps.style, '--eu-suggestion-room': typeof room === 'number' ? room + 'px' : room, zIndex: 6 } as CSSProperties} data-side={placement ?? 'bottom'}
     data-closed={open ? undefined : ''} aria-hidden={open ? undefined : true} inert={!open}>
     <Surface className="eu-suite-suggestions">
-      <ScrollArea className="eu-suite-suggestion-scroll" viewport={<div ref={list} />}
+      <ScrollArea className="eu-suite-suggestion-scroll" viewport={<div ref={list} />} resetKey={open ? value : undefined}
         content={<ul id={id} role="listbox" aria-label={suggestionsLabel}
         onPointerDown={event => { press.current = { x: event.clientX, y: event.clientY, moved: false } }}
         onPointerMove={event => {
@@ -171,8 +143,7 @@ export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, r
         }}
         onPointerCancel={() => { press.current = null }}
         onMouseDown={event => { if ((event.target as Element).closest('[role="option"]')) event.preventDefault() }} />}>
-        {options.map((item, index) => <Suggestion key={item.id} listId={id} itemId={item.id} title={item.title}
-          name={item.name} index={index} active={active === item.id} onPoint={setActive} onActivate={activate} />)}
+        {withSelection(rows, active)}
       </ScrollArea>
     </Surface>
   </div> : null
@@ -201,10 +172,10 @@ export function InlineSearch<T extends SearchItem>({ value, matches, inputRef, r
       setDraft(null)
       change(input.current.value)
     }}>
-    <FocusShade active={focused} reduced={reduced} field={field} popup={layer} popupOpen={open} results={resultsRef} onDismiss={dismiss} />
+    <FocusShade active={focused} reduced={reduced} field={field} popup={layer} list={list} popupOpen={open} results={resultsRef} onDismiss={dismiss} />
     <Field label={label} placeholder={placeholder} clearLabel={clearLabel} inputRef={input} value={draft ?? value} onChange={change} suggestions={popup}
       inputProps={{ role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': open,
-        'aria-controls': open ? id : undefined, 'aria-activedescendant': open && active ? id + '-' + active : undefined,
+        'aria-controls': open ? id : undefined, 'aria-activedescendant': open && active >= 0 ? id + '-' + active : undefined,
         autoComplete: 'off', autoCorrect: 'off', autoCapitalize: 'none', spellCheck: false }} />
   </div>
 }

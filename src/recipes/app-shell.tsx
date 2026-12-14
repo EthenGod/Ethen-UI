@@ -4,6 +4,7 @@ import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type Re
 import { Menu, X } from 'lucide-react'
 import { Button } from '../components/index.js'
 import { cn } from '../lib/cn.js'
+import { watchContentSize } from '../lib/content-size.js'
 
 export interface NavigationItem {
   id: string
@@ -34,6 +35,12 @@ function isMobileWidth() {
   return window.matchMedia?.(mobileQuery).matches ?? false
 }
 
+function focusNavigation(sidebar: HTMLElement, fallback: HTMLElement | null) {
+  const current = sidebar.querySelector<HTMLButtonElement>('.eu-app-nav-item[aria-current="page"]')
+  const target = current ?? sidebar.querySelector<HTMLButtonElement>('button:not(:disabled)') ?? fallback
+  target?.focus()
+}
+
 /** A controlled application frame. Navigation remains the application's responsibility. */
 export function AppShell({ brand, items, activeItem, onNavigate, children, header, footer, navigationLabel = '主导航', className }: AppShellProps) {
   const id = useId()
@@ -45,6 +52,7 @@ export function AppShell({ brand, items, activeItem, onNavigate, children, heade
   const headerRef = useRef<HTMLElement>(null)
   const sidebarRef = useRef<HTMLElement>(null)
   const contentRef = useRef<HTMLElement>(null)
+  const navigationFocus = useRef<HTMLElement | null>(null)
 
   useLayoutEffect(() => {
     const header = headerRef.current, sidebar = sidebarRef.current
@@ -52,12 +60,11 @@ export function AppShell({ brand, items, activeItem, onNavigate, children, heade
     // An embedded shell may start below another toolbar, or have a wrapped header.
     const align = () => sidebar.style.setProperty('--eu-nav-top', Math.max(0, header.getBoundingClientRect().bottom) + 'px')
     align()
-    const resize = new ResizeObserver(align)
-    resize.observe(header)
+    const stop = watchContentSize(header, align)
     window.addEventListener('scroll', align, { capture: true, passive: true })
     window.addEventListener('resize', align)
     return () => {
-      resize.disconnect()
+      stop()
       window.removeEventListener('scroll', align, true)
       window.removeEventListener('resize', align)
     }
@@ -68,10 +75,24 @@ export function AppShell({ brand, items, activeItem, onNavigate, children, heade
     // Resizing an already open shell must leave the user's current focus alone.
     if (!menuOpen || !isMobileWidth()) return
     const sidebar = sidebarRef.current
-    const selected = sidebar?.querySelector<HTMLButtonElement>('[aria-current="page"]')
-    const target = selected ?? sidebar?.querySelector<HTMLButtonElement>('button')
-    target?.focus()
+    if (sidebar) focusNavigation(sidebar, toggleRef.current)
   }, [menuOpen])
+
+  useLayoutEffect(() => {
+    // A breakpoint can hide the focused control. Removing an item can
+    // disconnect it without a blur event. Never reclaim focus from an editor.
+    const last = navigationFocus.current
+    const sidebar = sidebarRef.current
+    const toggle = toggleRef.current
+    if (!last || !sidebar || !toggle) return
+    const closed = mobile && !menuOpen
+    if (last.isConnected && (last === toggle ? mobile : !closed)) return
+    navigationFocus.current = null
+    const doc = sidebar.ownerDocument
+    if (doc.activeElement !== last && doc.activeElement !== doc.body) return
+    if (closed) toggle.focus()
+    else focusNavigation(sidebar, mobile ? toggle : contentRef.current)
+  })
 
   const navigate = (next: string) => {
     onNavigate(next)
@@ -80,7 +101,14 @@ export function AppShell({ brand, items, activeItem, onNavigate, children, heade
   }
 
   return (
-    <div className={cn('eu-app-shell', className)} onKeyDown={event => {
+    <div className={cn('eu-app-shell', className)} onFocusCapture={event => {
+      const target: HTMLElement = event.target
+      navigationFocus.current = target === toggleRef.current || sidebarRef.current?.contains(target) ? target : null
+    }} onBlurCapture={event => {
+      if (event.target !== navigationFocus.current) return
+      // The browser can blur the old target before the media query listener runs.
+      if (event.relatedTarget || isMobileWidth() === mobile) navigationFocus.current = null
+    }} onKeyDown={event => {
       if (event.key !== 'Escape' || event.defaultPrevented || !mobile || !menuOpen) return
       if (event.target !== toggleRef.current && !sidebarRef.current?.contains(event.target as Node)) return
       event.stopPropagation()
@@ -96,7 +124,7 @@ export function AppShell({ brand, items, activeItem, onNavigate, children, heade
               onClick={() => navigate(item.id)}>
               {item.icon && <span className="eu-app-nav-icon" aria-hidden="true">{item.icon}</span>}
               <span>{item.label}</span>
-              {item.badge && <span className="eu-app-nav-badge">{item.badge}</span>}
+              {item.badge || item.badge === 0 ? <span className="eu-app-nav-badge">{item.badge}</span> : null}
             </button>
           ))}
         </nav>

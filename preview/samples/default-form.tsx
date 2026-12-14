@@ -2,6 +2,8 @@ import { Maximize2 } from 'lucide-react'
 import { Button, Field, SelectField, Spinner } from '../../src/index.js'
 import { formats, type CoverFormProps } from './model.js'
 
+const previewIcon = { width: 'max(16px, 1rem)', height: 'max(16px, 1rem)', margin: 0 }
+
 export function CoverForm({ title, format, buttonState, onTitleChange, onFormatChange, onPreview }: CoverFormProps) {
   const error = title.trim() ? undefined : '请输入封面标题'
   const pending = buttonState === 'pending'
@@ -16,9 +18,9 @@ export function CoverForm({ title, format, buttonState, onTitleChange, onFormatC
     <Button type="submit" variant="primary" aria-haspopup="dialog" isPending={pending}
       isDisabled={Boolean(error) || buttonState === 'disabled'}>
       {pending ? '准备预览' : '预览封面'}
-      <span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', inlineSize: 16 }}>
-        {pending ? <Spinner size="sm" color="current" /> : <Maximize2 size={16} data-eu-icon-action="expand" aria-hidden="true" />}
-      </span>
+      {pending
+        ? <Spinner size="sm" color="current" style={previewIcon} aria-hidden="true" />
+        : <Maximize2 size={16} style={previewIcon} data-eu-icon-action="expand" aria-hidden="true" />}
     </Button>
   </form>
 }

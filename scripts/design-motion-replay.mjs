@@ -54,10 +54,15 @@ async function record(page, session, scenario) {
     const event = await page.evaluate(index => window.__euReplayInput[index], marker.count)
     actions.push({ name, time: Math.round((event?.epoch ?? marker.epoch) - start) })
   }
-  // Hold the final result for comparison, including actions delayed by input readiness.
-  const duration = Math.max(scenario.steps.at(-1)[0], actions.at(-1).time) + (scenario.tail ?? 520)
-  await wait(Math.max(0, duration - (performance.now() - clock)))
+  // A slow paint can land after the planned hold, even when the input value
+  // has changed. Keep recording until it settles and use the page clock for
+  // the cutoff, just as we do for the start and the input timestamps.
+  const holdUntil = Math.max(scenario.steps.at(-1)[0], actions.at(-1).time) + (scenario.tail ?? 520)
+  await wait(Math.max(0, holdUntil - (performance.now() - clock)))
+  await settledFrame(page)
   await session.send('Page.stopScreencast')
+  const end = await page.evaluate(() => performance.timeOrigin + performance.now())
+  const duration = Math.ceil(end - start)
   const outcome = await scenario.verify()
   const samples = [{ time: 0, data: initial }]
   for (const { epoch, data } of frames) {

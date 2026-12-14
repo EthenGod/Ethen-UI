@@ -5,6 +5,15 @@
   initial-value: 1;
 }
 .eu-glass-theme {
+  /* Static and reduced themes must not inherit an outer surface's map. */
+  --dk-glass-optics: initial;
+  --eu-type-caption: max(12px, .75rem);
+  --eu-type-body: max(14px, .875rem);
+  --eu-type-heading: max(17px, 1.0625rem);
+  --eu-type-title: max(26px, 1.625rem);
+  --eu-glass-secondary-text: var(--dk-muted);
+  --dk-body: var(--eu-type-body);
+  --dk-caption: var(--eu-type-caption);
   min-width: 0;
   color: var(--dk-text);
   font: var(--dk-body)/1.5 var(--dk-font);
@@ -14,27 +23,65 @@
   [data-eu-glass-host="group"] { touch-action: pan-y pinch-zoom; }
   [data-eu-glass-host="group"][data-dk-glass-motion] { --dk-button-press: 1; }
   [data-eu-glass-host="group"] :is(a, button) { user-select: none; }
+  /* Use the button's own blur until its individual map is ready. */
+  .dk-button { --dk-glass-optics: initial; }
   .dk-muted { color: var(--dk-muted); font-size: var(--dk-caption); }
   .dk-error { color: var(--eu-glass-error, #b42318); }
   .eu-glass-required { margin-inline-start: .2em; color: var(--eu-glass-error, #b42318); }
+  :scope[data-dk-mode='light'] {
+    --eu-glass-error: #a92319;
+    --eu-glass-secondary-text: color-mix(in srgb, var(--dk-muted) 70%, var(--dk-text));
+  }
   :scope[data-dk-mode='dark'] { --eu-glass-error: #ff9b91; }
+  /* A sibling's wrapped error must not stretch the label, control or help rows. */
+  .dk-field { align-content: start; }
   .dk-field > label, .dk-segmented > legend, .dk-range-heading > label {
     color: var(--dk-text);
     font-size: var(--dk-body);
-    line-height: 20px;
     font-weight: 500;
   }
+  .dk-field > label, .dk-segmented > legend, .dk-range-heading > label,
+  .dk-button:not([data-size="icon"]) { line-height: max(20px, 1.42857em); }
+  :is(.dk-segments, .dk-tab-list) > button, .dk-slider-endpoints { font-size: var(--dk-caption); }
   .dk-field:has(:is(input, select):disabled) > label { color: var(--dk-muted); }
   .dk-field :is(input, select)[aria-invalid='true'] {
     --dk-field-ring: var(--eu-glass-error, #b42318);
     border-color: var(--dk-field-ring);
   }
   .dk-field :is(.dk-muted, .dk-error) { font-size: var(--dk-caption); line-height: 1.45; overflow-wrap: anywhere; }
-  .dk-field input[readonly] { color:var(--dk-muted); }
+  .dk-field > :is(.dk-muted, input[readonly]) {
+    color: color-mix(in srgb, var(--dk-muted) 84%, var(--dk-text));
+  }
+
+  /* Text sits on both the scene and the moving pane. Leave the shared
+     material colors alone so the blur, tint and hover wash stay the same. */
+  .dk-range-heading output, .dk-slider-endpoints, .dk-segments > button,
+  .dk-button[data-variant='ghost'] { color: var(--eu-glass-secondary-text); }
+  :scope[data-dk-mode='light'] .dk-field > :is(.dk-muted, input[readonly]) { color: var(--eu-glass-secondary-text); }
+  :scope[data-dk-mode='light'] .dk-segments { --dk-glass-selected-text: color-mix(in srgb, var(--dk-accent) 74%, black); }
+  :scope[data-dk-mode='dark'] .dk-segments { --dk-glass-selected-text: color-mix(in srgb, var(--dk-accent) 91%, white); }
 
   /* Glass surfaces can live in horizontal as well as vertical scrollports. */
   .dk-glass-surface, .dk-button, .dk-segments, .dk-tab-list,
   .dk-segments > button, .dk-tab-list > button { touch-action: manipulation; }
+  :is(.dk-segments, .dk-tab-list) > button { max-inline-size: 100%; overflow-wrap: anywhere; }
+  /* Reserve the selected weight before it is needed. Both versions share
+     the same grid cell so a longer caption also reserves its line breaks. */
+  .eu-glass-segment-label { display: grid; pointer-events: none; }
+  .eu-glass-segment-label > span, .eu-glass-segment-label::after {
+    grid-area: 1 / 1;
+    align-self: center;
+  }
+  .eu-glass-segment-label::after {
+    content: attr(data-eu-label);
+    font-weight: 600;
+    visibility: hidden;
+  }
+  /* Keep both ends of the lens on the same trajectory when it narrows.
+     Ease-out on size alone lets the trailing edge cross the track. */
+  [data-dk-selection-ready] > .dk-selection-pane {
+    transition-timing-function: var(--dk-spring), var(--dk-spring), var(--dk-spring), ease-out;
+  }
 
   @supports (appearance: base-select) and selector(::picker(select)) {
     select[data-dk-picker] { --dk-menu-shift: 0px; }
@@ -43,6 +90,17 @@
          Leave room for its two 4px margins when neither side fits half a viewport. */
       max-block-size: min(20rem, 50dvh, calc(100% - 8px));
       transform-origin: center top;
+    }
+    /* On native End, WebKit can use the unwrapped list height if its preferred
+       width depends on an anchor. Constrain intrinsic sizing to the field so
+       wrapped options contribute before the browser scrolls to the last row. */
+    @supports (min-inline-size: min(anchor-size(width), 100vi - 16px)) {
+      select[data-dk-picker]::picker(select) {
+        --eu-picker-width: min(anchor-size(width), 100vi - 16px);
+        inline-size: min-content;
+        min-inline-size: var(--eu-picker-width);
+        max-inline-size: var(--eu-picker-width);
+      }
     }
     select[data-eu-picker-side='above']::picker(select) { transform-origin: center bottom; }
     /* Keep the CSS-only lens painted outside its zero-height holder without
@@ -130,8 +188,8 @@
     outline: none;
   }
   .dk-dialog-header {
-    --eu-glass-heading-size: 1.625rem;
-    --eu-glass-heading-line: 2rem;
+    --eu-glass-heading-size: var(--eu-type-title);
+    --eu-glass-heading-line: max(32px, 2rem);
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -139,7 +197,7 @@
   }
   .dk-dialog-header > div { min-width: 0; overflow-wrap: anywhere; }
   .dk-dialog[data-variant] .dk-dialog-header h2 {
-    margin: 0 0 .5rem;
+    margin: 0 0 max(8px, .5rem);
     font-size: var(--eu-glass-heading-size);
     line-height: var(--eu-glass-heading-line);
     font-weight: 600;
@@ -168,7 +226,7 @@
     background-color: color-mix(in srgb, var(--dk-text) 12%, transparent);
   }
   @media (max-width: 26rem), (max-height: 30rem) {
-    .dk-dialog-header { --eu-glass-heading-size: 1.0625rem; --eu-glass-heading-line: 1.5rem; }
+    .dk-dialog-header { --eu-glass-heading-size: var(--eu-type-heading); --eu-glass-heading-line: max(24px, 1.5rem); }
   }
   .dk-dialog-body {
     overflow: auto;
@@ -249,47 +307,46 @@
   @keyframes eu-glass-sheet-in { from { transform: var(--eu-glass-sheet-hidden); } to { transform: translateX(0); } }
   @keyframes eu-glass-sheet-out { from { transform: translateX(0); } to { transform: var(--eu-glass-sheet-hidden); } }
 
-  /* Native transitions reverse from the current shade, position and surface strength. */
+  /* Keep transition targets and fallback animation names stable through
+     a change of motion preference. The exit owns the shade and panel. */
   @supports (transition-behavior: allow-discrete) {
-    @media (prefers-reduced-motion: no-preference) {
-      .eu-glass-shade { opacity: 1; transition: opacity var(--dk-enter) ease-out; }
-      .eu-glass-overlay:is([data-entering], [data-exiting]) > .eu-glass-shade { animation: none; }
-      .eu-glass-overlay[data-exiting] > .eu-glass-shade { opacity: 0; transition: opacity var(--dk-exit) ease-in; }
-      .dk-dialog[data-variant] {
-        --eu-glass-panel-start: translateY(8px) scale(.97);
-        --eu-panel-time: var(--dk-enter);
-        --eu-panel-ease: var(--dk-spring);
-        transform: none;
-        transition: transform var(--eu-panel-time) var(--eu-panel-ease);
-      }
+    .eu-glass-shade { opacity: 1; transition: opacity var(--dk-enter) ease-out; }
+    .eu-glass-overlay:is([data-entering], [data-exiting]) > .eu-glass-shade { animation: none; }
+    .eu-glass-overlay[data-exiting] > .eu-glass-shade { opacity: 0; transition: opacity var(--dk-exit) ease-in; }
+    .dk-dialog[data-variant] {
+      --eu-glass-panel-start: translateY(8px) scale(.97);
+      --eu-panel-time: var(--dk-enter);
+      --eu-panel-ease: var(--dk-spring);
+      transform: none;
+      transition: transform var(--eu-panel-time) var(--eu-panel-ease);
+    }
+    .dk-dialog[data-variant='dialog'] {
+      transition-property: transform, --eu-glass-dialog-strength, background-color, border-color, box-shadow;
+      transition-timing-function: var(--eu-panel-ease), ease-out, ease-out, ease-out, ease-out;
+    }
+    .dk-dialog[data-variant='sheet'] { --eu-glass-panel-start: var(--eu-glass-sheet-hidden); }
+    .dk-dialog[data-variant]:is([data-entering], [data-exiting]) { animation: none; }
+    .dk-dialog[data-variant][data-entering]:not([data-exiting]) { transform: var(--eu-glass-panel-start); }
+    .dk-dialog[data-variant][data-exiting] {
+      --eu-panel-time: var(--dk-exit);
+      --eu-panel-ease: ease-in;
+      transition-timing-function: ease-in;
+      transform: var(--eu-glass-panel-start);
+    }
+    .dk-dialog[data-variant='dialog']:is([data-entering]:not([data-exiting]), [data-exiting]) {
+      --eu-glass-dialog-strength: 0;
+      background-color: var(--eu-dialog-frame-tint, transparent);
+      border-color: transparent;
+      box-shadow: none;
+    }
+    @starting-style {
+      .eu-glass-shade { opacity: 0; }
+      .dk-dialog[data-variant] { transform: var(--eu-glass-panel-start); }
       .dk-dialog[data-variant='dialog'] {
-        transition-property: transform, --eu-glass-dialog-strength, background-color, border-color, box-shadow;
-        transition-timing-function: var(--eu-panel-ease), ease-out, ease-out, ease-out, ease-out;
-      }
-      .dk-dialog[data-variant='sheet'] { --eu-glass-panel-start: var(--eu-glass-sheet-hidden); }
-      .dk-dialog[data-variant]:is([data-entering], [data-exiting]) { animation: none; }
-      .dk-dialog[data-variant][data-entering]:not([data-exiting]) { transform: var(--eu-glass-panel-start); }
-      .dk-dialog[data-variant][data-exiting] {
-        --eu-panel-time: var(--dk-exit);
-        --eu-panel-ease: ease-in;
-        transition-timing-function: ease-in;
-        transform: var(--eu-glass-panel-start);
-      }
-      .dk-dialog[data-variant='dialog']:is([data-entering]:not([data-exiting]), [data-exiting]) {
         --eu-glass-dialog-strength: 0;
         background-color: var(--eu-dialog-frame-tint, transparent);
         border-color: transparent;
         box-shadow: none;
-      }
-      @starting-style {
-        .eu-glass-shade { opacity: 0; }
-        .dk-dialog[data-variant] { transform: var(--eu-glass-panel-start); }
-        .dk-dialog[data-variant='dialog'] {
-          --eu-glass-dialog-strength: 0;
-          background-color: var(--eu-dialog-frame-tint, transparent);
-          border-color: transparent;
-          box-shadow: none;
-        }
       }
     }
   }
@@ -300,27 +357,34 @@
     --dk-exit: 0ms;
     --dk-slide: 0ms;
   }
-  :scope[data-eu-glass-reduced='true'] :is(.dk-button, .dk-switch, .dk-thumb, .dk-selection-pane, .dk-slider-thumb, .dk-dialog, .dk-tooltip) {
+  :scope[data-eu-glass-reduced='true'] :is(.dk-button, .dk-switch, .dk-thumb, .dk-selection-pane, .dk-slider-thumb) {
     transition: none !important;
     animation: none !important;
   }
-  :scope[data-eu-glass-reduced='true'] .eu-glass-shade { animation: none !important; }
-  :scope[data-eu-glass-reduced='true'] :is(.dk-button[data-pressed], .dk-tooltip) { transform: none !important; }
+  :scope[data-eu-glass-reduced='true'] :is(.dk-dialog, .dk-tooltip, .eu-glass-shade) {
+    transition-duration: 0s !important;
+    animation-duration: .001ms !important;
+  }
+  :scope[data-eu-glass-reduced='true'] .dk-button[data-pressed] { transform: none !important; }
   :scope[data-eu-glass-reduced='true'] .dk-slider-control.is-scrubbing .dk-slider-thumb { scale: 1; }
   @media (prefers-reduced-motion: reduce) {
-    .dk-dialog, .dk-tooltip, .eu-glass-shade { animation: none !important; }
+    .dk-dialog, .dk-tooltip, .eu-glass-shade { transition-duration: 0s !important; animation-duration: .001ms !important; }
     .dk-button, .dk-switch, .dk-thumb { transition: none !important; }
   }
   @media (forced-colors: active) {
     /* Keep the system selection colors paired. Automatic text backplates
        would otherwise put a Canvas patch behind HighlightText. */
-    .dk-segments[data-dk-selection-ready] > .dk-selection-pane { transition: none; }
-    .dk-segments > button[aria-checked='true'] {
+    [data-dk-selection-ready] > .dk-selection-pane,
+    :is(.dk-segments, .dk-tab-list) > button { transition: none; }
+    [data-dk-selection-ready] > button:is([aria-checked='true'], [aria-selected='true']) {
       forced-color-adjust: none;
       color: HighlightText;
-      background: Highlight;
+      background: transparent;
     }
-    .dk-segments > button[aria-checked='true']:focus-visible { outline-color: HighlightText; }
+    [data-dk-selection-ready] > button:is([aria-checked='true'], [aria-selected='true']):focus-visible {
+      outline: 2px solid HighlightText;
+      outline-offset: -4px;
+    }
     .dk-field :is(input, select), .dk-dialog, .dk-tooltip { background: Canvas; color: CanvasText; border-color: ButtonText; }
     .eu-glass-shade { background: Canvas; opacity: .8; }
     .dk-switch { background: ButtonFace; border-color: ButtonText; forced-color-adjust: none; }

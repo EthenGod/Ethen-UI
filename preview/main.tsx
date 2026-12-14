@@ -5,6 +5,7 @@ import { ConfirmationGlyph } from '../src/components/confirmation-glyph.js'
 import { ArrowRight, BookOpen, Code2, Download, Droplets, Layers2, Moon, Sun } from 'lucide-react'
 import { name as packageName, version as packageVersion } from '../package.json'
 import { ScrollArea } from '../src/components/scroll-area.js'
+import { watchContentSize } from '../src/lib/content-size.js'
 import { observeDocumentScrollbar } from './shell/document-scrollbar.js'
 import { Theme, useTheme, type ColorMode } from '../src/theme.js'
 import { Notice } from '../src/components/index.js'
@@ -115,12 +116,11 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
     const stopScrollbar = observeDocumentScrollbar(header)
     const style = document.documentElement.style
     const measure = () => style.setProperty('--eu-gallery-header-height', header.offsetHeight + 'px')
-    const observer = new ResizeObserver(measure)
+    const stopMeasuring = watchContentSize(header, measure)
     syncHeaderHeight.current = measure
     measure()
-    observer.observe(header)
     return () => {
-      observer.disconnect()
+      stopMeasuring()
       stopScrollbar?.()
       syncHeaderHeight.current = null
       style.removeProperty('--eu-gallery-header-height')
@@ -198,7 +198,11 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       setLibrary(next)
     }
   }
-  function inspect(item: ShowcaseItem, tab: InspectMode) { setInspected(item); setInspectorTab(tab); setInspectorOpen(true) }
+  const inspect = useCallback((item: ShowcaseItem, tab: InspectMode) => {
+    setInspected(item)
+    setInspectorTab(tab)
+    setInspectorOpen(true)
+  }, [])
   const openSearchResult = (item: ShowcaseItem) => inspect(item, 'preview')
   if (!library) return loading
   return <ActiveSkin library={library}><div ref={attachShell} className="eu-suite-shell" onFocusCapture={event => {

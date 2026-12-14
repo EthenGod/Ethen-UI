@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { AnimatedNumber, BorderBeam, ContentTransition, MotionProvider, Reveal, StaggerList } from '../src/motion/index.js'
+import { AnimatedNumber, BorderBeam, ContentTransition, MotionProvider, Reveal, StaggerList, useReducedMotionPreference } from '../src/motion/index.js'
+import { GlassTheme } from '../src/glass/index.js'
 import { Theme } from '../src/theme.js'
 
 beforeEach(() => {
@@ -27,6 +28,61 @@ function mediaPreferences() {
 }
 
 describe('optional motion', () => {
+  function Preference() {
+    return <output>{useReducedMotionPreference() ? '静止' : '动态'}</output>
+  }
+
+  it.each(['default', 'glass'])('keeps the %s motion preference across nested themes without changing siblings', outer => {
+    function scene(motion: 'system' | 'reduced') {
+      const children = <>
+        <Theme mode="light" data-testid="inner"><Preference /></Theme>
+        <GlassTheme mode="light" effects={false} data-testid="glass"><Preference /></GlassTheme>
+      </>
+      return <>
+        {outer === 'glass' ? <GlassTheme mode="dark" motion={motion} effects={false}>{children}</GlassTheme>
+          : <Theme mode="dark" motion={motion}>{children}</Theme>}
+        <Theme><Preference /></Theme>
+      </>
+    }
+    const view = render(scene('system'))
+    expect(screen.getAllByText('动态')).toHaveLength(3)
+    view.rerender(scene('reduced'))
+    expect(screen.getByTestId('inner')).toHaveAttribute('data-reduce-motion', 'true')
+    expect(screen.getByTestId('glass')).toHaveAttribute('data-eu-glass-reduced', 'true')
+    expect(screen.getByTestId('inner')).toHaveAttribute('data-eu-mode', 'light')
+    expect(screen.getByTestId('glass')).toHaveAttribute('data-dk-mode', 'light')
+    expect(screen.getAllByText('静止')).toHaveLength(2)
+    expect(screen.getByText('动态')).toBeVisible()
+    view.rerender(scene('system'))
+    expect(screen.getAllByText('动态')).toHaveLength(3)
+    expect(screen.getByTestId('inner')).not.toHaveAttribute('data-reduce-motion')
+    expect(screen.getByTestId('glass')).not.toHaveAttribute('data-eu-glass-reduced')
+  })
+
+  for (const provider of [true, false]) it('follows live GlassTheme motion with provider ' + provider, () => {
+    const scene = (value: number, reduced: boolean) => {
+      const contents = <>
+        <Preference />
+        <AnimatedNumber value={value} />
+        <ContentTransition stateKey={value}><button>打开 {value}</button></ContentTransition>
+      </>
+      return <GlassTheme effects={false} motion={reduced ? 'reduced' : 'system'}>
+        {provider ? <MotionProvider>{contents}</MotionProvider> : contents}
+      </GlassTheme>
+    }
+    const view = render(scene(23, false))
+    expect(screen.getByText('动态')).toBeInTheDocument()
+    view.rerender(scene(50, true))
+    expect(screen.getByText('静止')).toBeInTheDocument()
+    expect(screen.getByText('50', { selector: '[aria-hidden="true"]' })).toBeInTheDocument()
+    view.rerender(scene(82, true))
+    expect(screen.queryByText('打开 50')).toBeNull()
+    expect(screen.getByRole('button', { name: '打开 82' })).toBeEnabled()
+    expect(screen.getByText('82', { selector: '.eu-motion-sr-only' })).toBeInTheDocument()
+    view.rerender(scene(82, false))
+    expect(screen.getByText('动态')).toBeInTheDocument()
+  })
+
   it('honours the application reduced-motion setting and exposes final numbers to assistive technology', () => {
     const view = render(<Theme motion="reduced"><MotionProvider><Reveal data-testid="reveal"><AnimatedNumber value={1200} locales="en-US" /></Reveal><StaggerList><button>立即操作</button></StaggerList></MotionProvider></Theme>)
     expect(screen.getByTestId('reveal')).not.toHaveStyle({ opacity: '0' })
@@ -58,6 +114,42 @@ describe('optional motion', () => {
     expect(screen.queryByText('初稿')).toBeNull()
     expect(screen.getByRole('button', { name: '已应用' })).toBeEnabled()
     expect(view.container.querySelector('[inert]')).toBeNull()
+  })
+
+  it.each(['system', 'glass', 'provider'])('keeps the live editor and selection on a %s motion change', source => {
+    const media = mediaPreferences()
+    function scene(reduced: boolean) {
+      const editor = <ContentTransition stateKey="draft">
+        <input aria-label="图片说明" defaultValue="浅滩" />
+      </ContentTransition>
+      return source === 'glass'
+        ? <GlassTheme effects={false} motion={reduced ? 'reduced' : 'system'}>{editor}</GlassTheme>
+        : <MotionProvider reducedMotion={source === 'provider' && reduced ? 'always' : 'user'}>{editor}</MotionProvider>
+    }
+    const view = render(scene(false))
+    const field = screen.getByRole<HTMLInputElement>('textbox', { name: '图片说明' })
+    field.value = '浅滩与潮线'
+    field.focus()
+    field.setSelectionRange(1, 4, 'backward')
+    for (const reduced of [true, false]) {
+      if (source === 'system') media.change('(prefers-reduced-motion: reduce)', reduced)
+      else view.rerender(scene(reduced))
+      expect(screen.getByRole('textbox', { name: '图片说明' })).toBe(field)
+      expect(field).toHaveFocus()
+      expect(field).toHaveValue('浅滩与潮线')
+      expect([field.selectionStart, field.selectionEnd, field.selectionDirection]).toEqual([1, 4, 'backward'])
+    }
+  })
+
+  it('renders the final content when the browser cannot observe the viewport', () => {
+    const restore = window.IntersectionObserver
+    vi.stubGlobal('IntersectionObserver', undefined)
+    try {
+      const view = render(<><Reveal delay={1}>封面</Reveal><StaggerList delay={1}><button>打开</button></StaggerList></>)
+      expect(screen.getByText('封面')).not.toHaveStyle({ opacity: '0' })
+      expect(screen.getByRole('listitem')).not.toHaveStyle({ opacity: '0' })
+      view.unmount()
+    } finally { vi.stubGlobal('IntersectionObserver', restore) }
   })
 
   it('makes an outgoing panel inert while the next action is already available', async () => {

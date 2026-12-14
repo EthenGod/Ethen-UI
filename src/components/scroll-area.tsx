@@ -3,14 +3,13 @@
 /*! Adapted from EthenGod/Desktop-UI-Kit, src/components/scroll-area, revision
  * 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. GPL-3.0-only. */
 import { ScrollArea as BaseScrollArea } from '@base-ui/react/scroll-area'
-import { useLayoutEffect, useRef, type ReactElement, type ReactNode, type RefObject } from 'react'
-import { scrollActivity } from '../lib/scroll-activity.js'
-import { secondaryScrollDistance } from '../lib/scroll-distance.js'
+import { useCallback, useLayoutEffect, useRef, type ReactElement, type ReactNode, type RefObject } from 'react'
+import { observeScrollTravel, scrollActivity } from '../lib/scroll-activity.js'
 import { cn } from '../lib/cn.js'
 import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
 
-function Scrollbar({ orientation, viewport }: {
-  orientation: 'vertical' | 'horizontal'; viewport: RefObject<HTMLDivElement | null>
+function Scrollbar({ orientation, viewport, resetKey }: {
+  orientation: 'vertical' | 'horizontal'; viewport: RefObject<HTMLDivElement | null>; resetKey?: string
 }) {
   const track = useRef<HTMLDivElement>(null)
   const thumb = useRef<HTMLDivElement>(null)
@@ -59,34 +58,19 @@ function Scrollbar({ orientation, viewport }: {
   }, [vertical, viewport])
 
   useLayoutEffect(() => {
-    const rail = track.current!
     const view = viewport.current!
-    const offset = () => vertical ? view.scrollTop : view.scrollLeft
-    const range = () => vertical ? view.scrollHeight - view.clientHeight : view.scrollWidth - view.clientWidth
-    let origin = offset()
-    let previous = origin
+    // Returning to a fresh set of results starts a new scroll gesture.
+    // Establish the origin before the browser delivers its scroll event.
+    if (resetKey !== undefined) view.scrollTop = 0
+    return observeScrollTravel(view, track.current!, vertical)
+  }, [resetKey, vertical, viewport])
+
+  useLayoutEffect(() => {
+    const rail = track.current!
     const handle = thumb.current!
     const win = rail.ownerDocument.defaultView ?? window
     const doc = win.document
-    let revealed = false
-    const travel = scrollActivity(win, () => {
-      origin = previous
-      revealed = false
-      rail.removeAttribute('data-scroll-travel')
-    })
     const hover = scrollActivity(win, () => rail.removeAttribute('data-pointer-moving'))
-    function scrolled() {
-      // Read the scroll range only when this axis first qualifies for reveal.
-      // Once visible, later native offsets keep the current appearance alive.
-      const current = offset()
-      if (current === previous) return
-      previous = current
-      if (!revealed && Math.abs(current - origin) >= secondaryScrollDistance && range() >= secondaryScrollDistance) {
-        revealed = true
-        rail.setAttribute('data-scroll-travel', '')
-      }
-      travel.touch()
-    }
     let activePointer: number | null = null
     let listening: AbortController | undefined
     function stopListening() {
@@ -139,15 +123,12 @@ function Scrollbar({ orientation, viewport }: {
       if (!rail.hasAttribute('data-pointer-moving')) rail.setAttribute('data-pointer-moving', '')
       hover.touch()
     }
-    view.addEventListener('scroll', scrolled, { passive: true })
     rail.addEventListener('pointermove', move)
     rail.addEventListener('pointerleave', hoverRest)
     return () => {
-      travel.cancel()
       hoverRest()
       rail.removeEventListener('pointerdown', grab, true)
       stopListening()
-      view.removeEventListener('scroll', scrolled)
       rail.removeEventListener('pointermove', move)
       rail.removeEventListener('pointerleave', hoverRest)
     }
@@ -198,16 +179,28 @@ function Scrollbar({ orientation, viewport }: {
   </BaseScrollArea.Scrollbar>
 }
 
-export function ScrollArea({ label, children, className, content, viewport: renderViewport }: {
+const noAnimations = () => []
+
+export function ScrollArea({ label, children, className, content, viewport: renderViewport, resetKey }: {
   label?: string; children: ReactNode; className?: string; content?: ReactElement; viewport?: ReactElement
+  /** Reset vertical travel and position when opening or changing a result set. */
+  resetKey?: string
 }) {
   const viewport = useRef<HTMLDivElement>(null)
+  const bindViewport = useCallback((node: HTMLDivElement | null) => {
+    // Base UI queries the viewport for finite animations before remeasuring
+    // its thumb. Keep the empty fallback local to this mounted node.
+    const previous = viewport.current
+    if (previous?.getAnimations === noAnimations) Reflect.deleteProperty(previous, 'getAnimations')
+    if (node && !node.getAnimations) node.getAnimations = noAnimations
+    viewport.current = node
+  }, [])
   return <BaseScrollArea.Root className={cn('eu-scroll-frame', className)}>
-    <BaseScrollArea.Viewport ref={viewport} render={renderViewport} className="eu-scroll-viewport" role={label ? "region" : undefined} aria-label={label}
+    <BaseScrollArea.Viewport ref={bindViewport} render={renderViewport} className="eu-scroll-viewport" role={label ? "region" : undefined} aria-label={label}
       {...(!label && { tabIndex: -1 })}>
       <BaseScrollArea.Content render={content} className="eu-scroll-content" style={{ minWidth: 0 }}>{children}</BaseScrollArea.Content>
     </BaseScrollArea.Viewport>
-    <Scrollbar orientation="vertical" viewport={viewport} />
+    <Scrollbar orientation="vertical" viewport={viewport} resetKey={resetKey} />
     <Scrollbar orientation="horizontal" viewport={viewport} />
     <BaseScrollArea.Corner />
   </BaseScrollArea.Root>

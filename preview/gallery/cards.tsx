@@ -1,4 +1,4 @@
-import { useContext, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { memo, useContext, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Code2, Maximize2, SearchX } from 'lucide-react'
 import { GallerySkinContext, ShellButton, ShellSurface } from '../shell/skin.js'
 import { useTheme } from '../../src/theme.js'
@@ -9,7 +9,9 @@ export type LibraryStyle = 'default' | 'glass'
 export type InspectMode = 'preview' | 'code'
 export type InspectHandler = (item: ShowcaseItem, mode: InspectMode, trigger: HTMLButtonElement) => void
 
-function ComponentCard({ item, onInspect, library, exit }: {
+// Both catalogs are static. Typing in the reading sample shouldn't render
+// every demo. Local input, context and filter exits still update each card.
+const ComponentCard = memo(function ComponentCard({ item, onInspect, library, exit }: {
   item: ShowcaseItem; onInspect: InspectHandler; library: LibraryStyle; exit?: CSSProperties
 }) {
   const Preview = item.Preview
@@ -23,7 +25,7 @@ function ComponentCard({ item, onInspect, library, exit }: {
     <div className={'eu-show-stage eu-suite-stage ' + (item.stageClassName ?? '')}><Preview /></div>
     <footer className="eu-suite-card-foot"><code>{item.name}</code><ShellButton aria-label={'放大 ' + item.name + ' 预览'} onPress={event => onInspect(item, 'preview', event.target as HTMLButtonElement)}>展开预览<Maximize2 size={16} data-eu-icon-action="expand" aria-hidden="true" /></ShellButton></footer>
   </ShellSurface>
-}
+})
 export interface CollectionControls {
   query: string
   onQueryChange: (value: string) => void

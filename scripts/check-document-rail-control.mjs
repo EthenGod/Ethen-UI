@@ -199,5 +199,55 @@ export async function checkDocumentRailControl(browser, base) {
   } finally {
     await p.close()
   }
+  for (const skin of ['default', 'glass']) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 730 }, hasTouch: true })
+    try {
+      await page.goto(base + '?sample&mode=dark#' + skin)
+      const title = page.getByRole('textbox', { name: '封面标题' })
+      await expect(page.locator('body > .eu-document-scrollbar')).toHaveCount(1)
+      await title.focus()
+      const gap = () => page.evaluate(() => document.documentElement.hasAttribute('data-eu-document-gap'))
+      const width = await title.evaluate(e => e.offsetWidth)
+      assert.equal(await gap(), false)
+      for (const key of ['Home', 'Shift+End', 'Space', 'ArrowUp', 'ArrowDown']) {
+        await title.press(key)
+        assert.equal(await gap(), false, skin + ': editing a title must not claim the page gutter')
+      }
+      await expect(title).toHaveValue(' ')
+      assert.equal(await title.evaluate(e => e.offsetWidth), width)
+      async function pageFromEditor(key, late = false) {
+        const before = await page.evaluate(() => scrollY)
+        // Record the first scrolling frame in the page. A busy driver can
+        // miss the whole visible interval between two polling round trips.
+        await title.evaluate((node, late) => {
+          node.pageRailVisible = false
+          node.addEventListener('keydown', () => {
+            if (late) {
+              // Advance the clock after the shell has seen the trusted key.
+              // Leave native scrolling, frame delivery and timers intact.
+              const now = performance.now.bind(performance)
+              performance.now = () => now() + 300
+            }
+            window.addEventListener('scroll', () => requestAnimationFrame(() => {
+              const rail = document.querySelector('.eu-document-scrollbar')
+              node.pageRailVisible = document.documentElement.hasAttribute('data-eu-document-gap') && rail?.inert === false
+            }), { once: true })
+          }, { once: true })
+        }, late)
+        await title.press(key)
+        const offset = expect.poll(() => page.evaluate(() => scrollY))
+        if (key === 'PageDown') await offset.toBeGreaterThan(before)
+        else await offset.toBeLessThan(before)
+        await expect.poll(() => title.evaluate(node => node.pageRailVisible),
+          { message: skin + ': gutter visible on the first scroll frame after ' + key }).toBe(true)
+        await expect.poll(gap).toBe(false)
+      }
+      await pageFromEditor('PageDown')
+      await pageFromEditor('PageUp', true)
+      await title.press('Tab')
+      await expect.poll(gap).toBe(true)
+      checks.push({ skin, editingWidth: width, paging: true, latePaging: true })
+    } finally { await page.close() }
+  }
   return checks
 }

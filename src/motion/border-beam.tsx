@@ -2,8 +2,7 @@
 
 /*! Adapted from Magic UI border-beam.tsx, MIT, Copyright (c) Magic UI.
  * Upstream revision 1278d872938a718a27fd026da314f3c0f48d85e6; see SOURCES.md. */
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
-import { motion, useAnimation, type MotionStyle } from 'motion/react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { useReducedMotionPreference } from './provider.js'
 
 const visibilityListeners = new Set<() => void>()
@@ -56,32 +55,48 @@ export interface BorderBeamProps {
 /** Decorative only. Use inside a positioned parent; work stops offscreen or when hidden. */
 export function BorderBeam({ className, size = 50, delay = 0, duration = 6, colorFrom = 'var(--accent, #6366f1)', colorTo = '#a78bfa', style, reverse = false, initialOffset = 0, borderWidth = 1 }: BorderBeamProps) {
   const ref = useRef<HTMLDivElement>(null)
+  const light = useRef<HTMLDivElement>(null)
+  const held = useRef<number | null>(null)
   const [inView, setInView] = useState(false)
   useEffect(() => {
-    if (ref.current && typeof IntersectionObserver !== 'undefined') return observeBeam(ref.current, setInView)
+    if (ref.current && typeof light.current?.animate === 'function' && typeof IntersectionObserver === 'function') {
+      return observeBeam(ref.current, setInView)
+    }
   }, [])
   const pageVisible = useSyncExternalStore(subscribeVisibility, visible, notVisible)
   const reduced = useReducedMotionPreference()
-  const controls = useAnimation()
   const running = inView && pageVisible && !reduced
-  useEffect(() => {
-    if (running) {
-      void controls.start({
-        offsetDistance: reverse ? [`${100 - initialOffset}%`, `${-initialOffset}%`] : [`${initialOffset}%`, `${100 + initialOffset}%`],
-        transition: { repeat: Infinity, ease: 'linear', duration: Math.max(0.5, duration), delay: -Math.max(0, delay) },
-      })
-    } else {
-      controls.stop()
-      controls.set({ offsetDistance: `${initialOffset}%` })
+  useLayoutEffect(() => {
+    held.current = null
+    if (light.current) light.current.style.offsetDistance = `${initialOffset}%`
+  }, [delay, initialOffset])
+  useLayoutEffect(() => {
+    const node = light.current
+    if (!running || !node) return
+    const start = held.current ?? initialOffset
+    const travel = reverse ? -100 : 100
+    const loop = node.animate([
+      { offsetDistance: `${start}%` },
+      { offsetDistance: `${start + travel}%` },
+    ], {
+      iterations: Infinity, duration: Math.max(0.5, duration) * 1000,
+      delay: held.current === null ? -Math.max(0, delay) * 1000 : 0,
+    })
+    return () => {
+      // Freeze the rendered point before stopping. Resuming or reversing
+      // never jumps across the card or reapplies the initial time offset.
+      const fraction = loop.effect?.getComputedTiming().progress ?? 0
+      held.current = (start + travel * fraction) % 100
+      node.style.offsetDistance = `${held.current}%`
+      loop.cancel()
     }
-    return () => controls.stop()
-  }, [controls, delay, duration, initialOffset, reverse, running])
+  }, [delay, duration, initialOffset, reverse, running])
 
   return (
     <div ref={ref} aria-hidden="true" className={['eu-border-beam', className].filter(Boolean).join(' ')}
       data-running={running ? 'true' : 'false'} style={{ '--eu-border-beam-width': `${borderWidth}px`, ...style } as CSSProperties}>
-      <motion.div className="eu-border-beam-light" initial={{ offsetDistance: `${initialOffset}%` }} animate={controls}
-        style={{ width: size, offsetPath: `rect(0 auto auto 0 round ${size}px)`, '--eu-beam-from': colorFrom, '--eu-beam-to': colorTo } as MotionStyle} />
+      <div ref={light} className="eu-border-beam-light"
+        style={{ width: size, offsetDistance: `${initialOffset}%`, offsetPath: `rect(0 auto auto 0 round ${size}px)`, '--eu-beam-from': colorFrom, '--eu-beam-to': colorTo } as CSSProperties} />
     </div>
   )
 }

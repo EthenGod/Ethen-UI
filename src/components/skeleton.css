@@ -1,9 +1,31 @@
+/* Keep the silhouette distinct from both the card and the page. Leave the
+   utility layer and HeroUI's pulse, shimmer, and static choices intact. */
+@layer components {
+  .eu-theme {
+    --eu-skeleton-fill: color-mix(in srgb, var(--eu-text) 12%, transparent);
+    --eu-skeleton-sheen: color-mix(in srgb, var(--eu-surface) 64%, transparent);
+  }
+  .eu-theme[data-eu-mode='dark'] {
+    --eu-skeleton-fill: color-mix(in srgb, var(--eu-text) 10%, transparent);
+    --eu-skeleton-sheen: color-mix(in srgb, var(--eu-text) 13%, transparent);
+  }
+  :where(.eu-theme) .skeleton { background-color: var(--eu-skeleton-fill); }
+  .eu-theme .skeleton--shimmer { --skeleton-shimmer-direction: var(--eu-inline-sign, 1); }
+  :where(.eu-theme) .skeleton--shimmer::after {
+    background-image: linear-gradient(90deg, transparent, var(--eu-skeleton-sheen), transparent);
+  }
+}
+
 .eu-theme[data-reduce-motion='true'] .skeleton--pulse,
 .eu-theme[data-reduce-motion='true'] .skeleton--shimmer::before,
 .eu-theme[data-reduce-motion='true'] .skeleton--shimmer::after { animation: none; }
 
-@media (prefers-reduced-motion:reduce) {
+@media (prefers-reduced-motion:reduce), (prefers-contrast:more), (forced-colors:active) {
   .eu-theme .skeleton--pulse,
   .eu-theme .skeleton--shimmer::before,
   .eu-theme .skeleton--shimmer::after { animation: none; }
+}
+
+@media (forced-colors:active) {
+  .eu-theme .skeleton { background: GrayText; forced-color-adjust: none; }
 }

@@ -96,6 +96,15 @@ async function exercise(page, id, shot, touch, size, mode) {
   } else if (id.startsWith('guide-')) {
     const alert = page.waitForEvent('dialog'); await Promise.all([alert.then(async d => { assert.equal(d.message(), '已完成'); await d.accept() }), press(button('继续'))])
   } else if (['manual-glass', 'default-modal', 'default-popover', 'glass-glass-dialog', 'glass-glass-sheet'].includes(id)) {
+    if (id === 'manual-glass' && (phase === 'after' || await button('归档下一批').count())) {
+      const number = content.locator('.eu-animated-number')
+      const spoken = number.locator('.eu-motion-sr-only')
+      await expect(spoken).toHaveCSS('position', 'absolute')
+      await expect(spoken).toHaveText('23')
+      await press(button('归档下一批'))
+      await expect(spoken).toHaveText('31')
+      await expect(number.locator('[aria-hidden=true]')).toHaveText('31')
+    }
     const trigger = button(({ 'manual-glass': '打开详情', 'default-modal': '打开弹窗', 'default-popover': '点开浮层', 'glass-glass-dialog': '新建项目', 'glass-glass-sheet': '打开偏好' })[id])
     if (id === 'default-popover' && phase === 'after') {
       await checkHintGroup(button('悬停提示'), '键盘聚焦时也会显示', trigger, '选择强调色')
@@ -103,7 +112,20 @@ async function exercise(page, id, shot, touch, size, mode) {
     await press(trigger); await expect(dialog).toBeVisible()
     if (await dialog.getByRole('textbox').count()) await dialog.getByRole('textbox').fill('复核')
     await shoot(page, shot + '-open'); await close(); await expect(trigger).toBeFocused()
-  } else if (['default-buttons', 'default-card', 'default-feedback', 'glass-glass-buttons'].includes(id)) {
+  } else if (['default-buttons', 'glass-glass-buttons'].includes(id)) {
+    const action = button().first()
+    const width = () => action.evaluate(el => el.offsetWidth)
+    const initial = await width()
+    await press(action)
+    if (phase === 'after') {
+      assert.equal(await width(), initial, 'Activating the example must preserve its layout width')
+      // Capture the pending state before waiting for the final label.
+      return async () => {
+        await expect(action).toHaveText(id === 'default-buttons' ? '完成，再试一次' : '已添加')
+        assert.equal(await width(), initial, 'The final label must fit the reserved space')
+      }
+    }
+  } else if (['default-card', 'default-feedback'].includes(id)) {
     await press(button().first())
   } else if (id === 'default-accordion') {
     await press(button().first()); await expect(button().first()).toHaveAttribute('aria-expanded', 'false')
@@ -228,8 +250,9 @@ try {
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
         await shoot(page, name, ['controls','settings','glass'].includes(id))
         if (phase === 'after') assert(overflow <= 1, id + ' has horizontal overflow')
-        await exercise(page, id, name, size === 'narrow', size, mode)
+        const finish = await exercise(page, id, name, size === 'narrow', size, mode)
         await shoot(page, name + '-state')
+        await finish?.()
         report.cases.push({ size, id, overflow, passed: true })
       } catch (error) {
         report.cases.push({ size, id, passed: false, detail: error.message.slice(0, 480) })

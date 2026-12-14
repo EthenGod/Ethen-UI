@@ -1,14 +1,18 @@
 # 验证状态与证据
 
-## 本轮独立审查
+## 设计、动效与交互复验
+
+工作分支组件源码 `50747f9f2de9`，展厅与完整浏览器检查 `8f27a3fef46d`，浮层位置专项检查 `70fbd5af8c0b`，对照已合入 #22 的 `7707df5`。[复验记录](docs/verification/design-motion-2026-12-12.md)列出 78 项公共入口、两套风格的状态和方向、安装与交付检查、同条件计时和未测环境。线上展厅和注册表版本独立追踪。
+
+## #22 独立审查
 
 [逐组件、动效、接入及性能复验](docs/verification/public-components-2026-12-10.md)记录 `bcea826 → 25a9526` 的同条件测试。包括已合入 #21 的基准、Linux 三种浏览器、真实安装与 SSR/hydration、逐项边界和独立性能数据。以下保留各自部署和历史基准。
 
-## 当前基线
+## 私有展厅 v36 基线
 
 私有展厅 v36 对应 GitHub 源提交 [`4cb7e52`](https://github.com/EthenGod/Ethen-UI/commit/4cb7e52e4dd29a96a3688bce1a2c0c97a30ff805)。[同提交 CI](https://github.com/EthenGod/Ethen-UI/actions/runs/47811668363/job/146617234349) 通过 50 项单测、99 项 Chromium 回归、恢复路径、抽屉手势和两套 HTTP／离线入口。图标复验与复现命令见 [v36 记录](docs/verification/icon-motion-v36.md)。该轮未测试 Windows 实机、Safari 和真实触屏。
 
-## 当前候选的性能复验
+## 此前的第二轮性能复验
 
 [第二轮性能复验](docs/verification/component-performance-round2.md)分别记录逐组件场景、生产入口的专项耗时、视觉与设备范围。
 

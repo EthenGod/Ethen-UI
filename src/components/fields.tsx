@@ -1,18 +1,25 @@
 "use client";
 
+import { useIsSSR } from "@react-aria/ssr";
+import { mergeRefs } from "@react-aria/utils";
 import { Description } from "@heroui/react/description";
 import { FieldError } from "@heroui/react/field-error";
 import { Input, type InputProps } from "@heroui/react/input";
 import { Label } from "@heroui/react/label";
 import { ListBox } from "@heroui/react/list-box";
 import { SearchField, type SearchFieldProps } from "@heroui/react/search-field";
-import { Select, type SelectProps } from "@heroui/react/select";
+import type { SelectProps } from "@heroui/react/select";
 import { Switch, type SwitchProps } from "@heroui/react/switch";
 import { TextField, type TextFieldProps } from "@heroui/react/textfield";
 import { Search, X } from "lucide-react";
-import { useMemo, useState, type ReactNode, type Ref } from "react";
+import { useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import type { PressEvent } from "react-aria";
+import { FieldInputContext } from "react-aria-components/Autocomplete";
+import { SearchFieldContext } from "react-aria-components/SearchField";
+import { TextFieldContext } from "react-aria-components/TextField";
+import { fieldMessage } from "./field-message.js";
 import { ScrollArea } from "./scroll-area.js";
+import { Select } from "./select.js";
 import { cn } from "../lib/cn.js";
 
 export interface FieldProps
@@ -33,7 +40,52 @@ export interface FieldProps
   >;
 }
 
-/** A labeled single-line field. Values and validation remain owned by React Aria. */
+/** Keep edits made between server paint and hydration. React Aria controls the DOM
+ * even for defaultValue, so its first render after hydration can erase those edits. */
+function useTextBinding(
+  { value, defaultValue }: Pick<FieldProps, "value" | "defaultValue">,
+  onChange: FieldProps["onValueChange"],
+  ref: FieldProps["ref"],
+  hasOwner: boolean,
+) {
+  const server = useIsSSR();
+  const autocomplete = useContext(FieldInputContext);
+  const [draft, setDraft] = useState(() =>
+    server && value === undefined && !hasOwner && !autocomplete ? defaultValue ?? "" : undefined,
+  );
+  const input = useRef<HTMLInputElement>(null);
+  // Values from a parent field, autocomplete, or a controlled consumer stay with that owner.
+  const active = draft !== undefined && value === undefined;
+  const inputRef = useMemo(() => active ? mergeRefs(input, ref) : ref, [active, ref]);
+  const checked = useRef(false);
+
+  useLayoutEffect(() => {
+    const node = input.current;
+    if (checked.current || !node || !active) return;
+    checked.current = true;
+    if (node.value === draft || node.readOnly || node.disabled || node.type === "file") return;
+    // A browser can sanitize the initial value, e.g. an invalid number or an email with spaces.
+    const baseline = node.cloneNode(false) as HTMLInputElement;
+    baseline.value = draft;
+    if (node.value === baseline.value) return;
+    setDraft(node.value);
+    onChange?.(node.value);
+  }, [active, draft, onChange]);
+
+  if (!active) return { ref, props: { onChange } };
+  return {
+    ref: inputRef,
+    props: {
+      value: draft,
+      onChange(next: string) {
+        setDraft(next);
+        onChange?.(next);
+      },
+    },
+  };
+}
+
+/** A labeled single-line field with React Aria validation and reset behavior. */
 export function Field({
   label,
   description,
@@ -47,23 +99,24 @@ export function Field({
   isInvalid,
   ...props
 }: FieldProps) {
+  const binding = useTextBinding(props, onValueChange, ref, useContext(TextFieldContext) != null);
   return (
     <TextField
       {...props}
       fullWidth
       className={cn("eu-field", className)}
       isInvalid={Boolean(error) || isInvalid}
-      onChange={onValueChange}
+      {...binding.props}
     >
       <Label>{label}</Label>
       <Input
         {...inputProps}
-        ref={ref}
+        ref={binding.ref}
         className={cn("eu-field__input", inputClassName, inputProps?.className)}
         placeholder={placeholder}
       />
       {description && !error ? <Description>{description}</Description> : null}
-      <FieldError>{error}</FieldError>
+      <FieldError>{fieldMessage(error)}</FieldError>
     </TextField>
   );
 }
@@ -98,7 +151,7 @@ export function ToggleField({
         </Switch.Control>
       </Switch.Content>
       {description && !error ? <Description>{description}</Description> : null}
-      <FieldError>{error}</FieldError>
+      <FieldError>{fieldMessage(error)}</FieldError>
     </Switch>
   );
 }
@@ -191,11 +244,15 @@ export function SelectField({
           }
         }}
       >
-        <Select.Value />
+        {/* Reusing the option's Label inside the trigger registers a second
+            field label. Clearing the selection then unregisters both. */}
+        <Select.Value>
+          {({ isPlaceholder, defaultChildren, selectedText }) => isPlaceholder ? defaultChildren : selectedText}
+        </Select.Value>
         <Select.Indicator />
       </Select.Trigger>
       {description && !error ? <Description>{description}</Description> : null}
-      <FieldError>{error}</FieldError>
+      <FieldError>{fieldMessage(error)}</FieldError>
       <Select.Popover
         placement="bottom start"
         containerPadding={12}
@@ -234,19 +291,20 @@ export function SearchInput({
   ref,
   ...props
 }: SearchInputProps) {
+  const binding = useTextBinding(props, onValueChange, ref, useContext(SearchFieldContext) != null);
   return (
     <SearchField
       {...props}
       fullWidth
       className={cn("eu-search-input", className)}
-      onChange={onValueChange}
+      {...binding.props}
     >
       <SearchField.Group>
         <Label className="eu-search-input__label">
           <span className="eu-visually-hidden">{label}</span>
           <SearchField.SearchIcon aria-hidden="true"><Search size={16} data-eu-icon-action="focus" /></SearchField.SearchIcon>
         </Label>
-        <SearchField.Input {...inputProps} ref={ref} placeholder={placeholder} />
+        <SearchField.Input {...inputProps} ref={binding.ref} placeholder={placeholder} />
         <SearchField.ClearButton aria-label={clearLabel}><X aria-hidden="true" size={14} data-eu-icon-action="dismiss" /></SearchField.ClearButton>
       </SearchField.Group>
     </SearchField>

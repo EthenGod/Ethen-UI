@@ -6,9 +6,9 @@
   initial-value: 2.2px;
 }
 @property --eu-switch-offset {
-  syntax: '<length>';
+  syntax: '<number>';
   inherits: true;
-  initial-value: 0px;
+  initial-value: 0;
 }
 @property --eu-switch-lift {
   syntax: '<number>';
@@ -27,6 +27,22 @@
 }
 
 @scope (.eu-glass-theme) to ([data-dk-theme]) {
+/* A fixed-width control can reverse without resizing. With both the physical
+   left and logical end pinned, this empty box is 1px wide in LTR and shrinks
+   to zero in RTL. ResizeObserver sees inherited CSS and dir changes alike. */
+.eu-glass-direction {
+  position: absolute;
+  left: 0;
+  inset-inline-end: 0;
+  top: 0;
+  height: 1px;
+  max-width: 1px;
+  visibility: hidden;
+  pointer-events: none;
+}
+/* Height records the inherited sign separately. CSS can pin the local
+   direction while the surrounding dir changes, or the other way around. */
+.dk-switch .eu-glass-direction { height: calc(2px - 1px * var(--eu-inline-sign, 1)); }
 .dk-button {
   display: inline-flex;
   align-items: center;
@@ -44,7 +60,8 @@
   overflow-wrap: anywhere;
   cursor: pointer;
   transition: background-color var(--dk-fast) ease-out, border-color var(--dk-fast) ease-out,
-    color var(--dk-fast) ease-out, opacity var(--dk-fast) ease-out, transform var(--dk-fast) ease-out;
+    color var(--dk-fast) ease-out, opacity var(--dk-fast) ease-out,
+    transform var(--dk-fast) ease-out var(--eu-glass-button-delay, 0s);
 }
 .dk-button[data-variant="primary"] {
   background: var(--dk-solid);
@@ -64,7 +81,7 @@
   padding: 4px 10px;
   font-size: var(--dk-caption);
 }
-.dk-button[data-size="icon"] { min-width: 32px; padding: 0 4px; }
+.dk-button[data-size="icon"] { min-width: 32px; padding: 4px; }
 .dk-button:is([data-hovered], [data-pressed]):not(:disabled, [aria-disabled="true"]) {
   background: var(--dk-button-hover);
   color: var(--dk-text);
@@ -80,6 +97,11 @@
   background: var(--dk-button-active);
   transform: scale(var(--dk-button-press));
 }
+/* Without a material spring, start the CSS press partway in. A tap within
+   one frame can then reverse without changing the release or colour timing. */
+.dk-button[data-pressed]:not([data-dk-glass-motion], :disabled, [aria-disabled="true"]) {
+  --eu-glass-button-delay: -32ms;
+}
 .dk-button[data-variant="primary"][data-pressed]:not(:disabled, [aria-disabled="true"]) {
   background: var(--dk-solid-hover);
   color: var(--dk-solid-ink);
@@ -93,6 +115,7 @@
 .dk-button:is([aria-busy="true"], [data-pending]) { opacity: 1; cursor: progress; }
 
 .dk-field { display: grid; min-width: 0; gap: 6px; overflow-wrap: anywhere; }
+.dk-field > .dk-picker-anchor { min-inline-size: 0; }
 .dk-field > label { font-size: var(--dk-caption); line-height: 18px; color: var(--dk-muted); }
 .dk-field :is(input, select) {
   width: 100%;
@@ -215,7 +238,11 @@
   --eu-switch-thumb-ink: white;
   --eu-switch-thumb-width: 22px;
   --eu-switch-thumb-height: 16px;
-  --eu-switch-offset: calc(var(--eu-switch-drag-x, var(--dk-thumb-x, 0px)) + var(--eu-switch-elastic-offset, 0px));
+  /* Keep travel unitless until paint. An inherited registered length can
+     pick up CSS zoom twice in a descendant's translate and mask. */
+  --eu-switch-travel: 16;
+  --eu-switch-half: calc(var(--eu-switch-travel) * .5px);
+  --eu-switch-offset: calc(var(--eu-switch-drag-x, var(--dk-thumb-x, 0)) + var(--eu-switch-elastic-offset, 0));
   --eu-switch-travel-time: 190ms;
   --eu-switch-travel-ease: linear(0, .27 13%, .67 32%, .94 52%, 1.025 72%, 1);
   --eu-switch-scale-time: 128ms;
@@ -225,7 +252,10 @@
   --eu-switch-stretch: max(var(--eu-switch-pose), -1 * var(--eu-switch-pose));
   --eu-switch-scale-x: calc(var(--eu-switch-lens-scale) * (1 + .13 * var(--eu-switch-stretch)));
   --eu-switch-scale-y: calc(var(--eu-switch-lens-scale) * (1 - .10 * var(--eu-switch-stretch)));
-  --eu-switch-lens-offset: calc(var(--eu-switch-offset) - 1.65px * var(--eu-switch-pose));
+  /* Animate travel along the track. Mirror only the displayed offset, so a
+     direction change cannot tween through a position outside the track. */
+  --eu-switch-lens-offset: calc(var(--eu-switch-half) + (var(--eu-switch-offset) * 1px - var(--eu-switch-half))
+    * var(--eu-switch-sign, var(--eu-inline-sign, 1)) - 1.65px * var(--eu-switch-pose));
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -251,7 +281,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   :scope:not([data-eu-glass-reduced='true']) .dk-switch {
-    --eu-switch-elastic-offset: var(--eu-switch-drag-overpull, 0px);
+    --eu-switch-elastic-offset: var(--eu-switch-drag-overpull, 0);
   }
 }
 .dk-switch::before { position: absolute; inset: -4px 0; border-radius: inherit; content: ''; }
@@ -262,7 +292,9 @@
 }
 .dk-thumb {
   display: block;
-  position: relative;
+  position: absolute;
+  left: calc(50% - var(--eu-switch-half) - var(--eu-switch-thumb-width) / 2);
+  top: calc((100% - var(--eu-switch-thumb-height)) / 2);
   z-index: 1;
   width: var(--eu-switch-thumb-width);
   height: var(--eu-switch-thumb-height);
@@ -273,8 +305,7 @@
   scale: var(--eu-switch-scale-x) var(--eu-switch-scale-y);
   transition: background-color 190ms ease-out, box-shadow 190ms ease-out;
 }
-.dk-switch[data-checked] { --dk-thumb-x: 16px; }
-.dk-switch:dir(rtl)[data-checked] { --dk-thumb-x: -16px; }
+.dk-switch[data-checked] { --dk-thumb-x: var(--eu-switch-travel); }
 .dk-switch[data-disabled] { opacity: .45; cursor: default; }
 .dk-switch[aria-busy="true"] { opacity: 1; cursor: progress; }
 .eu-switch-track-pigment { display: none; }
@@ -290,16 +321,13 @@
     }
     @supports (mask-composite: exclude) {
       .dk-switch {
-        --eu-switch-aperture-start: 4px;
-        --eu-switch-pigment-origin: -8px;
+        /* The lens, frost and pigment share a physical origin 8px left of centre. */
+        --eu-switch-pigment-origin: calc(-1 * var(--eu-switch-half));
+        --eu-switch-aperture-start: calc(12px + var(--eu-switch-pigment-origin));
         --eu-switch-aperture-width: 20px;
         --eu-switch-aperture-height: 14px;
         background: transparent;
         backdrop-filter: none;
-      }
-      .dk-switch:dir(rtl) {
-        --eu-switch-aperture-start: 20px;
-        --eu-switch-pigment-origin: 8px;
       }
       /* Feather the opening in the frost behind the lens. */
       .dk-switch::after {
@@ -342,14 +370,13 @@
       }
     }
     .dk-switch[data-checked] { --eu-switch-track-tint: 43%; }
-    @supports (mask-composite: exclude) and (color: color-mix(in srgb, black, white calc(100% * (1px / 16px)))) {
+    @supports (mask-composite: exclude) and (color: color-mix(in srgb, black, white 50%)) {
       .dk-switch {
         --eu-switch-off-paint: color-mix(in srgb, var(--dk-switch-off) 30%, transparent);
         --eu-switch-on-paint: color-mix(in srgb, var(--dk-switch-on) 43%, transparent);
-        --eu-switch-reveal: clamp(0%, calc(100% * var(--eu-switch-offset) / 16px), 100%);
+        --eu-switch-reveal: clamp(0%, calc(100% * var(--eu-switch-offset) / var(--eu-switch-travel)), 100%);
         --eu-switch-track-paint: color-mix(in srgb, var(--eu-switch-off-paint), var(--eu-switch-on-paint) var(--eu-switch-reveal));
       }
-      .dk-switch:dir(rtl) { --eu-switch-reveal: clamp(0%, calc(-100% * var(--eu-switch-offset) / 16px), 100%); }
       @media (hover: hover) {
         .dk-switch:is(:hover, [data-eu-switch-dragging]):not([data-disabled]) {
           --eu-switch-off-paint: color-mix(in srgb, var(--dk-switch-off-hover) 43%, transparent);

@@ -6,15 +6,20 @@
 import { useEffect, useId, useRef, useState, type ComponentPropsWithoutRef, type FocusEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import {
   Button as AriaButton, Dialog as AriaDialog, DialogTrigger, Heading, Modal, ModalOverlay,
-  Switch as AriaSwitch, TooltipTrigger,
+  Switch as AriaSwitch,
   type ButtonProps as AriaButtonProps, type TooltipProps as AriaTooltipProps,
 } from 'react-aria-components'
-import { GroupTooltipContent, SharedTooltipGroup } from '../components/tooltip-group.js'
+import { ButtonContext } from 'react-aria-components/Button'
+import { useButtonActions } from '../lib/button-actions.js'
+import { OverlayScrollLock, useOverlayInput } from '../lib/overlay-input.js'
+import { usePortalReady } from '../lib/portal-host.js'
+import { SharedTooltip, SharedTooltipGroup } from '../components/tooltip-group.js'
+import { fieldMessage } from '../components/field-message.js'
 import { pointerBeyondViewport, pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
 import { observePickerScroll } from './picker-scroll.js'
 import { ScrollArea } from '../components/scroll-area.js'
-import { GlassSelection, useGlassReducedMotion } from './glass.js'
-import { GlassOverlayScrollLock, useGlassOverlayAnimations } from './overlay-lifecycle.js'
+import { SelectionPane, useGlassReducedMotion } from './glass.js'
+import { useGlassOverlayAnimations } from './overlay-lifecycle.js'
 import { bendLens, type LensAxis } from './lens-spring.js'
 
 const classes = (...values: (string | undefined | false)[]) => values.filter(Boolean).join(' ')
@@ -28,16 +33,17 @@ export interface GlassButtonProps extends Omit<AriaButtonProps, 'children' | 'cl
   ref?: Ref<HTMLButtonElement>
 }
 
-export function GlassButton({ variant = 'outline', size = 'default', pending = false, isPending, render,
-  className, children, type = 'button', ...props }: GlassButtonProps) {
-  const busy = pending || isPending
-  return <AriaButton {...props} type={type} className={classes('dk-button', className)}
-    data-variant={variant} data-size={size} isPending={busy} render={busy ? (dom, state) => {
+export function GlassButton({ variant = 'outline', size = 'default', pending = false, isPending,
+  className, children, ...props }: GlassButtonProps) {
+  const { value, actions } = useButtonActions({ ...props, isPending: pending || isPending })
+  const { render } = actions
+  return <ButtonContext value={value}><AriaButton {...actions} className={classes('dk-button', className)}
+    data-variant={variant} data-size={size} render={actions.isPending ? (dom, state) => {
       const buttonProps = { ...dom, 'aria-busy': true as const }
       return render ? render(buttonProps, state) : <button {...buttonProps} />
     } : render}>
     {children}
-  </AriaButton>
+  </AriaButton></ButtonContext>
 }
 
 export interface GlassFieldProps extends ComponentPropsWithoutRef<'input'> {
@@ -55,7 +61,7 @@ export function GlassField({ label, error, description, id, className, 'aria-des
     <label htmlFor={inputId}>{label}{props.required && <span className="eu-glass-required" aria-hidden="true">*</span>}</label>
     <input {...props} id={inputId} aria-invalid={error ? true : props['aria-invalid']} aria-describedby={detail || undefined} />
     {description && <div id={inputId + '-description'} className="dk-muted">{description}</div>}
-    {error && <div id={inputId + '-error'} className="dk-error">{error}</div>}
+    {error && <div id={inputId + '-error'} className="dk-error">{fieldMessage(error)}</div>}
   </div>
 }
 
@@ -120,7 +126,7 @@ export function GlassSelect({ label, id, children, className, error, description
     {isPicker ? <div className="dk-picker-anchor" ref={picker} onFocusCapture={positionPickerMotion} onBlurCapture={positionPickerMotion}
       onKeyDown={dismissPickerFirst}>{select}</div> : select}
     {description && <div id={selectId + '-description'} className="dk-muted">{description}</div>}
-    {error && <div id={selectId + '-error'} className="dk-error">{error}</div>}
+    {error && <div id={selectId + '-error'} className="dk-error">{fieldMessage(error)}</div>}
   </div>
 }
 
@@ -175,6 +181,18 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       if (records.some(record => record.attributeName === 'data-checked')) startMoving()
     })
     selection.observe(track, { attributes: true, attributeFilter: ['data-checked', 'data-disabled'] })
+    let lastDirection: number | undefined
+    const axisObserver = win.ResizeObserver && new win.ResizeObserver(([entry]) => {
+      if (!entry.contentRect.height) return
+      const next = entry.contentRect.width ? 1 : -1
+      if (lastDirection !== undefined && next !== lastDirection) cancelGesture?.()
+      lastDirection = next
+      // The ordinary dir case needs no write or second style pass.
+      const inherited = entry.contentRect.height > 2 ? -1 : 1
+      if (next !== inherited) track.style.setProperty('--eu-switch-sign', String(next))
+      else track.style.removeProperty('--eu-switch-sign')
+    })
+    axisObserver?.observe(track.querySelector('.eu-glass-direction')!)
     const input = target.querySelector<HTMLInputElement>('input')!
     function watchPress(event: PointerEvent) {
       if (event.button !== 0 || !event.isPrimary || press || input.matches(':disabled') || target.closest('[inert]')) return
@@ -183,8 +201,12 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       const { pointerId, pointerType, clientX, clientY } = event
       const options = { capture: true, passive: true, signal: press.signal }
       const mayDrag = track.contains(event.target as Node)
-      const rtl = mayDrag && win.getComputedStyle(track).direction === 'rtl'
-      const travel = mayDrag ? track.clientWidth - 4 - thumb.clientWidth : 0
+      const style = mayDrag ? win.getComputedStyle(track) : null
+      const rtl = style?.direction === 'rtl'
+      const travel = Number(style?.getPropertyValue('--eu-switch-travel')) || 0
+      // Pointer coordinates include ancestor transforms and zoom. Convert once
+      // at pickup, using the same 16-unit travel as the animated aperture.
+      const scale = mayDrag ? track.getBoundingClientRect().width / track.offsetWidth || 1 : 1
       const initial = input.checked ? travel : 0
       let dragging = false
       let frame = 0, dragX = clientX
@@ -220,7 +242,7 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       cancelGesture = cancel
       const disabled = () => input.matches(':disabled') || Boolean(target.closest('[inert]'))
       const direction = rtl ? -1 : 1
-      const proposed = (x: number) => initial + (x - clientX) * direction
+      const proposed = (x: number) => initial + (x - clientX) * direction / scale
       const position = (x: number) => Math.max(0, Math.min(travel, proposed(x)))
       function paintDrag(now: number) {
         const offset = position(dragX)
@@ -240,8 +262,8 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
         overpull = motion ? desired + (overpull - desired) * Math.exp(-step / 34) : 0
         const pulling = Math.abs(desired - overpull) > .02
         if (!pulling) overpull = desired
-        track.style.setProperty('--eu-switch-drag-x', visible * direction + 'px')
-        track.style.setProperty('--eu-switch-drag-overpull', overpull * direction + 'px')
+        track.style.setProperty('--eu-switch-drag-x', String(visible))
+        track.style.setProperty('--eu-switch-drag-overpull', String(overpull))
         const force = Math.abs(overpull) / 2.4
         track.style.setProperty('--eu-switch-pull-force', String(force))
         let springMoving = false
@@ -259,7 +281,8 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       }
       win.addEventListener('pointerup', event => {
         if (event.pointerId !== pointerId) return
-        if (disabled() || pointerBeyondViewport(event, win)) { cancel(); return }
+        if (disabled() || pointerBeyondViewport(event, win) ||
+          (dragging && (win.getComputedStyle(track).direction === 'rtl') !== rtl)) { cancel(); return }
         const changed = dragging && (position(event.clientX) > travel / 2) !== input.checked
         clear()
         // Press feedback has ended; activate the native checkbox once so
@@ -288,7 +311,8 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
           if (dy >= threshold && dy >= dx) { cancel(); return }
           if (dx < threshold || dx < dy * 1.25) return
           if (canAnimate() && track.hasAttribute('data-eu-switch-moving')) {
-            const painted = parseFloat(win.getComputedStyle(thumb).translate) * direction
+            const x = parseFloat(win.getComputedStyle(thumb).translate)
+            const painted = rtl ? travel - x : x
             if (Number.isFinite(painted) && Math.abs(painted - initial) > .6) {
               // A new drag can catch the capsule during a click, keyboard
               // change, or elastic return. Continue from its painted frame.
@@ -301,7 +325,7 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
           target.setPointerCapture(pointerId)
           track.setAttribute('data-eu-switch-dragging', '')
         }
-        const dx = event.clientX - dragX
+        const dx = (event.clientX - dragX) / scale
         if (canAnimate() && dx) {
           const elapsed = Math.max(8, Math.min(56, event.timeStamp - lastEvent))
           impulse = Math.tanh(dx / elapsed * 1.6)
@@ -326,6 +350,8 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       target.removeEventListener('pointerdown', watchPress)
       target.removeEventListener('click', preventCancelledClick, true)
       selection.disconnect()
+      axisObserver?.disconnect()
+      track.style.removeProperty('--eu-switch-sign')
       cancelGesture?.()
       stopMoving()
     }
@@ -338,6 +364,7 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       aria-busy={pending || undefined}>
       <span className="dk-thumb" />
       <span className="eu-switch-track-pigment" aria-hidden="true" />
+      <span className="eu-glass-direction" aria-hidden="true" />
     </span>}
   </AriaSwitch>
 }
@@ -370,11 +397,13 @@ export function GlassSegmented<Value extends string>({ label, value, options, on
   }
   return <fieldset className={classes('dk-segmented', className)}><legend id={id}>{label}</legend>
     <div className="dk-segments" ref={track} role="radiogroup" aria-labelledby={id}>
-      <GlassSelection />
+      <SelectionPane />
       {options.map(option => <button key={option.value} type="button" role="radio"
         aria-checked={value === option.value} disabled={option.disabled} tabIndex={option === active ? 0 : -1}
         onKeyDown={event => navigate(event, enabled.indexOf(option))}
-        onClick={() => choose(option.value)}>{option.label}</button>)}
+        onClick={() => choose(option.value)}>
+        <span className="eu-glass-segment-label" data-eu-label={option.label}><span>{option.label}</span></span>
+      </button>)}
     </div>
     {name && enabled.some(option => option.value === value) && <input type="hidden" name={name} value={value} />}
   </fieldset>
@@ -413,10 +442,11 @@ export function GlassDialog({ trigger, title, description, children, actions, va
     onOpenChange?.(next)
   }
   const hasTrigger = trigger != null
-  const overlay = <ModalOverlay className="eu-glass-overlay" isDismissable onEnter={onEnter} onExit={onExit}
+  const overlayRef = useOverlayInput<HTMLDivElement>()
+  const overlay = usePortalReady(portalContainer) && <ModalOverlay ref={overlayRef} className="eu-glass-overlay" isDismissable onEnter={onEnter} onExit={onExit}
     UNSTABLE_portalContainer={portalContainer ?? undefined}
     {...(!hasTrigger ? { isOpen, onOpenChange: changeOpen } : {})}>
-      <GlassOverlayScrollLock />
+      <OverlayScrollLock />
       <div className="eu-glass-shade" aria-hidden="true" />
       <Modal className={classes('dk-dialog', className)} data-variant={variant}>
         <AriaDialog className="eu-glass-dialog-content" aria-describedby={description ? descriptionId : undefined}>
@@ -449,8 +479,5 @@ export function GlassTooltipGroup({ children }: { children: ReactNode }) {
 }
 
 export function GlassTooltip({ label, children, placement = 'top' }: GlassTooltipProps) {
-  return <TooltipTrigger delay={500} closeDelay={100}>
-    {children}
-    <GroupTooltipContent label={label} placement={placement} className="dk-tooltip" offset={8} />
-  </TooltipTrigger>
+  return <SharedTooltip label={label} placement={placement} className="dk-tooltip" offset={8}>{children}</SharedTooltip>
 }

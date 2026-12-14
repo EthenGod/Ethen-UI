@@ -150,8 +150,75 @@ describe('DetailDrawer', () => {
 })
 
 describe('AppShell mobile navigation', () => {
-  it('moves focus into opened navigation and restores it when Escape closes the menu', async () => {
+  function mockMobileWidth() {
     vi.spyOn(window, 'matchMedia').mockImplementation(query => ({ matches: query === '(max-width: 900px)', media: query, onchange: null, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn() }))
+  }
+
+  it('keeps keyboard navigation after removing a focused item without reclaiming an editor', async () => {
+    mockMobileWidth()
+    const user = userEvent.setup()
+    const navigate = vi.fn()
+    const items = [{ id: 'photos', label: '相册' }, { id: 'team', label: '共享', badge: 0 }]
+    const shell = (start: number) => (
+      <AppShell brand="Ethen UI" items={items.slice(start)} activeItem="photos" onNavigate={navigate}>
+        <input aria-label="标题" />
+      </AppShell>
+    )
+    const { rerender } = render(shell(0))
+    const toggle = screen.getByRole('button', { name: '展开导航' })
+    await user.click(toggle)
+    expect(screen.getByRole('button', { name: '相册' })).toHaveFocus()
+    rerender(shell(1))
+    expect(screen.getByRole('button', { name: /^共享\s*0$/ })).toHaveFocus()
+    expect(screen.getByText('0')).toHaveClass('eu-app-nav-badge')
+    rerender(shell(2))
+    expect(toggle).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+
+    rerender(shell(0))
+    await user.click(toggle)
+    const editor = screen.getByRole('textbox', { name: '标题' })
+    await user.type(editor, '草稿')
+    rerender(shell(2))
+    expect(editor).toHaveFocus()
+    expect(editor).toHaveValue('草稿')
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('aligns below an edited header without ResizeObserver and stops when dismissed', async () => {
+    mockMobileWidth()
+    const { ResizeObserver } = window
+    vi.stubGlobal('ResizeObserver', undefined)
+    try {
+      const user = userEvent.setup()
+      const shell = (header: string) => (
+        <AppShell brand="Ethen UI" items={[{ id: 'overview', label: '总览' }]} activeItem="overview"
+          onNavigate={vi.fn()} header={<h1>{header}</h1>}>主要内容</AppShell>
+      )
+      const { rerender } = render(shell('项目'))
+      const measure = vi.spyOn(screen.getByRole('banner'), 'getBoundingClientRect')
+      measure.mockReturnValue(new DOMRect(0, 0, 360, 56))
+      const toggle = screen.getByRole('button', { name: '展开导航' })
+      await user.click(toggle)
+      const sidebar = screen.getByRole('complementary')
+      expect(sidebar.style.getPropertyValue('--eu-nav-top')).toBe('56px')
+      measure.mockReturnValue(new DOMRect(0, 0, 360, 88))
+      rerender(shell('新的项目名称换行后占两行'))
+      await waitFor(() => expect(sidebar.style.getPropertyValue('--eu-nav-top')).toBe('88px'))
+      expect(screen.getByRole('button', { name: '总览' })).toHaveFocus()
+      await user.keyboard('{Escape}')
+      expect(toggle).toHaveFocus()
+      measure.mockClear()
+      rerender(shell('项目'))
+      window.dispatchEvent(new Event('resize'))
+      await Promise.resolve()
+      expect(measure).not.toHaveBeenCalled()
+    } finally { vi.stubGlobal('ResizeObserver', ResizeObserver) }
+  })
+
+  it('moves focus into opened navigation and restores it when Escape closes the menu', async () => {
+    mockMobileWidth()
     const user = userEvent.setup()
     render(<AppShell brand="Ethen UI" items={[{ id: 'overview', label: '总览' }, { id: 'settings', label: '设置' }]} activeItem="overview" onNavigate={vi.fn()}><p>主要内容</p></AppShell>)
     const toggle = screen.getByRole('button', { name: '展开导航' })

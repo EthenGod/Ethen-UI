@@ -12,15 +12,15 @@ assert(report.passed && report.examples.length > 0, 'Run npm run verify before b
 const programs = resolve('artifacts/design-programs')
 mkdirSync(programs, { recursive: true })
 const manual = [...readFileSync('COMPONENTS.md', 'utf8').matchAll(/^`{3}tsx\s*\r?\n([\s\S]*?)^`{3}/gm)].map(match => match[1])
-assert.equal(manual.length, 3, 'Map every new manual excerpt to a runnable review case.')
+assert.equal(manual.length, 4, 'Map every new manual excerpt to a runnable review case.')
 const fragments = [
   ['manual-default', "import { Field, ToggleField, SelectField } from '@ethengod/ui'", "const [enabled,setEnabled]=useState(true), [group,setGroup]=useState<string|null>('work')"],
-  ['manual-glass', "import { GlassField, GlassSelect, GlassDialog } from '@ethengod/ui/glass'", "const [language,setLanguage]=useState('zh')"],
+  ['manual-glass', "import { GlassField, GlassSelect, GlassDialog, GlassButton, GlassSurface } from '@ethengod/ui/glass'\nimport { AnimatedNumber } from '@ethengod/ui/motion'", "const [language,setLanguage]=useState('zh'), [total,setTotal]=useState(23)"],
   ['manual-layout', "import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@ethengod/ui/layout'", ''],
 ]
 for (const [i, [name, imports, state]] of fragments.entries()) {
   const body = "import { useState } from 'react'\n" + imports + "\nexport function Example(){const [name,setName]=useState('潮汐'),nameError=name.trim()?'':'请填写名称';\n" +
-    state + '\nreturn <>\n' + manual[i] + '\n</>}\n'
+    state + '\nreturn <>\n' + manual[i] + (name === 'manual-glass' ? manual[3] : '') + '\n</>}\n'
   writeFileSync(resolve(programs, name + '.tsx'), body)
 }
 const guide = readFileSync('preview/main.tsx', 'utf8').split('function UsageGuide(')[1].split('return <ShellDialog')[0]

@@ -12,13 +12,18 @@ import { checkSpotlightInput } from './check-spotlight-input.mjs'
 import { checkFocusSearch } from './check-focus-search.mjs'
 import { checkSpotlightPresence } from './check-spotlight-presence.mjs'
 import { checkGallerySearch } from './check-gallery-search.mjs'
+import { checkOverlayInput } from './check-overlay-input.mjs'
+import { checkSampleMotion } from './check-sample-motion.mjs'
+import { checkMotionFallbacks, checkObserverFallbacks } from './check-motion-fallbacks.mjs'
 import { checkGallerySkeleton } from './check-gallery-skeleton.mjs'
+import { checkInlineDirection } from './check-inline-direction.mjs'
 import { checkResponsiveGallery } from './check-responsive-gallery.mjs'
 import { checkGalleryIconStates } from './check-gallery-icon-states.mjs'
 import { checkGalleryIcons } from './check-gallery-icons.mjs'
 import { checkGlassContentPose } from './check-glass-content-pose.mjs'
 import { checkGlassPhysicalAudit } from './check-glass-physical-audit.mjs'
 import { checkGlassGestureInventory } from './check-glass-gesture-inventory.mjs'
+import { checkFrameTiming } from './check-frame-timing.mjs'
 import { checkGlassGestureScope, checkReadingPreviewEdge } from './check-glass-gesture-scope.mjs'
 import { checkInterruptedDrags } from './check-interrupted-drags.mjs'
 import { checkIconVocabulary } from './check-icon-vocabulary.mjs'
@@ -31,6 +36,7 @@ import { checkDocumentRailControl } from './check-document-rail-control.mjs'
 import { checkGuideTextBoundary } from './check-guide-text-boundary.mjs'
 import { checkNarrowControls } from './check-narrow-controls.mjs'
 import { checkGlassSelectionTravel } from './check-glass-selection-travel.mjs'
+import { checkButtonFeedback } from './check-button-feedback.mjs'
 import { checkGlassSliderFill } from './check-glass-slider-fill.mjs'
 import { checkGlassPopupPresence } from './check-glass-popup-presence.mjs'
 import { checkGlassPointerLight, checkPressedGlassInk } from './check-glass-pointer-light.mjs'
@@ -124,12 +130,23 @@ const libraryChoice = library => stylesNav().getByRole('button', { name: collect
 const detailChoice = (dialog, label) => dialog.getByRole('button', { name: label, exact: true })
   .or(dialog.getByRole('radio', { name: label, exact: true }))
 // A neighboring trigger takes the actual accessible surface, including its lens.
-async function expectHintHandoff(previous, next, text, { shared = true, resize = false } = {}) {
+async function expectHintHandoff(previous, next, text, { shared = true, resize = false, reverseTab = false } = {}) {
   const tip = page.getByRole('tooltip')
   const surface = await tip.elementHandle()
   const width = await surface.evaluate(node => node.offsetWidth)
   try {
-    await next.hover()
+    if (reverseTab) {
+      const id = await surface.getAttribute('id')
+      await page.keyboard.down('Shift')
+      try {
+        await frames()
+        assert.equal(await previous.getAttribute('aria-describedby'), id, 'Shift alone must keep the active tooltip')
+        await page.keyboard.press('Tab')
+      } finally {
+        await page.keyboard.up('Shift')
+      }
+      await expect(next).toBeFocused()
+    } else await next.hover()
     await expect(tip).toHaveText(text)
     assert.equal(await tip.evaluate((node, prior) => node === prior, surface), shared, 'Only nearby tips share a DOM surface')
     if (resize) assert.notEqual(await tip.evaluate(node => node.offsetWidth), width, 'The bubble must fit the new text')
@@ -369,7 +386,9 @@ async function traceOverlayExit({ trigger, dialog, kind, close, drawer = false }
   const clockRate = kind === 'glass' ? samplingRate : 1
   const timeoutMs = kind === 'glass' ? 5000 : 2500
   async function openSettled() {
-    await trigger.click()
+    // The trigger was scrolled into view before we measured the page.
+    // A retry while it springs back must not realign it to the viewport edge.
+    await trigger.click({ scroll: 'none' })
     await expect(dialog).toBeVisible()
     // RAC installs its entering flags on a subsequent frame. Let them mount
     // before deciding that the entrance has settled.
@@ -522,8 +541,13 @@ try {
   })
 
   await check('catalog-suggestions-composition-and-dismissal', () => checkGallerySearch(browser, baseUrl))
+  await check('dismissed-overlays-ignore-input', () => checkOverlayInput(browser, baseUrl))
+  await check('linked-samples-reduce-motion', () => checkSampleMotion(browser, baseUrl))
   await check('inline-mask-and-gallery-spotlight', () => checkFocusSearch(browser, baseUrl))
+  await check('search-and-theme-without-web-animations', () => checkMotionFallbacks(browser, baseUrl))
+  await check('controls-without-layout-observers', () => checkObserverFallbacks(browser, baseUrl))
   await check('both-gallery-skeletons-loading-geometry-and-retry', () => checkGallerySkeleton(browser, baseUrl))
+  await check('switch-and-segment-direction', () => checkInlineDirection(browser, baseUrl))
   await check('responsive-gallery-breakpoints-and-native-code', () => checkResponsiveGallery(browser, baseUrl))
   await check('gallery-icons-favorite-and-expand-states', () => checkGalleryIconStates(browser, baseUrl))
   await checkGalleryIcons({ browser, baseUrl, check })
@@ -533,6 +557,7 @@ try {
   await check('glass-physical-scope-matrix', () => checkGlassPhysicalAudit(browser, baseUrl))
   await check('glass-gesture-policy-inventory', () => checkGlassGestureInventory(browser, baseUrl))
   await check('glass-foreground-gesture-scope', () => checkGlassGestureScope(browser, baseUrl))
+  await check('late-input-frame-timing', () => checkFrameTiming(browser, baseUrl))
   await check('glass-content-stays-on-moving-surfaces', () => checkGlassContentPose(browser, baseUrl))
   await check('glass-reading-preview-edge', () => checkReadingPreviewEdge(browser, baseUrl))
   await check('glass-search-and-window-drag-interruption', () => checkInterruptedDrags(browser, baseUrl))
@@ -590,9 +615,13 @@ try {
 
   await check('default-buttons-fields-and-selection', async () => {
     await fresh()
+    const status = card('buttons').getByRole('status')
+    await expect(status).toHaveText('等待操作')
     await card('buttons').getByRole('button', { name: '试试点击', exact: true }).click()
     await expect(card('buttons').getByRole('button', { name: '处理中', exact: true })).toBeVisible()
+    await expect(status).toHaveText('正在处理')
     await expect(card('buttons').getByRole('button', { name: '完成，再试一次', exact: true })).toBeVisible()
+    await expect(status).toHaveText('操作完成')
     await expect(card('buttons').getByRole('button', { name: '禁用状态', exact: true })).toBeDisabled()
     const favorite = card('buttons').getByRole('button', { name: '收藏', exact: true })
     await favorite.click()
@@ -667,6 +696,12 @@ try {
     await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(beforeValue + 1)
     const afterDrag = Number(await slider.inputValue())
     assert(afterDrag <= 100)
+    // Press inside the thumb-sized target but below the painted track.
+    const targetX = rail.x + rail.width * .25
+    await page.mouse.click(targetX, rail.y + rail.height / 2 + 9)
+    await expect(slider).toHaveValue('25')
+    const landed = await firstSlider.locator('.slider__thumb').boundingBox()
+    assert(landed && Math.abs(landed.x + landed.width / 2 - targetX) <= 2)
     const pane = card('resizable').locator('.eu-show-resize-pane-first')
     await card('resizable').scrollIntoViewIfNeeded()
     const before = (await pane.boundingBox()).width
@@ -708,6 +743,10 @@ try {
     await page.keyboard.press('Shift+Tab')
     await expect(hint).toBeFocused()
     await expect(page.getByRole('tooltip')).toContainText('也支持键盘聚焦')
+    await page.keyboard.press('Tab')
+    await expect(trigger).toBeFocused()
+    await expect(page.getByRole('tooltip')).toHaveText('选择强调色')
+    await expectHintHandoff(trigger, hint, '也支持键盘聚焦', { reverseTab: true })
     await trigger.click()
     const popover = page.getByRole('dialog', { name: '选择强调色', exact: true })
     await expect(popover).toBeVisible()
@@ -863,18 +902,32 @@ try {
     } finally { await touch.close() }
   })
 
+  await check('button-feedback-on-quick-release', () => checkButtonFeedback(browser, baseUrl))
+
   await check('glass-buttons-fields-select-and-switches', async () => {
     await fresh(1440, 1000, baseUrl + '#glass')
     const buttons = card('glass-buttons')
+    const status = buttons.getByRole('status')
+    // Offset geometry excludes the pressed lens and its spring return.
+    const layout = () => buttons.locator('.eu-lg-button-stack button').evaluateAll(nodes =>
+      nodes.map(node => [node.offsetLeft, node.offsetTop, node.offsetWidth, node.offsetHeight]))
+    const resting = await layout()
+    assert.equal(resting.length, 5)
     await buttons.getByRole('button', { name: '添加到项目', exact: true }).click()
     await expect(buttons.getByRole('button', { name: '已添加', exact: true })).toBeVisible()
+    await expect(status).toHaveText('已添加到项目')
+    assert.deepEqual(await layout(), resting)
     const favorite = buttons.getByRole('button', { name: '收藏玻璃样式', exact: true })
     await favorite.click()
     await expect(favorite).toHaveAttribute('aria-pressed', 'true')
     await buttons.getByRole('button', { name: '保存更改', exact: true }).click()
     await expect(buttons.getByRole('button', { name: '已保存', exact: true })).toBeVisible()
+    await expect(status).toHaveText('更改已保存')
+    assert.deepEqual(await layout(), resting)
+    await expect(favorite).toHaveAttribute('aria-pressed', 'true')
     await expect(buttons.getByRole('button', { name: '不可用', exact: true })).toBeDisabled()
     await buttons.getByRole('button', { name: '重置', exact: true }).click()
+    await expect(status).toHaveText('已重置')
     await expect(favorite).toHaveAttribute('aria-pressed', 'false')
     await expect(buttons.getByRole('button', { name: '添加到项目', exact: true })).toBeVisible()
     await expect(buttons.getByRole('button', { name: '保存更改', exact: true })).toBeVisible()
@@ -1144,10 +1197,15 @@ try {
     await page.keyboard.press('Escape')
     await expect(page.getByRole('tooltip')).not.toBeVisible()
     await page.mouse.move(1, 1)
-    await card('glass-tooltip').getByRole('button', { name: '下载', exact: true }).focus()
+    const download = card('glass-tooltip').getByRole('button', { name: '下载', exact: true })
+    await download.focus()
     await page.keyboard.press('Tab')
     await expect(info).toBeFocused()
     await expect(page.getByRole('tooltip')).toHaveText('查看组件信息')
+    await expectHintHandoff(info, download, '下载组件示例', { reverseTab: true })
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('tooltip')).not.toBeAttached()
+    await expect(download).toBeFocused()
     return { sheetGaps: gaps, portalMode: 'dark' }
   })
 

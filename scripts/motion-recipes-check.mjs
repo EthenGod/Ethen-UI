@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { chromium, expect } from '@playwright/test'
+import { checkSkeletonSweep } from './check-skeleton-sweep.mjs'
 
 const [phase = 'after', base = 'http://127.0.0.1:4184/', output = 'artifacts/motion-audit/recipes'] = process.argv.slice(2)
 assert(['before', 'after'].includes(phase))
@@ -41,6 +42,40 @@ const frames = (page, count = 2) => page.evaluate(count => new Promise(done => {
   requestAnimationFrame(next)
 }), count)
 
+// The same shell can be embedded in content with a different direction.
+// Complete a round trip across the breakpoint with keyboard focus in it.
+async function checkMirroredNavigation(page, reduced) {
+  const size = page.viewportSize()
+  const shell = page.locator('.eu-app-shell')
+  const menu = shell.locator('.eu-app-menu-toggle')
+  const sidebar = shell.locator('.eu-app-sidebar')
+  const current = sidebar.locator('[aria-current="page"]')
+  await shell.evaluate(node => { node.dir = 'rtl' })
+  await startTrace(page, '.eu-app-sidebar')
+  await menu.press('Space')
+  await expect(current).toBeFocused()
+  await expect.poll(() => sidebar.evaluate(node =>
+    Math.abs(node.getBoundingClientRect().right - document.documentElement.clientWidth))).toBeLessThan(1)
+  // In reduced motion the open, focus and close can all occur between
+  // paints. Keep the aligned sidebar open through a rendered frame.
+  await frames(page)
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeFocused()
+  await expect(sidebar).toBeHidden()
+  const trace = await stopTrace(page)
+  const shown = trace.filter(row => row.width > 0)
+  assert(shown.length && shown.every(row => row.x > 0), 'RTL navigation stays on the right')
+  const moving = shown.filter(row => row.x + row.width > size.width + 1)
+  assert(reduced ? !moving.length : moving.length > 1, 'RTL motion follows the same preference as LTR')
+  await page.setViewportSize({ ...size, width: 1024 })
+  await expect(current).toBeFocused()
+  await page.setViewportSize(size)
+  await expect(menu).toBeFocused()
+  await expect(sidebar).toBeHidden()
+  await shell.evaluate(node => node.removeAttribute('dir'))
+  return trace
+}
+
 try {
   for (const [width, height, mode, preference] of cases) {
     const reduced = preference !== 'normal'
@@ -70,6 +105,7 @@ try {
       await expect(page.locator('.eu-data-results')).toHaveAttribute('aria-busy', 'true')
       assert.equal(await rows.count(), 0)
       assert.equal(await page.locator('.eu-data-skeleton :is(button, input, select, a[href], [tabindex="0"])').count(), 0)
+      if (final) await checkSkeletonSweep(page.locator('.eu-data-skeleton-row').first(), reduced)
       await listState.selectOption('error')
       await page.getByRole('button', { name: '重试' }).click()
       await expect(rows).toHaveCount(2)
@@ -148,6 +184,7 @@ try {
         info.navigation = { ...aligned, frames: await stopTrace(page) }
         const partial = info.navigation.frames.filter(row => row.width > 0 && row.x < -1 && row.x > -270)
         if (final) assert(reduced ? !partial.length : partial.length > 1)
+        if (final) info.mirroredNavigation = await checkMirroredNavigation(page, reduced)
         await menu.click()
         if (height < 400) {
           const scrolled = await sidebar.evaluate(n => { n.scrollTop = n.scrollHeight; return n.scrollTop })
@@ -265,6 +302,73 @@ try {
   }
   if (final) {
     assert(results.cases.some(c => c.reverse?.inFlight), 'observed a live filter reversal')
+    results.motionDraft = []
+    for (const skin of ['default', 'glass']) {
+      const page = await browser.newPage({ viewport: { width: 390, height: 760 }, reducedMotion: 'no-preference' })
+      page.on('pageerror', error => results.errors.push(error.message))
+      try {
+        await page.goto(new URL('review/?case=motion&mode=dark&draft=' + skin, base).href)
+        const field = page.getByRole('textbox', { name: '版本备注' })
+        const button = name => page.getByRole('button', { name, exact: true })
+        await field.fill('浅滩与潮线')
+        await field.evaluate(el => el.setSelectionRange(1, 4, 'backward'))
+        for (const reducedMotion of ['reduce', 'no-preference']) {
+          await page.emulateMedia({ reducedMotion })
+          await frames(page, 3)
+          await expect(field).toBeFocused()
+          await expect(field).toHaveValue('浅滩与潮线')
+          assert.deepEqual(await field.evaluate(el => [el.selectionStart, el.selectionEnd, el.selectionDirection]), [1, 4, 'backward'])
+        }
+        await button('归档位置').press('Enter')
+        const steps = []
+        for (const name of ['本地相册', '云端相册', '共享相册']) {
+          await button(name).evaluate(el => {
+            el.addEventListener('focus', () => {
+              const style = getComputedStyle(el.closest('.eu-reveal, li'))
+              el.dataset.focusFrame = JSON.stringify([Number(style.opacity), new DOMMatrixReadOnly(style.transform).m42])
+            }, { once: true })
+          })
+          await page.keyboard.press('Tab')
+          await expect(button(name)).toBeFocused()
+          const focused = JSON.parse(await button(name).getAttribute('data-focus-frame'))
+          assert.deepEqual(focused, [1, 0], 'Focus must land at the final position even on the first frame')
+          await frames(page, 3)
+          const opacity = await button(name).evaluate(el => Number(getComputedStyle(el.closest('.eu-reveal, li')).opacity))
+          assert.equal(opacity, 1, 'Keyboard focus cannot be hidden during a delayed entrance')
+          steps.push({ name, focused, opacity })
+        }
+        await page.keyboard.press('Enter')
+        await expect(page.getByText('保存到共享相册', { exact: true })).toBeVisible()
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await button('生成下一版').click()
+        await expect(field).toHaveValue('第 2 版')
+        await expect(page.locator('.eu-content-transition input')).toHaveCount(1)
+        const beam = page.locator('.eu-border-beam')
+        const light = beam.locator('.eu-border-beam-light')
+        await beam.scrollIntoViewIfNeeded()
+        const position = () => light.evaluate(el => parseFloat(getComputedStyle(el).offsetDistance))
+        const path = [await position()]
+        for (let i = 0; i < 2; i++) {
+          await page.emulateMedia({ reducedMotion: 'no-preference' })
+          await expect(beam).toHaveAttribute('data-running', 'true')
+          // Scrub one tenth of the real perimeter animation, then stop via
+          // the system preference. A resume must continue from this point.
+          await light.evaluate(el => {
+            const [animation] = el.getAnimations()
+            animation.pause()
+            animation.currentTime = Number(animation.effect.getTiming().duration) / 10
+          })
+          path.push(await position())
+          await page.emulateMedia({ reducedMotion: 'reduce' })
+          await expect(beam).toHaveAttribute('data-running', 'false')
+          path.push(await position())
+          assert.equal(await light.evaluate(el => el.getAnimations().length), 0)
+        }
+        const expected = [25, 15, 15, 5, 5]
+        assert(path.every((point, i) => Math.abs(point - expected[i]) < .01), 'Reverse beam lost its position: ' + path)
+        results.motionDraft.push({ skin, steps, path })
+      } finally { await page.close() }
+    }
     results.largeList = []
     for (const [reduced, clipped] of [[false, false], [false, true], [true, true]]) {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })

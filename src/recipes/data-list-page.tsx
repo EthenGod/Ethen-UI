@@ -70,8 +70,13 @@ export function DataListPage<T>({ title, description, items, getKey, getSearchTe
         {loading ? (
           <div className="eu-data-skeleton" aria-label="正在加载列表">
             {Array.from({ length: Math.min(filtered.length || 4, 4) }, (_, index) => <div key={index}
-              className="eu-data-skeleton-row" aria-hidden="true" style={{ height: `var(--eu-loading-row-${index}, auto)` }}>
-              <Skeleton className="eu-data-skeleton-thumb" /><div className="eu-data-skeleton-lines"><Skeleton /><Skeleton /></div>
+              className="eu-data-skeleton-row" aria-hidden="true" data-eu-skeleton-sweep="" data-eu-skeleton-active=""
+              style={{ height: `var(--eu-loading-row-${index}, auto)` }}>
+              <Skeleton className="eu-data-skeleton-thumb" data-eu-skeleton-part="" />
+              <div className="eu-data-skeleton-lines">
+                <Skeleton data-eu-skeleton-part="" />
+                <Skeleton data-eu-skeleton-part="" />
+              </div>
             </div>)}
           </div>
         ) : error ? (

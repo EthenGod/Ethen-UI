@@ -59,6 +59,7 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
   let keyboard = false
   let focused = false
   let scrollInputUntil = 0
+  let pagingFrame: number | undefined
   let scrollPresence = false
   let previousScroll = win.scrollY
   let paintedOffset: number | undefined
@@ -97,10 +98,13 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     const delta = (paintedOffset ?? offset) - offset
     // Only the visual handle trails. A bounded exponential is continuous
     // through reversals and doesn't queue future scroll positions.
-    const tail = Math.max(-10, Math.min(10, delta * Math.exp(-(now - motionAt) / 28)))
+    // A scroll can be delivered after the current frame's timestamp. Never
+    // increase the lag or rewind its clock on that first frame.
+    const sample = Math.max(now, motionAt)
+    const tail = Math.max(-10, Math.min(10, delta * Math.exp(-(sample - motionAt) / 28)))
     renderThumb(Math.abs(tail) < .18 ? offset : offset + tail)
     if (paintedOffset !== offset) {
-      motionAt = now
+      motionAt = sample
       motionFrame = win.requestAnimationFrame(tick)
     }
   }
@@ -143,6 +147,8 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     return pointer !== null || (active && (inside || keyboard || focused))
   }
   function releaseScrollPresence() {
+    if (pagingFrame !== undefined) win.cancelAnimationFrame(pagingFrame)
+    pagingFrame = undefined
     scrollInputUntil = 0
     scrollPresence = false
     activity.cancel()
@@ -267,7 +273,7 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     // A visible window can consume a real scroll without owning keyboard
     // focus. Arm from input, then grant presence only when the page moves.
     if (!doc.hidden && !locked && !rail.hidden && overflow > 0) {
-      scrollPresence ||= win.performance.now() < scrollInputUntil
+      scrollPresence ||= pagingFrame !== undefined || win.performance.now() < scrollInputUntil
       if (scrollPresence || hasLocalControl()) {
         if (!rail.hasAttribute('data-scrolling')) rail.setAttribute('data-scrolling', '')
         activity.touch()
@@ -353,12 +359,32 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     if (event.target === root && event.pointerType !== 'touch') leaveViewport(event)
   }
   function keydown(event: KeyboardEvent) {
-    if (!['Tab', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) return
+    if (locked || !['Tab', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) return
+    const target = event.target
+    // Space activates the popup. An already queued scroll (e.g. to its
+    // trigger) must not start a gutter transition as the page locks.
+    if (event.key === ' ' && target instanceof win.HTMLElement &&
+        target.closest('button[aria-expanded], button[aria-haspopup]:not([aria-haspopup="false"])')) {
+      stopSeek()
+      return
+    }
+    // Text editing can consume Space, Home and the arrow keys without moving
+    // the page. PageDown also moves the caret on some platforms. Let an
+    // actual scroll reveal the rail, keeping the editor width steady otherwise.
+    if (event.key !== 'Tab' && target instanceof win.HTMLElement &&
+        (target.isContentEditable || target instanceof win.HTMLTextAreaElement ||
+          (target instanceof win.HTMLInputElement && target.selectionStart !== null))) {
+      noteScrollInput(event)
+      return
+    }
     stopSeek()
     if (!keyboard) {
       keyboard = true
       paint(win.scrollY)
     }
+  }
+  function armScrollInput() {
+    scrollInputUntil = win.performance.now() + 220
   }
   function noteScrollInput(event: Event) {
     if (doc.hidden || locked || !event.isTrusted) return
@@ -367,7 +393,17 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
       return
     }
     stopSeek()
-    scrollInputUntil = win.performance.now() + 220
+    if (event instanceof win.KeyboardEvent && (event.key === 'PageDown' || event.key === 'PageUp')) {
+      // A busy first frame may only start native paging. Keep the key
+      // eligible through the next paint, then use the normal input window.
+      if (pagingFrame !== undefined) win.cancelAnimationFrame(pagingFrame)
+      pagingFrame = win.requestAnimationFrame(() => {
+        pagingFrame = event.defaultPrevented ? undefined : win.requestAnimationFrame(() => {
+          pagingFrame = undefined
+          if (!locked && !doc.hidden) armScrollInput()
+        })
+      })
+    } else armScrollInput()
     // A touchscreen scroll takes over from keyboard or mouse presence. Focus
     // on the scrollbar itself still holds the rail through its focus listener.
     if (event.type === 'touchmove') setInside(false)
@@ -416,7 +452,7 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     reduce.removeEventListener('change', motionPreference)
     backdrop?.dispose()
     stopMotion()
-    activity.cancel()
+    releaseScrollPresence()
     win.cancelAnimationFrame(resizeFrame)
     win.removeEventListener('pointermove', checkMove, true)
     win.removeEventListener('pointerover', checkMove, true)

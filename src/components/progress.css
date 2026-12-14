@@ -1,0 +1,26 @@
+/* A 40% segment travels exactly from just outside one edge to the other.
+   Center the static segment so a wait cannot be mistaken for a 40% value. */
+.eu-theme :where(.progress-bar [data-slot="label"]) { overflow-wrap: anywhere; }
+.eu-theme :where(.progress-bar:not([aria-valuenow]) .progress-bar__fill) {
+  transition-property: none;
+  animation-name: none;
+  inset-inline-start: 30%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .eu-theme :where(.progress-bar:not([aria-valuenow]) .progress-bar__fill):not(:where([data-reduce-motion="true"], [data-eu-glass-reduced="true"]) *) {
+    animation-name: eu-progress-travel;
+    inset-inline-start: 0;
+  }
+}
+@keyframes eu-progress-travel {
+  from { transform: translateX(calc(-100% * var(--eu-inline-sign, 1))); }
+  to { transform: translateX(calc(250% * var(--eu-inline-sign, 1))); }
+}
+@media (forced-colors: active) {
+  .eu-theme :where(.progress-bar__track) {
+    background-color: Canvas;
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .eu-theme :where(.progress-bar__fill) { background-color: Highlight; forced-color-adjust: none; }
+}

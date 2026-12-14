@@ -1,21 +1,232 @@
 import { createRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
+  Accordion,
   Button,
+  ComboBox,
   DialogPanel,
   Field,
   FieldGroup,
+  Input,
+  Label,
+  ListBox,
   Notice,
   Panel,
+  Popover,
   SearchInput,
   SelectField,
   SettingRow,
   StatusBadge,
   Switch,
+  Tabs,
   ToggleField,
+  TooltipGroup,
 } from "../src/components/index.js";
+
+describe("ComboBox", () => {
+  it("keeps the multiple-selection API and the editable input when a row is chosen", async () => {
+    const user = userEvent.setup();
+    const albums = [{ id: "sea", title: "海边" }, { id: "sun", title: "晚霞" }];
+    const selected: string[][] = [];
+    const props: ComboBox<(typeof albums)[number], "multiple">["Props"] = {
+      defaultItems: albums,
+      selectionMode: "multiple",
+      defaultValue: ["sea"],
+      onChange: keys => selected.push(keys.map(String)),
+    };
+    render(
+      <ComboBox.Root {...props}>
+        <Label>影集</Label>
+        <ComboBox.InputGroup>
+          <Input />
+          <ComboBox.Trigger aria-label="选择影集" />
+        </ComboBox.InputGroup>
+        <ComboBox.Popover>
+          <ListBox>{(item: (typeof albums)[number]) =>
+            <ListBox.Item id={item.id} textValue={item.title}>{item.title}</ListBox.Item>}
+          </ListBox>
+        </ComboBox.Popover>
+      </ComboBox.Root>,
+    );
+    const input = screen.getByRole("combobox", { name: "影集" });
+    await user.click(screen.getByRole("button", { name: /选择影集/ }));
+    await user.click(await screen.findByRole("option", { name: "晚霞" }));
+    expect(selected).toEqual([["sea", "sun"]]);
+    expect(input).toHaveFocus();
+  });
+});
+
+describe("TooltipGroup", () => {
+  it("does not skip the first delay when an earlier hint unmounts during warmup", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const pointer = { pointerType: "mouse" };
+      const hover = (button: HTMLElement) => {
+        fireEvent.pointerOver(button, pointer);
+        fireEvent.pointerEnter(button, pointer);
+        fireEvent.pointerMove(button, pointer);
+      };
+      const advance = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+      const view = (preview: boolean) => <TooltipGroup>
+        {preview && <TooltipGroup.Item label="打开影集"><Button>预览</Button></TooltipGroup.Item>}
+        <TooltipGroup.Item label="复制链接"><Button>分享</Button></TooltipGroup.Item>
+      </TooltipGroup>;
+      const { rerender } = render(view(true));
+      hover(screen.getByRole("button", { name: "预览" }));
+      advance(100);
+      rerender(view(false));
+      advance(650);
+      const next = screen.getByRole("button", { name: "分享" });
+      hover(next);
+      advance(100);
+      expect(next).not.toHaveAttribute("aria-describedby");
+      advance(450);
+      expect(next).toHaveAccessibleDescription("复制链接");
+      fireEvent.pointerOut(next, pointer);
+      advance(900);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps an updated label but drops the hint when its focused button is replaced", async () => {
+    const user = userEvent.setup();
+    const view = (key: string, label: string) => <TooltipGroup>
+      <TooltipGroup.Item label={label}><Button key={key}>预览</Button></TooltipGroup.Item>
+    </TooltipGroup>;
+    const { rerender } = render(view("a", "打开影集"));
+    await user.tab();
+    const tip = await screen.findByRole("tooltip");
+    rerender(view("a", "打开照片"));
+    expect(screen.getByRole("tooltip")).toBe(tip);
+    expect(screen.getByRole("button")).toHaveAccessibleDescription("打开照片");
+    rerender(view("b", "打开文件"));
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+    expect(screen.getByRole("button")).not.toHaveAttribute("aria-describedby");
+  });
+});
+
+describe("Accordion", () => {
+  it("preserves the panel ref and returns focus to its own trigger on external close", () => {
+    const root = createRef<HTMLDivElement>();
+    const release = vi.fn();
+    const ref = vi.fn((node: HTMLDivElement | null) => node ? release : undefined);
+    const view = (expanded: boolean) => <Accordion.Root ref={root} expandedKeys={expanded ? ["team"] : []}>
+      <Accordion.Item id="team">
+        <Accordion.Heading><Accordion.Trigger>共享</Accordion.Trigger></Accordion.Heading>
+        <Accordion.Panel ref={ref} role="region" className="sheet">
+          <Accordion.Body><input aria-label="影集名" defaultValue="南京" /></Accordion.Body>
+        </Accordion.Panel>
+      </Accordion.Item>
+    </Accordion.Root>;
+    const { rerender, unmount } = render(view(true));
+    const field = screen.getByRole("textbox");
+    const panel = screen.getByRole("region", { name: "共享" });
+    expect(root.current).toContainElement(panel);
+    expect(panel).toHaveClass("sheet");
+    expect(ref).toHaveBeenCalledWith(panel);
+    act(() => field.focus());
+    rerender(view(false));
+    expect(screen.getByRole("button", { name: "共享" })).toHaveFocus();
+    expect(panel).toHaveAttribute("aria-hidden", "true");
+    rerender(view(true));
+    expect(screen.getByRole("textbox")).toBe(field);
+    expect(field).toHaveValue("南京");
+    // DisclosurePanel merges its own ref on render. Only the live panel
+    // should still own a consumer callback, even after repeated toggles.
+    expect(ref.mock.calls.every(([node]) => node === panel)).toBe(true);
+    expect(release).toHaveBeenCalledTimes(ref.mock.calls.length - 1);
+    unmount();
+    expect(release).toHaveBeenCalledTimes(ref.mock.calls.length);
+  });
+});
+
+describe("Tabs", () => {
+  it("keeps the list, slots, consumer render and ref cleanup when a strip is present", async () => {
+    const user = userEvent.setup();
+    const list = createRef<HTMLDivElement>();
+    const dispose = vi.fn();
+    const attach = vi.fn((node: HTMLDivElement | null) => node ? dispose : undefined);
+    const select = vi.fn();
+    const view = render(<Tabs.Root defaultSelectedKey="a" onSelectionChange={select}>
+      <Tabs.ListContainer ref={attach} className="strip" render={attrs => <div {...attrs} data-testid="rail" />}>
+        <Tabs.List aria-label="文档" ref={list}>
+          <Tabs.Tab id="a">最近</Tabs.Tab>
+          <Tabs.Tab id="b">收藏</Tabs.Tab>
+        </Tabs.List>
+      </Tabs.ListContainer>
+      <Tabs.Panel id="a">最近编辑</Tabs.Panel>
+      <Tabs.Panel id="b">已收藏</Tabs.Panel>
+    </Tabs.Root>);
+    const rail = screen.getByTestId("rail");
+    expect(attach).toHaveBeenCalledWith(rail);
+    expect(rail).toHaveClass("strip");
+    expect(list.current).toBe(screen.getByRole("tablist", { name: "文档" }));
+    expect(list.current?.parentElement).toHaveAttribute("tabindex", "-1");
+    await user.click(screen.getByRole("tab", { name: "收藏" }));
+    expect(select).toHaveBeenCalledExactlyOnceWith("b");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("已收藏");
+    expect(dispose).not.toHaveBeenCalled();
+    view.unmount();
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(list.current).toBeNull();
+  });
+
+  it("leaves a bare list directly under the tabs root", () => {
+    const root = createRef<HTMLDivElement>();
+    render(<Tabs ref={root}>
+      <Tabs.List aria-label="文件夹"><Tabs.Tab id="all">全部</Tabs.Tab></Tabs.List>
+      <Tabs.Panel id="all">所有文件</Tabs.Panel>
+    </Tabs>);
+    expect(screen.getByRole("tablist").parentElement).toBe(root.current);
+  });
+});
+
+describe("Popover", () => {
+  it("leaves the page scrollable through a non-modal exit", () => {
+    const tree = (open: boolean) => <Popover isOpen={open}>
+      <Button>打开</Button>
+      <Popover.Content isNonModal isExiting={!open}>
+        <Button>蓝色</Button>
+      </Popover.Content>
+    </Popover>;
+    const view = render(tree(true));
+    expect(document.documentElement.style.overflow).not.toBe("hidden");
+    view.rerender(tree(false));
+    expect(screen.getByRole("button", { name: "蓝色", hidden: true })).toBeInTheDocument();
+    expect(document.documentElement.style.overflow).not.toBe("hidden");
+  });
+
+  it("retains focus through a reversed exit with fresh callback refs and shields custom clicks", async () => {
+    const onClick = vi.fn();
+    const surface = createRef<HTMLElement>();
+    const tree = (open: boolean) => <Popover isOpen={open}>
+      <Button>打开</Button>
+      <Popover.Content isExiting={!open} ref={node => { surface.current = node; }} onClick={onClick}>
+        <Popover.Dialog aria-label="强调色"><Button>蓝色</Button></Popover.Dialog>
+      </Popover.Content>
+    </Popover>;
+    const view = render(tree(true));
+    const button = screen.getByRole("button", { name: "蓝色" });
+    act(() => button.focus());
+    const shell = surface.current!;
+    view.rerender(tree(false));
+    await waitFor(() => expect(button).not.toHaveFocus());
+    expect(surface.current).toBe(shell);
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    fireEvent.click(shell);
+    expect(onClick).not.toHaveBeenCalled();
+    view.rerender(tree(true));
+    await waitFor(() => expect(button).toHaveFocus());
+    fireEvent.click(shell);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    view.unmount();
+    expect(surface.current).toBeNull();
+    expect(document.documentElement.style.overflow).not.toBe("hidden");
+  });
+});
 
 describe("DialogPanel", () => {
   it("names the dialog, connects its description and forwards dismissal", async () => {
@@ -81,6 +292,22 @@ describe("Field", () => {
     expect(input).toHaveAttribute("aria-required", "true");
     expect(input).toHaveAccessibleDescription("请输入有效邮箱");
   });
+
+  it("leaves custom errors intact and keeps the same input when help and errors alternate", () => {
+    const props = { label: "相册名称", description: "用于本地检索", defaultValue: "夏日校样" };
+    const view = render(<Field {...props} />);
+    const input = screen.getByRole("textbox", { name: "相册名称" });
+    view.rerender(<Field {...props} error="名称已被使用" />);
+    expect(input).toHaveAccessibleDescription("名称已被使用");
+    expect(view.container.querySelector(".field-error svg")).toHaveAttribute("aria-hidden", "true");
+    view.rerender(<Field {...props} error={<strong>名称过长</strong>} />);
+    expect(input).toHaveAccessibleDescription("名称过长");
+    expect(view.container.querySelector(".field-error svg")).toBeNull();
+    view.rerender(<Field {...props} />);
+    expect(input).toBe(screen.getByRole("textbox", { name: "相册名称" }));
+    expect(input).toHaveAccessibleDescription("用于本地检索");
+    expect(input).toHaveValue("夏日校样");
+  });
 });
 
 describe("ToggleField", () => {
@@ -140,8 +367,10 @@ describe("SelectField", () => {
     await user.click(screen.getByRole("option", { name: "紧凑" }));
     const form = screen.getByRole("form", { name: "显示偏好" }) as HTMLFormElement;
     expect(new FormData(form).get("density")).toBe("compact");
-    expect(trigger).toHaveFocus();
     expect(trigger).toHaveTextContent("紧凑");
+    // React Aria restores the opener on the frame after the list unmounts.
+    await new Promise(requestAnimationFrame);
+    expect(trigger).toHaveFocus();
   });
 
   it("keeps a disabled select closed", async () => {
@@ -153,6 +382,34 @@ describe("SelectField", () => {
     await user.click(trigger);
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("keeps one visible field label when replacing the selected value with an error and back", async () => {
+    const user = userEvent.setup();
+    const props = { label: "显示密度", items, placeholder: "选择密度", description: "影响正文" };
+    const view = render(<SelectField {...props} value="comfortable" />);
+    const trigger = screen.getByRole("button", { name: /显示密度/ });
+    expect(trigger).toHaveAccessibleDescription("影响正文");
+    const label = screen.getByText("显示密度");
+    const labelId = label.id;
+    expect(labelId).toBeTruthy();
+
+    view.rerender(<SelectField {...props} value={null} error="请选择密度" />);
+    expect(trigger).toHaveAccessibleName(/选择密度.*显示密度/);
+    expect(trigger).toHaveAccessibleDescription("请选择密度");
+    expect(label).toHaveAttribute("id", labelId);
+    await user.click(label);
+    expect(trigger).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(await screen.findByRole("listbox", { name: /显示密度/ })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "舒适" })).toHaveAccessibleDescription("更宽松的行距");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(trigger).toHaveFocus());
+
+    view.rerender(<SelectField {...props} value="compact" />);
+    expect(trigger).toHaveAccessibleName(/紧凑.*显示密度/);
+    expect(trigger).toHaveAccessibleDescription("影响正文");
+    expect(document.querySelectorAll(`[id="${labelId}"]`)).toHaveLength(1);
   });
 });
 

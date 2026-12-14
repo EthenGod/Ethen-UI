@@ -42,7 +42,8 @@ export function usePreviewAppearance(preference: ColorMode, reduced: boolean) {
     const page = document.documentElement
     function commit(value: Mode) {
       if (shown.current === value) return
-      previousAnimations.current = new Set(document.getAnimations())
+      previousAnimations.current = typeof document.getAnimations === 'function' && typeof CSSTransition !== 'undefined'
+        ? new Set(document.getAnimations()) : null
       shown.current = value
       setDisplayed(value)
     }
@@ -56,7 +57,7 @@ export function usePreviewAppearance(preference: ColorMode, reduced: boolean) {
     }
     const current = active.current
     const instant = reduced || systemReduced || document.visibilityState !== 'visible'
-      || !document.startViewTransition || window.matchMedia('(forced-colors: active)').matches
+      || !document.startViewTransition || !page.animate || window.matchMedia('(forced-colors: active)').matches
     if (instant) {
       if (current) stop(current)
       commit(target)

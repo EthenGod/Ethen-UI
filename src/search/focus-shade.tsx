@@ -2,19 +2,21 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
+import { placeSuggestions, watchPosition, watchSuggestionLayout } from './suggestion-layout.js'
 
 interface FocusShadeProps {
   active: boolean
   reduced: boolean
   field: RefObject<HTMLDivElement | null>
   popup: RefObject<HTMLDivElement | null>
+  list: RefObject<HTMLDivElement | null>
   results?: RefObject<HTMLElement | null>
   popupOpen: boolean
   onDismiss: () => void
 }
 
 /** A fixed SVG veil with a feathered luminance opening. It never receives pointer events. */
-export function FocusShade({ active, reduced, field, popup, results, popupOpen, onDismiss }: FocusShadeProps) {
+export function FocusShade({ active, reduced, field, popup, list, results, popupOpen, onDismiss }: FocusShadeProps) {
   const id = useId()
   const shade = useRef<HTMLDivElement>(null)
   const blur = useRef<SVGFilterElement>(null)
@@ -35,8 +37,13 @@ export function FocusShade({ active, reduced, field, popup, results, popupOpen, 
     if (!win) return
     const doc = anchor.ownerDocument, view = win.visualViewport
     const menu = popupOpen ? popup.current : null
-    const theme = anchor.closest<HTMLElement>('[data-dk-mode],[data-eu-mode],[data-theme]')
+    const scrollport = menu && list.current
+    const region = results?.current
     let frame = 0
+    const fieldPosition = watchPosition(anchor, queue)
+    const regionPosition = region && watchPosition(region, queue)
+    const layout = watchSuggestionLayout(anchor, menu, scrollport, region, queue)
+    const theme = anchor.closest<HTMLElement>('[data-dk-mode],[data-eu-mode],[data-theme]')
     function position() {
       frame = 0
       const bounds = veil!.getBoundingClientRect()
@@ -50,10 +57,10 @@ export function FocusShade({ active, reduced, field, popup, results, popupOpen, 
       const right = left + (view?.width ?? win!.innerWidth), bottom = top + (view?.height ?? win!.innerHeight)
       // A single contour connects the field, its positioned menu and the results,
       // even while one of them scrolls outside the visual viewport.
-      const regions = [anchor!, menu, results?.current].flatMap(node => {
-        const rect = node?.getBoundingClientRect()
-        return rect && rect.width > 0 && rect.height > 0 ? [rect] : []
-      })
+      const box = fieldPosition.measure()
+      const result = regionPosition?.measure()
+      const panel = menu && scrollport && placeSuggestions(menu, scrollport, box, result, { left, top, right, bottom })
+      const regions = [box, panel, result].filter((r): r is DOMRect => !!r && r.width > 0 && r.height > 0)
       if (!regions.length) { dismiss.current(); return }
       const x1 = Math.min(...regions.map(r => r.left)), x2 = Math.max(...regions.map(r => r.right))
       const y1 = Math.min(...regions.map(r => r.top)), y2 = Math.max(...regions.map(r => r.bottom))
@@ -72,31 +79,27 @@ export function FocusShade({ active, reduced, field, popup, results, popupOpen, 
         (win!.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
       // ResizeObserver skips compositor travel. Follow a moving result or menu
       // only while its visible entrance or filter reflow is running.
-      if ([menu, results?.current].some(node => node?.getAnimations().some(animation =>
-        animation.playState === 'running' && animation.effect?.getComputedTiming().endTime !== Infinity))) queue()
+      if (layout.needsNextFrame()) queue()
     }
     function queue() { if (!frame) frame = win!.requestAnimationFrame(position) }
+    function unwatch() { fieldPosition.disconnect(); regionPosition?.disconnect() }
+    function resizeView() { unwatch(); queue() }
     function scroll(event: Event) { if (!menu?.contains(event.target as Node)) queue() }
-    const resize = new ResizeObserver(queue)
-    for (const node of [anchor, menu, results?.current]) if (node) resize.observe(node)
-    const changes = new MutationObserver(queue)
-    if (theme) changes.observe(theme, { attributes: true, attributeFilter: ['data-dk-mode', 'data-eu-mode', 'data-theme'] })
-    if (menu) changes.observe(menu, { attributes: true, attributeFilter: ['style', 'data-side'] })
     position()
     doc.addEventListener('scroll', scroll, { capture: true, passive: true })
-    win.addEventListener('resize', queue)
+    win.addEventListener('resize', resizeView)
     view?.addEventListener('resize', queue)
     view?.addEventListener('scroll', queue)
     return () => {
       win.cancelAnimationFrame(frame)
-      resize.disconnect()
-      changes.disconnect()
+      unwatch()
+      layout.disconnect()
       doc.removeEventListener('scroll', scroll, true)
-      win.removeEventListener('resize', queue)
+      win.removeEventListener('resize', resizeView)
       view?.removeEventListener('resize', queue)
       view?.removeEventListener('scroll', queue)
     }
-  }, [active, host, field, popup, popupOpen, results])
+  }, [active, host, field, popup, list, popupOpen, results])
   // Release the full-screen filter tree after its last exit frame. A fast
   // re-focus cancels the timeout and reverses the existing CSS transition.
   useEffect(() => {

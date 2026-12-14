@@ -1,0 +1,153 @@
+.eu-theme :where(.tabs[data-orientation="horizontal"]) { min-inline-size: 0; }
+.eu-theme :where(.tabs:not(.tabs--secondary) > .tabs__list-container) { border: 1px solid var(--eu-border); border-radius: 11px; }
+.eu-theme :where(.tabs:not(.tabs--secondary) > .tabs__list-container .tabs__tab) { border-radius: 7px; height: 32px; min-height: 1.5em; font-size: var(--eu-type-body); }
+.eu-theme :where(.tabs:not(.tabs--secondary) > .tabs__list-container .tabs__indicator) { border-radius: 7px; box-shadow: 0 1px 3px #10182812, 0 0 0 1px #10182805; }
+.eu-theme :where(.tabs__tab:not([data-selected], [data-disabled])) { color: var(--eu-secondary-text); }
+/* The indicator travels inside the list. Letting its old position expand
+   the scroll range can leave a chevron over the first label after Home. */
+.eu-theme :where(.tabs__list-container .tabs__list[data-orientation="vertical"]) { overflow: clip; }
+/* Animate the line's length, never its thickness. Stay in HeroUI's layer
+   so its reduced-motion and initial-render rules still take precedence. */
+@layer components {
+  .eu-theme :where(.tabs--secondary[data-orientation="horizontal"] > .tabs__list-container .tabs__indicator) {
+    transition-property: translate, width;
+  }
+  .eu-theme :where(.tabs--secondary[data-orientation="vertical"] > .tabs__list-container .tabs__indicator) {
+    transition-property: translate, height;
+  }
+}
+/* The secondary list has no gutter for an outer focus ring. Keep both
+   keyboard focus and the selected underline visible in manual mode. */
+.eu-theme :where(.tabs--secondary > .tabs__list-container .tabs__tab):is([data-focus-visible="true"], :focus-visible:where(:not([data-focused]))) {
+  box-shadow: none;
+  outline: 2px solid var(--focus);
+  outline-offset: -5px;
+}
+/* Keep the list as wide as its viewport so even an unbroken name can
+   wrap between the arrows. A final spacer keeps the trailing gutter
+   when the items overflow the flex box. */
+.eu-theme :where(.tabs__list-container .tabs__list[data-orientation="horizontal"]) {
+  --eu-tab-gutter: .25rem;
+  display: flex; width: 100%; padding-inline-end: 0;
+}
+.eu-theme :where(.tabs--secondary > .tabs__list-container .tabs__list) { --eu-tab-gutter: 0px; }
+.eu-theme :where(.tabs__list-container .tabs__list[data-orientation="horizontal"])::after {
+  content: ""; flex: none; width: var(--eu-tab-gutter);
+}
+.eu-theme :where(.tabs__list-container .tabs__list > .tabs__tab) {
+  height: auto; min-height: max(32px, 1.5em);
+  padding: 3px 4px; line-height: 1.3;
+  white-space: normal; overflow-wrap: anywhere; text-wrap: balance;
+}
+/* Keep a full rem in the intrinsic width. Surrender this space before
+   text wraps, even for a bare text node. Percentage padding makes WebKit
+   size a shrink-to-fit strip too narrowly on first layout. */
+.eu-theme :where(
+  .tabs__list-container .tabs__list[data-orientation="vertical"] > .tabs__tab,
+  .tabs__list-container .tabs__list[data-orientation="horizontal"] > .tabs__tab:not(:first-child, :last-child, :has(> svg))
+) {
+  &::before, &::after { content: ""; width: calc(1rem - 4px); flex-shrink: 10000; }
+}
+.eu-theme :where(.tabs__list-container .tabs__list[data-orientation="horizontal"] > .tabs__tab) {
+  --eu-tab-limit: calc(100% - 2 * var(--eu-tab-edge) + var(--eu-tab-gutter));
+  /* Equal-width tabs must be able to shrink the spacers, even if the
+     caller keeps their labels on one line. The default strip won't shrink. */
+  min-inline-size: 0; contain: layout;
+  flex: 1 0 auto; width: max-content; max-inline-size: max(58px, var(--eu-tab-limit));
+}
+.eu-theme :where(.tabs--secondary > .tabs__list-container .tabs__list[data-orientation="horizontal"] > .tabs__tab) {
+  min-height: 2rem; padding-block: .3rem;
+}
+.eu-theme :where(.tabs__list-container .tabs__list[data-orientation="horizontal"] > .tabs__tab:is(:first-child, :last-child)) {
+  --eu-tab-limit: calc(100% - var(--eu-tab-edge) + var(--eu-tab-gutter));
+  padding-inline: 1rem;
+}
+.eu-theme :where(.tabs__list-container .tabs__list[data-orientation="horizontal"] > .tabs__tab:only-child) {
+  --eu-tab-limit: calc(100% - var(--eu-tab-gutter));
+}
+/* A separate icon and count may need their own line. Extra flex items
+   would also add gaps when the caller spaces the parts with gap. */
+.eu-theme :where(.tabs__list-container .tabs__list[data-orientation="horizontal"] > .tabs__tab:has(> svg)) {
+  flex-wrap: wrap; padding-inline: .625rem;
+}
+.eu-theme :where(.tabs[data-orientation="vertical"] > .tabs__list-container) { flex: none; max-inline-size: 50%; }
+.eu-theme :where(.tabs__list-container .tabs__list[data-orientation="vertical"]) { width: 100%; }
+.eu-theme :where(.tabs__list-container .tabs__list[data-orientation="vertical"] > .tabs__tab) {
+  min-width: 0; padding-block: 5px; line-height: 1.15;
+}
+.eu-theme :where(.tabs__panel) { margin-top: 10px; }
+/* Shared selection transitions read the previous element's animations.
+   A host without that API can still place the indicator immediately. */
+[data-eu-static-selection] :is([data-slot="tabs-indicator"], .tabs__panel) { transition: none; }
+
+/* The chevrons and the fade use the same edge. ScrollShadow may retain
+   flags from the previous orientation, so only read the current axis. */
+.eu-theme :where(.tabs__list-container) {
+  --eu-tab-arrow: clamp(24px, 1.5rem, 30px);
+  --eu-tab-edge: calc(var(--eu-tab-arrow) + 12px);
+  --eu-tab-before: 0px;
+  --eu-tab-after: 0px;
+  --eu-tab-prev: none;
+  --eu-tab-next: none;
+}
+.eu-theme :where(.tabs__list-container:has(
+  > [data-orientation="horizontal"]:is([data-left-scroll="true"], [data-left-right-scroll="true"]),
+  > [data-orientation="vertical"]:is([data-top-scroll="true"], [data-top-bottom-scroll="true"])
+)) { --eu-tab-before: var(--eu-tab-edge); --eu-tab-prev: inline-flex; }
+.eu-theme :where(.tabs__list-container:has(
+  > [data-orientation="horizontal"]:is([data-right-scroll="true"], [data-left-right-scroll="true"]),
+  > [data-orientation="vertical"]:is([data-bottom-scroll="true"], [data-top-bottom-scroll="true"])
+)) { --eu-tab-after: var(--eu-tab-edge); --eu-tab-next: inline-flex; }
+.eu-theme :where(.tabs__list-container__scroller) {
+  /* This mask follows the chevrons. The upstream scroll timelines would
+     keep updating two fade lengths that this gradient never reads. */
+  animation: none;
+  --eu-tab-direction: calc(180deg - 90deg * var(--eu-inline-sign, 1));
+  scroll-padding-inline: var(--eu-tab-edge);
+  --scroll-linear-gradient: var(--eu-tab-direction),
+    transparent calc(var(--eu-tab-before) - 12px), #000 var(--eu-tab-before),
+    #000 calc(100% - var(--eu-tab-after)), transparent calc(100% - var(--eu-tab-after) + 12px);
+}
+.eu-theme :where(.tabs__list-container__scroller[data-orientation="vertical"]) {
+  --eu-tab-direction: 180deg;
+  /* The strip follows the focused or selected tab on reflow. An automatic
+     block-axis anchor can move it to a different row before layout settles. */
+  overflow-anchor: none;
+  scroll-padding-inline: 0;
+  scroll-padding-block: var(--eu-tab-edge);
+}
+.eu-theme :where(.tabs__list-container__scroll-prev) { display: var(--eu-tab-prev); }
+.eu-theme :where(.tabs__list-container__scroll-next) { display: var(--eu-tab-next); }
+.eu-theme :where(.tabs__list-container__scroll-prev, .tabs__list-container__scroll-next) {
+  width: var(--eu-tab-arrow); height: var(--eu-tab-arrow);
+  transition: color var(--eu-fast) var(--eu-ease-out);
+}
+.eu-theme :where(.tabs[data-orientation="horizontal"] > .tabs__list-container > :is(.tabs__list-container__scroll-prev, .tabs__list-container__scroll-next)) {
+  rotate: calc(90deg - 90deg * var(--eu-inline-sign, 1));
+}
+.eu-theme :where(.tabs__list-container__scroll-prev, .tabs__list-container__scroll-next) svg { width: 1rem; height: 1rem; }
+@media (hover: hover) {
+  .eu-theme :where(.tabs__tab:not([data-selected], [data-disabled]):is(:hover, [data-hovered])) {
+    opacity: 1;
+    color: color-mix(in srgb, var(--eu-secondary-text) 60%, var(--eu-text));
+  }
+  .eu-theme :where(.tabs__list-container__scroll-prev, .tabs__list-container__scroll-next):hover { opacity: 1; color: var(--eu-primary); }
+}
+
+@media (forced-colors: active) {
+  /* Pair the label directly with its highlight. A sliding background can
+     leave HighlightText over Canvas while it crosses the strip. */
+  .eu-theme :where(.tabs__indicator) { visibility: hidden; transition: none; }
+  .eu-theme :where(.tabs__tab) { transition: none; }
+  .eu-theme :where(.tabs__tab[data-selected]) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    box-shadow: none;
+  }
+  .eu-theme .tabs__tab[data-focus-visible="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+  .eu-theme .tabs__tab[data-selected][data-focus-visible="true"] { outline-color: HighlightText; }
+}

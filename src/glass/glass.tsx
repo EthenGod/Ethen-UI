@@ -2,14 +2,14 @@
 
 /*! Adapted from Desktop-UI-Kit theme.tsx and glass-surface.tsx, GPL-3.0-only.
  * Copyright EthenGod and contributors; revision 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. */
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef } from 'react'
-import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider'
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentPropsWithoutRef } from 'react'
+import { PortalHost } from '../lib/portal-host.js'
 import { mountGlass } from './glass-runtime.js'
-import { useSystemDark, useSystemReducedMotion } from '../lib/media.js'
-import { useTheme } from '../theme.js'
+import { useSystemDark } from '../lib/media.js'
+import { useLoadingVisibility } from '../lib/loading-visibility.js'
+import { ThemeMotionContext, useFinishTransitions, useThemeReducedMotion } from '../lib/theme-motion.js'
 
-const GlassMotionContext = createContext(false)
-export function useGlassReducedMotion() { return useContext(GlassMotionContext) }
+export function useGlassReducedMotion() { return useContext(ThemeMotionContext) }
 
 export interface GlassThemeProps extends ComponentPropsWithoutRef<'div'> {
   mode?: 'light' | 'dark' | 'system'
@@ -23,11 +23,10 @@ export interface GlassThemeProps extends ComponentPropsWithoutRef<'div'> {
 export function GlassTheme({ mode = 'system', effects = true, motion = 'system', className, children, ...props }: GlassThemeProps) {
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
   const systemDark = useSystemDark(mode === 'system')
-  const systemReduced = useSystemReducedMotion(motion !== 'reduced')
-  const app = useTheme()
-  const reduced = motion === 'reduced' || systemReduced || app.reducedMotion
+  const reduced = useThemeReducedMotion(motion === 'reduced')
+  useLoadingVisibility(container, reduced)
+  useFinishTransitions(container, reduced, '.dk-dialog, .dk-tooltip, .eu-glass-shade, .dk-segments > button, .dk-tab-list > button')
   const resolved = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode
-  const getContainer = useMemo(() => () => container ?? (typeof document === 'undefined' ? null : document.body), [container])
   useEffect(() => {
     if (container && effects) return mountGlass(container, !reduced)
   }, [container, effects, reduced])
@@ -35,9 +34,9 @@ export function GlassTheme({ mode = 'system', effects = true, motion = 'system',
   return (
     <div {...props} ref={setContainer} className={['eu-glass-theme', 'dk-theme', className].filter(Boolean).join(' ')}
       data-dk-theme="graphite-sky" data-dk-mode={resolved} data-eu-glass-reduced={reduced ? 'true' : undefined}>
-      <GlassMotionContext.Provider value={reduced}>
-        <UNSAFE_PortalProvider getContainer={getContainer}>{children}</UNSAFE_PortalProvider>
-      </GlassMotionContext.Provider>
+      <ThemeMotionContext.Provider value={reduced}>
+        <PortalHost container={container}>{children}</PortalHost>
+      </ThemeMotionContext.Provider>
     </div>
   )
 }
@@ -49,21 +48,37 @@ export function GlassSurface({ className, ...props }: GlassSurfaceProps) {
 
 /** One physical selection pane follows a button marked aria-selected/aria-checked. */
 export function GlassSelection() {
+  return <SelectionPane watchLayout />
+}
+
+// Segmented controls own a fixed track. Only consumer-defined groups
+// need to observe style changes that can move a button without resizing.
+export function SelectionPane({ watchLayout = false }: { watchLayout?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
     const surface = ref.current!
     const group = surface.parentElement!
     const win = group.ownerDocument.defaultView!
-    let viewportWidth = group.ownerDocument.documentElement.clientWidth
+    let previous: { selected: HTMLElement; viewport: number; x: number; y: number; width: number; height: number } | undefined
     function measure() {
       const selected = group.querySelector<HTMLElement>('button:is([aria-selected="true"],[aria-checked="true"])')
       if (surface.hidden !== !selected) surface.hidden = !selected
-      if (!selected) return
-      const nextViewport = group.ownerDocument.documentElement.clientWidth
-      const resized = viewportWidth !== nextViewport && group.hasAttribute('data-dk-selection-ready')
-      viewportWidth = nextViewport
-      if (resized) group.removeAttribute('data-dk-selection-ready')
+      if (!selected) {
+        previous = undefined
+        return
+      }
+      const viewport = group.ownerDocument.documentElement.clientWidth
       const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = selected
+      // A direction change or reflow can move the same option. Follow it
+      // immediately, but don't interrupt a value change when ResizeObserver
+      // reports the geometry already measured by the selection observer.
+      if (previous?.selected === selected && previous.viewport === viewport
+        && previous.x === offsetLeft && previous.y === offsetTop
+        && previous.width === offsetWidth && previous.height === offsetHeight) return
+      const snap = (previous?.selected === selected || previous?.viewport !== viewport)
+        && group.hasAttribute('data-dk-selection-ready')
+      previous = { selected, viewport, x: offsetLeft, y: offsetTop, width: offsetWidth, height: offsetHeight }
+      if (snap) group.removeAttribute('data-dk-selection-ready')
       // Before resize events are delivered, keep the previously measured end
       // inside the narrower track. At the measured size the adjustment is zero.
       surface.style.left = `clamp(${-offsetLeft}px, calc(100% - ${offsetLeft + offsetWidth}px), 0px)`
@@ -73,7 +88,7 @@ export function GlassSelection() {
       // Individual scale runs before transform. Pivot around the translated
       // button's center so its material and label stretch about the same point.
       surface.style.transformOrigin = `calc(50% + ${offsetLeft}px) calc(50% + ${offsetTop}px)`
-      if (resized) {
+      if (snap) {
         // Commit the new geometry before enabling selection travel again.
         // Retaining the prior orientation's moving pane can zoom out a mobile page.
         void surface.offsetWidth
@@ -82,6 +97,9 @@ export function GlassSelection() {
     }
     const resize = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(measure) : null
     resize?.observe(group)
+    // Neither a fixed-width group nor its buttons resize when only an
+    // ancestor's writing direction changes. Use the same probe as the switch.
+    resize?.observe(surface.querySelector('.eu-glass-direction')!)
     if (resize) group.querySelectorAll('button').forEach(item => resize.observe(item))
     measure()
     const ready = win.requestAnimationFrame(() => group.setAttribute('data-dk-selection-ready', ''))
@@ -95,7 +113,19 @@ export function GlassSelection() {
         if (element.childElementCount) element.querySelectorAll('button').forEach(observe)
       }
     }
+    // Fixed-width controls can move without resizing, for example when
+    // their group changes gap or alignment. Ignore the pane's own writes
+    // and the runtime's per-frame transforms on a pressed control.
+    const relevant = (record: MutationRecord) => {
+      if (record.attributeName !== 'style' && record.attributeName !== 'class') return true
+      const element = record.target as Element
+      if (element !== group && element.localName !== 'button') return false
+      return record.attributeName === 'class' || !element.hasAttribute('data-dk-glass-motion')
+    }
+    const attributeFilter = ['aria-checked', 'aria-selected', 'dir']
+    if (watchLayout) attributeFilter.push('class', 'style')
     const changes = new win.MutationObserver(records => {
+      if (watchLayout && !records.some(relevant)) return
       for (const record of records) {
         if (record.type !== 'childList') continue
         syncButtons(record.removedNodes, false)
@@ -103,7 +133,7 @@ export function GlassSelection() {
       }
       measure()
     })
-    changes.observe(group, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-checked', 'aria-selected'] })
+    changes.observe(group, { childList: true, subtree: true, attributes: true, attributeFilter })
     win.addEventListener('resize', measure)
     return () => {
       changes.disconnect()
@@ -112,6 +142,6 @@ export function GlassSelection() {
       win.cancelAnimationFrame(ready)
       group.removeAttribute('data-dk-selection-ready')
     }
-  }, [])
-  return <span ref={ref} className="dk-selection-pane" aria-hidden="true" />
+  }, [watchLayout])
+  return <span ref={ref} className="dk-selection-pane" aria-hidden="true"><span className="eu-glass-direction" /></span>
 }

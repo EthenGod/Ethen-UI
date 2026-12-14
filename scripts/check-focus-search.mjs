@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { checkChoiceReflow, checkSearchChoice } from './check-search-choice.mjs'
 
 // Pause the animation created by a real query edit. Check the rendered surface
 // and its optical receiver, not only the keyframes of a transparent wrapper.
@@ -50,17 +51,39 @@ async function pickerThreshold(browser, url) {
         return visible[Math.floor(visible.length / 2)]
       })
       assert(point, 'The top-layer picker exposes a visible wheel target')
-      await page.mouse.move(point.x, point.y)
       const active = () => picker.evaluate(el => el.parentElement.hasAttribute('data-scroll-active'))
       const offset = () => picker.evaluate(el => el.options[0].getBoundingClientRect().y - el.getBoundingClientRect().y)
-      // Let the real pointer hover finish before measuring a separate wheel gesture.
-      await expect.poll(active).toBe(true)
+      // Watch before input. On a slow runner the 500ms highlight can finish
+      // before the driver receives the first reply from the top layer.
       await expect.poll(active).toBe(false)
+      const changes = await picker.evaluateHandle(el => {
+        const anchor = el.parentElement, shown = []
+        const observer = new MutationObserver(() => {
+          if (anchor.hasAttribute('data-scroll-active')) {
+            shown.push(el.options[0].getBoundingClientRect().y - el.getBoundingClientRect().y)
+          }
+        })
+        observer.observe(anchor, { attributes: true, attributeFilter: ['data-scroll-active'] })
+        return { shown, observer }
+      })
+      const activations = () => changes.evaluate(({ shown }) => [...shown])
+      await page.mouse.move(point.x, point.y)
+      await expect.poll(activations).not.toEqual([])
+      await expect.poll(active).toBe(false)
+      await changes.evaluate(({ shown }) => { shown.length = 0 })
       const start = await offset()
       await page.mouse.wheel(0, distance)
       await expect.poll(offset).toBe(start - distance)
-      if (distance === 127) assert.equal(await active(), false)
-      else await expect.poll(active).toBe(true)
+      if (distance === 127) {
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+        assert.deepEqual(await activations(), [])
+        assert.equal(await active(), false)
+      } else {
+        await expect.poll(activations).toContain(start - distance)
+        await expect.poll(active).toBe(false)
+      }
+      await changes.evaluate(({ observer }) => observer.disconnect())
+      await changes.dispose()
       await page.keyboard.press('Escape')
       await expect(picker).toBeFocused()
       await expect.poll(() => picker.evaluate(el => getComputedStyle(el, '::picker(select)').display)).toBe('none')
@@ -225,6 +248,24 @@ export async function checkFocusSearch(browser, base) {
       await input.press('ArrowUp')
       await expect(options.last()).toHaveAttribute('aria-selected', 'true')
       await expect(input).toHaveAttribute('aria-activedescendant', await options.last().getAttribute('id'))
+      await checkSearchChoice(options, narrow)
+      await checkChoiceReflow(options)
+      if (!narrow) {
+        // Keep the last keyboard result in view as the preceding titles wrap.
+        const active = await input.getAttribute('aria-activedescendant')
+        for (const size of [{ width: 320, height: 520 }, { width, height }]) {
+          await page.setViewportSize(size)
+          await expect.poll(() => options.last().evaluate((el, small) => {
+            const panel = el.closest('dialog').getBoundingClientRect()
+            const view = el.closest('.eu-scroll-viewport').getBoundingClientRect()
+            const row = el.getBoundingClientRect()
+            return (panel.width <= 320) === small && row.y >= view.y - 1 && row.bottom <= view.bottom + 1
+          }, size.width === 320)).toBe(true)
+          await expect(input).toBeFocused()
+          await expect(input).toHaveAttribute('aria-activedescendant', active)
+          await checkSearchChoice(options, narrow)
+        }
+      }
       await input.press('ArrowDown')
       await expect(options.first()).toHaveAttribute('aria-selected', 'true')
       await expect(input).toHaveAttribute('aria-activedescendant', await options.first().getAttribute('id'))
@@ -288,9 +329,26 @@ export async function checkFocusSearch(browser, base) {
       await expect(field).toHaveValue('输入/')
       await expect(dialog).toHaveCount(0)
       await trigger.click()
+      if (narrow) {
+        // The dialog keeps its viewport between openings. A new search at
+        // the top should not reveal a rail for the previous search's offset.
+        await input.press('ArrowUp')
+        await expect.poll(() => resultsList.evaluate(node => node.parentElement.scrollTop)).toBeGreaterThanOrEqual(128)
+      }
       await input.press('Escape')
       await expect(trigger).toBeFocused()
       await trigger.click()
+      if (narrow) {
+        const fresh = await resultsList.evaluate(async node => {
+          // Let the native scroll notification from returning to zero arrive.
+          await new Promise(requestAnimationFrame)
+          await new Promise(requestAnimationFrame)
+          const view = node.parentElement
+          const rail = view.parentElement.querySelector('.eu-scrollbar[data-orientation="vertical"]')
+          return [view.scrollTop, rail.hasAttribute('data-scroll-travel'), getComputedStyle(rail).opacity]
+        })
+        assert.deepEqual(fresh, [0, false, '0'])
+      }
       if (narrow) await page.touchscreen.tap(2, 2)
       else await page.mouse.click(2, 2)
       await expect(dialog).toHaveCount(0)

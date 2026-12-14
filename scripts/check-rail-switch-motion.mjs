@@ -179,7 +179,16 @@ export async function checkGlassSwitchLens(browser, base) {
           Math.abs(wr.left+x-lens.left), Math.abs(wr.top+y-lens.top),
           Math.abs(sizes[i][0]-lens.width), Math.abs(sizes[i][1]-lens.height))))
       })
-      if (!reduce) await expect.poll(washError).toBeLessThan(.25)
+      if (!reduce) {
+        await expect.poll(washError).toBeLessThan(.25)
+        // A stationary pointer still needs a new opening if the switch mirrors.
+        for (const dir of ['rtl', 'ltr']) {
+          await label.evaluate((el, dir) => { el.dir = dir }, dir)
+          await expect.poll(async () => (await paint()).offset).toBeCloseTo(dir === 'rtl' ? 16 : 0, 1)
+          await expect.poll(washError).toBeLessThan(.25)
+        }
+        await label.evaluate(el => el.removeAttribute('dir'))
+      }
       const before=await paint()
       assert(before.width>before.height,'The resting thumb should already be a short capsule')
       assert(bounds.width>36)

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { checkChoiceReflow, checkSearchChoice } from './check-search-choice.mjs'
 
 async function place(field, y) {
   await field.evaluate((el, y) => window.scrollBy({ top: el.getBoundingClientRect().top - y, behavior: 'instant' }), y)
@@ -29,7 +30,12 @@ async function dismissGlassMenu(field) {
     const lens = getComputedStyle(material, '::before')
     const strength = Number(getComputedStyle(layer).getPropertyValue('--eu-gallery-popup-strength'))
     const output = Number(lens.backdropFilter.match(/opacity\(([^)]+)\)/)?.[1])
-    const result = { strength, output, host: Number(getComputedStyle(material).opacity), lens: Number(lens.opacity) }
+    const context = document.createElement('canvas').getContext('2d')
+    context.fillStyle = getComputedStyle(material).borderTopColor
+    context.fillRect(0, 0, 1, 1)
+    const result = { strength, output, host: Number(getComputedStyle(material).opacity), lens: Number(lens.opacity),
+      edge: context.getImageData(0, 0, 1, 1).data[3] / 255,
+      shadowTween: material.getAnimations().some(a => a.transitionProperty === 'box-shadow') }
     fade.play()
     delete input.exitAnimation
     return result
@@ -37,6 +43,8 @@ async function dismissGlassMenu(field) {
   assert(sample.strength > 0 && sample.strength < 1, JSON.stringify(sample))
   assert.equal(sample.host, 1)
   assert.equal(sample.lens, 1)
+  assert(Math.abs(sample.edge - .32 * sample.output) < .004, JSON.stringify(sample))
+  assert.equal(sample.shadowTween, false)
   assert(Math.abs(sample.strength - sample.output) < .01, 'Fade the filter output without isolating the receiver')
   return sample
 }
@@ -243,6 +251,8 @@ export async function checkGallerySearch(browser, base) {
         await expect(options.last()).toHaveAttribute('aria-selected', 'true')
         const active = await field.getAttribute('aria-activedescendant')
         assert.equal(active, await options.last().getAttribute('id'))
+        await checkSearchChoice(options, narrow)
+        await checkChoiceReflow(options, narrow)
         assert(await list.evaluate(el => el.closest('.eu-scroll-viewport').scrollTop > 0))
         assert(Math.abs(await page.evaluate(() => scrollY) - initialScroll) < 1)
         await field.press('Enter')
@@ -258,7 +268,8 @@ export async function checkGallerySearch(browser, base) {
         const filtered = await cards.count()
         let exitMaterial
         if (library === 'glass' && !narrow) {
-          await expect.poll(() => list.evaluate(el => Number(getComputedStyle(el).getPropertyValue('--eu-gallery-popup-strength')))).toBe(1)
+          await expect.poll(() => list.evaluate(el =>
+            Number(getComputedStyle(el.closest('.eu-suite-search-layer')).getPropertyValue('--eu-gallery-popup-strength')))).toBe(1)
           exitMaterial = await dismissGlassMenu(field)
         } else await field.press('Escape')
         await expect(list).toHaveCount(0)

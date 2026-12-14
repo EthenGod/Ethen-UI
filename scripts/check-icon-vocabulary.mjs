@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { checkLoadingVisibility } from './check-loading-visibility.mjs'
 
 function parts(icon) {
   return icon.evaluate(el => Array.from(el.children, p => {
@@ -39,14 +40,34 @@ async function stateLevels(page, reduced) {
   assert.equal(await lock.evaluate(el=>el.getAnimations({subtree:true}).length),0)
 }
 
-// Use actual pending controls in both album routes. A symmetric easing can
-// still be nonlinear even when its halfway angle is exactly 180 degrees.
-async function pendingGlyph(page, base, skin, reduced) {
+// Exercise validation and pending controls in both album routes.
+async function coverFeedback(page, base, skin, reduced) {
   await page.goto(base + '?sample' + (reduced === 'app' ? '&motion=reduced' : '') + '#' + skin)
-  await page.locator('.eu-proof-states').getByText('等待', {exact:true}).click()
+  const title = page.getByRole('textbox', {name:'封面标题'})
+  const original = await title.inputValue()
+  const alert = page.locator('.eu-proof-fields .eu-field-message')
   const button = page.locator('.eu-proof-fields > button')
+  await title.fill('')
+  await expect(button).toBeDisabled()
+  if (skin === 'default') assert(await opacity(button) < 1)
+  await expect(title).toHaveAccessibleDescription('请输入封面标题')
+  await expect(title).toBeFocused()
+  await expect(alert).toHaveCSS('opacity','1')
+  await expect(alert.locator('svg')).toHaveAttribute('aria-hidden','true')
+  assert.deepEqual(await alert.locator('svg > *').evaluateAll(parts =>
+    parts.map(p=>getComputedStyle(p).animationName)
+  ), reduced ? ['none','none','none'] : ['none','eu-icon-ink-in','eu-icon-ink-in'])
+  await title.fill(original)
+  await expect(alert).toHaveCount(0)
+  await expect(title).not.toHaveAttribute('aria-invalid','true')
+  await expect(button).toBeEnabled()
+  await page.locator('.eu-proof-states').getByText('等待', {exact:true}).click()
   await expect(button).toHaveAttribute('data-pending', 'true')
+  await expect(button).toHaveAttribute('aria-disabled', 'true')
+  await expect(button).toHaveCSS('opacity', '1')
   const glyph = button.locator(skin === 'default' ? '[data-slot="spinner"]' : '.lucide-loader-circle')
+  if (!reduced) await checkLoadingVisibility(page, glyph)
+  // A symmetric easing can be nonlinear even if the halfway angle is 180°.
   const result = await glyph.evaluate(el => {
     const css = getComputedStyle(el)
     const spin = el.getAnimations().find(a => a.effect.getTiming().iterations === Infinity)
@@ -68,6 +89,7 @@ async function pendingGlyph(page, base, skin, reduced) {
   }
   await page.locator('.eu-proof-states').getByText('正常', {exact:true}).click()
   await expect(glyph).toHaveCount(0)
+  await expect(button).toBeEnabled()
 }
 
 async function checkNoticeAndEmpty(page, skin) {
@@ -164,7 +186,7 @@ export async function checkIconVocabulary(browser, base) {
       await p.keyboard.press('Escape')
       await expect(p.getByRole('dialog',{name:'全局搜索'})).not.toBeVisible()
       await checkNoticeAndEmpty(p,skin)
-      await pendingGlyph(p,base,skin,false)
+      await coverFeedback(p,base,skin,false)
     } finally { await p.close() }
   }
   for (const source of ['system','app']) {
@@ -172,7 +194,7 @@ export async function checkIconVocabulary(browser, base) {
     try {
       await p.goto(base+'?mode=dark'+(source==='app'?'&motion=reduced':'')+'#glass')
       await stateLevels(p,true)
-      for (const skin of ['default','glass']) await pendingGlyph(p,base,skin,source)
+      for (const skin of ['default','glass']) await coverFeedback(p,base,skin,source)
     } finally { await p.close() }
   }
   return result

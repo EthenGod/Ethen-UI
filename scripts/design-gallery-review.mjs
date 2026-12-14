@@ -56,6 +56,8 @@ async function gallery(page, library, size, mode, touch) {
   const prefix = [library, size, mode].join('-')
   await page.goto(base + '#' + library)
   const cards = page.locator('[data-component]')
+  // The glass route mounts from a separate chunk after document load.
+  await cards.first().waitFor({ state: 'attached' })
   await expect(cards).toHaveCount(library === 'glass' ? 11 : 13)
   if (mode === 'dark') await page.getByRole('button', { name: '切换深色模式' }).click()
   await page.locator('.eu-reading-proof img').evaluate(img => img.decode())

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from '@playwright/test'
+import { checkGlassButtonFallback } from './check-button-feedback.mjs'
 
 // Run against a built gallery. "before" records the historical broken drag, too.
 const [origin = 'http://127.0.0.1:4184/', phase = 'after', output = 'artifacts/motion-audit/glass'] = process.argv.slice(2)
@@ -229,6 +230,7 @@ try {
   await checkFieldAndTooltip(1024, 800, false)
   await checkFieldAndTooltip(320, 256, true)
   await checkGlassContact()
+  if (phase === 'after') await checkGlassButtonFallback(browser, origin)
   writeFileSync(join(directory, 'slider.json'), JSON.stringify({ browser: browser.version(), results, errors }, null, 2) + '\n')
   writeFileSync(join(directory, 'details.json'), JSON.stringify(details, null, 2) + '\n')
   assert.deepEqual(errors, [])

@@ -140,9 +140,18 @@ export async function checkSemanticIconMotion(browser, base) {
         getComputedStyle(el).getPropertyValue('--eu-icon-engaged').trim())
       assert.equal(await engaged(search), '', preference)
       const reset = page.getByRole('button', { name: '重置', exact: true })
-      if (preference === 'touch') await reset.tap()
-      else await reset.hover()
+      if (preference === 'touch') {
+        await reset.tap()
+        // Chromium can keep :active through click and into a later paint.
+        // Its press feedback is intentional. Check for a stuck state at release.
+        await expect.poll(() => reset.evaluate(el => el.matches(':active'))).toBe(false)
+      } else await reset.hover()
       assert.equal(await engaged(reset), '', preference)
+      if (preference === 'touch') {
+        const paths = reset.locator('[data-eu-icon-action="reset"] > path')
+        await expect.poll(() => paths.evaluateAll(nodes => nodes.map(el => getComputedStyle(el).rotate)))
+          .toEqual(['0deg', '0deg'])
+      }
       const reveal = page.getByRole('button', { name: '版面设置', exact: true })
       if (preference === 'touch') {
         await reveal.tap()

@@ -18,6 +18,8 @@ function GlassScene({ children, className = '' }: { children: ReactNode; classNa
   const { resolvedMode, reducedMotion } = useTheme()
   const portalTarget = useContext(GalleryOverlayHostContext)
   useEffect(() => {
+    // Leave the static material in place if visibility cannot be observed.
+    if (typeof IntersectionObserver === 'undefined') return
     let visible = false
     const update = () => setActive(visible && !document.hidden)
     const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update() }, { threshold: .02 })
@@ -40,13 +42,52 @@ function FavoriteButton({ label, selected, onPress }: { label: string; selected:
 }
 
 function Buttons() {
+  const { reducedMotion } = useTheme()
   const [added, setAdded] = useState(false)
   const [saved, setSaved] = useState(false)
   const [favorite, setFavorite] = useState(false)
+  const [message, setMessage] = useState('')
+  function toggleProject() {
+    setAdded(!added)
+    setMessage(added ? '已从项目移除' : '已添加到项目')
+  }
+  function toggleFavorite() {
+    setFavorite(!favorite)
+    setMessage(favorite ? '已取消收藏' : '已收藏这个样式')
+  }
+  function save() {
+    setSaved(true)
+    setMessage('更改已保存')
+  }
+  function reset() {
+    setAdded(false)
+    setSaved(false)
+    setFavorite(false)
+    setMessage('已重置')
+  }
   return <GlassScene><div className="eu-lg-button-stack">
-    <div><GlassButton onPress={() => setAdded(!added)}>{added ? <SuccessIcon size={16} /> : <Plus data-eu-icon-action="add" size={16} aria-hidden="true" />}{added ? '已添加' : '添加到项目'}</GlassButton><FavoriteButton label="收藏玻璃样式" selected={favorite} onPress={() => setFavorite(value => !value)} /></div>
-    <div><GlassButton variant="primary" onPress={() => setSaved(true)}>{saved ? <SuccessIcon size={16} /> : <Save data-eu-icon-action="save" size={16} aria-hidden="true" />}<span className="eu-lg-save-label">{saved ? '已保存' : '保存更改'}</span></GlassButton><GlassButton variant="ghost" onPress={() => { setAdded(false); setSaved(false); setFavorite(false) }}>重置<RotateCcw size={14} data-eu-icon-action="reset" aria-hidden="true" /></GlassButton></div>
-    <div><GlassButton size="small" isDisabled><Lock data-eu-icon-passive="locked" aria-hidden="true" size={13} />不可用</GlassButton><span className="eu-lg-state" role="status">{favorite ? '已收藏这个样式' : saved ? '更改已保存' : '按下并轻轻拖动'}</span></div>
+    <div>
+      <GlassButton onPress={toggleProject}>
+        <span className="eu-lg-add-content">
+          {added ? <SuccessIcon size={16} /> : <Plus data-eu-icon-action="add" size={16} aria-hidden="true" />}
+          <span>{added ? '已添加' : '添加到项目'}</span>
+        </span>
+      </GlassButton>
+      <FavoriteButton label="收藏玻璃样式" selected={favorite} onPress={toggleFavorite} />
+    </div>
+    <div>
+      <GlassButton variant="primary" onPress={save}>
+        <span className="eu-lg-save-content">
+          {saved ? <SuccessIcon size={16} /> : <Save data-eu-icon-action="save" size={16} aria-hidden="true" />}
+          <span className="eu-lg-save-label">{saved ? '已保存' : '保存更改'}</span>
+        </span>
+      </GlassButton>
+      <GlassButton variant="ghost" onPress={reset}>重置<RotateCcw size={14} data-eu-icon-action="reset" aria-hidden="true" /></GlassButton>
+    </div>
+    <div>
+      <GlassButton size="small" isDisabled><Lock data-eu-icon-passive="locked" aria-hidden="true" size={13} />不可用</GlassButton>
+      <span className="eu-lg-state" role="status">{message || (reducedMotion ? '等待操作' : '按下并轻轻拖动')}</span>
+    </div>
   </div></GlassScene>
 }
 function Fields() {
@@ -142,7 +183,7 @@ function LoadingPreview() {
 }
 
 export const glassDemos: ShowcaseItem[] = [
-  {id:'glass-buttons',title:'按钮',name:'GlassButton',description:'透明镜片、边缘折射与轻微拖动回弹。',source:'Ethen UI',tags:['button','按钮','操作'],Preview:Buttons,code:codeFor('GlassButton','<GlassButton variant="primary" onPress={() => setSaved(!saved)}>\n  {saved ? "已添加" : "添加到项目"}\n</GlassButton>','const [saved, setSaved] = useState(false)')},
+  {id:'glass-buttons',title:'按钮',name:'GlassButton',description:'透明镜片、边缘折射与轻微拖动回弹。',source:'Ethen UI',tags:['button','按钮','操作'],Preview:Buttons,code:codeFor('GlassButton','<GlassButton variant="primary" style={{ minInlineSize: "min(100%, 8em)" }}\n  onPress={() => setSaved(!saved)}>\n  {saved ? "已添加" : "添加到项目"}\n</GlassButton>','const [saved, setSaved] = useState(false)')},
   {id:'glass-fields',title:'输入框',name:'GlassField',description:'可编辑、只读与错误状态，保持文字清晰。',source:'Ethen UI',tags:['input','field','输入','表单'],Preview:Fields,code:codeFor('GlassField','<GlassField label="项目名称" value={name}\n  onChange={event => setName(event.target.value)}\n  error={!name.trim() ? "请输入项目名称" : undefined} />','const [name, setName] = useState("Ethen UI")')},
   {id:'glass-select',title:'下拉选择',name:'GlassSelect',description:'菜单是一块独立镜片，选中项不添加冗余圆点。',source:'Ethen UI',tags:['select','下拉','菜单','选择'],Preview:SelectDemo,code:codeFor('GlassSelect','<GlassSelect label="导出画质" value={quality} description="选择输出图像的分辨率。"\n  onChange={event => setQuality(event.target.value)}>\n  <option value="original">原始画质</option>\n  <option value="high">高清 · 1080p</option>\n  <option value="compact">轻量 · 720p</option>\n</GlassSelect>','const [quality, setQuality] = useState("original")')},
   {id:'glass-switch',title:'开关',name:'GlassSwitch',description:'清晰的开关状态与带弹性的拨动。',source:'Ethen UI',tags:['switch','开关','设置'],Preview:Switches,code:codeFor('GlassSwitch','<div style={{ display: "flex", gap: 16, alignItems: "center" }}>\n  <label htmlFor={switchId}>自动同步</label>\n  <GlassSwitch id={switchId} label="自动同步" checked={sync} onCheckedChange={setSync} />\n</div>','const switchId = useId()\nconst [sync, setSync] = useState(true)')},

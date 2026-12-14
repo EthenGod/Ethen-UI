@@ -160,6 +160,23 @@ describe('complete glass controls', () => {
     expect(tooltip.closest('[data-dk-mode]')).toHaveAttribute('data-dk-mode', 'dark')
   })
 
+  it('keeps the reason on a focusable unavailable action and releases a disabled trigger', async () => {
+    const user = userEvent.setup()
+    const view = (disabled: boolean) => <GlassTheme effects={false}>
+      <GlassTooltip label="请先选择照片">
+        <GlassButton aria-disabled="true" isDisabled={disabled}>导出</GlassButton>
+      </GlassTooltip>
+    </GlassTheme>
+    const { rerender } = render(view(false))
+    await user.tab()
+    const action = screen.getByRole('button', { name: '导出' })
+    expect(action).toHaveFocus()
+    await waitFor(() => expect(action).toHaveAccessibleDescription('请先选择照片'))
+    rerender(view(true))
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
+    expect(action).not.toHaveAttribute('aria-describedby')
+  })
+
   it('follows the standalone system reduced-motion preference and releases listeners', () => {
     const listeners = new Set<() => void>()
     const motion = { matches: false, addEventListener: (_event: string, notify: () => void) => listeners.add(notify), removeEventListener: (_event: string, notify: () => void) => listeners.delete(notify) }

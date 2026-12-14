@@ -1,6 +1,10 @@
 @import "tailwindcss" source(none);
 @import "@heroui/styles";
 @import "./theme.css";
+@import "./components/tabs.css";
+@import "./components/inline-direction.css";
+@import "./components/progress.css";
+@import "./components/slider.css";
 @import "./components/components.css";
 @import "./components/scroll-area.css";
 @import "./components/skeleton.css";
@@ -8,6 +12,7 @@
 @import "./components/icon-actions.css";
 @import './search/inline.css';
 @import './search/spotlight.css';
+@import './search/choice.css';
 @import "./recipes/recipes.css";
 @import "./layout/layout.css";
 @import "./motion/motion.css";

@@ -3,6 +3,17 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium, expect } from '@playwright/test'
+import { sampleAnimation, samplingRate } from './browser-animation-sampling.mjs'
+import { checkChoiceStates } from './check-choice-states.mjs'
+import { checkSliderGeometry } from './check-slider-geometry.mjs'
+import { checkAccordionExit } from './check-accordion-exit.mjs'
+import { checkProgressMotion } from './check-progress-motion.mjs'
+import { checkMotionChange } from './check-motion-change.mjs'
+import { checkTooltipLettering } from './check-tooltip-lettering.mjs'
+import { checkNarrowFields } from './check-narrow-fields.mjs'
+import { checkHostTypography } from './check-host-typography.mjs'
+import { checkFormActions } from './check-form-actions.mjs'
+import { checkSelectReturn } from './check-select-return.mjs'
 
 const [origin = 'http://127.0.0.1:4184/', phase = 'after', output = 'artifacts/motion-audit/default'] = process.argv.slice(2)
 assert(['before', 'after'].includes(phase))
@@ -38,6 +49,7 @@ async function checkOverlay(item) {
   await expect.poll(() => panel.evaluate(el => Number(getComputedStyle(el).opacity))).toBeGreaterThan(.99)
   await page.keyboard.press('Escape')
   await expect(panel).toHaveCount(0)
+  const unobserved = []
   let trace
   for (let attempt = 0; attempt < 3; attempt++) {
     // Close on a specific painted frame. Playwright's actionability waiting
@@ -78,13 +90,28 @@ async function checkOverlay(item) {
       }
       requestAnimationFrame(sample)
     }) }), item)
-    try {
+    const dismiss = async () => {
       await openOverlay(item, trigger)
-      trace = await probe.evaluate(state => state.done)
+      return probe.evaluate(state => state.done)
+    }
+    // A reversed transition can finish between two paints. Only slow the
+    // browser clock after a real dismissal with no observable exit frame.
+    const rate = unobserved.length ? samplingRate : 1
+    try {
+      trace = rate === 1 ? await dismiss() : await sampleAnimation(page, dismiss, rate)
+      trace.rate = rate
     } finally { await probe.dispose() }
-    if (trace.closed && trace.before) break
+    if (trace.closed && trace.before) {
+      if (trace.frames.some(frame => frame.exiting)) break
+      unobserved.push(trace)
+      continue
+    }
     await page.keyboard.press('Escape')
     await expect(panel).toHaveCount(0)
+  }
+  if (unobserved.length) {
+    report.unobservedExits ??= []
+    report.unobservedExits.push({ name: item.name, attempts: unobserved })
   }
   assert(trace.closed && trace.before, item.name + ' did not capture a mid-entry dismissal')
   const exit = trace.frames.filter(frame => frame.exiting)
@@ -322,6 +349,32 @@ async function checkDrawerGesture(placement) {
   report.drawerGestures.push(result)
 }
 
+async function checkReducedPalette() {
+  const root = page.locator('.eu-suite-root')
+  const target = await root.getAttribute('data-eu-mode') === 'light' ? 'dark' : 'light'
+  // Sub-millisecond transitions can still run on every inherited color and
+  // leave controls showing the previous theme's text for several frames.
+  const events = await page.locator('[data-component="buttons"]').evaluateHandle(card => {
+    const log = []
+    const record = event => log.push(event.propertyName)
+    card.addEventListener('transitionrun', record)
+    return { log, stop: () => card.removeEventListener('transitionrun', record) }
+  })
+  try {
+    await page.locator('[data-eu-theme-toggle]').press('Space')
+    await expect(root).toHaveAttribute('data-eu-mode', target)
+    const transitions = await events.evaluate(async ({ log }) => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      return log
+    })
+    assert.equal(transitions.length, 0, 'Unexpected reduced transitions: ' + [...new Set(transitions)].join(', '))
+    return target
+  } finally {
+    await events.evaluate(({ stop }) => stop())
+    await events.dispose()
+  }
+}
+
 try {
   const entry = new URL(origin)
   entry.hash = 'default'
@@ -357,12 +410,23 @@ try {
     await page.mouse.up()
     await expect(like).toHaveAttribute('aria-pressed', 'true')
     if (phase === 'after') assert(pressIdentity, mode + ' reduction still scales the button')
-    report.reduced.push({ mode, duration, pressIdentity })
+    const palette = phase === 'after' ? await checkReducedPalette() : undefined
+    report.reduced.push({ mode, duration, pressIdentity, palette })
   }
   if (phase === 'after') {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.setViewportSize({ width: 1080, height: 760 })
     for (const placement of ['left', 'right', 'top', 'bottom']) await checkDrawerGesture(placement)
+    report.choices = await checkChoiceStates(page, origin)
+    report.sliders = await checkSliderGeometry(browser, origin)
+    await checkAccordionExit(page, origin)
+    await checkProgressMotion(page, origin)
+    await checkMotionChange(page, origin)
+    await checkTooltipLettering(page, origin)
+    await checkNarrowFields(page, origin)
+    await checkHostTypography(page, origin)
+    await checkSelectReturn(page, origin)
+    await checkFormActions(page, origin)
   }
   assert.deepEqual(report.errors, [])
   console.log(phase, report.overlays.map(({ name, rebound }) => name + ' ' + rebound.toFixed(3)).join(', '),

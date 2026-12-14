@@ -5,8 +5,15 @@
   --eu-surface-secondary: #f0f2f5;
   --eu-text: #20252d;
   --eu-muted: #697381;
+  --eu-soft-ink-weight: 88%;
+  --eu-secondary-text: color-mix(in srgb, var(--eu-muted) 88%, var(--eu-text));
+  --eu-field-caption: var(--eu-secondary-text);
+  --eu-field-error: #b62937;
+  --eu-button-danger: color-mix(in srgb, var(--danger) 81%, black);
+  --eu-button-danger-hover: color-mix(in srgb, var(--eu-button-danger) 92%, black);
   --eu-border: #dce1e7;
   --eu-control-border: #cdd4dd;
+  --eu-choice-border: color-mix(in srgb, var(--eu-muted) 70%, var(--eu-control-border));
   --eu-primary: #176bdb;
   --eu-primary-foreground: #ffffff;
   --eu-hover: #e9edf2;
@@ -16,10 +23,10 @@
   --eu-radius-xl: 20px;
   --eu-space-panel: 24px;
   --eu-control-height: 40px;
-  --eu-type-caption: .75rem;
-  --eu-type-body: .875rem;
-  --eu-type-heading: 1.0625rem;
-  --eu-type-title: 1.625rem;
+  --eu-type-caption: max(12px, .75rem);
+  --eu-type-body: max(14px, .875rem);
+  --eu-type-heading: max(17px, 1.0625rem);
+  --eu-type-title: max(26px, 1.625rem);
   --eu-control-font-size: var(--eu-type-body);
   --eu-fast: 150ms;
   --eu-enter: 250ms;
@@ -82,7 +89,7 @@
   color-scheme: light;
   color: var(--eu-text);
   background: var(--eu-bg);
-  font: 14px/1.55 var(--eu-font);
+  font: var(--eu-type-body)/1.55 var(--eu-font);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
@@ -92,8 +99,14 @@
   --eu-surface-secondary: #252c35;
   --eu-text: #eff3f8;
   --eu-muted: #a1acbb;
+  --eu-soft-ink-weight: 100%;
+  --eu-secondary-text: var(--eu-muted);
+  --eu-field-error: #ff8a8d;
+  --eu-button-danger: color-mix(in srgb, var(--danger) 88%, black);
+  --eu-button-danger-hover: color-mix(in srgb, var(--danger) 94%, black);
   --eu-border: #333d49;
   --eu-control-border: #465260;
+  --segment: color-mix(in srgb, var(--default) 88%, var(--eu-text));
   --eu-primary: #7bb2ff;
   --eu-primary-foreground: #102b4e;
   --eu-hover: #2e3743;
@@ -114,10 +127,23 @@
 .eu-theme :where(svg) { flex-shrink: 0; }
 .eu-theme :where(code, pre) { font-family: 'Cascadia Code', 'SFMono-Regular', Consolas, monospace; }
 
+/* Keep HeroUI's type sizes local to its controls. A host may use a small
+   rem grid and unrelated Tailwind utilities inside the same theme. */
+.eu-theme :where(.label, .description, .field-error, .switch__content,
+    .checkbox__content, .radio__content,
+    .tabs__tab, .list-box-item, .combo-box__input, .chip, .avatar, .tooltip,
+    .progress-bar__output, .slider__output, .slider__mark, .accordion__trigger,
+    .accordion__body, .card__description) {
+  --text-xs: var(--eu-type-caption);
+  --text-sm: var(--eu-type-body);
+  --text-base: max(16px, 1rem);
+}
+
 /* The default collection keeps one compact geometry across upstream controls. */
 .eu-theme :where(.button) {
-  height: var(--eu-control-height);
-  min-height: var(--eu-control-height);
+  --eu-button-size: var(--eu-control-height);
+  height: var(--eu-button-size);
+  min-height: max(var(--eu-button-size), 1.5em);
   border: 1px solid transparent;
   --eu-button-radius: var(--eu-radius-md);
   border-radius: var(--eu-button-radius);
@@ -127,16 +153,25 @@
   letter-spacing: 0;
   transition: transform var(--eu-enter) var(--eu-spring), background-color var(--eu-fast) ease-out, border-color var(--eu-fast) ease-out, box-shadow var(--eu-fast) ease-out;
 }
-.eu-theme :where(.button--sm) { --eu-button-radius: var(--eu-radius-sm); height: 32px; min-height: max(32px, 1.5em); padding-inline: 12px; font-size: var(--eu-type-caption); }
-.eu-theme :where(.button--lg) { --eu-button-radius: 12px; height: 44px; min-height: max(44px, 1.5em); padding-inline: 20px; font-size: var(--eu-type-body); }
+.eu-theme :where(.button--sm) { --eu-button-radius: var(--eu-radius-sm); --eu-button-size: 32px; padding-inline: 12px; font-size: var(--eu-type-caption); }
+.eu-theme :where(.button--lg) { --eu-button-radius: 12px; --eu-button-size: 44px; padding-inline: 20px; font-size: var(--eu-type-body); }
 .eu-theme :where(.button-group .button) { border-radius: 0; }
 .eu-theme :where(.button-group--horizontal .button:first-child) { border-start-start-radius: var(--eu-button-radius); border-end-start-radius: var(--eu-button-radius); }
 .eu-theme :where(.button-group--horizontal .button:last-child) { border-start-end-radius: var(--eu-button-radius); border-end-end-radius: var(--eu-button-radius); }
 .eu-theme :where(.button-group--vertical .button:first-child) { border-start-start-radius: var(--eu-button-radius); border-start-end-radius: var(--eu-button-radius); }
 .eu-theme :where(.button-group--vertical .button:last-child) { border-end-start-radius: var(--eu-button-radius); border-end-end-radius: var(--eu-button-radius); }
-.eu-theme :where(.button--icon-only) { width: var(--eu-control-height); padding: 0; }
-.eu-theme :where(.button--icon-only.button--sm) { width: 32px; }
-.eu-theme :where(.button--icon-only.button--lg) { width: 44px; }
+/* The text minimum also applies to icon buttons. Leave room around an SVG
+   when its root-relative size grows faster than a compact control. */
+.eu-theme :where(.button--icon-only) { width: max(var(--eu-button-size), 1.5em); padding: 0; }
+.eu-theme :where(.button--icon-only > svg) { max-width: calc(100% - 6px); max-height: calc(100% - 6px); }
+.eu-theme :where(:is(.eu-notice__action, .eu-panel__action, .eu-empty-state__action,
+  .eu-page-header__actions, .eu-setting-row__control) > .button:not(.button--icon-only)) {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
 .eu-theme :where(.button--primary) {
   border-color: color-mix(in srgb, var(--eu-primary) 84%, #101828);
   box-shadow: inset 0 1px 0 #ffffff1f, 0 1px 2px #17223612;
@@ -151,7 +186,25 @@
 }
 .eu-theme :where(.button--outline) { border-color: var(--eu-control-border); }
 .eu-theme :where(.button--ghost) { --button-fg: var(--eu-muted); }
-.eu-theme :where(.button:not(.button-group .button)):not(:disabled, [aria-disabled="true"], [data-pending="true"]):is(:active, [data-pressed="true"]) { transform: translateY(1px) scale(.985); }
+.eu-theme :where(.button--ghost:not(:disabled)) { --button-fg: var(--eu-secondary-text); }
+.eu-theme :where(.button--danger:not(:disabled)) {
+  --button-bg: var(--eu-button-danger);
+  --button-bg-hover: var(--eu-button-danger-hover);
+  --button-bg-pressed: var(--button-bg-hover);
+}
+.eu-theme :where(.button--danger-soft:not(:disabled)) {
+  --button-fg: color-mix(in srgb, var(--danger-soft-foreground) 88%, var(--eu-text));
+}
+/* Pending uses aria-disabled to block a second press. Keep the progress
+   label and spinner at full contrast unless the button is also disabled. */
+.eu-theme :where(.button[data-pending="true"]:not(:disabled)) { opacity: 1; }
+.eu-theme :where(.button:not(.button-group .button)):not(:disabled, [aria-disabled="true"], [data-pending="true"]):is(:active, [data-pressed="true"]) {
+  transform: translateY(1px) scale(.985);
+  /* Start the movement one frame in, so even a quick release has some
+     travel to reverse. Keep the resting transition and colour timing. */
+  transition-duration: var(--eu-fast);
+  transition-delay: -16ms, 0s, 0s, 0s;
+}
 /* A quick touch can cancel the press colour and transform in the same frame.
    React Aria's transition tracker then holds focus after a scroll-interrupted
    tap. Paint the press colour immediately and animate the press movement. */
@@ -161,14 +214,68 @@
 .eu-theme :where(.button):is(:disabled, [aria-disabled="true"]) { box-shadow: none; }
 .eu-theme :where(.button):is([data-focus-visible="true"], :focus-visible) { outline-offset: 3px; }
 
+/* A host rem grid can shrink the line below the 12px minimum text size. */
+.eu-theme :where(.chip) {
+  line-height: max(20px, 1.25rem);
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+.eu-theme :where(.chip__label) { min-inline-size: 0; }
+
+/* Keep small text legible on soft fills. Use the chip token so a composed
+   StatusBadge retains its own foreground and matching indicator. */
+.eu-theme :where(.chip--primary.chip--danger) { --chip-bg: var(--eu-button-danger); }
+.eu-theme :where(.chip--accent, .avatar__fallback--accent) { --eu-label-tone: var(--accent-soft-foreground); }
+.eu-theme :where(.chip--success, .avatar__fallback--success) { --eu-label-tone: var(--success-soft-foreground); }
+.eu-theme :where(.chip--warning, .avatar__fallback--warning) { --eu-label-tone: var(--warning-soft-foreground); }
+.eu-theme :where(.chip--secondary, .chip--soft):where(.chip--accent, .chip--success, .chip--warning) {
+  --chip-fg: color-mix(in srgb, var(--eu-label-tone) var(--eu-soft-ink-weight), var(--eu-text));
+}
+.eu-theme :where(.avatar__fallback--accent, .avatar__fallback--success, .avatar__fallback--warning) {
+  color: color-mix(in srgb, var(--eu-label-tone) var(--eu-soft-ink-weight), var(--eu-text));
+}
+
+/* Keep initials inside the image bounds even on a 10px host rem grid. */
+.eu-theme :where(.avatar) {
+  --eu-avatar-min: 40px;
+  inline-size: max(var(--eu-avatar-min), var(--avatar-size));
+  block-size: max(var(--eu-avatar-min), var(--avatar-size));
+}
+.eu-theme :where(.avatar--sm) { --eu-avatar-min: 32px; }
+.eu-theme :where(.avatar--lg) { --eu-avatar-min: 48px; --text-base: var(--eu-type-heading); }
+
+.eu-theme :where(.textfield, .combo-box) { min-inline-size: 0; }
+.eu-theme :where(.input, .textarea) { min-inline-size: 0; max-inline-size: 100%; }
 .eu-theme :where(.input, .select__trigger, .search-field__group, .textarea) { border-radius: var(--eu-radius-md); }
 .eu-theme :where(.input, .select__trigger, .search-field__group) { min-height: var(--eu-control-height); }
-.eu-theme :where(.avatar__fallback) { font-size: var(--eu-type-body); }
 .eu-theme :where(.input, .select__trigger, .select__value, .textarea, .search-field__input) { font-size: var(--eu-control-font-size); }
 .eu-theme :where(.select__value) { min-inline-size: 0; overflow-wrap: anywhere; }
-.eu-theme[data-eu-density="compact"] :where(.input) { height: var(--eu-control-height); }
-.eu-theme[data-eu-density="compact"] :where(.select__trigger) { padding-block: 4px; }
-.eu-theme :where(.input[readonly]) { background: var(--eu-surface-secondary); color: var(--eu-muted); }
+/* One line plus two 4px insets and the border. A fixed input height
+   clips large text while the adjacent select grows with its label. */
+.eu-theme[data-eu-density="compact"] :where(.input, .select__trigger) {
+  min-height: max(var(--eu-control-height), calc(1.5em + 10px));
+  padding-block: 4px;
+}
+.eu-theme :where(.input[readonly]) { background: var(--eu-surface-secondary); color: var(--eu-field-caption); }
+.eu-theme :where(.textfield, .select, .eu-toggle-field) > :where(.description) { color: var(--eu-field-caption); }
+/* Local to fields. Danger buttons and filled status indicators use different
+   foreground/background pairs, especially on dark surfaces. */
+.eu-theme :where(.label, .input, .textarea, .select__trigger, .search-field__group) { --danger: var(--eu-field-error); }
+.eu-theme :where(.field-error) {
+  color: var(--eu-field-error);
+  overflow-wrap: anywhere;
+}
+.eu-theme :where(.textfield, .select) > .field-error { padding-inline: 0; }
+/* Let a visible message carry the error. Keep the field label legible and
+   reserve its change of colour for validation without a message. */
+.eu-theme :where(.textfield, .select, .eu-toggle-field):where([data-invalid]:not([data-disabled]):has(> .field-error:not(:empty)))
+  :where(.label:not(.label--invalid)) { color: var(--eu-text); }
+@media (forced-colors: none) {
+  .eu-theme :where(.input[data-invalid], .textarea[data-invalid], .select[data-invalid] > .select__trigger) {
+    border-color: var(--eu-field-error);
+    outline-width: 0;
+  }
+}
 /* One extra pixel follows the existing field edge without moving the text.
    Keep HeroUI's own shadow stack so autofill still paints its inset layer. */
 .eu-theme :where(.input:focus, .textarea:focus, .search-field__group:focus-within) {
@@ -188,8 +295,21 @@
   }
 }
 .eu-theme :where(.label, [data-slot="label"]) { font-weight: 500; }
-.eu-theme :where(.checkbox__control) { inline-size: 1.125rem; block-size: 1.125rem; border-radius: 5px; }
-/* Paint the border and selected fill on one contour. Keep HeroUI's animated indicator. */
+/* Keep the visible control and the indentation of its help text in step.
+   ToggleField places the label first and aligns help with the outer edge. */
+.eu-theme :where(.checkbox) { --eu-choice-width: max(18px, 1.125rem); }
+.eu-theme :where(.radio) { --eu-choice-width: max(16px, 1rem); }
+.eu-theme :where(.checkbox__control, .radio__control) {
+  inline-size: var(--eu-choice-width);
+  block-size: var(--eu-choice-width);
+}
+.eu-theme :where(.checkbox__control) { border-radius: 5px; }
+.eu-theme :where(.checkbox__indicator) { min-width: 12px; min-height: 12px; }
+.eu-theme :where(.radio__control),
+.eu-theme :where(.radio__indicator:empty)::before { border-radius: 50%; }
+.eu-theme :where(:is(.checkbox, .radio, .switch:not(.eu-toggle-field)) > :is([data-slot="description"], [data-slot="field-error"])) {
+  padding-inline-start: calc(var(--eu-choice-width) + 3 * var(--spacing));
+}
 .eu-theme :where(.checkbox__control)::before { content: none; }
 .eu-theme :where(.checkbox:is([data-selected], [data-indeterminate]) .checkbox__control) {
   background-color: var(--eu-checkbox-fill, var(--accent));
@@ -200,16 +320,29 @@
   --eu-checkbox-fill: color-mix(in srgb, var(--accent) 80%, var(--eu-text));
 }
 .eu-theme :where(.checkbox:is([aria-invalid="true"], [data-invalid]) .checkbox__control) { --eu-checkbox-fill: var(--danger); }
-.eu-theme :where(.checkbox:not([data-selected], [data-indeterminate], [data-invalid], [data-disabled]) .checkbox__control) {
-  border-color: color-mix(in srgb, var(--eu-muted) 70%, var(--eu-control-border));
+.eu-theme :where(
+  .checkbox:not([data-selected], [data-indeterminate], [data-invalid], [data-disabled]) .checkbox__control,
+  .radio:not([data-selected], [data-invalid], [data-disabled]) .radio__control
+) {
+  border-color: var(--eu-choice-border);
 }
-.eu-theme :where(.checkbox:not([data-selected], [data-indeterminate], [data-invalid], [data-disabled]) [data-hovered="true"] .checkbox__control) {
+.eu-theme :where(
+  .checkbox:not([data-selected], [data-indeterminate], [data-invalid], [data-disabled]) [data-hovered="true"] .checkbox__control,
+  .radio:not([data-selected], [data-invalid], [data-disabled]) [data-hovered="true"] .radio__control
+) {
   border-color: var(--eu-muted);
 }
 .eu-theme :where(.checkbox:not([data-selected], [data-indeterminate], [data-invalid], [data-disabled]) [data-pressed="true"] .checkbox__control) {
   background-color: var(--accent-soft-hover);
 }
-.eu-theme :where(.checkbox__content[data-focus-visible="true"] .checkbox__control) {
+/* HeroUI presses the ring with the individual scale property. Keep the
+   existing color timings and give that property the 100ms press slot. */
+.eu-theme :where(.radio__control) { transition-property: background-color, border-color, scale; }
+.eu-theme :where(
+  .checkbox__content[data-focus-visible="true"] .checkbox__control,
+  .radio__content[data-focus-visible="true"] .radio__control,
+  .switch__content[data-focus-visible="true"] .switch__control
+) {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -226,16 +359,50 @@
 .eu-theme :where(:is(.switch, .checkbox, .radio)[data-disabled="true"] :is(.switch__control, .checkbox__control, .radio__control)) { opacity: .55; }
 .eu-theme :where(.switch[data-disabled="true"] .switch__thumb) { opacity: 1; }
 
-.eu-theme :where(.switch:not(.switch--sm):not(.switch--lg) .switch__control) { height: 22px; width: 40px; border-radius: 99px; }
-.eu-theme :where(.switch:not(.switch--sm):not(.switch--lg) .switch__thumb) { height: 18px; width: 18px; --switch-thumb-offset: calc(100% - 18px - 4px); border-radius: 50%; }
-.eu-theme :where(.switch__control) { box-shadow: inset 0 0 0 1px #1822300a; }
+/* Small and large switches scale their inset with the track. The medium
+   switch keeps two pixels on each side, even with larger type. */
+.eu-theme :where(.switch) {
+  --eu-choice-width: max(40px, 2.5rem);
+  --eu-switch-height: max(22px, 1.375rem);
+  --eu-switch-inset: 2px;
+}
+.eu-theme :where(.switch--sm, .switch--lg) { --eu-switch-inset: max(2px, .125rem); }
+.eu-theme :where(.switch--sm) {
+  --eu-choice-width: max(32px, 2rem);
+  --eu-switch-height: max(16px, 1rem);
+}
+.eu-theme :where(.switch--lg) {
+  --eu-choice-width: max(48px, 3rem);
+  --eu-switch-height: max(24px, 1.5rem);
+}
+.eu-theme :where(.switch__control) {
+  width: var(--eu-choice-width);
+  height: var(--eu-switch-height);
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 1px #1822300a;
+}
+.eu-theme :where(.switch__thumb) {
+  --eu-thumb-height: calc(var(--eu-switch-height) - 2 * var(--eu-switch-inset));
+  --eu-thumb-width: var(--eu-thumb-height);
+  --switch-thumb-offset: calc(100% - var(--eu-thumb-width) - 2 * var(--eu-switch-inset));
+  height: var(--eu-thumb-height);
+  width: var(--eu-thumb-width);
+  margin-inline-start: var(--eu-switch-inset);
+}
+.eu-theme :where(.switch:not(.switch--sm):not(.switch--lg) .switch__thumb, .switch__thumb:empty) { border-radius: 50%; }
+/* Preserve HeroUI's extra room for a custom icon. */
+.eu-theme :where(:is(.switch--sm, .switch--lg) .switch__thumb:not(:empty)) {
+  --eu-thumb-width: calc(1.375 * var(--eu-thumb-height));
+}
+.eu-theme :where(.switch:not([data-selected], [data-invalid], [data-disabled]) .switch__control) {
+  box-shadow: inset 0 0 0 1px var(--eu-choice-border);
+}
+.eu-theme :where(.switch:not([data-selected], [data-invalid], [data-disabled]) [data-hovered="true"] .switch__control) {
+  box-shadow: inset 0 0 0 1px var(--eu-muted);
+}
 .eu-theme :where(.switch__thumb) { background: #fff; box-shadow: 0 1px 3px #10182826; transition: inset-inline-start var(--eu-enter) var(--eu-spring), background-color var(--eu-exit) ease-out; }
 .eu-theme :where(.switch[data-selected="true"] .switch__thumb) { background: #fff; }
 
-.eu-theme :where(.tabs:not(.tabs--secondary) > .tabs__list-container) { border: 1px solid var(--eu-border); border-radius: 11px; }
-.eu-theme :where(.tabs:not(.tabs--secondary) > .tabs__list-container .tabs__tab) { border-radius: 7px; height: 32px; font-size: var(--eu-type-body); }
-.eu-theme :where(.tabs:not(.tabs--secondary) > .tabs__list-container .tabs__indicator) { border-radius: 7px; box-shadow: 0 1px 3px #10182812, 0 0 0 1px #10182805; }
-.eu-theme :where(.tabs__panel) { margin-top: 10px; }
 /* The changing height already reveals the text. Keep it legible during reversals. */
 .eu-theme :where(.accordion__panel) {
   opacity: 1;
@@ -254,11 +421,26 @@
 }
 .eu-theme :where(.card:not(.card--transparent)) { border: 1px solid var(--eu-border); border-radius: var(--eu-radius-lg); }
 .eu-theme :where(.card__title) { font-size: var(--eu-type-heading); font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
-.eu-theme :where(.card__title + .card__description) { margin-block-start: .5rem; }
+.eu-theme :where(.card__description) { line-height: max(20px, 1.25rem); }
+.eu-theme :where(.card__title + .card__description) { margin-block-start: max(8px, .5rem); }
 .eu-theme :where(.select__popover, .popover, .combo-box__popover, .tooltip) { border: 1px solid var(--eu-border); border-radius: var(--eu-radius-lg); }
 .eu-theme .tooltip { max-inline-size: min(20rem, calc(100vw - 24px)); }
 .eu-theme :where(.list-box-item) { border-radius: 7px; }
 .eu-theme :where(.select__popover .list-box-item[data-selected="true"]) { background: var(--accent-soft); }
+/* The popup is positioned and animated as a unit. Let a direct listbox
+   scroll independently so moving the surface cannot undo option focus. */
+.eu-theme .select__popover:has(> [role="listbox"]) {
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+}
+.eu-theme .select__popover > [role="listbox"] {
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: inherit;
+  scrollbar-width: inherit;
+}
 .eu-theme .eu-select-field__popover { border-radius: calc(var(--eu-radius-sm) + 4px); }
 .eu-theme .eu-select-field__popover .list-box-item { border-radius: var(--eu-radius-sm); }
 @media (hover: hover) {
@@ -279,13 +461,40 @@
   box-shadow: inset 0 0 0 2px var(--focus);
 }
 @media (forced-colors: active) {
-  .eu-theme :where(.checkbox:is([data-selected], [data-indeterminate]) .checkbox__control) {
+  /* A shadow alone can disappear in forced colors. Use the system pairs
+     on the track and thumb, preserving their geometry and motion. */
+  .eu-theme :where(.switch__control) {
+    forced-color-adjust: none;
+    background-color: ButtonFace;
+    box-shadow: inset 0 0 0 1px ButtonText;
+    outline-color: Highlight;
+    transition: none;
+  }
+  .eu-theme :where(.switch__thumb) {
+    background: ButtonText;
+    color: ButtonFace;
+    box-shadow: none;
+    transition-property: inset-inline-start;
+  }
+  .eu-theme :where(
+    .checkbox:is([data-selected], [data-indeterminate]) .checkbox__control,
+    .radio[data-selected] .radio__control,
+    .switch[data-selected] .switch__control
+  ) {
     forced-color-adjust: none;
     background-color: Highlight;
     border-color: Highlight;
     outline-color: Highlight;
+    color: HighlightText;
+    box-shadow: none;
   }
   .eu-theme :where(.checkbox:is([data-selected], [data-indeterminate]) .checkbox__indicator svg) { color: HighlightText; }
+  .eu-theme :where(.checkbox__control) { transition: none; }
+  .eu-theme :where(.radio__control) { transition: scale 100ms var(--eu-ease-out); }
+  .eu-theme :where(.radio__indicator:empty)::before { transition-property: scale; }
+  .eu-theme :where(.radio[data-selected] .radio__indicator:empty)::before { background: HighlightText; }
+  .eu-theme :where(.switch[data-selected] .switch__thumb) { background: HighlightText; color: Highlight; }
+
   .eu-theme .eu-select-field__popover .list-box-item[data-selected="true"] {
     forced-color-adjust: none;
     background: Highlight;
@@ -300,7 +509,7 @@
 }
 .eu-theme :where(.modal__dialog, .drawer__dialog) {
   --eu-dialog-title: var(--eu-type-title);
-  --eu-dialog-title-line: 2rem;
+  --eu-dialog-title-line: max(32px, 2rem);
   border: 1px solid var(--eu-border);
   border-radius: var(--eu-radius-xl);
   box-shadow: var(--eu-overlay-shadow);
@@ -308,12 +517,12 @@
 @media (max-width: 26rem), (max-height: 30rem) {
   .eu-theme :where(.modal__dialog, .drawer__dialog) {
     --eu-dialog-title: var(--eu-type-heading);
-    --eu-dialog-title-line: 1.5rem;
+    --eu-dialog-title-line: max(24px, 1.5rem);
   }
 }
 .eu-theme :where(.drawer__dialog[data-placement="right"]) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .eu-theme :where(.modal__heading, .drawer__heading) {
-  margin-block-end: .5rem;
+  margin-block-end: max(8px, .5rem);
   font-size: var(--eu-dialog-title);
   line-height: var(--eu-dialog-title-line);
   font-weight: 600;
@@ -358,112 +567,134 @@
 }
 .eu-theme :where(.popover, .select__popover, .tooltip)[data-entering="true"] { animation-duration: var(--eu-enter); animation-timing-function: var(--eu-ease-out); }
 .eu-theme :where(.popover, .select__popover, .tooltip)[data-exiting="true"] { animation-duration: var(--eu-exit); animation-timing-function: var(--eu-ease-in); }
-/* Keep HeroUI’s paired backdrop and container transitions reversible. Engines
-   without starting styles retain the upstream keyframes. */
+.eu-theme :is(.popover, .select__popover, .combo-box__popover)[data-exiting] { pointer-events: auto; }
+/* Keep the same exit targets when motion is reduced mid-flight.
+   Cancelling an exit transition can strand the React Aria overlay. */
 @supports (transition-behavior: allow-discrete) {
-  @media (prefers-reduced-motion: no-preference) {
-    /* RAC can request exit before it clears the entering flag. Shared
-       transition targets let the browser reverse from the displayed frame. */
-    .eu-theme :is(.popover, .select__popover, .combo-box__popover, .tooltip) {
-      --eu-float-offset: 0 0;
-      transition-property: opacity, scale, translate;
-      transition-duration: var(--eu-enter);
-      transition-timing-function: var(--eu-ease-out);
-      &[data-placement='top'] { --eu-float-offset: 0 .25rem; }
-      &[data-placement='bottom'] { --eu-float-offset: 0 -.25rem; }
-      &[data-placement='left'] { --eu-float-offset: .25rem 0; }
-      &[data-placement='right'] { --eu-float-offset: -.25rem 0; }
-      &:is([data-entering], [data-exiting]) {
-        animation: none;
-        opacity: 0;
-        scale: .95;
-        translate: var(--eu-float-offset);
-      }
-      &[data-exiting] {
-        transition-duration: var(--eu-exit);
-        transition-timing-function: var(--eu-ease-in);
-      }
-      @starting-style { opacity: 0; scale: .95; translate: var(--eu-float-offset); }
+  /* RAC can request exit before it clears the entering flag. Shared
+     transition targets let the browser reverse from the displayed frame. */
+  .eu-theme :is(.popover, .select__popover, .combo-box__popover, .tooltip) {
+    --eu-float-offset: 0 0;
+    transition-property: opacity, scale, translate;
+    transition-duration: var(--eu-enter);
+    transition-timing-function: var(--eu-ease-out);
+    &[data-placement='top'] { --eu-float-offset: 0 .25rem; }
+    &[data-placement='bottom'] { --eu-float-offset: 0 -.25rem; }
+    &[data-placement='left'] { --eu-float-offset: .25rem 0; }
+    &[data-placement='right'] { --eu-float-offset: -.25rem 0; }
+    &:is([data-entering], [data-exiting]) {
+      animation: none;
+      opacity: 0;
+      scale: .95;
+      translate: var(--eu-float-offset);
     }
-    /* React Aria clips the popup while waiting for keyboard placement. If it
-       closes before reveal, a pending enter effect can cancel the exit
-       transition and leave focus in the invisible list. */
-    .eu-theme :is(.popover, .select__popover)[data-exiting][style*="clip-path: inset(50%)"] {
-      transition-property: none;
-    }
-
-    /* Slide the panel by its own size. HeroUI keeps the separate transform
-       property for pointer-driven dismissal. */
-    .eu-theme .drawer__content {
-      --drawer-enter-ease: var(--eu-ease-out);
-      --drawer-exit-ease: var(--eu-ease-in);
-    }
-    .eu-theme .drawer__content[data-entering] { animation: none; }
-    .eu-theme .drawer__dialog {
-      --eu-drawer-offset: 0 100%;
-      transition-property: translate, transform;
-      &[data-placement='top'] { --eu-drawer-offset: 0 -100%; }
-      &[data-placement='left'] { --eu-drawer-offset: -100% 0; }
-      &[data-placement='right'] { --eu-drawer-offset: 100% 0; }
-    }
-    .eu-theme .drawer__content:is([data-entering], [data-exiting]) .drawer__dialog { translate: var(--eu-drawer-offset); }
-    @starting-style {
-      .eu-theme .drawer__content .drawer__dialog { translate: var(--eu-drawer-offset); }
-    }
-    .eu-theme .drawer__backdrop { transition-timing-function: var(--eu-ease-out); }
-    .eu-theme .drawer__backdrop[data-exiting] { transition-timing-function: var(--eu-ease-in); }
-
-    .eu-theme :is(.modal__backdrop, .modal__container) {
-      opacity: 1;
-      transition: opacity var(--eu-enter) var(--eu-ease-out);
-    }
-    .eu-theme .modal__container {
-      --eu-modal-offset: .25rem;
-      --eu-modal-scale: .97;
-    }
-    .eu-theme .modal__container[data-placement='top'] { --eu-modal-offset: -.25rem; }
-    .eu-theme .modal__container:has(.modal__dialog--full) { --eu-modal-offset: 0px; --eu-modal-scale: 1; }
-    /* The container owns presence while React Aria resolves keyboard placement.
-       Move its visible dialog through the same small offset in both directions. */
-    .eu-theme .modal__dialog { transition: transform var(--eu-enter) var(--eu-ease-out); }
-    .eu-theme :is(.modal__backdrop, .modal__container):is([data-entering], [data-exiting]) { animation: none; opacity: 0; }
-    .eu-theme .modal__container:is([data-entering], [data-exiting]) .modal__dialog { transform: translateY(var(--eu-modal-offset)) scale(var(--eu-modal-scale)); }
-    .eu-theme :is(.modal__backdrop, .modal__container)[data-exiting],
-    .eu-theme .modal__container[data-exiting] .modal__dialog {
+    &[data-exiting] {
       transition-duration: var(--eu-exit);
       transition-timing-function: var(--eu-ease-in);
     }
-    @starting-style {
-      .eu-theme :is(.modal__backdrop, .modal__container) { opacity: 0; }
-      .eu-theme .modal__dialog { transform: translateY(var(--eu-modal-offset)) scale(var(--eu-modal-scale)); }
-    }
+    @starting-style { opacity: 0; scale: .95; translate: var(--eu-float-offset); }
   }
+  /* React Aria clips the popup while waiting for keyboard placement. If it
+     closes before reveal, a pending enter effect can cancel the exit
+     transition and leave focus in the invisible list. */
+  .eu-theme :is(.popover, .select__popover, .combo-box__popover)[data-exiting][style*="clip-path: inset(50%)"] {
+    transition-property: none;
+  }
+
+  /* Slide the panel by its own size. HeroUI keeps the separate transform
+     property for pointer-driven dismissal. */
+  .eu-theme .drawer__content {
+    --drawer-enter-ease: var(--eu-ease-out);
+    --drawer-exit-ease: var(--eu-ease-in);
+  }
+  .eu-theme .drawer__content[data-entering] { animation: none; }
+  .eu-theme .drawer__dialog {
+    --eu-drawer-offset: 0 100%;
+    transition-property: translate, transform;
+    &[data-placement='top'] { --eu-drawer-offset: 0 -100%; }
+    &[data-placement='left'] { --eu-drawer-offset: -100% 0; }
+    &[data-placement='right'] { --eu-drawer-offset: 100% 0; }
+  }
+  .eu-theme .drawer__content:is([data-entering], [data-exiting]) .drawer__dialog { translate: var(--eu-drawer-offset); }
+  @starting-style {
+    .eu-theme .drawer__content .drawer__dialog { translate: var(--eu-drawer-offset); }
+  }
+  .eu-theme .drawer__backdrop { transition-timing-function: var(--eu-ease-out); }
+  .eu-theme .drawer__backdrop[data-exiting] { transition-timing-function: var(--eu-ease-in); }
+
+  .eu-theme :is(.modal__backdrop, .modal__container) {
+    opacity: 1;
+    transition: opacity var(--eu-enter) var(--eu-ease-out);
+  }
+  .eu-theme .modal__container {
+    --eu-modal-offset: .25rem;
+    --eu-modal-scale: .97;
+  }
+  .eu-theme .modal__container[data-placement='top'] { --eu-modal-offset: -.25rem; }
+  .eu-theme .modal__container:has(.modal__dialog--full) { --eu-modal-offset: 0px; --eu-modal-scale: 1; }
+  /* The container owns presence while React Aria resolves keyboard placement.
+     Move its visible dialog through the same small offset in both directions. */
+  .eu-theme .modal__dialog { transition: transform var(--eu-enter) var(--eu-ease-out); }
+  .eu-theme :is(.modal__backdrop, .modal__container):is([data-entering], [data-exiting]) { animation: none; opacity: 0; }
+  .eu-theme .modal__container:is([data-entering], [data-exiting]) .modal__dialog { transform: translateY(var(--eu-modal-offset)) scale(var(--eu-modal-scale)); }
+  .eu-theme :is(.modal__backdrop, .modal__container)[data-exiting],
+  .eu-theme .modal__container[data-exiting] .modal__dialog {
+    transition-duration: var(--eu-exit);
+    transition-timing-function: var(--eu-ease-in);
+  }
+  @starting-style {
+    .eu-theme :is(.modal__backdrop, .modal__container) { opacity: 0; }
+    .eu-theme .modal__dialog { transform: translateY(var(--eu-modal-offset)) scale(var(--eu-modal-scale)); }
+  }
+}
+/* HeroUI resets the animation names on both system and app reduction.
+   Keep the original placement and direction in the keyframe fallback so
+   changing only its duration still lets the entrance or exit resolve. */
+.eu-theme .drawer__backdrop { transition-property: opacity; }
+@supports not (transition-behavior: allow-discrete) {
+  .eu-theme .modal__backdrop[data-entering] { animation-name: heroui-overlay-fade-in; }
+  .eu-theme .modal__container[data-entering] { animation-name: heroui-overlay-enter-105; }
+  .eu-theme .modal__container[data-entering][data-placement="top"] { animation-name: heroui-overlay-enter-105-ny; }
+  .eu-theme .modal__container[data-entering][data-placement="bottom"] { animation-name: heroui-overlay-enter-105-y; }
+  @media (width < 40rem) {
+    .eu-theme .modal__container[data-entering][data-placement="auto"] { animation-name: heroui-overlay-enter-105-y; }
+  }
+  .eu-theme .modal__backdrop[data-exiting] { animation-name: heroui-overlay-fade-out; }
+  .eu-theme .modal__container[data-exiting][data-placement] { animation-name: heroui-overlay-exit; }
+  .eu-theme .drawer__content--top[data-entering] { animation-name: heroui-drawer-enter-top; }
+  .eu-theme .drawer__content--bottom[data-entering] { animation-name: heroui-drawer-enter-bottom; }
+  .eu-theme .drawer__content--left[data-entering] { animation-name: heroui-drawer-enter-left; }
+  .eu-theme .drawer__content--right[data-entering] { animation-name: heroui-drawer-enter-right; }
 }
 .eu-theme :where(.drawer__content)[data-entering="true"] { animation-duration: var(--eu-enter); }
 .eu-theme :where(.drawer__content)[data-exiting="true"] { animation-duration: var(--eu-exit); }
 
-/* A slim rail and a distinct thumb, with the upstream 28px drag target retained. */
-.eu-theme :where(.slider[data-orientation="horizontal"] .slider__track) { height: 8px; margin-block: 12px; border-radius: 5px; }
-.eu-theme :where(.slider[data-orientation="horizontal"] .slider__fill) { height: 100%; }
-.eu-theme :where(.slider[data-orientation="horizontal"] .slider__thumb) { height: 28px; width: 28px; background: transparent; border-radius: 50%; }
-.eu-theme :where(.slider[data-orientation="horizontal"] .slider__thumb)::after { height: 18px; width: 18px; border-radius: 50%; background: var(--eu-surface); border: 2px solid var(--eu-primary); box-shadow: 0 1px 3px #1018281a; }
-.eu-theme :where(.slider[data-orientation="horizontal"] .slider__thumb[data-dragging="true"])::after { scale: 1.12; box-shadow: 0 0 0 4px color-mix(in srgb, var(--eu-primary) 12%, transparent); }
-
 .eu-theme [data-reduce-motion="true"], .eu-theme[data-reduce-motion="true"] { --eu-fast: 0ms; --eu-enter: 0ms; --eu-exit: 0ms; }
 /* Theme resolves both the system preference and the in-app control here.
-   Keep press colour and the slider's drag ring without jumping in size. */
+   Keep press colour without jumping in size. */
 .eu-theme[data-reduce-motion="true"] :is(.button, .drawer__trigger, .eu-select-field__popover .list-box-item):is(:active, [data-pressed]) { transform: none; }
-.eu-theme[data-reduce-motion="true"] .slider__thumb[data-dragging="true"]::after { scale: 1; }
+/* Keep the selected dot at its resting size without the extra press pulse. */
+.eu-theme[data-reduce-motion="true"] :where(.radio__control) { scale: 1; }
+.eu-theme[data-reduce-motion="true"] :where(.radio[data-selected] .radio__indicator:empty)::before { scale: .4286; }
+/* A tiny nonzero duration starts transitions on every descendant with the
+   initial transition-property: all. Apply inherited colors and delayed marks
+   immediately. Keep the completion event for keyframe animations. */
 .eu-theme[data-reduce-motion="true"] *, .eu-theme[data-reduce-motion="true"] *::before, .eu-theme[data-reduce-motion="true"] *::after {
   animation-duration: .001ms !important;
   animation-iteration-count: 1 !important;
-  transition-duration: .001ms !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
   scroll-behavior: auto !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  .eu-theme *, .eu-theme *::before, .eu-theme *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  .eu-theme *, .eu-theme *::before, .eu-theme *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
 }
 @media (forced-colors: active) {
   .eu-theme :where(.button, .eu-panel, .eu-status-badge) { border: 1px solid CanvasText; }
-  .eu-theme :where(.slider__thumb)::after { border-color: Highlight; }
 }

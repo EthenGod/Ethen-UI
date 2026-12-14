@@ -126,11 +126,13 @@ export function Notice({
       className={cn("eu-notice", className)}
     >
       <Icon key={tone} data-eu-icon-entry={tone} className="eu-notice__icon" size={18} aria-hidden="true" />
-      <div className="eu-notice__copy">
-        {title ? <p className="eu-notice__title">{title}</p> : null}
-        {children ? <div className="eu-notice__description">{children}</div> : null}
+      <div className="eu-notice__content">
+        <div className="eu-notice__copy">
+          {title ? <p className="eu-notice__title">{title}</p> : null}
+          {children ? <div className="eu-notice__description">{children}</div> : null}
+        </div>
+        {action ? <div className="eu-notice__action">{action}</div> : null}
       </div>
-      {action ? <div className="eu-notice__action">{action}</div> : null}
     </div>
   );
 }

@@ -44,6 +44,13 @@ async function sheet(page) {
 async function search(page) {
   const toolbar = page.locator('.eu-suite-toolbar')
   const input = toolbar.locator('input')
+  const cards = page.locator('.eu-suite-grid > [data-component]')
+  const ids = () => cards.evaluateAll(nodes => nodes.map(node => node.dataset.component))
+  // Search must restore the original cards, including their order. The
+  // gallery coverage check separately verifies the complete inventory.
+  await card(page, 'select').waitFor({ state: 'attached' })
+  const original = await ids()
+  assert.equal(new Set(original).size, original.length)
   await input.focus()
   await toolbar.evaluate(el => {
     const header = document.querySelector('.eu-suite-header').getBoundingClientRect()
@@ -53,12 +60,16 @@ async function search(page) {
     steps: [
       [180, '搜索 select', async () => {
         await input.fill('select')
-        const count = await page.locator('[data-component]').count()
-        assert(count > 0 && count < 12)
+        const filtered = await ids()
+        assert(filtered.includes('select') && filtered.length < original.length)
+        assert(filtered.every(id => original.includes(id)))
       }],
       [700, '清空搜索', () => input.fill('')],
     ],
-    verify: async () => assert.equal(await page.locator('[data-component]').count(), 12),
+    verify: async () => {
+      assert.equal(await input.inputValue(), '')
+      assert.deepEqual(await ids(), original)
+    },
   }
 }
 
@@ -81,7 +92,11 @@ async function cover(page) {
   return {
     steps: [[170, '画幅改为 1∶1', () => format.selectOption('1:1')], [290, '切到 4∶3', () => format.selectOption('4:3')],
       [700, '回到 3∶2', () => format.selectOption('3:2')]],
-    verify: async () => assert.equal(await format.inputValue(), '3:2'),
+    verify: async () => {
+      assert.equal(await format.inputValue(), '3:2')
+      const box = await picture.boundingBox()
+      assert(box && box.height > 0 && Math.abs(box.width - box.height * 1.5) < 1, 'The cover must visibly return to 3:2')
+    },
   }
 }
 

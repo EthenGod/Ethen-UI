@@ -1,13 +1,13 @@
 import type { ComponentType } from 'react'
 
 export interface ShowcaseItem {
-  id: string
-  name: string
-  title: string
-  description: string
-  source: string
-  tags: string[]
-  code: string
-  Preview: ComponentType
-  stageClassName?: string
+  readonly id: string
+  readonly name: string
+  readonly title: string
+  readonly description: string
+  readonly source: string
+  readonly tags: readonly string[]
+  readonly code: string
+  readonly Preview: ComponentType
+  readonly stageClassName?: string
 }

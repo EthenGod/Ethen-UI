@@ -332,31 +332,29 @@ export function mountGlass(root, animate = true) {
       }
       return [canvas.toDataURL()]
     }
-    function updateOptics(el) {
-      const rec = records.get(el)
-      if (
-        !rec ||
-        !enabled() ||
-        !el.isConnected ||
-        el.offsetWidth < 2 ||
-        el.offsetHeight < 2
-      )
-        return
-      const style = getComputedStyle(el)
-      const liveW = el.offsetWidth,
-        liveH = el.offsetHeight,
-        header = el.matches('.dk-glass-surface'),
+    function updateOptics(elements) {
+      if (!enabled()) return
+      // Capture numeric values before writing any CSS or SVG. getComputedStyle
+      // is live, so keeping the style objects would still flush for each lens.
+      const measurements = []
+      for (const el of elements) {
+        const rec = records.get(el)
+        if (!rec || !el.isConnected) continue
+        const liveW = el.offsetWidth, liveH = el.offsetHeight
+        if (liveW < 2 || liveH < 2) continue
+        const style = getComputedStyle(el)
+        const r = Math.round(Math.min(parseFloat(style.borderTopLeftRadius) || 0, liveW / 2, liveH / 2))
+        const blur = parseFloat(style.getPropertyValue('--dk-glass-blur')) || 6
+        measurements.push({ el, rec, liveW, liveH, r, blur })
+      }
+      for (const measurement of measurements) paintOptics(measurement)
+    }
+    function paintOptics({ el, rec, liveW, liveH, r, blur }) {
+      const header = el.matches('.dk-glass-surface'),
         sliced = header
       if (rec.surface !== el) {
         rec.surface.style.setProperty('--dk-picker-height', liveH + 'px')
       }
-      const r = Math.round(
-        Math.min(
-          parseFloat(style.borderTopLeftRadius) || 0,
-          liveW / 2,
-          liveH / 2,
-        ),
-      )
       // Preserve the short-axis curve at full resolution, even on very wide toolbars.
       const cap = header
         ? Math.min(
@@ -366,9 +364,6 @@ export function mountGlass(root, animate = true) {
         : r
       const w = sliced ? 2 * cap + 2 : liveW,
         h = sliced ? 2 * cap + 2 : liveH
-      const blur =
-        parseFloat(style.getPropertyValue('--dk-glass-blur')) ||
-        6
       const slider = el.matches('.eu-slider-optical-plane'),
         switchLens = el.matches('.dk-switch .dk-thumb'),
         margin = header ? 16 : slider ? 24 : 48
@@ -473,6 +468,8 @@ export function mountGlass(root, animate = true) {
           pressureTransitions.delete(el)
           continue
         }
+        // A press or reversal may have started after this frame's timestamp.
+        if (now < tween.start) continue
         const t = Math.min(1, (now - tween.start) / tween.duration),
           ease = 1 - Math.pow(1 - t, 3)
         rec.pressure = tween.from + (tween.to - tween.from) * ease
@@ -545,74 +542,96 @@ export function mountGlass(root, animate = true) {
           height: h + margin * 2,
         })
     }
-    function schedule(el) {
-      const rec = records.get(el)
-      if (!rec) return
-      clearTimeout(rec.timer)
-      if (rec.surface !== el) {
-        updateOptics(el)
-        return
-      }
-      if (rec.sliced && rec.filter) {
-        sizeOptics(rec, el.offsetWidth, el.offsetHeight)
-        return
-      }
-      // Small transient surfaces should not spend their first visible frame in an old blur.
-      if (
-        !rec.filter &&
-        el.matches('.dk-glass-surface,.dk-tooltip,.dk-dialog,.eu-slider-optical-plane,.dk-switch .dk-thumb')
-      ) {
-        updateOptics(el)
-        return
-      }
-      // Match the live panel bounds immediately; defer only the cached normal texture.
-      sizeOptics(rec, el.offsetWidth, el.offsetHeight)
-      rec.timer = setTimeout(() => {
-        rec.timer = 0
-        updateOptics(el)
-      }, 120)
+    function cancelUpdate(el, rec) {
+      const batch = rec.batch
+      if (!batch) return
+      batch.targets.delete(el)
+      rec.batch = null
+      if (!batch.targets.size) clearTimeout(batch.timer)
     }
-    const observer = new ResizeObserver((entries) =>
-      entries.forEach(({ target }) => schedule(target)),
-    )
+    function schedule(elements) {
+      const immediate = [], bounds = []
+      const batch = { targets: new Set(), timer: 0 }
+      for (const el of elements) {
+        const rec = records.get(el)
+        if (!rec) continue
+        cancelUpdate(el, rec)
+        // Recheck nine-slice corners against the new short axis. Transient
+        // surfaces must also have a lens on their first visible frame.
+        if (
+          rec.surface !== el ||
+          rec.sliced ||
+          (!rec.filter && el.matches('.dk-glass-surface,.dk-tooltip,.dk-dialog,.eu-slider-optical-plane,.dk-switch .dk-thumb'))
+        ) {
+          immediate.push(el)
+        } else {
+          if (rec.filter) bounds.push({ rec, w: el.offsetWidth, h: el.offsetHeight })
+          batch.targets.add(el)
+          rec.batch = batch
+        }
+      }
+      // Only the cached texture waits. Keep one deadline per delivery so a
+      // continuously resizing control never postpones its neighbours.
+      if (batch.targets.size) {
+        batch.timer = setTimeout(() => {
+          for (const el of batch.targets) records.get(el).batch = null
+          updateOptics(batch.targets)
+        }, 120)
+      }
+      if (immediate.length) updateOptics(immediate)
+      for (const { rec, w, h } of bounds) sizeOptics(rec, w, h)
+    }
+    const observer = new ResizeObserver(entries => schedule(entries.map(entry => entry.target)))
     function register(el) {
       if (!owns(el) || records.has(el)) return
       // The native popup is not observable. Its absolute sizing element tracks the
       // scrollport, while its sticky sibling paints the lens behind the options.
       const surface = el.matches('.dk-picker-size') ? el.previousElementSibling : el
       if (!surface) return
-      records.set(el, { key: '', filter: null, timer: 0, surface })
+      records.set(el, { key: '', filter: null, batch: null, surface })
       observer.observe(el)
+    }
+    function unregister(el) {
+      const rec = records.get(el)
+      if (!rec) return
+      rec.surface.style.removeProperty('--dk-glass-optics')
+      if (rec.surface !== el) rec.surface.style.removeProperty('--dk-picker-height')
+      cancelUpdate(el, rec)
+      observer.unobserve(el)
+      rec.filter?.remove()
+      releaseNormals(rec)
+      records.delete(el)
+      pressureTransitions.delete(el)
     }
     const opticsSelector = glassSelector + ',.dk-picker-size'
     root.querySelectorAll(opticsSelector).forEach(register)
     optics = { pressure }
-    watch(root, { childList: true, subtree: true }, (changes) => {
-      for (const change of changes)
+    watch(root, { childList: true, subtree: true, attributeFilter: ['data-variant'] }, (changes) => {
+      for (const change of changes) {
+        // A button can keep its DOM node and focus while its material changes.
+        if (change.type === 'attributes') {
+          const el = change.target
+          if (!el.matches('.dk-button')) continue
+          if (el.matches(glassSelector)) register(el)
+          else unregister(el)
+          continue
+        }
         for (const node of change.addedNodes) {
           if (!(node instanceof HTMLElement)) continue
           if (node.matches(opticsSelector)) register(node)
           node.querySelectorAll(opticsSelector).forEach(register)
         }
+      }
       // Adding a filter or a new control cannot detach an existing surface.
       if (!changes.some(change => change.removedNodes.length)) return
-      for (const [el, rec] of records)
-        if (!owns(el) || !root.contains(el)) {
-          rec.surface.style.removeProperty('--dk-glass-optics')
-          if (rec.surface !== el) rec.surface.style.removeProperty('--dk-picker-height')
-          clearTimeout(rec.timer)
-          observer.unobserve(el)
-          rec.filter?.remove()
-          releaseNormals(rec)
-          records.delete(el)
-          pressureTransitions.delete(el)
-        }
+      for (const el of records.keys())
+        if (!owns(el) || !root.contains(el)) unregister(el)
     })
     cleanup.push(() => {
       observer.disconnect()
       cancelAnimationFrame(pressureFrame)
       for (const [el, rec] of records) {
-        clearTimeout(rec.timer)
+        cancelUpdate(el, rec)
         rec.surface.style.removeProperty('--dk-glass-optics')
         if (rec.surface !== el) rec.surface.style.removeProperty('--dk-picker-height')
       }
@@ -624,7 +643,7 @@ export function mountGlass(root, animate = true) {
     })
     for (const preference of [opaque, forced, contrast])
       on(preference, 'change', () => {
-        if (enabled()) for (const el of records.keys()) schedule(el)
+        if (enabled()) schedule(records.keys())
       })
     for (const preference of [opaque, forced, contrast, reduced])
       on(preference, 'change', () => {
@@ -650,6 +669,7 @@ export function mountGlass(root, animate = true) {
     suppressClick = false
   const bound = (v, a, b) => Math.max(a, Math.min(b, v))
   const dragThreshold = 6
+  const omega = 36
   const customPicker = CSS?.supports('(appearance: base-select) and selector(::picker(select))')
   function isEditing(target) {
     if (!(target instanceof Element)) return false
@@ -832,12 +852,17 @@ export function mountGlass(root, animate = true) {
     }
   }
   function tickMotion(now) {
+    // Input runs before paint. Integrating a stale frame backwards would
+    // amplify the spring instead of damping it, even on a stationary press.
+    if (now < motionTime) {
+      motionFrame = requestAnimationFrame(tickMotion)
+      return
+    }
     motionFrame = 0
     const dt = Math.min(0.05, (now - motionTime) / 1000)
     motionTime = now
     let moving = false
-    const omega = 36,
-      damping = 32,
+    const damping = 32,
       f = Math.sqrt(omega * omega - damping * damping),
       decay = Math.exp(-damping * dt),
       cos = Math.cos(f * dt),
@@ -878,6 +903,21 @@ export function mountGlass(root, animate = true) {
     }
     if (moving) motionFrame = requestAnimationFrame(tickMotion)
   }
+  // Down and up can both arrive before the first paint. Carry that missing
+  // movement into the return spring. Fade the boost to zero by half travel
+  // and never slow a press already moving under its own momentum.
+  function finishButtonTap({ el, pose, peak, velocity }, g, event) {
+    if (!el.matches('.dk-button:not(:disabled,[aria-disabled="true"],[data-pending])')) return
+    const overButton = g.type === 'keyboard'
+      ? el.matches(':focus')
+      : event?.target instanceof window.Node && el.contains(event.target)
+    if (!overButton) return
+    const remaining = peak - 1 - 2 * Math.max(0, pose[2] - 1)
+    if (remaining <= 0) return
+    const speed = omega * remaining
+    velocity[2] = Math.max(velocity[2], speed)
+    velocity[3] = Math.max(velocity[3], speed)
+  }
   function endMotion(event, cancelled = false) {
     const g = gesture
     if (
@@ -893,6 +933,7 @@ export function mountGlass(root, animate = true) {
       state.el.removeAttribute('data-dk-glass-contact')
       state.el.removeAttribute('data-dk-glass-dragging')
       if (cancelled || performance.now() - g.last > 90) state.velocity.fill(0)
+      if (!cancelled && !g.moved && !g.native && !g.linked) finishButtonTap(state, g, event)
     }
     if (typeof g.id === 'number' && g.capture.hasPointerCapture?.(g.id))
       g.capture.releasePointerCapture(g.id)
@@ -1389,7 +1430,7 @@ export function mountGlass(root, animate = true) {
     wave?.cancel()
     contact = { ...next, id }
     material = next.surface
-    wave = spread.animate(
+    wave = spread.animate?.(
       [
         {
           transform:
@@ -1400,7 +1441,7 @@ export function mountGlass(root, animate = true) {
       ],
       { duration: 160, easing: 'ease-out', fill: 'forwards' },
     )
-    wave.onfinish = queue
+    if (wave) wave.onfinish = queue
     queue()
   }
   function release(event) {
@@ -1415,11 +1456,11 @@ export function mountGlass(root, animate = true) {
       return
     }
     const surface = pulseTarget
-    wave = spread.animate(
+    wave = spread.animate?.(
       [from, { transform: 'translate(-50%,-50%) scale(1.2)', opacity: 0 }],
       { duration: 260, easing: 'ease-out' },
     )
-    wave.onfinish = () => {
+    function finish() {
       wave = null
       pulseTarget = null
       if (!point || !mouse) {
@@ -1427,6 +1468,8 @@ export function mountGlass(root, animate = true) {
         material = null
       }
     }
+    if (wave) wave.onfinish = finish
+    else finish()
     if (!surface?.isConnected) clear()
     else queue()
   }

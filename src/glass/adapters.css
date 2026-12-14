@@ -35,14 +35,14 @@
   :scope[data-dk-mode='dark'] { --eu-glass-error: #ff9b91; }
   /* A sibling's wrapped error must not stretch the label, control or help rows. */
   .dk-field { align-content: start; }
-  .dk-field > label, .dk-segmented > legend, .dk-range-heading > label {
+  .dk-field > label, .dk-segmented > legend, .dk-range > label {
     color: var(--dk-text);
     font-size: var(--dk-body);
     font-weight: 500;
   }
-  .dk-field > label, .dk-segmented > legend, .dk-range-heading > label,
+  .dk-field > label, .dk-segmented > legend, .dk-range > label,
   .dk-button:not([data-size="icon"]) { line-height: max(20px, 1.42857em); }
-  :is(.dk-segments, .dk-tab-list) > button, .dk-slider-endpoints { font-size: var(--dk-caption); }
+  :is(.dk-segments, .dk-tab-list) > button { font-size: var(--dk-caption); }
   .dk-field:has(:is(input, select):disabled) > label { color: var(--dk-muted); }
   .dk-field :is(input, select)[aria-invalid='true'] {
     --dk-field-ring: var(--eu-glass-error, #b42318);
@@ -55,7 +55,7 @@
 
   /* Text sits on both the scene and the moving pane. Leave the shared
      material colors alone so the blur, tint and hover wash stay the same. */
-  .dk-range-heading output, .dk-slider-endpoints, .dk-segments > button,
+  .dk-range > output, .dk-segments > button,
   .dk-button[data-variant='ghost'] { color: var(--eu-glass-secondary-text); }
   :scope[data-dk-mode='light'] .dk-field > :is(.dk-muted, input[readonly]) { color: var(--eu-glass-secondary-text); }
   :scope[data-dk-mode='light'] .dk-segments { --dk-glass-selected-text: color-mix(in srgb, var(--dk-accent) 74%, black); }

@@ -269,6 +269,7 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
         }
       } finally { await page.mouse.up() }
       await expect(spread).not.toHaveAttribute('data-dk-glass-motion', '')
+      assert(await page.evaluate(() => getSelection().isCollapsed), 'Dragging the reading surface must not select its contents')
       const restored = await geometry()
       assert(restored.every((rect, i) => Math.abs(rect.x - before[i].x) < .1 && Math.abs(rect.y - before[i].y) < .1))
     }

@@ -2,13 +2,14 @@ import { StrictMode, Suspense, lazy, startTransition, useCallback, useEffect, us
 import { headerPairs } from './shell/glass-gesture-policy.json'
 import { createRoot } from 'react-dom/client'
 import { ConfirmationGlyph } from '../src/components/confirmation-glyph.js'
-import { ArrowRight, BookOpen, Code2, Download, Droplets, Layers2, Moon, Sun } from 'lucide-react'
+import { ArrowRight, BookOpen, Download, Droplets, Layers2, Moon, Sun } from 'lucide-react'
 import { name as packageName, version as packageVersion } from '../package.json'
 import { ScrollArea } from '../src/components/scroll-area.js'
 import { watchContentSize } from '../src/lib/content-size.js'
 import { observeDocumentScrollbar } from './shell/document-scrollbar.js'
 import { Theme, useTheme, type ColorMode } from '../src/theme.js'
 import { Notice } from '../src/components/index.js'
+import { repositoryIcon } from './gallery/component-icons.js'
 import { foundationDemos } from './gallery/foundation.js'
 import { initialReading, loadGlassReadingFields, ReadingStudio } from './gallery/reading.js'
 import { CollectionBrowser, type InspectMode, type LibraryStyle } from './gallery/cards.js'
@@ -224,7 +225,7 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       <div className="eu-suite-header-actions">
         <ShellButton variant="secondary" data-gallery-focus="guide" className="eu-suite-doc-button" aria-haspopup="dialog" onPress={() => setGuideOpen(true)}>接入项目<BookOpen size={16} data-eu-icon-action="book" aria-hidden="true" /></ShellButton>
         <ShellButton isIconOnly data-eu-theme-toggle="" className="eu-suite-icon-button" aria-label={target === 'dark' ? '切换浅色模式' : '切换深色模式'} onPress={() => setMode(target === 'dark' ? 'light' : 'dark')}>{target === 'dark' ? <Sun size={18} data-eu-icon-action="day" aria-hidden="true" /> : <Moon size={18} data-eu-icon-action="night" aria-hidden="true" />}</ShellButton>
-        <a href={repository} target="_blank" rel="noreferrer" className="eu-suite-repository" aria-label="打开 GitHub 仓库"><Code2 data-eu-icon-action="code" size={18} aria-hidden="true" /></a>
+        <a href={repository} target="_blank" rel="noreferrer" className="eu-suite-repository" aria-label="打开 GitHub 仓库" title="GitHub 仓库">{repositoryIcon}</a>
       </div>
     </div></header>
     <main className="eu-suite-main" aria-busy={requestedLibrary !== library || undefined}>
@@ -268,7 +269,10 @@ function PreviewApp() {
   const appearance = usePreviewAppearance(mode, reduced)
   return <Theme className="eu-suite-root" data-library={library} data-scene={scene} mode={appearance.displayed} accent="blue" motion={reduced ? 'reduced' : 'system'}><Gallery library={library} setLibrary={setLibrary} target={appearance.target} mode={mode} setMode={setMode} reduced={reduced} setReduced={setReduced} scene={scene} setScene={setScene} /></Theme>
 }
-const example = new URLSearchParams(location.search).get('sample')
+const query = new URLSearchParams(location.search)
+const rail = query.get('rail')
+if (rail === 'overlay' || rail === 'reserve') document.documentElement.dataset.euDocumentLayout = rail
+const example = query.get('sample')
 if (example === 'search' && (location.protocol === 'https:' || location.protocol === 'http:')) {
   const url = new URL(location.href)
   url.searchParams.delete('sample')

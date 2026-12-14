@@ -33,6 +33,8 @@ import { checkGlassSwitchLens, checkRailBrightness } from './check-rail-switch-m
 import { checkNestedRailMotion } from './check-nested-rail-motion.mjs'
 import { checkDocumentRailMotion } from './check-document-rail-motion.mjs'
 import { checkDocumentRailControl } from './check-document-rail-control.mjs'
+import { checkDetailMotion } from './check-detail-motion.mjs'
+import { checkControlPaint } from './check-control-paint.mjs'
 import { checkGuideTextBoundary } from './check-guide-text-boundary.mjs'
 import { checkNarrowControls } from './check-narrow-controls.mjs'
 import { checkGlassSelectionTravel } from './check-glass-selection-travel.mjs'
@@ -555,6 +557,8 @@ try {
   await check('gallery-icons-favorite-and-expand-states', () => checkGalleryIconStates(browser, baseUrl))
   await checkGalleryIcons({ browser, baseUrl, check })
   await check('gallery-contextual-icon-motion', () => checkIconVocabulary(browser, baseUrl))
+  await check('gallery-detail-motion-and-sheet-slider', () => checkDetailMotion(browser, baseUrl))
+  await check('search-occlusion-sheet-lens-and-selection', () => checkControlPaint(browser, baseUrl))
   await check('gallery-semantic-icon-part-motion', () => checkSemanticIconMotion(browser, baseUrl))
   await check('gallery-intro-and-guide-text-boundary', () => checkGuideTextBoundary(browser, baseUrl))
   await check('glass-physical-scope-matrix', () => checkGlassPhysicalAudit(browser, baseUrl))
@@ -703,8 +707,10 @@ try {
     const targetX = rail.x + rail.width * .25
     await page.mouse.click(targetX, rail.y + rail.height / 2 + 9)
     await expect(slider).toHaveValue('25')
-    const landed = await firstSlider.locator('.slider__thumb').boundingBox()
-    assert(landed && Math.abs(landed.x + landed.width / 2 - targetX) <= 2)
+    await expect.poll(async () => {
+      const landed = await firstSlider.locator('.slider__thumb').boundingBox()
+      return Math.abs(landed.x + landed.width / 2 - targetX)
+    }).toBeLessThanOrEqual(2)
     const pane = card('resizable').locator('.eu-show-resize-pane-first')
     await card('resizable').scrollIntoViewIfNeeded()
     const before = (await pane.boundingBox()).width

@@ -151,3 +151,31 @@
   }
   .eu-theme .tabs__tab[data-selected][data-focus-visible="true"] { outline-color: HighlightText; }
 }
+
+/* Keep outgoing and incoming content on one track. React Aria owns the
+   inert interval, unmount and interrupted selection. */
+.eu-theme .tabs__panel[data-inert]:not([data-exiting]) { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .eu-theme:not([data-reduce-motion="true"]) .tabs:not([data-eu-static-selection]):has(> .tabs__panel) {
+    display: grid;
+    &[data-orientation="horizontal"] {
+      grid-template-columns: minmax(0,1fr);
+      > .tabs__panel { grid-area: 2 / 1; }
+    }
+    > .tabs__panel {
+      transition: opacity 175ms cubic-bezier(.25,.65,.35,1);
+      &[data-entering] { opacity: 0; }
+      &[data-exiting] {
+        position: static;
+        opacity: 0;
+        transition: opacity 105ms ease-in;
+        pointer-events: none;
+      }
+    }
+    &[data-orientation="vertical"] {
+      grid-template-columns: fit-content(50%) minmax(0,1fr);
+      > .tabs__list-container { max-inline-size: 100%; }
+      > .tabs__panel { grid-area: 1 / 2; }
+    }
+  }
+}

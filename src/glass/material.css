@@ -107,7 +107,6 @@
   user-select: text;
 }
 @scope (.eu-glass-theme[data-dk-theme="graphite-sky"]) to ([data-dk-theme]) {
-  :scope { user-select: none; }
   .dk-dialog[data-variant='sheet'] {
     --dk-sheet-gap: clamp(8px, 2vmin, 16px);
     inset: var(--dk-sheet-gap) var(--dk-sheet-gap) var(--dk-sheet-gap) auto;
@@ -348,15 +347,6 @@
     border: 0;
     outline-offset: 3px;
     touch-action: pan-y;
-  }
-  .dk-slider-endpoints {
-    display: flex;
-    justify-content: space-between;
-    padding-inline: 21px;
-    margin-top: -2px;
-    color: var(--dk-muted);
-    font: 12px/1.5 var(--dk-font);
-    font-variant-numeric: tabular-nums;
   }
   .dk-slider-control .dk-slider-input {
     position: relative;
@@ -744,6 +734,15 @@
         left: calc(50% - 28px);
         top: calc(50% - 18px);
         border-radius: 18px;
+        /* A nested backdrop can paint through the host's rounded corners
+           in a filtered sheet. Mask the sampled pixels on the plane itself.
+           Masking the thumb instead would cut off its source backdrop. */
+        --eu-lens-cap: radial-gradient(circle closest-side, #000 calc(100% - .75px), transparent 100%);
+        --eu-lens-span: calc(var(--eu-slider-width) - var(--eu-slider-height));
+        mask:
+          var(--eu-lens-cap) calc(50% - var(--eu-lens-span) / 2) center / var(--eu-slider-height) var(--eu-slider-height) no-repeat,
+          var(--eu-lens-cap) calc(50% + var(--eu-lens-span) / 2) center / var(--eu-slider-height) var(--eu-slider-height) no-repeat,
+          linear-gradient(#000, #000) center / var(--eu-lens-span) var(--eu-slider-height) no-repeat;
         pointer-events: none;
         --dk-glass-blur: var(--eu-thumb-lens-blur);
         backdrop-filter: blur(var(--eu-glass-slider-softness))
@@ -758,7 +757,8 @@
         border-radius: inherit;
         pointer-events: none;
         background-color: color-mix(in srgb, var(--eu-slider-coating) var(--dk-glass-tint), transparent);
-        box-shadow: inset 0 0 5px 2px color-mix(in srgb,
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dk-text) 16%, transparent),
+          inset 0 0 5px 2px color-mix(in srgb,
           var(--eu-slider-ambient) var(--eu-slider-edge-tint, 58%), transparent);
         transition:
           background-color var(--eu-glass-slider-optical-timing, 200ms ease-in),

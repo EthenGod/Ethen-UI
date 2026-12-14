@@ -303,7 +303,8 @@
   inline-size: var(--eu-choice-width);
   block-size: var(--eu-choice-width);
 }
-.eu-theme :where(.checkbox__control) { border-radius: 5px; }
+/* Keep HeroUI's raised check mark inside its own control, below nearby menus. */
+.eu-theme :where(.checkbox__control) { border-radius: 5px; isolation: isolate; }
 .eu-theme :where(.checkbox__indicator) { min-width: 12px; min-height: 12px; }
 .eu-theme :where(.radio__control),
 .eu-theme :where(.radio__indicator:empty)::before { border-radius: 50%; }
@@ -698,3 +699,35 @@
 @media (forced-colors: active) {
   .eu-theme :where(.button, .eu-panel, .eu-status-badge) { border: 1px solid CanvasText; }
 }
+
+/* A single aligned edge for the disclosure label, body and focus ring. */
+.eu-theme :where(.accordion:not(.accordion--surface)) {
+  --eu-disclosure-inset: .875rem;
+  padding: 0;
+  border: 1px solid var(--eu-border);
+  border-radius: var(--eu-radius-md, 12px);
+  background: var(--eu-surface);
+}
+.eu-theme :where(.accordion:not(.accordion--surface) .accordion__item)::after { content: none; }
+.eu-theme :where(.accordion:not(.accordion--surface) .accordion__trigger) {
+  min-block-size: 44px;
+  padding-inline: var(--eu-disclosure-inset);
+  gap: .75rem;
+  border-radius: var(--eu-radius-sm, 8px);
+  color: var(--eu-text);
+  transition-property: opacity, box-shadow, color, background-color;
+}
+.eu-theme :where(.accordion:not(.accordion--surface) .accordion__trigger[aria-expanded="true"]) {
+  color: var(--eu-primary);
+}
+.eu-theme :where(.accordion:not(.accordion--surface) .accordion__trigger[data-hovered]) {
+  opacity: 1;
+  background-color: var(--eu-hover);
+}
+.eu-theme :where(.accordion:not(.accordion--surface) .accordion__body) {
+  padding: 0 var(--eu-disclosure-inset) .875rem;
+  color: var(--eu-muted);
+  line-height: 1.6;
+}
+.eu-theme :where(.accordion:not(.accordion--surface) .accordion__body-inner) { padding: 0; }
+.eu-theme :where(.accordion__trigger[aria-expanded="true"] .accordion__indicator) { color: currentColor; }

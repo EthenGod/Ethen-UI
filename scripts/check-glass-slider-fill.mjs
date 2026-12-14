@@ -207,6 +207,7 @@ export async function checkGlassSliderFill(browser, baseUrl) {
       const progress = (node.valueAsNumber - Number(node.min)) / (Number(node.max) - Number(node.min))
       const visibleWidth = Math.max(0, Math.min(r.right, f.right) - Math.max(r.left, f.left))
       return {
+        railWidth: r.width,
         endError: Math.abs(end - thumb.x - thumb.width / 2),
         widthError: Math.abs(visibleWidth - r.width * progress),
         // Scaling a full-width bar would also squeeze the moving end's horizontal radius.
@@ -220,6 +221,7 @@ export async function checkGlassSliderFill(browser, baseUrl) {
       await expect(input).toHaveValue(value)
       const details = await geometry()
       assert(details.widthError < .6 && details.endError < .6, 'Keyboard and initial values must paint immediately')
+      if (readings.length) assert.equal(details.railWidth, readings[0].railWidth, 'The readout must never resize the track')
       if (value === '64') assert(details.capRadius >= details.railRadius - .1, 'The moving cap lost its curvature')
       readings.push({ value, ...details })
     }

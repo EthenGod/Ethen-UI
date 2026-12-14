@@ -15,6 +15,8 @@ export interface GlassSliderProps {
   max?: number
   step?: number
   unit?: string
+  /** Keep the accessible name when the surrounding UI already identifies the control. */
+  hideLabel?: boolean
   name?: string
   disabled?: boolean
   className?: string
@@ -32,7 +34,7 @@ type Drag = {
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 const ease = (progress: number) => progress * progress * (3 - 2 * progress)
 
-export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, unit, disabled, className, onValueChange }: GlassSliderProps) {
+export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, unit, hideLabel, disabled, className, onValueChange }: GlassSliderProps) {
   const id = useId()
   const themeReduced = useGlassReducedMotion()
   const motion = useRef(themeReduced)
@@ -328,7 +330,9 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       // styles here would flush the previous slider's writes on a long form.
       let next = width, direction = rtl
       for (const { target, contentRect } of entries) {
-        if (target === rail) next = Math.round(contentRect.width)
+        // The fill resolves percentages against the fractional CSS box.
+        // Rounding here offsets the lens on tracks sized by a text readout.
+        if (target === rail) next = contentRect.width
         else if (contentRect.height) direction = !contentRect.width
       }
       measure(next, direction)
@@ -365,17 +369,19 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       reflect.current = undefined
     }
   }, [])
+  const format = (n: number) => unit ? n + ' ' + unit : String(n)
   return <div className={cx('dk-range', className)} data-disabled={disabled || undefined}>
-    <div className="dk-range-heading"><label htmlFor={id}>{label}</label>
-      <output aria-hidden="true">{unit ? value + ' ' + unit : value}</output></div>
+    {!hideLabel && <label htmlFor={id}>{label}</label>}
     <div className="dk-slider-control">
       <span className="dk-slider-rail" aria-hidden="true"><span className="dk-slider-fill-clip">
         <span className="dk-slider-fill" /></span><span className="dk-slider-thumb"><span className="eu-slider-optical-plane" /></span></span>
       <input ref={ref} id={id} className="dk-slider-input" type="range" min={min} max={max} step={step}
-        disabled={disabled} name={name} value={value} aria-valuetext={unit ? value + ' ' + unit : undefined}
+        aria-label={hideLabel ? label : undefined} disabled={disabled} name={name} value={value} aria-valuetext={unit ? format(value) : undefined}
         onChange={event => onValueChange(event.currentTarget.valueAsNumber)} />
       <span className="eu-slider-hit" aria-hidden="true"><span className="eu-glass-direction" /></span>
-      <div className="dk-slider-endpoints" aria-hidden="true"><span>{min}</span><span>{max}</span></div>
     </div>
+    <output aria-hidden="true" data-min={format(min)} data-max={format(max)}>
+      <span>{format(value)}</span>
+    </output>
   </div>
 }

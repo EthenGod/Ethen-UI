@@ -2,11 +2,17 @@
 
 ## 当前入口
 
-工作分支 `work/component-design-motion-2026-12-12` 从已合入 #22 的 `7707df5` 开始。组件与原图对照使用 `50747f9f2de9`。展厅与 107 项检查对应 `8f27a3fef46d`，浮层检查在 `70fbd5af8c0b` 修正点击重试的自动滚动。先看[设计、动效与交互复验](docs/verification/design-motion-2026-12-12.md)，其中区分两套材质的判断、实际安装结果、性能对照和未测环境。此处只记录工作分支，主线、已发布包与私有展厅各自核对。
+独立图标复验以 `7684d43b` 为对照。运行 `npm run review:icons` 查看 [图标与动效](docs/verification/details-2026-12-14.md#独立图标预览)，产物只用于单独复核。
+
+细节工作分支 `work/detail-icons-motion-2026-12-14` 继承已上线整理版 `be68f504`。本轮涉及两套图标、滚动条、默认交互动效与玻璃滑块。补充截图对应的抽屉直边、搜索叠放、页签图标、折叠区行间线和文字选择在 `280d437a` 复核。请按[验收记录](docs/verification/details-2026-12-14.md)比较，源码与线上展厅独立。
+
+主线基准为 `511b803b`。#23 合入两套组件的[设计、动效与交互修正](docs/verification/design-motion-2026-12-12.md)，#24 将两套主题与展厅的首次打开改为深色。显式浅色和跟随系统仍可用。
+
+组件更新时，请从[验证索引](VALIDATION.md)核对对应提交和测量范围。更新展厅时，从干净提交运行 `npm run verify` 和 `npm run stage:gallery`，仅使用命令最后输出的静态目录。两站共用该目录，部署提交与源码提交分别登记。[发布文件边界](docs/MAINTENANCE.md#展厅交付)
 
 上一轮云端审查以已合入 #21 的 `73e67c0` 为主线起点，审查分支为 `audit/public-components-2026-12-10`。两套风格及全部 78 项公共导出的视觉与兼容基准是 `bcea826`。PR #22 保留 `25a9526` 中的行内搜索优化。`b96b50b` 将 DataListPage 恢复为主线实现，以支持新数组复用已更新的行对象。真实安装、窄屏玻璃菜单、严格类型组合、前后实测和视觉对照见[逐项审查](docs/verification/public-components-2026-12-10.md)。
 
-- 私有展厅：默认风格与液态玻璃两套展厅。部署独立于 GitHub 合并。
+- [私有展厅](https://ethen-ui-gallery.ethengod.chatgpt.site/)与 [GitHub Pages](https://ethengod.github.io/Ethen-UI/) 均与主线合并独立。
 - [仓库](https://github.com/EthenGod/Ethen-UI)：先核对 `git rev-parse HEAD`。不要把工作分支、主分支和在线展厅当成同一版本。
 - [项目地图](PROJECT_MAP.md)、[维护约定](docs/MAINTENANCE.md)、[开放问题](docs/handoff/ISSUES.md)：分别查位置、长期契约和未验证边界。
 - [接入指南](AI_INTEGRATION.md)、[组件目录](catalog.json)、[组件手册](COMPONENTS.md)：接入者使用实际安装版，并在目标项目记录所选风格、范围、环境与验收要求。

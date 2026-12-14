@@ -92,6 +92,7 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
 .eu-suite-glass .eu-suite-header-inner { min-height:64px; padding-inline:clamp(10px,1.8vw,24px); }
 .eu-suite-header-material, .eu-suite-header-material > .eu-suite-material-layer { position:absolute; inset:0; pointer-events:none; border-radius:inherit; }
 .eu-suite-header-material > .eu-suite-material-layer { --dk-glass-control-tint:52%; }
+.eu-suite-brand, .eu-suite-sample-link { -webkit-user-select:none; user-select:none; }
 .eu-suite-brand { justify-self:start; display:inline-flex; align-items:center; gap:11px; color:var(--suite-ink); text-decoration:none; font-weight:700; font-size:var(--eu-preview-heading); letter-spacing:-.8px; white-space:nowrap; }
 .eu-suite-brand-light { font-weight:400; color:var(--suite-muted); }
 .eu-suite-mark { width:25px; height:27px; position:relative; display:block; }

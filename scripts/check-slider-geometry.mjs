@@ -41,6 +41,8 @@ export async function checkSliderGeometry(browser, baseUrl) {
         const scale = () => thumb.evaluate(el => Number(getComputedStyle(el, '::after').scale))
         await expect.poll(scale).toBeCloseTo(forced ? 1 : 1.12)
         await page.mouse.up()
+        await expect.poll(() => thumb.evaluate(el => el.getAnimations().filter(a =>
+          ['left', 'right', 'top', 'bottom'].includes(a.transitionProperty)).length)).toBe(0)
         const box = await thumb.boundingBox()
         assert(box)
         const offset = vertical ? box.y + box.height / 2 - y : box.x + box.width / 2 - x

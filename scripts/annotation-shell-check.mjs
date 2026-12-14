@@ -155,6 +155,11 @@ export async function checkAnnotatedShell({ page, baseUrl, check, fresh }) {
     await expect(grip).toHaveCSS('opacity', '0')
     await handle.focus()
     await page.keyboard.press('ArrowLeft')
+    // Arrow keys now ease to the next split. Check the direction after
+    // motion begins and report the settled displacement, not frame zero.
+    await expect.poll(async () => (await handle.boundingBox()).x).toBeLessThan(afterDrag.x)
+    await handle.evaluate(el => Promise.allSettled(el.previousElementSibling.getAnimations()
+      .filter(a => a.transitionProperty === 'flex-grow').map(a => a.finished)))
     const afterKey = await handle.boundingBox()
     assert(afterKey.x < afterDrag.x)
     await expect(handle).toHaveCSS('outline-style', 'solid')

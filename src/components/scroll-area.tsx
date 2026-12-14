@@ -3,12 +3,14 @@
 /*! Adapted from EthenGod/Desktop-UI-Kit, src/components/scroll-area, revision
  * 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. GPL-3.0-only. */
 import { ScrollArea as BaseScrollArea } from '@base-ui/react/scroll-area'
-import { useCallback, useLayoutEffect, useRef, type ReactElement, type ReactNode, type RefObject } from 'react'
+import { memo, useCallback, useLayoutEffect, useRef, type ReactElement, type ReactNode, type RefObject } from 'react'
 import { observeScrollTravel, scrollActivity } from '../lib/scroll-activity.js'
 import { cn } from '../lib/cn.js'
 import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
 
-function Scrollbar({ orientation, viewport, resetKey }: {
+// Selection changes inside a viewport do not change the rail props. Base UI
+// still receives live geometry through context and the existing observers.
+const Scrollbar = /* @__PURE__ */ memo(function Scrollbar({ orientation, viewport, resetKey }: {
   orientation: 'vertical' | 'horizontal'; viewport: RefObject<HTMLDivElement | null>; resetKey?: string
 }) {
   const track = useRef<HTMLDivElement>(null)
@@ -177,7 +179,7 @@ function Scrollbar({ orientation, viewport, resetKey }: {
     style={vertical ? { top: start, bottom: end } : { insetInlineStart: start, insetInlineEnd: end }}>
     <BaseScrollArea.Thumb ref={thumb} className="eu-scroll-thumb" />
   </BaseScrollArea.Scrollbar>
-}
+})
 
 const noAnimations = () => []
 

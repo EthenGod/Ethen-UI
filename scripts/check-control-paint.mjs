@@ -28,7 +28,10 @@ async function sheetPixels(page) {
   const track = sheet.locator('.dk-slider-rail')
   const thumb = sheet.locator('.dk-slider-thumb')
   const plane = thumb.locator('.eu-slider-optical-plane')
-  await track.scrollIntoViewIfNeeded()
+  // The entering flag clears when the sheet starts sliding. Sample the rail
+  // only once the panel has landed and its pointer target is actionable.
+  await expect(page.locator('.dk-dialog[data-variant="sheet"]')).toHaveCSS('transform', 'none')
+  await sheet.locator('.eu-slider-hit').click({ trial: true })
   await expect(plane).toBeVisible()
   const rail = await track.boundingBox()
   await page.mouse.click(rail.x + rail.width * .6, rail.y + rail.height / 2)

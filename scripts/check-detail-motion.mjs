@@ -71,7 +71,10 @@ async function glassControls(page) {
     }))
   }
   const track = sheet.locator('.dk-slider-rail')
-  await track.scrollIntoViewIfNeeded()
+  // The entering flag clears when the sheet starts sliding. Sample the rail
+  // only once the panel has landed and its pointer target is actionable.
+  await expect(page.locator('.dk-dialog[data-variant="sheet"]')).toHaveCSS('transform', 'none')
+  await sheet.locator('.eu-slider-hit').click({ trial: true })
   const box = await track.boundingBox()
   await page.mouse.click(box.x + box.width * .3, box.y + box.height / 2)
   await expect(intensity).toHaveValue('30')

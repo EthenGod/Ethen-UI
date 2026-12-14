@@ -41,8 +41,12 @@ export function useButtonActions(props: Actions): { value: ContextType<typeof Bu
     if (type === 'reset') inactive.type = 'button'
     return { value, actions: inactive }
   }
-  // A handler can be added, or the button type changed, before keyup.
-  // Keep the release path in place without rendering on keydown.
+  // Normal buttons suppress the native Space click in React Aria.
+  // Keep a stable click for handlers added before release. Only native
+  // form buttons and custom renderers need the second-click guard.
+  if (!render && (type == null || type === 'button')) {
+    return { value, actions: { ...actions, onClick: click } }
+  }
   const handlers = formActions(actions, render, click)
   return { value, actions: { ...actions, ...handlers } }
 }

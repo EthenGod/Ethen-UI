@@ -1,9 +1,10 @@
 'use client'
 
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Search, X } from 'lucide-react'
 import { useSpotlightPresence } from './spotlight-presence.js'
-import { useSearchChoice, withSelection } from './choice.js'
+import { SpotlightResults } from './spotlight-results.js'
+import { useSearchChoice } from './choice.js'
 import { ScrollArea } from '../components/scroll-area.js'
 import { watchContentSize } from '../lib/content-size.js'
 import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
@@ -23,28 +24,6 @@ function includesText(item: SearchItem, query: string) {
   return [item.title, item.name, item.description, ...(item.keywords ?? [])]
     .some(text => text?.toLocaleLowerCase().includes(query))
 }
-
-function highlight(text: string, query: string) {
-  const start = query && text.toLocaleLowerCase().indexOf(query)
-  if (typeof start !== 'number' || start < 0) return text
-  return <>{text.slice(0, start)}<mark>{text.slice(start, start + query.length)}</mark>{text.slice(start + query.length)}</>
-}
-
-const SpotlightOption = memo(function SpotlightOption({ title, description, icon, index, id, itemId, term, selected, onPoint, onActivate }: {
-  title: string; description?: string; icon?: ReactNode; index: number; id: string; itemId: string; term: string; selected: boolean
-  onPoint: (id: string, index: number) => void
-  onActivate: (index: number, event: MouseEvent<HTMLLIElement>) => void
-}) {
-  return <li id={id} role="option" aria-selected={selected}
-    onMouseDown={event => event.preventDefault()}
-    onPointerMove={event => {
-      if (event.pointerType === 'mouse' && !event.buttons && (event.movementX || event.movementY)) onPoint(itemId, index)
-    }}
-    onClick={event => onActivate(index, event)}>
-    <span className="eu-spot-item-icon" aria-hidden="true">{icon ?? <Search data-eu-icon-action="focus" size={18} aria-hidden="true" />}</span>
-    <div><strong>{highlight(title, term)}</strong>{description && <p>{highlight(description, term)}</p>}</div>
-  </li>
-})
 
 export function Spotlight<T extends SearchItem>(props: SpotlightSearchProps<T> & {
   Surface: SearchSurface; Action: ComponentType<SearchActionProps>; reduced: boolean
@@ -281,10 +260,10 @@ export function Spotlight<T extends SearchItem>(props: SpotlightSearchProps<T> &
     }
   })
   const activateRow = useCallback((index: number, event: MouseEvent<HTMLLIElement>) => activate.current(index, event), [])
-  // Refresh labels on every parent render, even if the caller reuses the array.
-  const options = useMemo(() => found.map((item, index) => <SpotlightOption key={item.id} title={item.title} description={item.description}
-    icon={item.icon} index={index} id={optionId(index)} itemId={item.id} term={term} selected={false} onPoint={select} onActivate={activateRow} />),
-    [props, found, optionId, term, select, activateRow])
+  // Snapshot display fields, never the caller's mutable item objects. Activation
+  // still reads the latest committed results, including non-visual payloads.
+  const results = useMemo(() => found.map(({ id, title, description, icon }) => ({ id, title, description, icon })),
+    [props, found])
 
   return <><Action className={['eu-spot-trigger', className].filter(Boolean).join(' ')} onPress={open}
     aria-label={label} aria-haspopup="dialog" aria-controls={id} aria-expanded={showing}>
@@ -326,7 +305,8 @@ export function Spotlight<T extends SearchItem>(props: SpotlightSearchProps<T> &
       <Surface className="eu-spot-panel">
         <ScrollArea className="eu-spot-scroll" viewport={<div ref={viewport} />} resetKey={showing ? query : undefined}
           content={<ul ref={rows} role="listbox" id={id + '-results'} aria-label="搜索结果" />}>
-          {withSelection(options, active)}
+          <SpotlightResults results={results} active={active} optionId={optionId} term={term}
+            onPoint={select} onActivate={activateRow} />
         </ScrollArea>
         {!found.length && <p className="eu-spot-empty">没有找到相关内容</p>}
       </Surface>

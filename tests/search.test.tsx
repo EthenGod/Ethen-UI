@@ -202,6 +202,30 @@ for (const glass of [false, true]) for (const global of [false, true]) {
       expect(submit).toHaveBeenCalledExactlyOnceWith(updated)
     })
 
+    if (global) it('updates visual fields and activates the latest payload even when labels did not change', async () => {
+      const { input, rerender, submit } = await start()
+      const selected = { ...second, icon: <b>甲</b>, description: '初稿', revision: 1 }
+      const records = [first, selected, third]
+      rerender(search(records, submit))
+      const option = screen.getByRole('option', { selected: true })
+      expect(option).toHaveTextContent('甲')
+      selected.description = '定稿'
+      rerender(search(records, submit))
+      expect(option).toHaveTextContent('定稿')
+      selected.icon = <b>乙</b>
+      rerender(search(records, submit))
+      expect(option).toHaveTextContent('乙')
+
+      const replacement = { ...selected, revision: 2 }
+      const latest = vi.fn()
+      rerender(search([first, replacement, third], latest))
+      expectChoice(input, second.title)
+      fireEvent.click(option, { detail: 0 })
+      expect(submit).not.toHaveBeenCalled()
+      expect(latest).toHaveBeenCalledExactlyOnceWith(replacement)
+      expect(latest.mock.calls[0][0]).toBe(replacement)
+    })
+
     if (global) it('drops a filtered choice when the parent refreshes items in place', async () => {
       const { user, input, submit, rerender } = await start()
       const copy = [{ ...first, title: '海岸晨光' }, { ...second, title: '海岸傍晚' }, third]

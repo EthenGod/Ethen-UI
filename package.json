@@ -87,6 +87,7 @@
     "test:browser": "node scripts/browser-check.mjs",
     "stage:gallery": "node scripts/stage-gallery.mjs",
     "review:build": "node scripts/build-design-review.mjs",
+    "review:icons": "vite build tests/icons --base=./ --outDir=../../artifacts/icons --emptyOutDir",
     "review:gallery": "node scripts/design-gallery-review.mjs",
     "review:examples": "node scripts/design-fixture-review.mjs",
     "review:journey": "node scripts/design-user-journey.mjs",

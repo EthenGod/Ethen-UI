@@ -1,0 +1,64 @@
+import type { ReactElement } from 'react'
+import { Bell, Columns2 } from 'lucide-react'
+
+// The catalog and the standalone review use the same 18px drawings. Each
+// moving part is independent of its frame and uses the same 24-unit grid.
+function glyph(action: string, ...parts: ReactElement[]) {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" data-eu-icon-action={action}>{parts}</svg>
+}
+
+const card = glyph('stack',
+  <rect key="card" x="3" y="4" width="18" height="16" rx="3" />,
+  <path key="title" d="M7 9h7" />, <path key="body" d="M7 14h10" />)
+const dialog = glyph('window',
+  <rect key="frame" x="2" y="4" width="20" height="16" rx="3" />,
+  <rect key="dialog" x="7" y="8" width="10" height="8" rx="1.5" />)
+
+export const componentIcons: Record<string, ReactElement> = {
+  buttons: glyph('point',
+    <path key="button" d="M8 15H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v4" />,
+    <path key="cursor" d="m12 11 9 4-4.5 1.5L15 21z" fill="currentColor" strokeWidth="1.5" />),
+  fields: glyph('caret',
+    <rect key="input" x="2" y="5" width="20" height="14" rx="3" />,
+    <path key="caret" d="M6 9h3M7.5 9v6M6 15h3" strokeWidth="1.7" />),
+  selection: glyph('check',
+    <rect key="box" x="3" y="3" width="18" height="18" rx="5" />,
+    <path key="check" d="m7.5 12 3 3 6-6" />),
+  switch: glyph('toggle',
+    <rect key="track" x="2" y="5.5" width="20" height="13" rx="6.5" />,
+    <circle key="thumb" cx="8.5" cy="12" r="3.25" fill="currentColor" stroke="none" />),
+  select: glyph('picker',
+    <rect key="box" x="2" y="5" width="20" height="14" rx="3" />,
+    <path key="chevron" d="m8.5 10 3.5 4 3.5-4" />),
+  tabs: glyph('tab',
+    <rect key="page" x="2" y="9" width="20" height="11" rx="2" />,
+    <path key="labels" d="M4 5.5h5m6 0h5" />,
+    <rect key="active" x="2" y="3.5" width="9" height="6.5" rx="2" stroke="none" fill="currentColor" />),
+  segmented: glyph('page',
+    <rect key="group" x="2" y="5" width="20" height="14" rx="4" />,
+    <rect key="selection" x="5" y="8" width="6" height="8" rx="1.5" fill="currentColor" stroke="none" />),
+  slider: glyph('tune',
+    <path key="rail" d="M2 12h20" />,
+    <circle key="thumb" cx="9" cy="12" r="4" fill="currentColor" stroke="none" />),
+  card, surface: card,
+  popover: glyph('popover',
+    <path key="anchor" d="M9 21h6" />,
+    <path key="panel" d="M5 4h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3 3-3-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />),
+  tooltip: glyph('tip',
+    <path key="bubble" d="M21 10a9 8 0 0 1-9 8H9l-5 3 1.5-5.5A9 8 0 1 1 21 10Z" />,
+    <path key="info" d="M12 7h.01M12 11v3" />),
+  modal: dialog, dialog,
+  sheet: glyph('drawer',
+    <rect key="frame" x="2" y="4" width="20" height="16" rx="3" />,
+    <rect key="sheet" x="14" y="7" width="5" height="10" rx="1.25" fill="currentColor" stroke="none" />),
+  feedback: <Bell size={18} aria-hidden="true" data-eu-icon-action="bell" />,
+  accordion: glyph('rows',
+    <path key="rows" d="M11 6h10M11 12h10M11 18h7" />,
+    <path key="chevron" d="m3 9 3 3-3 3" />),
+  resizable: <Columns2 size={18} aria-hidden="true" data-eu-icon-action="divide" />,
+  skeleton: glyph('skeleton',
+    <circle key="avatar" cx="5.5" cy="9" r="3.5" fill="currentColor" stroke="none" />,
+    <path key="title" d="M13 9h8" strokeWidth="3" />,
+    <path key="line" d="M4 17h12" strokeWidth="3" opacity=".55" />),
+}

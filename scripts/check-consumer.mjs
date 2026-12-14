@@ -136,8 +136,8 @@ createRoot(document.getElementById('root')!).render(<SearchPage />);
   stage = 'check basic consumer bundle'
   const modules = JSON.parse(readFileSync(join(work, 'included-modules.json'), 'utf8'))
   if (!modules.length) throw new Error('Bundler did not expose rendered modules; cannot verify optional runtime boundary')
-  // The basic form imports no Drawer. Its gesture adapter must also tree-shake.
-  const unwanted = modules.filter(id => /\/motion(?:-dom|-utils)?\/|\/framer-motion\/|glass-runtime|react-resizable-panels|\/@heroui\/react\/dist\/components\/drawer\//.test(id.replaceAll('\\', '/')))
+  // The basic form needs neither the Drawer gesture adapter nor the search scrollbars.
+  const unwanted = modules.filter(id => /\/motion(?:-dom|-utils)?\/|\/framer-motion\/|glass-runtime|react-resizable-panels|\/@base-ui\/react\/scroll-area\/|\/@heroui\/react\/dist\/components\/drawer\//.test(id.replaceAll('\\', '/')))
   if (unwanted.length) throw new Error(`Unused runtime in basic consumer: ${unwanted.join(', ')}`)
   stage = 'build standalone default search consumer'
   writeFileSync(join(work, 'search.config.js'), `import basic from './vite.config.js'; export default {...basic,build:{outDir:'dist-search',rolldownOptions:{input:'search.html'}}};`)
@@ -169,7 +169,7 @@ createRoot(document.getElementById('root')!).render(<SearchPage />);
       'all public runtime exports bundled', 'registry settings starter typechecked against installed package',
       'installed catalog CLI search', 'production Vite build without a Tailwind plugin',
       'standalone default searches build without glass runtime', 'independent glass consumer uses glass.css only', 'all new glass control props typechecked against installed package',
-      'packaged AI documentation and source notices', 'no motion, glass, Drawer or resizable runtime in basic consumer',
+      'packaged AI documentation and source notices', 'no motion, glass, ScrollArea, Drawer or resizable runtime in basic consumer',
     ],
     exports: catalog.entries.length,
     modules: modules.length,

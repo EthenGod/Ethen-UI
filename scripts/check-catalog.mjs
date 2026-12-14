@@ -15,7 +15,11 @@ const keys = new Set()
 for (const item of catalog.entries) {
   const key = `${item.import}:${item.name}`
   assert(!keys.has(key), `Duplicate ${key}`); keys.add(key)
-  for (const path of [item.sourcePath, item.docs, item.examplePath, item.upstreamDocs].filter(Boolean)) assert(existsSync(path), `Missing ${path} for ${item.name}`)
+  for (const path of [item.sourcePath, item.docs, item.examplePath, item.upstreamDocs].filter(Boolean)) {
+    // A staged gallery has package sources but shares the toolchain's dependencies.
+    const file = path.startsWith('node_modules/') ? resolve(import.meta.dirname, '..', path) : path
+    assert(existsSync(file), `Missing ${path} for ${item.name}`)
+  }
   for (const css of item.styles) assert(pkg.exports['.' + css.slice(pkg.name.length)], `Unknown stylesheet ${css}`)
 }
 for (const [subpath, target] of Object.entries(pkg.exports)) {

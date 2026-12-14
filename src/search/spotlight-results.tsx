@@ -16,7 +16,7 @@ function highlight(text: string, query: string) {
   return <>{text.slice(0, start)}<mark>{text.slice(start, start + query.length)}</mark>{text.slice(start + query.length)}</>
 }
 
-const SpotlightOption = memo(function SpotlightOption({ title, description, icon, index, id, itemId, term, selected, onPoint, onActivate }: Actions & {
+const SpotlightOption = /* @__PURE__ */ memo(function SpotlightOption({ title, description, icon, index, id, itemId, term, selected, onPoint, onActivate }: Actions & {
   title: string; description?: string; icon?: ReactNode; index: number; id: string; itemId: string; term: string; selected: boolean
 }) {
   return <li id={id} role="option" aria-selected={selected}
@@ -50,7 +50,7 @@ function sameResults(a: ResultsProps, b: ResultsProps) {
 
 // Parent refreshes with unchanged labels skip reconciliation of the whole list.
 // Moving the choice still reuses the existing elements except the selected row.
-export const SpotlightResults = memo(function SpotlightResults({
+export const SpotlightResults = /* @__PURE__ */ memo(function SpotlightResults({
   results, active, optionId, term, onPoint, onActivate,
 }: ResultsProps) {
   const options = useMemo(() => results.map((item, index) => <SpotlightOption key={item.id} title={item.title}

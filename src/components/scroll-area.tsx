@@ -10,7 +10,7 @@ import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-bou
 
 // Selection changes inside a viewport do not change the rail props. Base UI
 // still receives live geometry through context and the existing observers.
-const Scrollbar = memo(function Scrollbar({ orientation, viewport, resetKey }: {
+const Scrollbar = /* @__PURE__ */ memo(function Scrollbar({ orientation, viewport, resetKey }: {
   orientation: 'vertical' | 'horizontal'; viewport: RefObject<HTMLDivElement | null>; resetKey?: string
 }) {
   const track = useRef<HTMLDivElement>(null)

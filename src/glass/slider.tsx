@@ -367,16 +367,19 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       reflect.current = undefined
     }
   }, [])
+  const format = (n: number) => unit ? n + ' ' + unit : String(n)
   return <div className={cx('dk-range', className)} data-disabled={disabled || undefined}>
     {!hideLabel && <label htmlFor={id}>{label}</label>}
     <div className="dk-slider-control">
       <span className="dk-slider-rail" aria-hidden="true"><span className="dk-slider-fill-clip">
         <span className="dk-slider-fill" /></span><span className="dk-slider-thumb"><span className="eu-slider-optical-plane" /></span></span>
       <input ref={ref} id={id} className="dk-slider-input" type="range" min={min} max={max} step={step}
-        aria-label={hideLabel ? label : undefined} disabled={disabled} name={name} value={value} aria-valuetext={unit ? value + ' ' + unit : undefined}
+        aria-label={hideLabel ? label : undefined} disabled={disabled} name={name} value={value} aria-valuetext={unit ? format(value) : undefined}
         onChange={event => onValueChange(event.currentTarget.valueAsNumber)} />
       <span className="eu-slider-hit" aria-hidden="true"><span className="eu-glass-direction" /></span>
     </div>
-    <output aria-hidden="true">{unit ? value + ' ' + unit : value}</output>
+    <output aria-hidden="true" data-min={format(min)} data-max={format(max)}>
+      <span>{format(value)}</span>
+    </output>
   </div>
 }

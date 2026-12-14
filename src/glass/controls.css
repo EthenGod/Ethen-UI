@@ -495,11 +495,20 @@
 }
 .dk-range > label { grid-column: 1 / -1; }
 .dk-range > output {
-  min-inline-size: 5ch;
+  display: grid;
   text-align: end;
   color: var(--dk-muted);
   font-variant-numeric: tabular-nums;
 }
+/* Reserve both formatted bounds in the actual font. A percent sign can
+   exceed one tabular digit. Reflow at 100 would shift the pointer target. */
+.dk-range > output::before { content: attr(data-min); }
+.dk-range > output::after { content: attr(data-max); }
+.dk-range > output::before, .dk-range > output::after {
+  visibility: hidden;
+  grid-area: 1 / 1;
+}
+.dk-range > output > span { grid-area: 1 / 1; align-self: center; }
 .dk-range > .dk-slider-control { min-inline-size: 0; }
 .dk-range-control {
   display: flex;

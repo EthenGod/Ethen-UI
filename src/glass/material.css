@@ -107,7 +107,6 @@
   user-select: text;
 }
 @scope (.eu-glass-theme[data-dk-theme="graphite-sky"]) to ([data-dk-theme]) {
-  :scope { user-select: none; }
   .dk-dialog[data-variant='sheet'] {
     --dk-sheet-gap: clamp(8px, 2vmin, 16px);
     inset: var(--dk-sheet-gap) var(--dk-sheet-gap) var(--dk-sheet-gap) auto;
@@ -735,9 +734,15 @@
         left: calc(50% - 28px);
         top: calc(50% - 18px);
         border-radius: 18px;
-        /* Clip the nested backdrop itself as well as its host. In a filtered
-           sheet, overflow alone can leave square corners on the sample. */
-        clip-path: inset(calc(18px - var(--eu-slider-height) / 2) calc(28px - var(--eu-slider-width) / 2) round 999px);
+        /* A nested backdrop can paint through the host's rounded corners
+           in a filtered sheet. Mask the sampled pixels on the plane itself.
+           Masking the thumb instead would cut off its source backdrop. */
+        --eu-lens-cap: radial-gradient(circle closest-side, #000 calc(100% - .75px), transparent 100%);
+        --eu-lens-span: calc(var(--eu-slider-width) - var(--eu-slider-height));
+        mask:
+          var(--eu-lens-cap) calc(50% - var(--eu-lens-span) / 2) center / var(--eu-slider-height) var(--eu-slider-height) no-repeat,
+          var(--eu-lens-cap) calc(50% + var(--eu-lens-span) / 2) center / var(--eu-slider-height) var(--eu-slider-height) no-repeat,
+          linear-gradient(#000, #000) center / var(--eu-lens-span) var(--eu-slider-height) no-repeat;
         pointer-events: none;
         --dk-glass-blur: var(--eu-thumb-lens-blur);
         backdrop-filter: blur(var(--eu-glass-slider-softness))

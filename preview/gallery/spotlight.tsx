@@ -30,7 +30,9 @@ const icons: Record<string, ReactElement> = {
     <rect key="box" x="2" y="5" width="20" height="14" rx="3" />, <path key="chevron" d="m8.5 10 3.5 4 3.5-4" />,
   ]),
   tabs: glyph('tab', [
-    <path key="tabs" d="M3 9h6m6 0h6M3 16h18" />, <path key="selection" d="M3 13h6" />,
+    <path key="page" d="M2 10h20v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z" />,
+    <path key="tabs" d="M3 10V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v4m2 0V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v4" />,
+    <rect key="active" x="3" y="4" width="8" height="6" rx="1.5" stroke="none" fill="currentColor" />,
   ]),
   segmented: glyph('page', [
     <rect key="group" x="2" y="5" width="20" height="14" rx="4" />,

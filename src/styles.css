@@ -3,6 +3,7 @@
 @import "./theme.css";
 @import "./components/tabs.css";
 @import "./components/inline-direction.css";
+@import "./components/text-selection.css";
 @import "./components/progress.css";
 @import "./components/slider.css";
 @import "./components/components.css";

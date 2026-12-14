@@ -2,6 +2,7 @@
    marks and thumbs use its inner box. Put the two end caps outside both. */
 .eu-theme :where(.slider) { --eu-slider-edge: max(14px, .75rem); }
 .eu-theme :where(.slider__track) {
+  isolation: isolate;
   background: transparent;
   border-width: 0;
 }

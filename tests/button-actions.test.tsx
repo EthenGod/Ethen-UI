@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Dialog, DialogTrigger, Popover } from 'react-aria-components'
+import { ButtonContext } from 'react-aria-components/Button'
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Button, ButtonGroup } from '../src/index.js'
@@ -58,5 +60,63 @@ describe.each(['default', 'glass'])('%s button during a key press', skin => {
     await user.keyboard('[/' + code + ']')
     expect(screen.getByRole('button', { name: '归档秋' })).toHaveFocus()
     expect(archive).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['Space', 'Enter'])('defers a pending dialog trigger on %s until a new press', async code => {
+    const change = vi.fn()
+    const user = userEvent.setup()
+    const Action = skin === 'default' ? Button : GlassButton
+    const control = (busy: boolean) => <DialogTrigger isOpen={false} onOpenChange={change}>
+      <Action isPending={busy}>打开影集</Action>
+      <Popover><Dialog aria-label="影集">照片</Dialog></Popover>
+    </DialogTrigger>
+    const view = render(control(false))
+    const trigger = screen.getByRole('button', { name: '打开影集' })
+    await user.tab()
+    await user.keyboard('[' + code + '>]')
+    view.rerender(control(true))
+    await user.keyboard('[/' + code + ']')
+    expect(change).not.toHaveBeenCalled()
+    expect(trigger).toHaveFocus()
+    view.rerender(control(false))
+    await user.keyboard('[' + code + ']')
+    expect(change.mock.calls).toEqual([[true]])
+  })
+
+  it('picks up an action attached after keydown', async () => {
+    const user = userEvent.setup()
+    const click = vi.fn()
+    const Action = skin === 'default' ? Button : GlassButton
+    const view = render(<Action>归档</Action>)
+    await user.tab()
+    await user.keyboard('[Space>]')
+    view.rerender(<Action onClick={click}>归档</Action>)
+    await user.keyboard('[/Space]')
+    expect(click).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the slot template and ref while suppressing pending slot actions', async () => {
+    const user = userEvent.setup()
+    const ref = createRef<HTMLButtonElement>()
+    const slot = { ref, onClick: vi.fn(), onPress: vi.fn() }
+    const Action = skin === 'default' ? Button.Root : GlassButton
+    const item = (busy: boolean) => <ButtonContext value={{ ...slot,
+      render: props => <button {...props} data-album="spring" /> }}>
+      <Action isPending={busy}>归档</Action>
+    </ButtonContext>
+    const view = render(item(false))
+    const button = screen.getByRole('button', { name: '归档' })
+    await user.tab()
+    await user.keyboard('[Space>]')
+    view.rerender(item(true))
+    expect(ref.current).toBe(button)
+    expect(button).toHaveAttribute('data-album', 'spring')
+    await user.keyboard('[/Space]')
+    expect(slot.onClick).not.toHaveBeenCalled()
+    expect(slot.onPress).not.toHaveBeenCalled()
+    view.rerender(item(false))
+    await user.keyboard('[Space]')
+    expect(slot.onClick).toHaveBeenCalledTimes(1)
+    expect(slot.onPress).toHaveBeenCalledTimes(1)
   })
 })

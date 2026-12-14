@@ -36,7 +36,13 @@ export async function checkFormActions(page, origin) {
     await page.getByRole('checkbox', { name: '下一本相册' }).evaluate(el => el.click())
     await page.keyboard.up('Space')
     await expect(submit).toBeFocused()
-    await expect(events).toContainText('submitB')
-    await expect(events).toContainText('pressB clickB')
+    // Space releases both the React Aria keyboard press and a native
+    // button click. The form and each handler should run only once.
+    await expect(events).toHaveText('pressA clickA resetA pressB clickB submitB')
+    await draft.fill('草稿二')
+    await reset.focus()
+    await page.keyboard.press('Space')
+    await expect(draft).toHaveValue('初稿')
+    await expect(events).toHaveText('pressA clickA resetA pressB clickB submitB pressB clickB resetB')
   }
 }

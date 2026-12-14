@@ -1,11 +1,12 @@
 'use client'
 
 import { Button as HeroButton, type ButtonProps } from '@heroui/react/button'
+import { ButtonContext } from 'react-aria-components/Button'
 import { useButtonActions } from '../lib/button-actions.js'
 
 function ButtonRoot(props: ButtonProps) {
-  const actions = useButtonActions(props, props.isPending)
-  return <HeroButton {...actions} />
+  const { value, actions } = useButtonActions(props)
+  return <ButtonContext value={value}><HeroButton {...actions} /></ButtonContext>
 }
 
 export const Button: typeof HeroButton = /* @__PURE__ */ (() => {

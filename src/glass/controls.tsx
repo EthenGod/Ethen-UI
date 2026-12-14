@@ -9,6 +9,7 @@ import {
   Switch as AriaSwitch,
   type ButtonProps as AriaButtonProps, type TooltipProps as AriaTooltipProps,
 } from 'react-aria-components'
+import { ButtonContext } from 'react-aria-components/Button'
 import { useButtonActions } from '../lib/button-actions.js'
 import { OverlayScrollLock, useOverlayInput } from '../lib/overlay-input.js'
 import { usePortalReady } from '../lib/portal-host.js'
@@ -32,17 +33,17 @@ export interface GlassButtonProps extends Omit<AriaButtonProps, 'children' | 'cl
   ref?: Ref<HTMLButtonElement>
 }
 
-export function GlassButton({ variant = 'outline', size = 'default', pending = false, isPending, render,
+export function GlassButton({ variant = 'outline', size = 'default', pending = false, isPending,
   className, children, ...props }: GlassButtonProps) {
-  const busy = pending || isPending
-  const actions = useButtonActions(props, busy)
-  return <AriaButton {...actions} type={actions.type ?? 'button'} className={classes('dk-button', className)}
-    data-variant={variant} data-size={size} isPending={busy} render={busy ? (dom, state) => {
+  const { value, actions } = useButtonActions({ ...props, isPending: pending || isPending })
+  const { render } = actions
+  return <ButtonContext value={value}><AriaButton {...actions} className={classes('dk-button', className)}
+    data-variant={variant} data-size={size} render={actions.isPending ? (dom, state) => {
       const buttonProps = { ...dom, 'aria-busy': true as const }
       return render ? render(buttonProps, state) : <button {...buttonProps} />
     } : render}>
     {children}
-  </AriaButton>
+  </AriaButton></ButtonContext>
 }
 
 export interface GlassFieldProps extends ComponentPropsWithoutRef<'input'> {

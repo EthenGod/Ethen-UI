@@ -1,19 +1,48 @@
-import { useEffectEvent } from '@react-aria/utils'
-import type { ButtonProps } from 'react-aria-components/Button'
+import { useContext, type ContextType } from 'react'
+import { mergeProps, useEffectEvent } from '@react-aria/utils'
+import { ButtonContext, type ButtonProps } from 'react-aria-components/Button'
+import { DEFAULT_SLOT, useSlottedContext } from 'react-aria-components/slots'
+import { formActions } from './form-activation.js'
 
-type Actions = Pick<ButtonProps, 'type' | 'onPress' | 'onPressUp' | 'onClick'>
+type Actions = Pick<ButtonProps, 'type' | 'slot' | 'render' | 'isPending' |
+  'onPress' | 'onPressEnd' | 'onPressStart' | 'onPressUp' | 'onClick'>
+
+// A slot can supply the same actions as the button. Resolve them once, in
+// React Aria's order, leaving refs, labels and other slots on the provider.
+function useSlotActions(props: Actions) {
+  const value = useContext(ButtonContext)
+  const slot = useSlottedContext(ButtonContext, props.slot)
+  if (!slot || !(slot.onClick || slot.onPress || slot.onPressUp || slot.onPressStart || slot.onPressEnd)) {
+    return { value, slot, actions: props }
+  }
+  const { onClick, onPress, onPressUp, onPressStart, onPressEnd, ...rest } = slot
+  const actions = mergeProps({ onClick, onPress, onPressUp, onPressStart, onPressEnd }, props)
+  const context = value && 'slots' in value && value.slots
+    ? { ...value, slots: { ...value.slots, [props.slot || DEFAULT_SLOT]: rest } } : rest
+  return { value: context, slot, actions }
+}
 
 // The keyboard listener survives from keydown to keyup. React Aria reads
 // the current press handlers but keeps the synthetic click from keydown.
 // Let the release clean up focus and pressed state, even when busy.
-export function useButtonActions<T extends Actions>(props: T, pending: boolean | undefined) {
-  const click = useEffectEvent(pending ? undefined : props.onClick)
-  if (pending) {
-    // Pending buttons stay focusable. React Aria guards submit, but
-    // a native reset would still discard edits via Space or Enter.
-    const inactive = { ...props, onPress: undefined, onPressUp: undefined, onClick: undefined }
-    if (props.type === 'reset') inactive.type = 'button'
-    return inactive
+export function useButtonActions(props: Actions): { value: ContextType<typeof ButtonContext>; actions: Actions } {
+  const { value, slot, actions } = useSlotActions(props)
+  const type = props.type ?? slot?.type
+  const busy = props.isPending ?? slot?.isPending
+  const render = props.render ?? slot?.render
+  const click = useEffectEvent(busy ? undefined : actions.onClick)
+  if (busy) {
+    // DialogTrigger supplies its own press handler after slot resolution.
+    // React Aria's mergeProps keeps it for undefined and clears it for null.
+    // Restrict that sentinel to the internal pending button. Native disabled
+    // would blur the trigger and prevent the first retry from the keyboard.
+    const inactive = { ...actions, render, isPending: true, onPress: null!, onPressUp: undefined, onClick: undefined }
+    // Pending submit buttons already switch type in React Aria.
+    if (type === 'reset') inactive.type = 'button'
+    return { value, actions: inactive }
   }
-  return props.onClick ? { ...props, onClick: click } : props
+  // A handler can be added, or the button type changed, before keyup.
+  // Keep the release path in place without rendering on keydown.
+  const handlers = formActions(actions, render, click)
+  return { value, actions: { ...actions, ...handlers } }
 }

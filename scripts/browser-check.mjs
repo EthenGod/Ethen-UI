@@ -386,7 +386,9 @@ async function traceOverlayExit({ trigger, dialog, kind, close, drawer = false }
   const clockRate = kind === 'glass' ? samplingRate : 1
   const timeoutMs = kind === 'glass' ? 5000 : 2500
   async function openSettled() {
-    await trigger.click()
+    // The trigger was scrolled into view before we measured the page.
+    // A retry while it springs back must not realign it to the viewport edge.
+    await trigger.click({ scroll: 'none' })
     await expect(dialog).toBeVisible()
     // RAC installs its entering flags on a subsequent frame. Let them mount
     // before deciding that the entrance has settled.

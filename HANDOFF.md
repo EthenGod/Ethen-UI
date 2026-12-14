@@ -2,6 +2,8 @@
 
 ## 当前入口
 
+细节工作分支 `work/detail-icons-motion-2026-12-14` 继承已上线整理版 `be68f504`。本轮涉及两套图标、滚动条、默认交互动效与玻璃滑块。请按[验收记录](docs/verification/details-2026-12-14.md)比较，源码与线上展厅独立。
+
 主线基准为 `511b803b`。#23 合入两套组件的[设计、动效与交互修正](docs/verification/design-motion-2026-12-12.md)，#24 将两套主题与展厅的首次打开改为深色。显式浅色和跟随系统仍可用。
 
 组件更新时，请从[验证索引](VALIDATION.md)核对对应提交和测量范围。更新展厅时，从干净提交运行 `npm run verify` 和 `npm run stage:gallery`，仅使用命令最后输出的静态目录。两站共用该目录，部署提交与源码提交分别登记。[发布文件边界](docs/MAINTENANCE.md#展厅交付)

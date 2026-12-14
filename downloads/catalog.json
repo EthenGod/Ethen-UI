@@ -1,0 +1,1786 @@
+{
+  "$schema": "./docs/catalog.schema.json",
+  "schemaVersion": 1,
+  "package": "@ethengod/ui",
+  "version": "0.1.0",
+  "requirements": {
+    "react": "^19.0.0",
+    "module": "ESM",
+    "styles": "@ethengod/ui/styles.css",
+    "stylesScope": "default-only; use libraries[].styles for the selected library",
+    "installation": "private-tarball"
+  },
+  "libraries": [
+    {
+      "id": "default",
+      "label": "默认风格组件库",
+      "import": "@ethengod/ui",
+      "provider": "Theme",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "recommended": [
+        "Button",
+        "Field",
+        "ToggleField",
+        "SelectField",
+        "Panel",
+        "Modal"
+      ]
+    },
+    {
+      "id": "glass",
+      "label": "液态玻璃风格组件库",
+      "import": "@ethengod/ui/glass",
+      "provider": "GlassTheme",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "recommended": [
+        "GlassButton",
+        "GlassField",
+        "GlassSwitch",
+        "GlassSelect",
+        "GlassSlider",
+        "GlassSegmented",
+        "GlassDialog"
+      ]
+    }
+  ],
+  "defaults": {
+    "library": "default",
+    "mode": "system",
+    "accent": "blue",
+    "density": "comfortable",
+    "motion": "system"
+  },
+  "readingOrder": [
+    "AI_INTEGRATION.md",
+    "DESIGN.md",
+    "COMPONENTS.md",
+    "RECIPES.md"
+  ],
+  "selectionRules": [
+    "先选择 default 或 glass；已有项目保持原风格。",
+    "default 使用 Theme 与默认控件；glass 使用 GlassTheme 与 Glass 前缀控件。不要混用两套状态属性。",
+    "默认风格中先找 recipe，再用 composition，最后组合 primitive；玻璃风格先找对应 Glass 控件。",
+    "category 是技术分类，不是第三套视觉风格；motion、layout、recipes 仅为按需技术入口。",
+    "复用既有的业务状态、校验与请求；组件库不提供后端。",
+    "真实导出和类型是 API 依据；不要从其他库类推参数。"
+  ],
+  "entries": [
+    {
+      "name": "Accordion",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "可展开的分组内容 disclosure accordion",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/accordion.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "Avatar",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "用户或团队头像 avatar",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/avatar.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "Button",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "点击、提交、等待与禁用操作 button action pending",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/button.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "ButtonGroup",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "相关操作组 button group",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/button-group.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "Card",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "需要自定义复合结构的内容卡片 card",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/card.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "Checkbox",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "独立或多选确认 checkbox",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/checkbox.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "CheckboxGroup",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "带共同标签的一组复选项 checkbox group",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/checkbox-group.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "Chip",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "紧凑标签或可交互标签 chip",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/chip.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "ComboBox",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "带输入与建议项的选择 combobox autocomplete",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/combo-box.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "Description",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "控件说明 description",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/description.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "Drawer",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "需要自定义结构的抽屉 overlay drawer",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/drawer.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "FieldError",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "关联字段的错误提示 field error",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/field-error.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "Form",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "原生表单语义和字段验证 form validation",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/form.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "Input",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "自定义 TextField 内部输入 input",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/input.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "Label",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "关联控件的可访问标签 label",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/label.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "ListBox",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "Select 和 ComboBox 的可选项目 listbox",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/list-box.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "Modal",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "需要阻塞当前任务的模态交互 overlay modal dialog",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/modal.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "Popover",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "锚定触发器的浮层 overlay popover",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/popover.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "ProgressBar",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "有明确完成度的任务进度 progress",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/progress-bar.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "Radio",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "RadioGroup 内的单选项 radio",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/radio-group.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "RadioGroup",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "少量互斥选择 radio group",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/radio-group.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "Select",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "需要自定义复合结构的选择器 select",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/select.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "Separator",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "内容分区的语义分隔 separator",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/separator.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "Skeleton",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "布局已知的加载占位 skeleton",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/skeleton.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "Slider",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "有范围的数值输入 slider",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/slider.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "Spinner",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "未知完成度的等待 spinner loading",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/spinner.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "Switch",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "自定义组合内的即时布尔切换 switch toggle",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/switch.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "Tabs",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "同一上下文内互斥的内容视图 tabs",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/tabs.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "TextArea",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "多行文本输入 textarea",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/text-area.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "TextField",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "自定义字段结构与状态 text field",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/text-field.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "Tooltip",
+      "library": "default",
+      "category": "primitive",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "辅助说明，不能作为控件唯一标签 tooltip",
+      "source": {
+        "name": "HeroUI",
+        "version": "3.2.8",
+        "license": "Apache-2.0"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "api": "upstream-compound",
+      "upstreamDocs": "node_modules/@heroui/react/docs/components/tooltip.md",
+      "constraints": [
+        "使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。"
+      ]
+    },
+    {
+      "name": "TooltipGroup",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "相邻工具按钮的连续提示 tooltip group toolbar",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/tooltip-group.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<TooltipGroup><TooltipGroup.Item label=\"复制正文\"><Button>复制</Button></TooltipGroup.Item><TooltipGroup.Item label=\"下载文件\"><Button>下载</Button></TooltipGroup.Item></TooltipGroup>"
+    },
+    {
+      "name": "Field",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "常规单行表单字段，标签、说明和错误 text input form",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<Field label=\"名称\" name=\"name\" value={name} onValueChange={setName} />"
+    },
+    {
+      "name": "FieldGroup",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "有组名的原生表单分组 fieldset legend form",
+      "source": {
+        "name": "shadcn/ui",
+        "version": "0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4",
+        "license": "MIT"
+      },
+      "sourcePath": "src/components/field-group.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<FieldGroup legend=\"基本资料\"><Field label=\"名称\" name=\"name\" /></FieldGroup>"
+    },
+    {
+      "name": "DialogPanel",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "自带标题和操作区的受控弹窗或右侧抽屉 modal dialog drawer",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/dialog-panel.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<DialogPanel variant=\"sheet\" open={open} onOpenChange={setOpen} title=\"设置\">{children}</DialogPanel>"
+    },
+    {
+      "name": "ToggleField",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "带标签和说明的布尔偏好设置 settings switch",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<ToggleField label=\"启用通知\" isSelected={enabled} onChange={setEnabled} />"
+    },
+    {
+      "name": "SelectField",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "普通单选字段，统一标签与错误 single select",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<SelectField label=\"语言\" items={[{id:\"zh\",label:\"中文\"}]} value={language} onValueChange={setLanguage} />",
+      "constraints": [
+        "value 与 onValueChange 使用 string | null；不是 selectedKeys。"
+      ]
+    },
+    {
+      "name": "FocusSearch",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "页内聚焦搜索、建议列表与内容筛选 inline focus search",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/search.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<FocusSearch value={query} matches={filteredItems} onValueChange={setQuery} />"
+    },
+    {
+      "name": "SpotlightSearch",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "快捷键唤起独立搜索面板 global command search",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/search.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<SpotlightSearch items={items} onSelect={openItem} />"
+    },
+    {
+      "name": "SearchInput",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "搜索文本与清除 search clear",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<SearchInput label=\"搜索项目\" value={query} onValueChange={setQuery} />"
+    },
+    {
+      "name": "Panel",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "页面内容分区与设置分组 panel settings",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<Panel title=\"基本设置\">{children}</Panel>"
+    },
+    {
+      "name": "SettingRow",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "左侧说明右侧控件的设置行 settings row",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "constraints": [
+        "没有独立标签的控件使用 render children 的 labelId / descriptionId。"
+      ]
+    },
+    {
+      "name": "StatusBadge",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "状态文本与语义颜色 status badge",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<StatusBadge tone=\"success\">已同步</StatusBadge>"
+    },
+    {
+      "name": "Notice",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "成功、说明、警告或错误反馈 notice alert status",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<Notice tone=\"danger\" title=\"保存失败\">{error}</Notice>"
+    },
+    {
+      "name": "EmptyState",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "无数据与无匹配结果 empty state",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<EmptyState title=\"没有匹配的项目\" description=\"试试其他关键词\" />"
+    },
+    {
+      "name": "PageHeader",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "统一页面标题说明和操作 page header",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<PageHeader title=\"设置\" description=\"管理工作空间偏好\" />"
+    },
+    {
+      "name": "Theme",
+      "library": "default",
+      "category": "provider",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "默认风格的明暗、颜色、密度与弹层作用域 default theme portal",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/theme.tsx",
+      "docs": "DESIGN.md",
+      "example": "<Theme mode=\"system\" accent=\"blue\" density=\"comfortable\">{children}</Theme>",
+      "constraints": [
+        "不要对 Theme 或祖先应用 transform/filter；固定弹层需要可靠的包含块。"
+      ]
+    },
+    {
+      "name": "useTheme",
+      "library": "default",
+      "category": "hook",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "读取最近 Theme 的解析模式和减少动画偏好 theme preference",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/theme.tsx",
+      "docs": "DESIGN.md"
+    },
+    {
+      "name": "useThemeContainer",
+      "library": "default",
+      "category": "hook",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "自定义第三方浮层接入当前 Theme 的容器 portal container",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/theme.tsx",
+      "docs": "DESIGN.md"
+    },
+    {
+      "name": "AppShell",
+      "library": "default",
+      "category": "recipe",
+      "status": "available",
+      "import": "@ethengod/ui/recipes",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "应用框架，侧栏、导航、顶栏和窄窗菜单 app shell navigation",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/recipes/index.ts",
+      "docs": "RECIPES.md",
+      "constraints": [
+        "items、activeItem、onNavigate 由应用管理；不绑定路由库。"
+      ]
+    },
+    {
+      "name": "SettingsPage",
+      "library": "default",
+      "category": "recipe",
+      "status": "available",
+      "import": "@ethengod/ui/recipes",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "设置页面，修改、校验、提交、失败与重置 settings save form",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/recipes/index.ts",
+      "docs": "RECIPES.md",
+      "examplePath": "registry/settings-starter.tsx",
+      "constraints": [
+        "已包含 form，不能嵌套 form。",
+        "业务管理 dirty、pending、onSave、onReset 和错误。"
+      ]
+    },
+    {
+      "name": "DataListPage",
+      "library": "default",
+      "category": "recipe",
+      "status": "available",
+      "import": "@ethengod/ui/recipes",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "常规数据列表，文本搜索、单字段筛选和状态 list search filter",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/recipes/index.ts",
+      "docs": "RECIPES.md",
+      "constraints": [
+        "内存筛选，不提供虚拟滚动或服务端分页。",
+        "renderItem 内不嵌套按钮、链接或输入；整行已是打开详情的按钮。"
+      ]
+    },
+    {
+      "name": "DetailDrawer",
+      "library": "default",
+      "category": "recipe",
+      "status": "available",
+      "import": "@ethengod/ui/recipes",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "列表详情与局部编辑，带主题的右侧抽屉 overlay detail drawer",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/recipes/index.ts",
+      "docs": "RECIPES.md",
+      "constraints": [
+        "受控 open 与 onOpenChange；业务负责内容与提交。"
+      ]
+    },
+    {
+      "name": "ResizablePanelGroup",
+      "library": "default",
+      "category": "layout",
+      "status": "available",
+      "import": "@ethengod/ui/layout",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "可拖动且支持键盘的可调整分栏 resizable panels split",
+      "source": {
+        "name": "shadcn/ui",
+        "revision": "0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4",
+        "license": "MIT"
+      },
+      "sourcePath": "src/layout/index.tsx",
+      "docs": "COMPONENTS.md",
+      "constraints": [
+        "react-resizable-panels v4 API：orientation 与百分比字符串尺寸。",
+        "只在需要可调整分栏时导入 /layout。"
+      ]
+    },
+    {
+      "name": "ResizablePanel",
+      "library": "default",
+      "category": "layout",
+      "status": "available",
+      "import": "@ethengod/ui/layout",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "可拖动且支持键盘的可调整分栏 resizable panels split",
+      "source": {
+        "name": "shadcn/ui",
+        "revision": "0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4",
+        "license": "MIT"
+      },
+      "sourcePath": "src/layout/index.tsx",
+      "docs": "COMPONENTS.md",
+      "constraints": [
+        "react-resizable-panels v4 API：orientation 与百分比字符串尺寸。",
+        "只在需要可调整分栏时导入 /layout。"
+      ]
+    },
+    {
+      "name": "ResizableHandle",
+      "library": "default",
+      "category": "layout",
+      "status": "available",
+      "import": "@ethengod/ui/layout",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "可拖动且支持键盘的可调整分栏 resizable panels split",
+      "source": {
+        "name": "shadcn/ui",
+        "revision": "0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4",
+        "license": "MIT"
+      },
+      "sourcePath": "src/layout/index.tsx",
+      "docs": "COMPONENTS.md",
+      "constraints": [
+        "react-resizable-panels v4 API：orientation 与百分比字符串尺寸。",
+        "只在需要可调整分栏时导入 /layout。"
+      ]
+    },
+    {
+      "name": "MotionProvider",
+      "library": "default",
+      "category": "provider",
+      "status": "available",
+      "import": "@ethengod/ui/motion",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "统一动效偏好，尊重系统、Theme 和 GlassTheme reduced motion",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/motion/index.ts",
+      "docs": "COMPONENTS.md",
+      "constraints": [
+        "reducedMotion 可选 user 或 always。系统或主题已要求减少动效时保持静止。",
+        "默认风格用 styles.css，液态玻璃用 glass.css。两份样式都包含按需动效所需的规则。"
+      ]
+    },
+    {
+      "name": "useReducedMotionPreference",
+      "library": "default",
+      "category": "hook",
+      "status": "available",
+      "import": "@ethengod/ui/motion",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "自定义动效读取统一偏好 reduced motion preference",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/motion/index.ts",
+      "docs": "COMPONENTS.md"
+    },
+    {
+      "name": "Reveal",
+      "library": "default",
+      "category": "motion",
+      "status": "available",
+      "import": "@ethengod/ui/motion",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "短距离进入视口的入场反馈 reveal enter",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/motion/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<Reveal><Panel title=\"概览\">{children}</Panel></Reveal>"
+    },
+    {
+      "name": "StaggerList",
+      "library": "default",
+      "category": "motion",
+      "status": "available",
+      "import": "@ethengod/ui/motion",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "少量项目的依次出现 stagger list",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/motion/index.ts",
+      "docs": "COMPONENTS.md",
+      "constraints": [
+        "避免用于高频更新或大量数据；额外交错延迟上限 240ms。"
+      ]
+    },
+    {
+      "name": "AnimatedNumber",
+      "library": "default",
+      "category": "motion",
+      "status": "available",
+      "import": "@ethengod/ui/motion",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "数字变化的连续反馈 animated number counter",
+      "source": {
+        "name": "Motion Primitives",
+        "revision": "120f64f6ca60348e251f929e9c81f11ccbe45eda",
+        "license": "MIT"
+      },
+      "sourcePath": "src/motion/animated-number.tsx",
+      "docs": "COMPONENTS.md"
+    },
+    {
+      "name": "ContentTransition",
+      "library": "default",
+      "category": "motion",
+      "status": "available",
+      "import": "@ethengod/ui/motion",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "已存在区域内不同状态的内容过渡 content transition",
+      "source": {
+        "name": "Motion Primitives",
+        "revision": "120f64f6ca60348e251f929e9c81f11ccbe45eda",
+        "license": "MIT"
+      },
+      "sourcePath": "src/motion/content-transition.tsx",
+      "docs": "COMPONENTS.md"
+    },
+    {
+      "name": "BorderBeam",
+      "library": "default",
+      "category": "motion",
+      "status": "available",
+      "import": "@ethengod/ui/motion",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "少量强调卡片的可选边缘光效 decorative border beam",
+      "source": {
+        "name": "Magic UI",
+        "revision": "1278d872938a718a27fd026da314f3c0f48d85e6",
+        "license": "MIT"
+      },
+      "sourcePath": "src/motion/border-beam.tsx",
+      "docs": "COMPONENTS.md",
+      "constraints": [
+        "装饰用途；不能承载状态或唯一信息。",
+        "离屏、隐藏与减少动画时停止。"
+      ]
+    },
+    {
+      "name": "GlassTheme",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "液态玻璃风格的独立主题、浮层容器与可选交互运行时 glass theme",
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassTheme mode=\"system\" motion=\"system\">{children}</GlassTheme>",
+      "constraints": [
+        "独立使用时只需 glass.css；mode 不自动继承外层 Theme，联动时显式传入。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassButton",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "液态玻璃按钮，主要、描边、轻量与等待状态 glass button action",
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassButton onPress={save} pending={pending}>保存</GlassButton>",
+      "constraints": [
+        "使用 onPress、isDisabled；等待状态首选 pending，也兼容 React Aria 的 isPending，两者任一为 true 时进入等待状态。以公开类型为准。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassField",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "液态玻璃风格单行输入、标签、说明与错误 glass input field form",
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassField label=\"名称\" value={name} onChange={event => setName(event.currentTarget.value)} />",
+      "constraints": [
+        "使用原生 input 的 value/defaultValue、onChange、disabled、required；不是 onValueChange。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassSelect",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "液态玻璃下拉选择，支持独立菜单材质 glass select dropdown",
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassSelect label=\"语言\" value={language} onChange={event => setLanguage(event.currentTarget.value)}><option value=\"zh\">中文</option><option value=\"en\">English</option></GlassSelect>",
+      "constraints": [
+        "children 使用 option，onChange 接收原生 change 事件。description 与 error 关联原生 select，ref 指向 select。",
+        "增强下拉材质依赖浏览器的 base-select 支持；不支持时保留原生选择器。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassSwitch",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "液态玻璃即时布尔切换 glass switch toggle settings",
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassSwitch label=\"启用通知\" checked={enabled} onCheckedChange={setEnabled} />",
+      "constraints": [
+        "label 是可访问名称。可见标签通过 htmlFor 关联开关的 id。",
+        "使用 checked/defaultChecked、onCheckedChange(boolean)、disabled、pending；不要混用 ToggleField 的 isSelected。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassSlider",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "带液态玻璃拇指的范围数值输入 glass slider range",
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassSlider label=\"音量\" value={volume} onValueChange={setVolume} min={0} max={100} unit=\"%\" />",
+      "constraints": [
+        "value 与 onValueChange 使用 number；min/max/step 沿用原生数值语义。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassSegmented",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "单块玻璃选中层跟随的互斥选择 glass segmented selection",
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassSegmented label=\"视图\" value={view} onChange={setView} options={[{value:\"list\",label:\"列表\"},{value:\"grid\",label:\"网格\"}]} />",
+      "constraints": [
+        "选项使用 value/label/disabled；onChange 接收选项值。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassDialog",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "液态玻璃弹窗或四边留空的圆角抽屉 glass modal dialog drawer sheet",
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassDialog title=\"详情\" variant=\"sheet\" trigger=\"打开详情\">{children}</GlassDialog>",
+      "constraints": [
+        "trigger 可省略；提供时是按钮内容（文字或图标片段），不能传入另一个 button。",
+        "variant 为 dialog 或 sheet；受控时配合 open 与 onOpenChange，省略 trigger 可接外部触发器。",
+        "className 作用于材质面板；hideFooter 隐藏内置页脚，closeButtonLabel 命名右上关闭按钮。",
+        "嵌套时可用 portalContainer 指向未变形且带同一玻璃主题的稳定宿主，两层共同使用。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassTooltipGroup",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "相邻液态玻璃提示共用镜片 glass tooltip group",
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/tooltip-group.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassTooltipGroup><GlassTooltip label=\"复制正文\"><GlassButton>复制</GlassButton></GlassTooltip><GlassTooltip label=\"下载文件\"><GlassButton>下载</GlassButton></GlassTooltip></GlassTooltipGroup>",
+      "constraints": [
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassTooltip",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "液态玻璃辅助说明浮层 glass tooltip",
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassTooltip label=\"保存更改\"><GlassButton>保存</GlassButton></GlassTooltip>",
+      "constraints": [
+        "children 提供一个可聚焦触发器；提示不能代替控件自身标签。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassFocusSearch",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "玻璃页内聚焦搜索、建议列表与筛选 glass inline search",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/search.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassFocusSearch value={query} matches={filteredItems} onValueChange={setQuery} />",
+      "constraints": [
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassSpotlightSearch",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "两个独立玻璃表面的全局搜索 glass command search",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/search.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassSpotlightSearch items={items} onSelect={openItem} />",
+      "constraints": [
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassSkeleton",
+      "library": "glass",
+      "category": "glass",
+      "status": "available",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "形状已知的液态玻璃加载占位 glass skeleton",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/skeleton.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<section aria-busy=\"true\"><GlassSkeleton style={{ width: 68, height: 68 }} /></section>",
+      "constraints": [
+        "占位没有可聚焦元素，组件对辅助技术隐藏。外部区域管理 aria-busy、结果与错误。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassSurface",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "有背景层次的玻璃表面与内容容器 glass material surface",
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/index.ts",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassSurface>{children}</GlassSurface>",
+      "constraints": [
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassSelection",
+      "library": "glass",
+      "category": "glass",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "为自定义按钮组提供单块可移动玻璃选中层 glass selection",
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/index.ts",
+      "docs": "COMPONENTS.md",
+      "constraints": [
+        "常规互斥选择优先用 GlassSegmented。",
+        "底层用法将 GlassSelection 放入 position:relative 的按钮组，按钮用 aria-selected 或 aria-checked 表达选择。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    }
+  ]
+}

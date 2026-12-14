@@ -1,0 +1,1 @@
+import{Bt as e,Rt as t}from"./index-BH_0pJlB.js";var n=(0,e(t(),1).createContext)(null);export{n as t};

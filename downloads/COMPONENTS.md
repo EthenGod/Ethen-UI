@@ -1,0 +1,157 @@
+# 组件手册
+
+先选默认风格或液态玻璃风格，再选择对应控件。两套共用一个安装包，入口、样式和部分属性约定不同。机器索引见 `catalog.json`。
+
+## 两套接口不要混用
+
+| 功能 | 默认风格 | 液态玻璃风格 |
+| --- | --- | --- |
+| 主题 | `Theme`，导入 `styles.css` | `GlassTheme`，导入 `glass.css` |
+| 按钮 | `Button onPress/isDisabled/isPending` | `GlassButton onPress/isDisabled/pending` |
+| 单行输入 | `Field value/onValueChange(string)` | `GlassField value/onChange(event)` |
+| 页内聚焦搜索 | `FocusSearch` | `GlassFocusSearch` |
+| 全局聚焦搜索 | `SpotlightSearch` | `GlassSpotlightSearch` |
+| 下拉 | `SelectField items/value/onValueChange(string \| null)` | `GlassSelect` 内写 `option`，`value/onChange(event)` |
+| 开关 | `ToggleField isSelected/onChange(boolean)` | `GlassSwitch checked/onCheckedChange(boolean)` |
+| 字段禁用 | `isDisabled` | 原生 `disabled` |
+
+业务代码不依赖 `eu-*` 或 `dk-*` 内部选择器。需要调整布局时传 `className` 或包一层自己的容器。
+
+## 两种聚焦搜索
+
+页内搜索接收 `value`、按导航顺序排列的 `matches` 和 `onValueChange(text, selected?)`。每项提供唯一的 `id` 与可读的 `title`，可加 `name`。调用方负责筛选。有单独的结果区域时，将包含列表及空状态的稳定容器传给 `resultsRef`。把搜索框、附属建议与结果排列在同一片连续区域，组件会取三者的外接圆角矩形并留出羽化空间。将无关的页首示例放在这一区域以外。按 Esc 收起建议并保留查询和输入焦点。
+
+全局搜索接收 `items` 和 `onSelect(item)`，可用 `description`、`keywords`、`icon` 扩充结果，用 `match(item, query)` 自定义匹配。点按钮或在非编辑状态按 Ctrl/⌘ + K 或 / 打开，方向键选择，回车确认。每页保留一个快捷键入口，额外实例传 `shortcuts={false}`。展厅在主界面打开全局搜索，选择后可在组件详情中直接试用。搜索栏按实际排版行数在胶囊形和多行圆角矩形之间过渡，支持软换行。结果可使用 `icon` 传入类别图标。按 Esc 或点击、轻点面板周围的背景即可关闭。退出时焦点留在窗口内，关闭后归还焦点并执行选中回调。退场中再按 Ctrl/⌘ + K 可继续当前查询。
+
+
+## 骨架加载
+
+默认入口的 `Skeleton` 沿用 HeroUI v3 的 `animationType`。玻璃入口提供 `GlassSkeleton`，可用 `style` 或 `className` 指定尺寸，`animationType="none"` 可显式停用扫光。
+
+按最终内容的网格、圆角和尺寸立即预留空间。加载较久时再显示占位，展厅用 180ms；实际内容或错误一到就切换。用外层 `aria-busy` 表达加载状态，默认占位加 `aria-hidden="true"`，玻璃占位自带此属性。骨架中只放装饰形状。应用或系统减少动效时保留静态占位。
+
+## 默认风格组件库
+
+`FieldGroup` 将相关控件放入带可见组名的原生 fieldset。`legend` 提供组名，`disabled` 统一禁用参与原生表单提交的字段。`SelectField` 保留 HeroUI 的列表键盘导航，弹出列表按触发器起始边对齐，并随可用视口翻转。
+
+`DialogPanel` 提供 `open/onOpenChange/title`、可选 `description/actions/closeLabel`。默认使用 HeroUI Modal，`variant="sheet"` 使用右侧 Drawer，正文可滚动。交互触发按钮应在关闭动画结束后仍然挂载。
+
+
+从 `@ethengod/ui` 导入，入口导入一次 `@ethengod/ui/styles.css`，用 Theme 包住应用。
+
+### Theme
+
+`mode="system|light|dark"`，`density="comfortable|compact"`，`accent="blue|indigo|teal|rose"`，`motion="system|reduced"`。默认 system 明暗、comfortable 密度、blue 强调色。切换主题不重挂载子项。嵌套主题独立，React Aria 浮层继承最近主题。
+
+### 常用组合
+
+| 名称 | 接口与使用场景 |
+| --- | --- |
+| Field | `label`、`description?`、`error?`、`value/onValueChange` 或 `defaultValue`。接收 name、type、isRequired、isDisabled 等 TextField 属性；ref 指向输入框。 |
+| ToggleField | `label`、`description?`、`isSelected/onChange` 或 `defaultSelected`、`name`、`isDisabled`。可见文案与开关一起提供。 |
+| SelectField | `label`、`items=[{id,label,description?,isDisabled?}]`、`value/onValueChange`、`description?`、`error?`、`name`。单选值为 string 或 null。 |
+| SearchInput | `value/onValueChange`、`label?`、`placeholder?`，提供可访问名称和清空操作。`inputProps` 可为原生输入设置自动完成偏好及 ARIA 关系。 |
+| Panel | `title?`、`description?`、`action?`、`children`、`headingLevel?`。相关内容的分组面板。 |
+| SettingRow | `title`、`description?`、`children`。函数 children 接收 labelId / descriptionId，供控件关联文字。 |
+| StatusBadge | `tone="neutral|info|success|warning|danger"` 与 children。短状态保留文字。 |
+| Notice | `tone="info|success|warning|danger"`、`title?`、`children`、`action?`。错误为 alert，其余为 status。 |
+| EmptyState | `title`、`description?`、`icon?`、`action?`。用于无内容或无结果。 |
+| PageHeader | `eyebrow?`、`title`、`description?`、`actions?`。页面标题与主操作。 |
+
+```tsx
+<Field label="名称" name="name" value={name} onValueChange={setName} error={nameError} />
+<ToggleField label="自动连接" name="autoConnect" isSelected={enabled} onChange={setEnabled} />
+<SelectField label="分组" items={[{ id: 'work', label: '工作' }]}
+  value={group} onValueChange={setGroup} />
+```
+
+### HeroUI 复合组件
+
+以下名称保留 HeroUI v3 的实际 API：Accordion、Avatar、Button、ButtonGroup、Card、Checkbox、CheckboxGroup、Chip、ComboBox、Description、Drawer、FieldError、Form、Input、Label、ListBox、Modal、Popover、ProgressBar、Radio、RadioGroup、Select、Separator、Skeleton、Slider、Spinner、Switch、Tabs、TextArea、TextField、Tooltip。
+
+相邻工具按钮可放在 `TooltipGroup` 中，每个 `TooltipGroup.Item` 接收文字 `label`、一个可聚焦的触发器和可选的 `placement`。首次悬停沿用延迟，键盘聚焦立即显示。同组近邻共用无箭头气泡。交互内容使用 Popover。强调色面板直接组合 Popover.Content 和 Popover.Dialog，由面板自身的边缘与触发位置表明归属。
+
+Button 使用 `onPress`、`isDisabled`、`isPending`。复杂组合查看已安装版本的 `node_modules/@heroui/react/docs/components/`。普通字段优先使用上表的完整组合，避免漏掉标签和错误关联。
+
+## 液态玻璃风格组件库
+
+`GlassSelect` 的 `description`、`error` 及调用方的 `aria-describedby` 同时关联原生选择器，`ref` 指向 select。表单依然使用原生 name、required、disabled、multiple 与 size。`GlassDialog.portalContainer` 可显式指定同一 GlassTheme 内的稳定容器，适用于位于镜片或 transform 内的业务触发器。嵌套模态层应使用同一宿主。
+
+
+从 `@ethengod/ui/glass` 导入，并在入口导入一次 `@ethengod/ui/glass.css`。这一套可独立使用，不要求默认 Theme 或 styles.css。
+
+### GlassTheme 与材质
+
+`GlassTheme` 接收 `mode="system|light|dark"`、`effects?: boolean`、`motion="system|reduced"`，以及 div 的属性。默认 system 模式、启用效果、跟随系统动效偏好。它有自己的浮层容器。mode 不自动继承外层 Theme；需要联动时显式传入解析后的模式。减少动画会同时尊重系统、自身 motion 与外层 Theme 的要求。
+
+`effects={false}` 关闭可选光学和指针运行时，保留静态 CSS 材质。`GlassSurface` 接收 div 属性，是玻璃内容容器。需要用户输入与具体动作时使用下面的控件，不手写内部 dk 结构。
+
+### 控件
+
+| 名称 | 接口与使用场景 |
+| --- | --- |
+| GlassButton | `variant="primary|outline|ghost"`，默认 outline；`size="default|small|icon"`；`onPress`、`isDisabled`、`pending`，以及 React Aria Button 属性。图标按钮必须提供可访问名称。 |
+| GlassField | 原生 input 属性，加 `label`、`description?`、`error?`。使用 `onChange(event)`、`disabled`、`required`、`name`；错误与输入关联。 |
+| GlassSelect | 原生 select 属性加 `label`；children 为 option。支持 `value/defaultValue`、`onChange(event)`、`disabled`、`name`。单选增强菜单与选择框独立，浏览器不支持时保留原生交互。 |
+| GlassSwitch | `label` 为可访问名称。支持 `checked/defaultChecked`、`onCheckedChange(boolean)`、`disabled`、`pending`、`name`、`value`。设置 `id` 后可用 `<label htmlFor={id}>` 将可见文字与开关关联。 |
+| GlassSlider | 受控 `value: number`、`onValueChange(number)`、`label`；可选 `min/max/step/unit/disabled/name`。保留原生范围输入的键盘与表单行为。 |
+| GlassSegmented | `label`、`value`、`options=[{value,label,disabled?}]`、`onChange(value)`、`name?`。按钮组使用 radio 语义与方向键；选中层是单块连续玻璃。 |
+| GlassDialog | `trigger?`、`title`、`description?`、`children?`、`actions?`，`variant="dialog|sheet"`。支持 `open/defaultOpen/onOpenChange`；`closeLabel` 默认“关闭”，`closeButtonLabel` 为右上关闭按钮的可访问名称。`className` 加在材质面板上；`hideFooter` 隐藏内置页脚。trigger 是按钮内的文字/图标内容，不能再传一个 button；省略 trigger 时以 open/onOpenChange 接入外部触发器。 |
+| GlassTooltipGroup | 包住相邻的 GlassTooltip，让同一片玻璃在按钮间移动并适应文字尺寸。离开时文字和镜片一同收起。 |
+| GlassTooltip | `label`、`children`、`placement?`。children 提供一个可聚焦触发器，如 GlassButton。提示不能代替控件自身标签。 |
+
+```tsx
+<GlassField label="名称" name="name" value={name}
+  onChange={event => setName(event.currentTarget.value)} error={nameError} />
+<GlassSelect label="语言" value={language}
+  onChange={event => setLanguage(event.currentTarget.value)}>
+  <option value="zh">中文</option>
+  <option value="en">English</option>
+</GlassSelect>
+<GlassDialog trigger="打开详情" title="项目详情" variant="sheet">
+  <p>抽屉保留四边间距与圆角。</p>
+</GlassDialog>
+```
+
+GlassDialog 传入 trigger 时自带触发按钮与关闭行为。省略 trigger 可作为外部触发的受控弹层，配合 open/onOpenChange；关闭后焦点由 React Aria 返回打开前的元素。`actions` 可加入业务操作，`hideFooter` 适用于已有独立操作区的内容。不要对 GlassTheme 或祖先施加会影响 fixed 浮层的 transform、filter 或裁剪。
+
+`GlassSelection` 仍保留为底层能力。将它放进 `position: relative` 的按钮组，按钮以 `aria-selected` 或 `aria-checked` 标记选择。常规互斥选择优先用 GlassSegmented。
+
+### 适用范围
+
+可在 GlassTheme 或字段的祖先上设置 CSS 自定义属性 `--eu-glass-environment`，让字段的焦点光晕与所在背景配色协调。鼠标光只在启用动效的玻璃主题内跟随指针。按住玻璃控件时，局部光斑沿原材质扩散。
+
+玻璃在有颜色、纹理或图形的背景上更易观察。曲面折射依赖 SVG backdrop-filter，增强下拉依赖 base-select；光学效果按目标浏览器回退。整个玻璃入口仍标记 experimental。精确来源与适配说明见 `src/glass/SOURCES.md`。
+
+## 按需技术入口
+
+技术入口不增加视觉分类。默认页面组合见 RECIPES.md。不要假设默认的完整页面组合已有一套同名 Glass 版本。
+
+### 可调整分栏
+
+从 `@ethengod/ui/layout` 导入 ResizablePanelGroup、ResizablePanel、ResizableHandle。使用 react-resizable-panels v4 的实际 API：
+
+```tsx
+<ResizablePanelGroup orientation="horizontal">
+  <ResizablePanel defaultSize="35%" minSize="20%">列表</ResizablePanel>
+  <ResizableHandle withHandle aria-label="调整列表宽度" />
+  <ResizablePanel minSize="30%">详情</ResizablePanel>
+</ResizablePanelGroup>
+```
+
+尺寸比例使用百分比字符串，拖动和键盘由底层实现处理。
+
+### 动效
+
+从 `@ethengod/ui/motion` 导入。MotionProvider 统一偏好；Reveal 用于出现；StaggerList 用于短列表；AnimatedNumber 用于数值变化；ContentTransition 用于内容交接；BorderBeam 是可选装饰。
+
+默认风格加载 `styles.css`，液态玻璃加载 `glass.css`。两份样式各自包含动效所需的规则。下面的片段放在 GlassTheme 内。用 `const [total, setTotal] = useState(23)` 保存数量，从 `@ethengod/ui/glass` 导入 GlassSurface 和 GlassButton。
+
+```tsx
+<GlassSurface style={{ padding: 16 }}>
+  <p>已归档 <AnimatedNumber value={total} /> 张</p>
+  <GlassButton onPress={() => setTotal(n => n + 8)}>归档下一批</GlassButton>
+</GlassSurface>
+```
+
+动效组件会读取系统、Theme 和 GlassTheme 的减少动画偏好。要让整个区域静止，在所选主题上设置 `motion="reduced"`。只想让一组可选动效静止时，用 `<MotionProvider reducedMotion="always">` 包裹它们。源码和类型随包提供，来源见 `src/motion/SOURCES.md`。不要让控件与外层动效同时控制同一节点的 transform 或退出时机。

@@ -8,7 +8,9 @@
 
 ### V01 · 当前两套展厅的视觉复核 — 开放
 
-本轮按默认/玻璃各自复核全部公开组件。请直接比较对照册深色阅读窗的前后封面、深色音量轨道和浅色骨架。具体画面、修复和环境见[逐组件记录](../verification/public-components-2026-12-10.md)。
+工作分支已补充小字号、窄窗、键盘与减少动效的前后对照。复看时关注阅读窗的层次、短按反馈、表单状态、提示交接和玻璃高光。对应源码与环境见[工作分支复验](../verification/design-motion-2026-12-12.md)。
+
+上一轮按默认/玻璃各自复核全部公开组件。请直接比较对照册深色阅读窗的前后封面、深色音量轨道和浅色骨架。具体画面、修复和环境见[逐组件记录](../verification/public-components-2026-12-10.md)。
 
 Ethen 已验收 `dcb049c` 的两套影集样板。后续展厅还可直接对照阅读首屏、24 张组件卡、深浅色和减少动效。
 
@@ -44,11 +46,19 @@ GlassDialog 已提供 `portalContainer`。展厅的外层与内层对话框共�
 
 完成条件：在真实消费项目中验证预期嵌套布局和焦点；如果需要公共宿主 API，先定义并验证契约。不要通过删除 inert 或给宿主强加 top-layer 标记掩盖结构问题。
 
-### I03 · 行内搜索移除高亮项后仍引用旧选项 — 开放
+### I03 · 行内搜索移除高亮项后仍引用旧选项 — 工作分支已修复
 
-Linux Chromium 的实际安装包中，默认 FocusSearch 和 GlassFocusSearch 展开时，高亮 B 后由宿主删除 B，保留其他候选。此时没有选项处于选中态，输入框的 `aria-activedescendant` 仍指向已从 DOM 移除的 B。下一次方向键会建立有效引用。立即按 Enter 可关闭菜单，未提交已删除的记录。`73e67c0` 和 `ed12f80` 均复现。
+`73e67c0` 和 `ed12f80` 上，默认和玻璃行内搜索高亮 B 后由宿主删除 B，输入框仍保留指向已消失选项的 `aria-activedescendant`。当时立即回车未提交已删除的记录。此项独立于 #22 的列表回撤。
 
-验收条件是外部更新后，每个展开的搜索框都只引用当前存在的选项，或清除活动引用。复验两套风格的键盘导航与提交。[行内搜索](../../src/search/inline.tsx)
+工作分支在[共享选择逻辑](../../src/search/choice.ts)中按记录标识追踪用户选择。删除后清除引用，重排后定位同一条记录。行内和全局搜索保留各自的初选策略。复验覆盖两种风格、两个入口、删除、重排、原地更新和后续键盘确认。见[设计与动效复验](../verification/design-motion-2026-12-12.md)。
+
+### I04 · 输入框翻页后滚动条未出现 — 工作分支已修复
+
+在 `/?sample&mode=dark#glass` 中编辑封面标题后按 PageDown，页面已经移动，滚动条仍可能缺席。首次渲染较慢时，原有的输入标记会在浏览器开始翻页前失效。`48ff545` 在编辑区按 PageDown 或 PageUp 后保留最初的绘制机会，仍要求实际页面位移。覆盖两种风格、延迟、反向、普通编辑与 Tab。见[翻页回归](../../scripts/check-document-rail-control.mjs)。
+
+### I05 · 弹层检查的重试会滚动页面 — 工作分支已修复
+
+在 1440 × 1000 的玻璃展厅连续两次打开抽屉，有一轮从 1077 滚到了 641。按键和焦点记录显示关闭后位置未变。Playwright 在下一次点击重试中主动调整了按钮位置。`70fbd5a` 让测量期间的点击保留原滚动位置，继续检查控件稳定性、命中和回焦。对照与保留的首轮未过项见[复验记录](../verification/design-motion-2026-12-12.md)。
 
 ### C01 · 当前展厅没有完整展示包内动效与页面组合 — 开放
 
@@ -66,7 +76,15 @@ Linux Chromium 的实际安装包中，默认 FocusSearch 和 GlassFocusSearch �
 
 ### P01 · 浏览器、桌面 WebView 与 SSR 边界未覆盖 — 开放
 
-本轮在 Linux Firefox 159 和 Playwright WPE WebKit 27.2 上各执行 18 项交互和 41 个独立入口，另用有窗口 Firefox 的系统菜单核对滚动、提交与 Esc。五入口 Node SSR、两个 Chromium hydration 场景通过。原生 Apple Safari、Windows 目标图形环境、Electron/Tauri、Next.js/RSC 和完整读屏矩阵仍开放。严格类型项目有一组上游 Motion/CSS 声明冲突，已验证替代锁文件组合。[逐项记录与版本](../verification/public-components-2026-12-10.md)
+本工作分支在 Linux 的 Chromium 158、Firefox 159 和 Playwright WebKit 27.2 上，用实际安装的成品包核对了默认和玻璃表单、默认搜索框、页面组合与分栏的服务端输出和接管。三者都复现过默认自管输入被旧值覆盖的情况。工作分支已在 `Field` 和 `SearchInput` 修复。直接组合上游 `TextField` 与 `Input` 仍可能丢弃脚本加载前的输入。依赖这段输入时可用已验证的自管字段，受控场景应由宿主协调初值。真实 Apple Safari 和框架级 SSR 仍需在目标项目验证。
+
+严格类型检查按解析模式和依赖锁文件区分。`moduleResolution: bundler` 下 `csstype@3.2.2` 通过全入口消费检查。原锁定组合的 Motion/CSS 声明冲突以及 `NodeNext` 下 HeroUI 等依赖的声明解析问题仍开放，详见[复验记录](../verification/design-motion-2026-12-12.md)。
+
+Firefox 159 的骨架与封面快速反向检查仍超过 0.03 的起点差值。主线和工作分支都观察到差异。WebKit 与 Chromium 同条件通过。复验应保留原生输入并同时记录按键时刻、过渡取消、反向起点和画面，不能只凭最终封面已经出现判断中途是否连续。
+
+Firefox 159 无窗口模式下，独立 `GlassSelect` 按空格后仍匹配 `:open`，End 与 Enter 未改变选项。放在 `GlassDialog` 内时，随后的 Escape 使外层对话框退出。主线、本分支和纯 HTML 选择器与标准对话框均出现相同现象。收起菜单直接用键盘选择和提交不受影响。请在有窗口的 Firefox 和真实 Safari 核对原生菜单的滚动、确认、取消和回焦。
+
+上一轮在 Linux Firefox 159 和 Playwright WPE WebKit 27.2 上各执行 18 项交互和 41 个独立入口，另用有窗口 Firefox 的系统菜单核对滚动、提交与 Esc。五入口 Node SSR、两个 Chromium hydration 场景通过。原生 Apple Safari、Windows 目标图形环境、Electron/Tauri、Next.js/RSC 和完整读屏矩阵仍开放。严格类型项目有一组上游 Motion/CSS 声明冲突，已验证替代锁文件组合。[逐项记录与版本](../verification/public-components-2026-12-10.md)
 
 Windows Chrome 和 Edge 均已测试单文件 HTML 的本地 `file://` 入口。原生 Apple Safari、Electron/Tauri、Next.js SSR、完整屏幕阅读器和真实触屏矩阵仍待验证。玻璃的 SVG backdrop-filter、base-select、减少透明度/强制颜色有特定能力边界。
 

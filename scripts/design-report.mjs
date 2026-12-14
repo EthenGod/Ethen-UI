@@ -67,9 +67,28 @@ const shots = after.shots.map(file => {
   return {key,title}
 })
 const options = shots.map(s=>'<option value="'+esc(s.key)+'">'+esc(s.title)+'</option>').join('')
+const details = after.gallery.shots.filter(file => /^(default|glass)-detail-/.test(file))
+if (after.entries) {
+  // Match each card with both inspector views. Older archives predate the
+  // build receipts and explicit theme overrides, so retain their original page.
+  const cards = after.gallery.shots.filter(file => file.includes('-wide-light-card-'))
+  assert.deepEqual(details.slice().sort(), cards.map(file => file.replace('-wide-light-card-', '-detail-')).sort(),
+    'Every card needs its own detail view')
+  const checkedThemes = new Set(after.fixtures.overrides
+    .filter(({ requested, actual }) => actual?.length && actual.every(mode => mode === requested))
+    .map(({ id, requested }) => id + '/' + requested))
+  for (const file of details) {
+    assert(after.gallery.shots.includes(file.replace('-detail-', '-code-')), 'Missing code view for ' + file)
+    const id = file.replace('-detail-', '-').replace(/\.jpg$/, '')
+    for (const mode of ['light', 'dark']) {
+      assert(checkedThemes.has(id + '/' + mode), 'Missing ' + mode + ' theme check for ' + id)
+    }
+  }
+}
+const glassDemoCount = details.filter(file => file.startsWith('glass-')).length
 const findings = [
   ['glass-narrow-dark-card-glass-switch','开关文字可直接切换，默认、只读、禁用的反馈各自清晰。'],
-  ['fixture-narrow-glass-glass-buttons','10 段可复制的玻璃示例支持显式明暗与系统配色，README 示例背景也跟随材质。'],
+  ['fixture-narrow-glass-glass-buttons',`${glassDemoCount} 段可复制的玻璃示例支持显式明暗与系统配色，README 示例背景也跟随材质。`],
   ['default-narrow-light-sample','320 × 700 的影集表单首屏直接可试，两套风格的主操作均至少 44px 高。'],
   ['fixture-narrow-list','资料列表的长文件名在窄窗自然折行。'],
   ['fixture-short-list-navigation','矮窗侧栏可独立滚动，用 Tab 可以看到最后一项。'],
@@ -84,13 +103,13 @@ const html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 'Segoe UI','Microsoft YaHei',sans-serif}main{max-width:1360px;margin:auto;padding:24px clamp(14px,4vw,60px) 64px}h1{font-size:28px;margin:0}h2,summary{font-size:18px;font-weight:650}p{max-width:85ch;color:var(--muted)}a{color:var(--link);text-underline-offset:3px}nav,.tools{display:flex;gap:8px 16px;align-items:end;flex-wrap:wrap}nav a{min-height:40px;display:inline-flex;align-items:center}section,details{margin:18px 0;padding:clamp(14px,2.5vw,28px);border:1px solid var(--rule);border-radius:12px;background:var(--panel);min-width:0}section h2{margin:0 0 12px}.tools label{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:4px;color:var(--muted)}.tools select,.tools input,button{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:7px 10px;min-height:40px;max-width:100%}.tools select{width:100%;min-width:0}.tools label:last-of-type{flex:1 1 250px;min-width:0}.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}figure{margin:0;min-width:0}figcaption{color:var(--muted);padding-block:6px}figure img{width:100%;max-height:78vh;object-fit:contain;object-position:top center;display:block;background:var(--bg)}.compare[hidden]{display:none}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid var(--rule);text-align:start;padding:8px 10px;vertical-align:top}code{overflow-wrap:anywhere;font-size:12px}summary{cursor:pointer}li{margin-block:6px}:focus-visible{outline:2px solid var(--link);outline-offset:3px}@media(max-width:650px){.compare{grid-template-columns:1fr}.tools label{max-width:100%}main{padding-top:12px}}
 </style><main><h1>两套组件库设计巡检</h1><p>调整前 ${esc(oldBuild)} · 调整后 ${esc(newBuild)}。图片按相同入口、视口和交互步骤成对保存。点击图片可看原始像素。</p>
 <nav><a data-home href="../#default">默认展厅</a><a data-home href="../#glass">液态玻璃展厅</a><a href="#exports">${catalog.length} 项导出覆盖表</a><a href="#programs">${Object.keys(cases).length} 个可操作页面</a></nav>
-<section id="compare"><h2>前后截图</h2><div class="tools"><label>范围<select id="group"><option value="">全部</option>${groups.map(([label,regex])=>'<option value="'+esc(regex)+'">'+esc(label)+'</option>').join('')}</select></label><label>查找<input id="search" type="search" placeholder="例如：窄窗、玻璃、抽屉"></label><label>画面<select id="shot">${options}</select></label><button id="prev" aria-label="上一张">上一张</button><button id="next" aria-label="下一张">下一张</button></div><p id="count" aria-live="polite"></p><div class="compare">${['before','after'].map((id,i)=>'<figure><figcaption>'+(i?'修复后':esc(oldBuild))+'</figcaption><a id="'+id+'-link"><img id="'+id+'" alt="'+(i?'修复后画面':'基线画面')+'"></a></figure>').join('')}</div></section>
+<section id="compare"><h2>前后截图</h2><div class="tools"><label>范围<select id="group"><option value="">全部</option>${groups.map(([label,regex])=>'<option value="'+esc(regex)+'">'+esc(label)+'</option>').join('')}</select></label><label>查找<input id="search" type="search" placeholder="窄窗、玻璃或抽屉"></label><label>画面<select id="shot">${options}</select></label><button id="prev" aria-label="上一张">上一张</button><button id="next" aria-label="下一张">下一张</button></div><p id="count" aria-live="polite"></p><div class="compare">${['before','after'].map((id,i)=>'<figure><figcaption>'+(i?esc(newBuild):esc(oldBuild))+'</figcaption><a id="'+id+'-link"><img id="'+id+'" alt="'+(i?'工作分支画面':'基线画面')+'"></a></figure>').join('')}</div></section>
 <section><h2>改动对照</h2><ul>${findings.map(([k,d])=>'<li>'+shotLink(k,d)+'</li>').join('')}</ul><p>展厅与影集往返保留明暗、系统跟随、减少动效和玻璃场景。这项在本地网页与离线文件中逐步点击验证。</p></section>
 <details id="exports" open><summary>公开组件与 API · ${catalog.length} 项</summary><div class="scroll"><table><thead><tr><th>公开导出</th><th>风格</th><th>来源</th><th>观察与操作</th><th>实物入口</th></tr></thead><tbody>${exportRows}</tbody></table></div></details>
 <details id="programs"><summary>可运行示例和补查页 · ${Object.keys(cases).length} 项</summary><p>包含组件卡、影集表单、README、接入指南、组件手册、注册表模板和补查页面。手册片段接入最小受控状态，玻璃示例可直接查看数量更新。宽窗为 1180 × 780 浅色，窄窗为 320 × 700 深色触控，矮窗为 640 × 340 浅色减少动效。</p><div class="scroll"><table><tr><th>可操作入口</th><th>初始</th><th>操作后</th></tr>${programRows}</table></div></details>
-<section><h2>执行范围</h2><p>两套展厅与影集各在 1440 × 900、320 × 700、640 × 340 的明暗模式下操作。22 张卡片分别打开预览与代码。逐项打开示例，记录默认库四个强调色、两种密度与明暗的 16 组组合；玻璃检查三种场景、静态材质与强制颜色。</p>
+<section><h2>执行范围</h2><p>两套展厅与影集各在 1440 × 900、320 × 700、640 × 340 的明暗模式下操作。${details.length} 张卡片分别打开预览与代码。逐项打开示例，记录默认库四个强调色、两种密度与明暗的 16 组组合。玻璃检查三种场景、静态材质与强制颜色。</p>
 <p>${after.shots.length} 对原尺寸图片，${after.fixtures.cases.length} 次示例流程。将系统设为相反配色后，另验证 ${after.fixtures.overrides.length} 次显式模式设置。四档界面字号为 ${sizes.join(' / ')}px，阅读正文保留自定义字号。检查可见文本和控件的计算样式，记录容器宽度与按钮位置。代码块保留独立滚动。</p>
-<p>${results.map(r=>esc(r.browserName)+' '+esc(r.browser)+' 完成 '+r.runs.length+' 趟桌面浏览器触控模拟').join('；')}。系统剪贴板未参与测试。Safari、Firefox、真实触屏、屏幕阅读器和不同物理显示器仍待设备复核。视觉取舍待 Ethen 确认。</p></section></main>
+<p>${results.map(r=>esc(r.browserName === 'chrome' ? 'Chromium' : r.browserName)+' '+esc(r.browser)+' 完成 '+r.runs.length+' 趟桌面浏览器触控模拟').join('；')}。系统剪贴板未参与测试。Safari、Firefox、真实触屏、屏幕阅读器和不同物理显示器仍待设备复核。视觉取舍待 Ethen 确认。</p></section></main>
 <script>
 const shot=document.querySelector('#shot'),search=document.querySelector('#search'),group=document.querySelector('#group'), options=[...shot.options].map(o=>[o.value,o.text]), table=new Map(options)
 const show=(key,hash=true)=>{if(!table.has(key))return;shot.value=key;for(const p of ['before','after']){const src=p+'/'+key+'.jpg';document.getElementById(p).src=src;document.getElementById(p+'-link').href=src}

@@ -139,8 +139,18 @@ export async function checkDetailMotion(browser, base) {
         const gap = glass ? 10 : 12
         const reserved = await main.evaluate(el => innerWidth - el.getBoundingClientRect().width)
         assert.equal(reserved, reduced ? 0 : gap)
-        await page.evaluate(layout => { document.documentElement.dataset.euDocumentLayout = layout },
-          reduced ? 'reserve' : 'overlay')
+        const layout = reduced ? 'reserve' : 'overlay'
+        const sample = page.getByRole('link', { name: '交互样板', exact: true })
+        const back = page.getByRole('link', { name: '组件目录', exact: true })
+        assert.equal(new URL(await sample.getAttribute('href'), page.url()).searchParams.has('rail'), false)
+        await page.goto(base + '?rail=' + layout + '#' + library)
+        for (const link of [sample, back]) {
+          await link.click()
+          await expect(link === sample ? back : sample).toBeVisible()
+          assert.equal(new URL(page.url()).searchParams.get('rail'), layout)
+          await expect(page.locator('html')).toHaveAttribute('data-eu-document-layout', layout)
+        }
+        await page.mouse.move(100, 180)
         await expect.poll(() => main.evaluate(el => innerWidth - el.getBoundingClientRect().width))
           .toBe(reduced ? gap : 0)
         results.push({ library, reduced, transitions: await page.evaluate(() => window.detailEvents.map(e => e.kind)) })

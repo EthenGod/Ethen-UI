@@ -330,7 +330,9 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       // styles here would flush the previous slider's writes on a long form.
       let next = width, direction = rtl
       for (const { target, contentRect } of entries) {
-        if (target === rail) next = Math.round(contentRect.width)
+        // The fill resolves percentages against the fractional CSS box.
+        // Rounding here offsets the lens on tracks sized by a text readout.
+        if (target === rail) next = contentRect.width
         else if (contentRect.height) direction = !contentRect.width
       }
       measure(next, direction)

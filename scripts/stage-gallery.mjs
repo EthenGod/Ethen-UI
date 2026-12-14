@@ -53,6 +53,25 @@ function copy(source, dest, expected) {
   copyFileSync(source, dest)
 }
 for (const name of files) copy(name, join(work, name))
+// The downloaded guides are available both as individual files and in the
+// tarball. A repository-only target must resolve at this exact revision.
+const guides = ['README.md', 'AI_INTEGRATION.md', 'COMPONENTS.md', 'DESIGN.md']
+const shared = new Set([...guides, 'catalog.json'])
+for (const guide of guides) {
+  const path = join(work, guide)
+  const original = readFileSync(path, 'utf8')
+  const linked = original.replace(/\]\(([\w./-]+)(#[^)]*)?\)/g, (link, target, fragment = '') => {
+    if (shared.has(target)) return link
+    assert(!target.includes('..') && !target.startsWith('/'), target)
+    git('cat-file', '-e', revision + ':' + target)
+    return '](https://github.com/EthenGod/Ethen-UI/blob/' + revision + '/' + target + fragment + ')'
+  })
+  if (guide === 'AI_INTEGRATION.md') {
+    const rules = text => text.slice(text.indexOf('## 补充目标项目的 AGENTS.md'), text.indexOf('## 接入页面'))
+    assert(rules(original) && rules(original) === rules(linked), 'Preserve the integration rules verbatim')
+  }
+  writeFileSync(path, linked)
+}
 function run(script) {
   execFileSync(process.execPath, [script], { cwd: work, stdio: 'inherit' })
 }

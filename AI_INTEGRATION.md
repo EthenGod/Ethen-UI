@@ -60,7 +60,7 @@ UI设计可以参考Apple的风格和设计规范。
 
 - 沿用项目的设计说明。需要补写 `DESIGN.md` 时，从现有主题、组件和真实页面整理颜色、字号、间距与状态用法。具体值引用现有变量。
 - 优先复用相应风格的公开组件。用 `npx --no-install ethen-ui find 设置 --json` 查已安装版的目录。以组件手册和类型为准。默认组件使用 HeroUI v3 接口，页面组合查包内的 `RECIPES.md`。缺少合适的组件时说明缺口。[库的设计约定](DESIGN.md) [组件手册](COMPONENTS.md)
-- 保留字段名、校验、请求和重置。保存失败时保留输入。浮层跟随触发区主题，细节见包内的 `docs/MAINTENANCE.md`。动效优先用组件自带效果。额外动效和可调分栏分别按需使用 `/motion` 和 `/layout`。采用新的浏览器能力时核对目标环境和降级方案。[浏览器实现指南](https://developer.chrome.com/docs/modern-web-guidance)
+- 保留字段名、校验、请求和重置。保存失败时保留输入。浮层跟随触发区主题，细节见[维护约定](docs/MAINTENANCE.md)。动效优先用组件自带效果。额外动效和可调分栏分别按需使用 `/motion` 和 `/layout`。采用新的浏览器能力时核对目标环境和降级方案。[浏览器实现指南](https://developer.chrome.com/docs/modern-web-guidance)
 
 ## 完成验证
 

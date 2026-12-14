@@ -94,7 +94,7 @@ Button 使用 `onPress`、`isDisabled`、`isPending`。复杂组合查看已安�
 | GlassField | 原生 input 属性，加 `label`、`description?`、`error?`。使用 `onChange(event)`、`disabled`、`required`、`name`；错误与输入关联。 |
 | GlassSelect | 原生 select 属性加 `label`；children 为 option。支持 `value/defaultValue`、`onChange(event)`、`disabled`、`name`。单选增强菜单与选择框独立，浏览器不支持时保留原生交互。 |
 | GlassSwitch | `label` 为可访问名称。支持 `checked/defaultChecked`、`onCheckedChange(boolean)`、`disabled`、`pending`、`name`、`value`。设置 `id` 后可用 `<label htmlFor={id}>` 将可见文字与开关关联。 |
-| GlassSlider | 受控 `value: number`、`onValueChange(number)`、`label`；可选 `min/max/step/unit/disabled/name`。保留原生范围输入的键盘与表单行为。 |
+| GlassSlider | 受控 `value: number`、`onValueChange(number)`、`label`；可选 `min/max/step/unit/disabled/name/hideLabel`。当前值显示在轨道末端，无端点行。仅在图标或上下文已说明用途时使用 `hideLabel`，仍须传入可访问名称 `label`。保留原生范围输入的键盘与表单行为。 |
 | GlassSegmented | `label`、`value`、`options=[{value,label,disabled?}]`、`onChange(value)`、`name?`。按钮组使用 radio 语义与方向键；选中层是单块连续玻璃。 |
 | GlassDialog | `trigger?`、`title`、`description?`、`children?`、`actions?`，`variant="dialog|sheet"`。支持 `open/defaultOpen/onOpenChange`；`closeLabel` 默认“关闭”，`closeButtonLabel` 为右上关闭按钮的可访问名称。`className` 加在材质面板上；`hideFooter` 隐藏内置页脚。trigger 是按钮内的文字/图标内容，不能再传一个 button；省略 trigger 时以 open/onOpenChange 接入外部触发器。 |
 | GlassTooltipGroup | 包住相邻的 GlassTooltip，让同一片玻璃在按钮间移动并适应文字尺寸。离开时文字和镜片一同收起。 |
@@ -128,6 +128,8 @@ GlassDialog 传入 trigger 时自带触发按钮与关闭行为。省略 trigger
 技术入口不增加视觉分类。默认页面组合见 RECIPES.md。不要假设默认的完整页面组合已有一套同名 Glass 版本。
 
 ### 可调整分栏
+
+方向键调整时分栏平滑过渡。直接拖动和首次定位即时跟随，减少动效时取消过渡。
 
 从 `@ethengod/ui/layout` 导入 ResizablePanelGroup、ResizablePanel、ResizableHandle。使用 react-resizable-panels v4 的实际 API：
 

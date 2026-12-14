@@ -97,7 +97,7 @@ export function GlassPreferences({ mode }: { mode?: 'light' | 'dark' | 'system' 
 | `@ethengod/ui/styles.css` | 默认、页面组合、分栏与动效样式 |
 | `@ethengod/ui/glass.css` | 独立玻璃样式，包含按需动效所需的样式 |
 
-普通入口不导入玻璃、Motion 或分栏运行时。保存请求和业务数据由应用提供。默认设置页的完整接入见 [SettingsStarter](https://github.com/EthenGod/Ethen-UI/blob/be68f504c7d78675dd41410181a81ac1947cbdbe/registry/settings-starter.tsx)。
+普通入口不导入玻璃、Motion 或分栏运行时。保存请求和业务数据由应用提供。默认设置页的完整接入见 [SettingsStarter](https://github.com/EthenGod/Ethen-UI/blob/9c050c23d5b19d15ca84f9ff619f2bcf8e9272de/registry/settings-starter.tsx)。
 
 ## 让 AI 使用
 
@@ -108,7 +108,7 @@ npx --no-install ethen-ui find Glass
 npx --no-install ethen-ui find 设置 --json
 ```
 
-命令读取已安装包的目录，不联网查询。设计约定见 [DESIGN.md](DESIGN.md)，维护路径见 [PROJECT_MAP.md](https://github.com/EthenGod/Ethen-UI/blob/be68f504c7d78675dd41410181a81ac1947cbdbe/PROJECT_MAP.md)。
+命令读取已安装包的目录，不联网查询。设计约定见 [DESIGN.md](DESIGN.md)，维护路径见 [PROJECT_MAP.md](https://github.com/EthenGod/Ethen-UI/blob/9c050c23d5b19d15ca84f9ff619f2bcf8e9272de/PROJECT_MAP.md)。
 
 ## 开发与验证
 
@@ -128,8 +128,8 @@ npm exec -- vite preview --host 127.0.0.1 --port 4184 --strictPort
 
 `npm run verify` 运行类型检查、单测、构建、目录校验、示例编译和真实安装测试。示例从展厅、影集表单和本 README 提取，对照包的公开声明编译。
 
-浏览器测试使用 Playwright Chromium。首次使用可运行 `npm exec -- playwright install chromium`，也可将 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指向本机 Chrome。另开终端运行 `npm run test:browser`。动效专项使用 `npm run review:motion -- http://127.0.0.1:4184/ .`。有效回放的保存位置和适用版本见[验证记录](https://github.com/EthenGod/Ethen-UI/blob/be68f504c7d78675dd41410181a81ac1947cbdbe/VALIDATION.md)。
+浏览器测试使用 Playwright Chromium。首次使用可运行 `npm exec -- playwright install chromium`，也可将 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指向本机 Chrome。另开终端运行 `npm run test:browser`。动效专项使用 `npm run review:motion -- http://127.0.0.1:4184/ .`。有效回放的保存位置和适用版本见[验证记录](https://github.com/EthenGod/Ethen-UI/blob/9c050c23d5b19d15ca84f9ff619f2bcf8e9272de/VALIDATION.md)。
 
 ## 来源与许可
 
-项目采用 GPL-3.0-only。依赖及移植代码保留各自的来源、许可和版权声明，详见 [THIRD-PARTY.md](https://github.com/EthenGod/Ethen-UI/blob/be68f504c7d78675dd41410181a81ac1947cbdbe/THIRD-PARTY.md)。
+项目采用 GPL-3.0-only。依赖及移植代码保留各自的来源、许可和版权声明，详见 [THIRD-PARTY.md](https://github.com/EthenGod/Ethen-UI/blob/9c050c23d5b19d15ca84f9ff619f2bcf8e9272de/THIRD-PARTY.md)。

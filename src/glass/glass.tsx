@@ -5,6 +5,7 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentPropsWithoutRef } from 'react'
 import { PortalHost } from '../lib/portal-host.js'
 import { mountGlass } from './glass-runtime.js'
+import { useTouchHoverGuard } from '../lib/touch-hover.js'
 import { useSystemDark } from '../lib/media.js'
 import { useLoadingVisibility } from '../lib/loading-visibility.js'
 import { ThemeMotionContext, useFinishTransitions, useThemeReducedMotion } from '../lib/theme-motion.js'
@@ -24,6 +25,7 @@ export function GlassTheme({ mode = 'dark', effects = true, motion = 'system', c
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
   const systemDark = useSystemDark(mode === 'system')
   const reduced = useThemeReducedMotion(motion === 'reduced')
+  useTouchHoverGuard(container)
   useLoadingVisibility(container, reduced)
   useFinishTransitions(container, reduced, '.dk-dialog, .dk-tooltip, .eu-glass-shade, .dk-segments > button, .dk-tab-list > button')
   const resolved = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode

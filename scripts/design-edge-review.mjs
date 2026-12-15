@@ -59,10 +59,10 @@ async function edge(page, name) {
     assert.equal(row.gutter,row.enhanced?'auto':'stable',name)
     assert.equal(row.content,row.body,name)
     const railWidth = name.startsWith('glass-') ? 10 : 12
-    // The enhanced rail reserves space in the browsing column only.
+    // Only the native fallback reserves space by default.
     assert.equal(row.margin,0,name+' keeps the root unshifted')
     assert.equal(row.viewport-row.content,row.enhanced ? 0 : railWidth,name+' native reservation')
-    assert(Math.abs(row.viewport-row.column-railWidth) <= 1,name+' reserves exactly one rail')
+    assert(Math.abs(row.content-row.column) <= 1,name+' uses the full available column')
     if (name.includes('-dark-')) assert(row.railVisible,name+' exposes a draggable thumb')
     assert.equal(row.scheme,name.includes('-dark-')?'dark':'light',name)
     if (row.railVisible) {
@@ -243,7 +243,7 @@ async function textContrast(page, target, prefix, selector, { center = true, cap
 }
 
 async function glassForms(page) {
-  const sel='label,legend,.dk-muted,.dk-error,.eu-glass-required,.eu-lg-state,.dk-dialog-header p,.dk-range output,.dk-range > label,.eu-proof-states > span'
+  const sel='label,legend,.dk-muted,.dk-error,.eu-glass-required,.eu-lg-state,.dk-dialog-header p,.dk-range output,.dk-range output > span,.dk-range > label,.eu-proof-states > span'
   for(const [scene,title] of Object.entries(scenes)) {
     await enter(page,'glass','dark')
     await page.getByRole('button',{name:title+'背景'}).click()
@@ -282,7 +282,7 @@ async function glassCaptions(page) {
   const narrow = page.viewportSize()
   const parts = {
     segmented: { '.eu-glass-segment-label > span': 3, '.eu-lg-state': 1 },
-    slider: { '.dk-range output': 1 },
+    slider: { '.dk-range output > span': 1 },
     select: { '.dk-muted': 1 },
     buttons: { '.dk-button[data-variant="ghost"]': 1, '.eu-lg-state': 1 },
   }

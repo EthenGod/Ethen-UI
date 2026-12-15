@@ -181,7 +181,7 @@
 .eu-theme :where(.button--outline) { border-color: var(--eu-control-border); }
 /* Only soften the resting edge. Leave active and keyboard feedback intact. */
 .eu-theme :where(.button:is(.button--secondary, .button--outline):not(
-  :hover, :focus-visible, :disabled, [data-hovered], [data-pressed], [data-focus-visible],
+  :hover:not(:where([data-eu-touch] *)), :focus-visible, :disabled, [data-pressed], [data-focus-visible],
   [data-pending], [aria-disabled="true"], [aria-pressed="true"]
 )) { border-color: color-mix(in srgb, var(--eu-control-border) 48%, transparent); }
 .eu-theme :where(.button--ghost) { --button-fg: var(--eu-muted); }
@@ -203,6 +203,15 @@
      travel to reverse. Keep the resting transition and colour timing. */
   transition-duration: var(--eu-fast);
   transition-delay: -16ms, 0s, 0s, 0s;
+}
+/* HeroUI also paints hover from native :hover and cached data-hovered.
+   Restore the resting fill only after release. Keep press and focus intact. */
+.eu-theme :where(.button:is([data-eu-touch] *, [data-hovered]:not(:hover)):not(:active, [data-pressed], :disabled, [aria-disabled="true"])) {
+  background-color: var(--button-bg);
+}
+.eu-theme :where(.switch:is([data-eu-touch] *, :not(:hover)):not(:active, :has([data-pressed]))) {
+  --switch-control-bg-hover: var(--switch-control-bg);
+  --switch-control-bg-checked-hover: var(--switch-control-bg-checked);
 }
 /* A quick touch can cancel the press colour and transform in the same frame.
    React Aria's transition tracker then holds focus after a scroll-interrupted
@@ -315,7 +324,7 @@
   background-color: var(--eu-checkbox-fill, var(--accent));
   border-color: var(--eu-checkbox-fill, var(--accent));
 }
-.eu-theme :where(.checkbox:not([data-disabled]) [data-hovered="true"]) { --eu-checkbox-fill: var(--accent-hover); }
+.eu-theme :where(.checkbox:not([data-disabled]) [data-hovered="true"]:hover:not(:where([data-eu-touch] *))) { --eu-checkbox-fill: var(--accent-hover); }
 .eu-theme :where(.checkbox:not([data-disabled]) [data-pressed="true"]) {
   --eu-checkbox-fill: color-mix(in srgb, var(--accent) 80%, var(--eu-text));
 }
@@ -327,8 +336,8 @@
   border-color: var(--eu-choice-border);
 }
 .eu-theme :where(
-  .checkbox:not([data-selected], [data-indeterminate], [data-invalid], [data-disabled]) [data-hovered="true"] .checkbox__control,
-  .radio:not([data-selected], [data-invalid], [data-disabled]) [data-hovered="true"] .radio__control
+  .checkbox:not([data-selected], [data-indeterminate], [data-invalid], [data-disabled]) [data-hovered="true"]:hover:not(:where([data-eu-touch] *)) .checkbox__control,
+  .radio:not([data-selected], [data-invalid], [data-disabled]) [data-hovered="true"]:hover:not(:where([data-eu-touch] *)) .radio__control
 ) {
   border-color: var(--eu-muted);
 }
@@ -346,9 +355,8 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-.eu-theme :where(.switch__content, .checkbox__content, .radio__content) { min-block-size: 24px; }
-@media (pointer: coarse) {
-  .eu-theme :where(.switch__content, .checkbox__content, .radio__content) { min-block-size: 44px; }
+.eu-theme :where(.switch__content, .checkbox__content, .radio__content) {
+  min-block-size: max(var(--eu-choice-row-min, 24px), var(--eu-device-target, 44px));
 }
 /* Keep disabled captions readable. The indicator carries the change in opacity. */
 .eu-theme :where(:is(.switch, .checkbox, .radio)[data-disabled="true"]) { opacity: 1; }
@@ -397,7 +405,7 @@
 .eu-theme :where(.switch:not([data-selected], [data-invalid], [data-disabled]) .switch__control) {
   box-shadow: inset 0 0 0 1px var(--eu-choice-border);
 }
-.eu-theme :where(.switch:not([data-selected], [data-invalid], [data-disabled]) [data-hovered="true"] .switch__control) {
+.eu-theme :where(.switch:not([data-selected], [data-invalid], [data-disabled]) [data-hovered="true"]:hover:not(:where([data-eu-touch] *)) .switch__control) {
   box-shadow: inset 0 0 0 1px var(--eu-muted);
 }
 .eu-theme :where(.switch__thumb) { background: #fff; box-shadow: 0 1px 3px #10182826; transition: inset-inline-start var(--eu-enter) var(--eu-spring), background-color var(--eu-exit) ease-out; }
@@ -443,7 +451,7 @@
 }
 .eu-theme .eu-select-field__popover { border-radius: calc(var(--eu-radius-sm) + 4px); }
 .eu-theme .eu-select-field__popover .list-box-item { border-radius: var(--eu-radius-sm); }
-@media (hover: hover) {
+@media (any-hover: hover) {
   .eu-theme .eu-select-field__popover .list-box-item {
     transition: transform var(--eu-enter) var(--eu-ease-out), box-shadow var(--eu-fast) var(--eu-ease-out), background-color var(--eu-fast) var(--eu-ease-out);
   }

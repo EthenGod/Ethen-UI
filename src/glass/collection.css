@@ -1,5 +1,6 @@
 @import '../typography.css';
 @import './palette.css';
+@import "../components/device-layout.css";
 @import './theme.css';
 @import '../components/inline-direction.css';
 @import '../components/text-selection.css';

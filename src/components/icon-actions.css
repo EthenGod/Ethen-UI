@@ -39,8 +39,8 @@
       transition-timing-function: var(--eu-icon-ease, cubic-bezier(.18,.67,.36,1));
     }
     &:focus-visible [data-eu-icon-action] { --eu-icon-engaged: 1; }
-    @media (hover: hover) and (pointer: fine) {
-      &:hover [data-eu-icon-action] {
+    @media (any-hover: hover) and (any-pointer: fine) {
+      &:hover:not(:where([data-eu-touch] *)) [data-eu-icon-action] {
         --eu-icon-engaged: 1;
         > * {
           transition-duration: var(--eu-icon-in, 165ms);
@@ -122,8 +122,8 @@
   .eu-dialog-header button:not(:disabled, [aria-disabled="true"], :where([data-reduce-motion="true"], [data-eu-glass-reduced="true"]) *) {
     [data-slot="close-button-icon"] > path { transform-origin: center; transition: scale 145ms ease-out; }
     &:is(:focus-visible,:active) [data-slot="close-button-icon"] > path { scale: .86; }
-    @media (hover:hover) and (pointer:fine) {
-      &:hover [data-slot="close-button-icon"] > path { scale: .86; }
+    @media (any-hover:hover) and (any-pointer:fine) {
+      &:hover:not(:where([data-eu-touch] *)) [data-slot="close-button-icon"] > path { scale: .86; }
     }
   }
 }

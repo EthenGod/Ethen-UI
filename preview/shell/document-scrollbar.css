@@ -82,15 +82,14 @@ html:has(.eu-proof-root[data-library="glass"][data-eu-mode="light"]) {
 .eu-document-scrollbar { display: none; }
 @media screen and (forced-colors: none) {
   html[data-eu-document-rail] {
-    --eu-doc-reserved: calc(var(--eu-doc-rail) * var(--eu-doc-reveal));
+    --eu-doc-reserved: 0px;
     --eu-doc-rail-motion: 200ms ease-in;
     transition: --eu-doc-reveal var(--eu-doc-rail-motion);
     scrollbar-width: none;
   }
-  /* Keep dense controls stationary. The rail still follows the same reveal. */
-  html[data-eu-document-rail][data-eu-document-layout="overlay"] { --eu-doc-reserved: 0px; }
-  @media (max-width: 640px) {
-    html[data-eu-document-rail]:not([data-eu-document-layout="reserve"]) { --eu-doc-reserved: 0px; }
+  /* Opt in only when moving the browsing column won't shift controls. */
+  html[data-eu-document-rail][data-eu-document-layout="reserve"] {
+    --eu-doc-reserved: calc(var(--eu-doc-rail) * var(--eu-doc-reveal));
   }
   html[data-eu-document-rail][data-eu-document-gap] {
     --eu-doc-reveal: 1;

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { launchMixedPointers } from './check-input-capabilities.mjs'
 import { chromium, expect } from '@playwright/test'
 
 const [baseUrl = 'http://127.0.0.1:4184/', output = 'artifacts/default-control-details', phase = 'after'] = process.argv.slice(2)
@@ -61,7 +62,7 @@ async function menu(width, touch, font, mode) {
     await picker.press('ArrowDown')
     await expect(panel).toHaveCSS('opacity', '1')
     const keyboardHeight = await items.first().evaluate(el => el.offsetHeight)
-    if (phase === 'after' && font === 16) assert.equal(keyboardHeight, touch ? 44 : 40)
+    if (phase === 'after' && font === 16) assert.equal(keyboardHeight, 44)
     await page.keyboard.press('End')
     await expect(items.last()).toBeFocused()
     await expect(items.nth(1)).toHaveAttribute('aria-selected', 'true')
@@ -104,10 +105,9 @@ async function menu(width, touch, font, mode) {
     }
     assert.equal(shape.marks, 0)
     if (touch) assert(shape.rowHeight >= 44)
-    if (phase === 'after' && touch && font === 16) assert.equal(shape.height, 142)
-    if (phase === 'after' && !touch && font === 16) {
-      assert.equal(shape.rowHeight, 40)
-      assert.equal(shape.height, 130)
+    if (phase === 'after' && font === 16) {
+      assert.equal(shape.rowHeight, 44)
+      assert.equal(shape.height, 142)
       assert(parseFloat(shape.rowRadius) > 6 && parseFloat(shape.radius) > parseFloat(shape.rowRadius))
     }
     report.menus.push({ width, touch, font, mode, ...shape })
@@ -117,8 +117,7 @@ async function menu(width, touch, font, mode) {
 async function hybridMenu() {
   // Blink exposes both pointers in CSS. Dispatch touch input directly so enabling
   // touchscreen emulation does not replace the primary mouse with a coarse pointer.
-  const hybrid = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
-    args: ['--blink-settings=availablePointerTypes=6,primaryPointerType=4,availableHoverTypes=3,primaryHoverType=2,maxTouchPoints=5'] })
+  const hybrid = await launchMixedPointers()
   try {
     const page = await hybrid.newPage({ viewport: { width: 1027, height: 1180 } })
     const client = await page.context().newCDPSession(page)
@@ -152,8 +151,8 @@ async function hybridMenu() {
       assert.equal(rows.length, 3)
       assert(rows.every(([top, h], i) => i === 0 || top >= rows[i - 1][0] + rows[i - 1][1]))
       if (phase === 'after') {
-        const rowHeight = openWith === 'mouse' ? 40 : 44
-        assert(rows.every(([, h]) => h === rowHeight), 'Hybrid ' + openWith + ' opening must size each row from the opener')
+        const rowHeight = 44
+        assert(rows.every(([, h]) => h === rowHeight), 'Hybrid ' + openWith + ' opening must preserve the same target size')
         assert.equal(height, 3 * rowHeight + 10)
       }
 
@@ -174,11 +173,11 @@ async function hybridMenu() {
       await expect(picker).toContainText(label)
       await expect(picker).toBeFocused()
 
-      // The keyboard uses the primary fine pointer fallback, including after a touch opening.
+      // Opening by keyboard must also preserve row height after a touch opening.
       await picker.press('ArrowDown')
       await expect(panel).toHaveCSS('opacity', '1')
       const keyboardRows = await geometry()
-      if (phase === 'after') assert(keyboardRows.every(([, h]) => h === 40))
+      if (phase === 'after') assert(keyboardRows.every(([, h]) => h === 44))
       await expect(panel.getByRole('option', { name: label })).toHaveAttribute('aria-selected', 'true')
       await page.keyboard.press('Escape')
       await expect(panel).toHaveCount(0)

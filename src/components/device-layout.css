@@ -1,0 +1,20 @@
+/* Device changes never resize the default UI. A dedicated opt-in wrapper
+   interpolates one inherited length so siblings move with the controls. */
+@property --eu-device-target {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 44px;
+}
+
+[data-eu-device-layout="adaptive"],
+[data-eu-device-layout="stable"] { --eu-device-target: 44px; }
+
+@media (any-pointer: fine) and (not (any-pointer: coarse)) {
+  [data-eu-device-layout="adaptive"] { --eu-device-target: 32px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-eu-device-layout="adaptive"]:not(
+    [data-reduce-motion="true"], [data-reduce-motion="true"] *,
+    [data-eu-glass-reduced="true"], [data-eu-glass-reduced="true"] *
+  ) { transition: --eu-device-target 180ms ease-out; }
+}

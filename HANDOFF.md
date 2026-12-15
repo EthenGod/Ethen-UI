@@ -2,6 +2,10 @@
 
 ## 当前入口
 
+从 `3745042` 继续的稳定布局与混合输入检查见[设计规范](DESIGN.md#设置条目的留白)和[输入切换回归](docs/MAINTENANCE.md#指针能力和输入切换)。复验默认「开关与复选」请固定 1234 × 1261、深色，在同一页切换鼠标与触控。五行各 44px，加分隔区共 237px。设备适配仅供宿主显式启用。两套内联搜索建议在适配容器内也保持至少 44px 行高，复验脚本见 `scripts/check-device-layout.mjs`。
+
+两套展厅和交互样板的一级滚动条默认浮层，使用 `?rail=reserve` 对照留位。运行 `npm run test:browser` 中的 `gallery-detail-motion-and-sheet-slider` 复核显隐与切页。
+
 两套界面统一字体角色，接入应用需[从官方单独准备 MiSans](README.md#在接入项目内置字体)。仓库与安装包只带三款 OFL 字体。普通 CI 走 Noto 回退，[字体专项](docs/MAINTENANCE.md#字体与截图复核)需私有原件。线上展厅独立更新。
 
 独立图标复验以 `7684d43b` 为对照。运行 `npm run review:icons` 查看 [图标与动效](docs/verification/details-2026-12-14.md#独立图标预览)，产物只用于单独复核。

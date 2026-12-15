@@ -50,6 +50,19 @@
 .eu-scroll-body > .eu-scroll-viewport { border-radius: var(--dk-radius, var(--eu-radius-md, 10px)); }
 .eu-scroll-frame > .eu-scroll-viewport { scrollbar-width: none; }
 .eu-scroll-frame.eu-scroll-code { border-radius: var(--suite-radius, 8px); }
+/* Only fade the open ends of a scrolling choice list. The thumb, focus
+   outline on the field and the outer glass surface stay outside the mask. */
+.eu-select-field__popover .eu-scroll-viewport { border-radius: var(--eu-radius-sm); }
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  :is(.eu-suite-suggestion-scroll, .eu-spot-scroll, .eu-select-field__popover > .eu-scroll-frame)
+    > .eu-scroll-viewport[data-has-overflow-y] {
+    --eu-fade-start: min(12px, 15%, var(--scroll-area-overflow-y-start, 0px));
+    --eu-fade-end: min(12px, 15%, var(--scroll-area-overflow-y-end, 0px));
+    mask-image: linear-gradient(to bottom,
+      transparent calc(var(--eu-fade-start) * .25), #000 var(--eu-fade-start),
+      #000 calc(100% - var(--eu-fade-end)), transparent calc(100% - var(--eu-fade-end) * .25));
+  }
+}
 .eu-scroll-code .eu-scroll-viewport { white-space: pre; overflow-wrap: normal; }
 /* The rail uses the code block's existing bottom inset. Its hit area stays
    still for max-height blocks and for single long lines with intrinsic height. */

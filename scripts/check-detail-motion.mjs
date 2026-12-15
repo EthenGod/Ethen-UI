@@ -33,15 +33,19 @@ async function picker(page, glass, reduced) {
   await trigger.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
   await trigger.hover()
   await expect(rail).toHaveCSS('opacity', '1')
-  const main = page.locator('.eu-suite-main')
-  const before = await main.boundingBox()
+
+  const geometry = () => trigger.evaluate(el => [el, document.querySelector('.eu-suite-main')].map(node => {
+    const { x, width } = node.getBoundingClientRect()
+    return [x, width]
+  }))
+  const before = await geometry()
   await trigger.click()
   await expect(rail).toHaveCSS('opacity', '0')
+  assert.deepEqual(await geometry(), before)
   await page.keyboard.press('Escape')
   await expect(rail).toHaveCSS('opacity', '1')
   await expect(trigger).toBeFocused()
-  const after = await main.boundingBox()
-  assert.equal(before.width, after.width)
+  assert.deepEqual(await geometry(), before)
   const count = await page.evaluate(() => window.detailEvents.filter(e => e.kind === 'rail').length)
   assert.equal(count, reduced ? 0 : 2)
 }
@@ -144,7 +148,7 @@ export async function checkDetailMotion(browser, base) {
         const main = page.locator('.eu-suite-main')
         const gap = glass ? 10 : 12
         const reserved = await main.evaluate(el => innerWidth - el.getBoundingClientRect().width)
-        assert.equal(reserved, reduced ? 0 : gap)
+        assert.equal(reserved, 0)
         // Navigating to the sample creates a fresh document.
         const transitions = await page.evaluate(() => window.detailEvents.map(e => e.kind))
         const layout = reduced ? 'reserve' : 'overlay'

@@ -105,9 +105,7 @@
     .dk-picker-glass { contain: layout; }
     /* The committed value stays distinct while keyboard focus moves to another row. */
     select[data-dk-picker] option:checked { font-weight: 600; }
-    @media (any-pointer: coarse) {
-      select[data-dk-picker] option { min-block-size: max(44px, var(--dk-control-height)); }
-    }
+    select[data-dk-picker] option { min-block-size: max(var(--eu-device-target, 44px), var(--dk-control-height)); }
   }
 
   /* The upstream text input was opaque. This glass-field extension keeps native
@@ -221,7 +219,7 @@
     background-color: color-mix(in srgb, var(--dk-text) 5%, transparent);
     transition: background-color var(--dk-fast) ease-out;
   }
-  .dk-dialog-header > .dk-button:is([data-hovered], [data-pressed]) svg {
+  .dk-dialog-header > .dk-button:is([data-hovered]:where(:hover):not(:where([data-eu-touch] *)), [data-pressed]) svg {
     background-color: color-mix(in srgb, var(--dk-text) 12%, transparent);
   }
   @media (max-width: 26rem), (max-height: 30rem) {

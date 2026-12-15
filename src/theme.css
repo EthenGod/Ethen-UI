@@ -142,10 +142,11 @@
   border-radius: var(--eu-button-radius);
   padding-inline: 16px;
   font-size: var(--eu-control-font-size);
-  font-weight: 550;
+  font-weight: 500;
   letter-spacing: 0;
   transition: transform var(--eu-enter) var(--eu-spring), background-color var(--eu-fast) ease-out, border-color var(--eu-fast) ease-out, box-shadow var(--eu-fast) ease-out;
 }
+.eu-theme :where(.button--primary, .button--danger) { font-weight: 600; }
 .eu-theme :where(.button--sm) { --eu-button-radius: var(--eu-radius-sm); --eu-button-size: 32px; padding-inline: 12px; font-size: var(--eu-type-caption); }
 .eu-theme :where(.button--lg) { --eu-button-radius: 12px; --eu-button-size: 44px; padding-inline: 20px; font-size: var(--eu-type-body); }
 .eu-theme :where(.button-group .button) { border-radius: 0; }
@@ -520,7 +521,7 @@
   font-size: var(--eu-dialog-title);
   line-height: var(--eu-dialog-title-line);
   font-weight: 600;
-  letter-spacing: -.02em;
+  letter-spacing: var(--eu-tracking-title);
   overflow-wrap: anywhere;
 }
 .eu-theme :where(.modal__close-trigger, .drawer__close-trigger) {

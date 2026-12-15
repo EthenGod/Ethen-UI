@@ -1,6 +1,7 @@
 /* Local faces only. Also opt in the standalone review pages without styling a host's root. */
 :where(.eu-theme, .eu-glass-theme, .eu-typography) {
-  --eu-font-ui: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans", "Noto Sans CJK SC", system-ui, sans-serif;
+  --eu-font-ui: "Open Sans", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont,
+    "Noto Sans", "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   --eu-font-mono: "Cascadia Code", "SFMono-Regular", Consolas, "DejaVu Sans Mono", "Noto Sans Mono CJK SC", ui-monospace, monospace;
   --eu-font-reading: "Songti SC", "Noto Serif CJK SC", SimSun, serif;
   --eu-font-display: Baskervville, Georgia, "Liberation Serif", var(--eu-font-reading);
@@ -8,6 +9,8 @@
   --eu-type-body: max(14px, .875rem);
   --eu-type-heading: max(17px, 1.0625rem);
   --eu-type-title: max(26px, 1.625rem);
+  --eu-tracking-heading: -.01em;
+  --eu-tracking-title: -.02em;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }

@@ -14,6 +14,16 @@ const settings = { ...captureOptions, viewport: { width: 1234, height: 1208 }, r
 const report = { platform: process.platform, browser: browser.version(), settings, scenes: {} }
 const families = new Map()
 
+// Replace text only in a separate test view. Keep the controls, their DOM
+// structure and their inherited styles so a theme override stays observable.
+const mixed = [
+  ['heading', 'ui', '.eu-suite-intro h1', '搜索 Ethen UI · 项目 08', 26],
+  ['section', 'ui', '.eu-suite-section-title h2', '图层 Layers 03 / 12', 17],
+  ['hint', 'ui', '.eu-suite-section-title > span', '快捷键 Ctrl + K　字号 12 px　进度 64%', 12],
+  ['identifier', 'mono', '.eu-suite-card-foot code', '编号 ID 1Il-O0', 12],
+  ['button', 'ui', '.eu-suite-stage .button--primary, .eu-suite-stage .eu-lg-save-label', '项目 A8', 14],
+]
+
 async function inspect(page, name, samples) {
   await settledFrame(page)
   const cdp = await page.context().newCDPSession(page)
@@ -22,7 +32,7 @@ async function inspect(page, name, samples) {
     await cdp.send('CSS.enable')
     const { root } = await cdp.send('DOM.getDocument')
     const scene = report.scenes[name] = {}
-    for (const [key, role, selector] of samples) {
+    for (const [key, role, selector, text, px] of samples) {
       const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector })
       assert(nodeId, name + ' ' + selector)
       const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId })
@@ -35,6 +45,22 @@ async function inspect(page, name, samples) {
       }, role)
       assert(fonts.length, name + ' ' + selector)
       scene[key] = { role, stack, size, weight, fonts }
+      if (text) {
+        const el = page.locator(selector).first()
+        assert((await el.innerText()).includes(text), name + ' ' + selector)
+        assert.equal(size, px + 'px')
+        const fits = await el.evaluate((n, text) => {
+          const box = n.closest('button') ?? n
+          const range = document.createRange()
+          range.selectNodeContents([...n.childNodes].find(child => child.nodeValue === text))
+          const lines = [...range.getClientRects()]
+          return box.scrollWidth <= box.clientWidth + 1 && lines.length > 0 &&
+            Math.max(...lines.map(r => r.top)) < Math.min(...lines.map(r => r.bottom))
+        }, text)
+        assert(fits, name + ' ' + key)
+        scene[key].sample = text
+        scene[key].tracking = await el.evaluate(n => getComputedStyle(n).letterSpacing)
+      }
       if (!mode) {
         assert.equal(stack, expected, name + ' ' + role)
         if (!families.has(role)) families.set(role, stack)
@@ -48,6 +74,10 @@ async function inspect(page, name, samples) {
 try {
   for (const skin of ['default', 'glass']) {
     const page = await browser.newPage(settings)
+    const downloads = []
+    page.on('request', request => {
+      if (request.resourceType() === 'font') downloads.push(request.url())
+    })
     await page.goto(gallery + '#' + skin)
     await expect(page.locator('.eu-suite-root')).toHaveAttribute('data-library', skin)
     await expect(page.locator('[data-component]')).toHaveCount(skin === 'glass' ? 11 : 13)
@@ -73,12 +103,31 @@ try {
       ['brand', 'ui', '.eu-icon-review strong'], ['heading', 'ui', 'h1'],
       ['label', 'ui', '[data-icon] small'], ['count', 'mono', '.eu-icon-filters span'],
     ])
+    await page.goto(gallery + '#' + skin)
+    await expect(page.locator('.eu-suite-root')).toHaveAttribute('data-library', skin)
+    for (const [, , selector, text] of mixed) {
+      await page.locator(selector).first().evaluate((el, text) => {
+        const node = [...el.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.nodeValue.trim())
+        if (!node) throw new Error('Missing text for ' + text)
+        node.nodeValue = text
+      }, text)
+    }
+    await inspect(page, skin + '-mixed', mixed)
+    if (!mode) assert.deepEqual(downloads, [], skin + ' should use local fonts')
     await page.close()
   }
   if (!mode) {
     assert.equal(new Set(families.values()).size, 4)
     // Compare resolved families, independent of the weight chosen for a run.
     const faces = run => [...new Set(run.fonts.map(f => f.familyName))].sort()
+    const styles = run => run.fonts.map(f => f.postScriptName).sort()
+    for (const [key] of mixed) {
+      const a = report.scenes['default-mixed'][key]
+      const b = report.scenes['glass-mixed'][key]
+      assert.equal(a.weight, b.weight, key)
+      assert.equal(a.tracking, b.tracking, key)
+      assert.deepEqual(styles(a), styles(b), key)
+    }
     for (const key of ['brand', 'heading']) {
       const expected = faces(report.scenes.default[key])
       for (const name of ['glass', 'default-icons', 'glass-icons']) {

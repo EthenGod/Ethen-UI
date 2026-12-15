@@ -227,7 +227,7 @@ registry 提供 AI 规则与默认设置页模板，不是已经托管的公共�
 
 按 [字体分工](../DESIGN.md#字体分工) 选择角色。两套 CSS 入口均单独引入 `src/typography.css`。玻璃通过适配层覆盖上游字体，保留上游快照。独立报告嵌入同一份样式，不在模板里另写字体列表。图标静态页和复核页用 `eu-typography` 显式启用，避免修改接入项目的全局根样式。
 
-静态对照使用同一浏览器版本、操作系统、已装字体、语言、视口、缩放与主题。复核入口共用 `captureOptions`（zh-CN、DPR 1），用 `settledFrame` 等待字体和画面稳定。记录动画过程时按原时点采帧。Linux 中文截图环境需有简体字形，推荐 Noto Sans、Noto Sans CJK SC、Noto Serif CJK SC、DejaVu Sans Mono 和 Liberation Serif。跨平台只比较角色、回退和可读性。
+静态对照使用同一浏览器版本、操作系统、已装字体、语言、视口、缩放与主题。复核入口共用 `captureOptions`（zh-CN、DPR 1），用 `settledFrame` 等待字体和画面稳定。记录动画过程时按原时点采帧。Linux 中文截图环境需有简体字形，推荐 Open Sans（常规、半粗、粗体）、Noto Sans、Noto Sans CJK SC、Noto Serif CJK SC、DejaVu Sans Mono 和 Liberation Serif。跨平台只比较角色、回退和可读性。
 
 运行 `npm run verify` 和 `npm run review:icons` 后，分别提供 `out/`、`artifacts/icons/` 的 HTTP 服务。在同一环境用同一脚本对照，旧版加 `--baseline` 只记录。将以下两个地址换成对应构建的根地址，保留尾斜杠。
 
@@ -235,7 +235,7 @@ registry 提供 AI 规则与默认设置页模板，不是已经托管的公共�
 node scripts/check-typography.mjs http://127.0.0.1:4184/ http://127.0.0.1:4221/ artifacts/typography/after
 ```
 
-逐页查看 PNG 和 `fonts.json`。记录来自 Chromium 的实际字形统计，包含系统、浏览器、视口、CSS 字族和实际字体。再以窄窗检查换行、按钮、代码和标题裁切。不要用 Linux 的记录替代 Windows 实测。
+逐页查看 PNG 和 `fonts.json`。记录来自 Chromium 的实际字形统计，包含系统、浏览器、视口、CSS 字族和实际字体。两张 `-mixed` 截图在独立页面中只替换文本节点，保留真实标题、提示、主按钮和代码样式。用完全相同的中英混排样本对比字号、字重、字距和 PostScript 字体名，确认单行容得下。保留原文截图供复核。再以窄窗检查换行、按钮、代码和标题裁切。不要用 Linux 的记录替代 Windows 实测。
 
 ## 展厅与文档示例复核
 

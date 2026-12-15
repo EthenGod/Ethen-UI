@@ -71,7 +71,7 @@
 }
 .eu-proof-heading, .eu-proof-figure figcaption, .eu-proof-footer, .eu-proof-code-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .eu-proof-heading { align-items: center; margin-bottom: 22px; }
-.eu-proof-heading h1 { margin: 0; font: 650 var(--eu-preview-title)/1.25 var(--eu-preview-font); letter-spacing: -.035em; }
+.eu-proof-heading h1 { margin: 0; font: 650 var(--eu-preview-title)/1.25 var(--eu-preview-font); letter-spacing: var(--eu-tracking-title); }
 .eu-proof-spread { display: grid; grid-template-areas: "proof settings"; grid-template-columns: minmax(0, 1.66fr) minmax(300px, 1fr); align-items: start; gap: clamp(20px, 2.4vw, 36px); }
 .eu-proof-figure { grid-area: proof; min-width: 0; margin: 0; }
 .eu-proof-mat {
@@ -111,7 +111,7 @@
 .eu-proof-figure figcaption span + span { font: 500 var(--eu-preview-caption)/1.5 var(--eu-font-mono); color: var(--proof-muted); }
 .eu-proof-figure figcaption i, .eu-proof-footer i { font-style: normal; margin: 0 4px; opacity: .75; }
 .eu-proof-settings { grid-area: settings; position: relative; display: flex; flex-direction: column; gap: 20px; padding: clamp(18px, 2.2vw, 28px); min-width: 0; }
-.eu-proof-settings h2 { margin: 0; font-size: var(--eu-preview-heading); font-weight: 620; letter-spacing: -.045em; }
+.eu-proof-settings h2 { margin: 0; font-size: var(--eu-preview-heading); font-weight: 600; letter-spacing: var(--eu-tracking-heading); }
 .eu-proof-fields { display: grid; min-width: 0; }
 /* The title has one validation line. Keep the adjacent picker and preview
    button in place while the user deletes or retypes the last character. */

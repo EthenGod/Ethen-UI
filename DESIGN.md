@@ -27,7 +27,9 @@
 | 阅读标题 | `--eu-font-reading` | 文稿标题使用宋体或衬线字，正文由阅读设置调节 |
 | 封面展示字 | `--eu-font-display` | 影集封面保留西文衬线字，中文回退到阅读标题字族。玻璃卡片中的装饰字母保留 Georgia 风格 |
 
-只使用本地字体，不依赖远程字体服务。Windows 优先 Segoe UI Variable Text 或 Segoe UI 搭配微软雅黑，macOS 走系统字与苹方，Linux 优先 Noto Sans 与 Noto Sans CJK SC。缺字由平台补齐。宿主如需定制，可在两个主题根上同时覆盖对应变量。样式表设置的字族顺序不能证明浏览器实际用了哪款字体。
+界面首选本机的 Open Sans 搭配 Noto Sans CJK SC（简体中文），也可使用思源黑体 SC。两套组件和展厅都不下载字体。缺少首选字体时，Windows 依次考虑 Segoe UI Variable Text、Segoe UI 与微软雅黑，macOS 使用系统字与苹方，Linux 可回退到 Noto Sans。实际结果由本机字库逐字决定。宿主可在两个主题根上覆盖对应变量。
+
+12px 提示与 14px 正文保持自然字距。编号中需要区分 `1Il` 或 `O0` 时使用等宽字。普通按钮用 500，主按钮用 600，避免小号次级操作与主要操作一样重。17px 分区标题沿用 600 和 `--eu-tracking-heading`（−0.01em）。页名和弹层标题使用 `--eu-tracking-title`（−0.02em），窄窗也不额外挤压字距。字库缺少中间字重时检查浏览器实际匹配的字形。
 
 ## 默认风格
 

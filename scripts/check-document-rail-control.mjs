@@ -22,11 +22,11 @@ function pageRailState() {
 
 export async function checkDocumentRailControl(browser, base) {
   const checks = []
-  for (const skin of ['default', 'glass']) {
+  for (const skin of ['default', 'glass']) for (const reserve of [false, true]) {
     const p = await browser.newPage({ viewport: { width: 1019, height: 700 } })
     try {
       await p.clock.install()
-      await p.goto(base + '?mode=dark#' + skin)
+      await p.goto(base + (reserve ? '?rail=reserve&mode=dark#' : '?mode=dark#') + skin)
       const shell = p.locator('.eu-suite-root')
       await expect(shell).toHaveAttribute('data-library', skin)
       const rail = p.locator('body > .eu-document-scrollbar')
@@ -52,7 +52,7 @@ export async function checkDocumentRailControl(browser, base) {
       const middle = await state()
       assert(exit > 0 && exit < 1)
       assert(Math.abs(middle.alpha - middle.gap / fullGap) < .001, 'handle and layout share the same progress')
-      assert(Math.abs(middle.body - (middle.width - middle.gap) / 2) < 1, 'content recenters in the actual resized rectangle')
+      assert(Math.abs(middle.body - (middle.width - (reserve ? middle.gap : 0)) / 2) < 1, 'only reserve mode moves content during reveal')
       assert.equal(middle.rootWidth, visible.rootWidth, 'only content reserves space')
       assert.equal(middle.headerWidth, visible.headerWidth, 'the full heading preserves its width')
       assert(Math.abs(middle.header - middle.width / 2) < 1, 'the heading stays centered independently')
@@ -125,13 +125,13 @@ export async function checkDocumentRailControl(browser, base) {
       await expect.poll(async () => (await state()).gap, { message: `${skin}: wheel resumes after portal close` }).toBe(fullGap)
 
       const widths = []
-      for (const width of [1101, 1100, 941, 721, 720, 719, 320, 1019]) {
+      for (const width of [1101, 1100, 941, 721, 720, 719, 641, 640, 320, 1019]) {
         await p.setViewportSize({ width, height: 700 })
         await p.mouse.move(150, 155)
         await expect.poll(async () => (await state()).gap, { message: `${skin}: pointer reveals gutter after resize ${width}px` }).toBe(fullGap)
         const current = await state()
         assert.equal(current.overflowX, false)
-        assert(Math.abs(current.body - (width - (width <= 640 ? 0 : fullGap)) / 2) < 1)
+        assert(Math.abs(current.body - (width - (reserve ? fullGap : 0)) / 2) < 1)
         assert(Math.abs(current.header - width / 2) < 1)
         widths.push(width)
       }
@@ -139,7 +139,7 @@ export async function checkDocumentRailControl(browser, base) {
       await p.mouse.move(-12, 180)
       await expect.poll(async () => (await state()).gap, { message: `${skin}: reduced-motion pointer exit` }).toBe(0)
       assert.equal(await p.locator('html').evaluate(el => getComputedStyle(el).transitionDuration), '0s')
-      checks.push({ skin, visible, middle, returning, inactiveWheel, widths })
+      checks.push({ skin, reserve, visible, middle, returning, inactiveWheel, widths })
     } finally {
       await p.close()
     }

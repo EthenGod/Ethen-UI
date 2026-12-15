@@ -1,9 +1,8 @@
-/* Local faces only. Also opt in the standalone review pages without styling a host's root. */
 :where(.eu-theme, .eu-glass-theme, .eu-typography) {
-  --eu-font-ui: "Open Sans", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont,
+  --eu-font-ui: "Ethen Open Sans", "Ethen MiSans", "Ethen Noto SC", "Open Sans", "MiSans VF", "MiSans", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont,
     "Noto Sans", "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-  --eu-font-mono: "Cascadia Code", "SFMono-Regular", Consolas, "DejaVu Sans Mono", "Noto Sans Mono CJK SC", ui-monospace, monospace;
-  --eu-font-reading: "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+  --eu-font-mono: "Cascadia Code", "SFMono-Regular", Consolas, "DejaVu Sans Mono", "Noto Sans Mono CJK SC", ui-monospace, monospace, "Ethen MiSans", "Ethen Noto SC";
+  --eu-font-reading: "Songti SC", "Noto Serif CJK SC", SimSun, "Ethen MiSans", "Ethen Noto SC", serif;
   --eu-font-display: Baskervville, Georgia, "Liberation Serif", var(--eu-font-reading);
   --eu-type-caption: max(12px, .75rem);
   --eu-type-body: max(14px, .875rem);

@@ -25,6 +25,22 @@ npm install ./vendor/ethengod-ui-0.1.0.tgz
 
 样式已编译。目标项目支持 ESM、JSX 与 CSS 导入即可，不需要为组件库再配置 Tailwind 插件。
 
+### 在接入项目内置字体
+
+两套样式都带 Open Sans 拉丁可变字和完整的 Noto Sans CJK SC Regular 回退字库。中文界面首选 MiSans，需在目标应用构建前单独准备。开发机和私有 CI 都使用同一官方原件，无需在系统安装字体。
+
+1. 从[小米官方下载页](https://hyperos.mi.com/font/download)阅读许可，下载简体中文 MiSans，解压并在仓库外保存 `MiSans/可变字体/MiSansVF.ttf`。不要转换、裁剪或把原包放进公共仓库、组件包、下载区。
+2. 在应用根目录执行下方命令。脚本校验原件后生成 `ethen-fonts/`，相同输入可重复执行。遇到版本不符先核对[来源和摘要](THIRD-PARTY.md)，不要跳过校验。
+3. 在应用主入口加 `import './ethen-fonts/fonts.css'`（入口在 `src/` 时用 `../ethen-fonts/fonts.css`），保留原有主题 CSS 导入。构建工具须把 CSS 中的相对 URL 作为同源资源输出。不要预加载 Noto。
+4. 在软件「关于」或授权信息页注明「本软件使用了 MiSans 字体」，并把 `ethen-fonts/NOTICE.txt` 的完整内容随软件提供。字体只随应用嵌入，禁止将 MiSans 作为独立资源再分发。[小米 FAQ](https://hyperos.mi.com/font/faq)
+5. 离线打开成品，检查「保存 A8」分别使用 MiSans VF 和 Open Sans，再屏蔽 MiSans 验证 Noto Sans CJK SC。缺少原件时仍可用内置回退预览，不能据此认定首选字体已接入。
+
+```sh
+node node_modules/@ethengod/ui/scripts/prepare-fonts.mjs "/path/to/MiSans/可变字体/MiSansVF.ttf"
+```
+
+组件库本地展厅在源码根运行 `node scripts/prepare-fonts.mjs "/path/to/MiSansVF.ttf"` 后重新构建，展厅、交互样板和独立图标页会自动加载。无私有输入的仓库构建使用 Noto。不要把本机带字体的验收产物放进公开下载。
+
 ## 默认风格
 
 使用 `Theme`、普通组件名称和 `styles.css`。默认蓝色强调、中性表面、常规 40px 控件；明暗默认深色，传入 `mode="system"` 跟随系统。

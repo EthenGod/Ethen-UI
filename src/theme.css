@@ -142,7 +142,7 @@
   border-radius: var(--eu-button-radius);
   padding-inline: 16px;
   font-size: var(--eu-control-font-size);
-  font-weight: 500;
+  font-weight: 420;
   letter-spacing: 0;
   transition: transform var(--eu-enter) var(--eu-spring), background-color var(--eu-fast) ease-out, border-color var(--eu-fast) ease-out, box-shadow var(--eu-fast) ease-out;
 }
@@ -179,6 +179,11 @@
   box-shadow: 0 1px 2px #17223605;
 }
 .eu-theme :where(.button--outline) { border-color: var(--eu-control-border); }
+/* Only soften the resting edge. Leave active and keyboard feedback intact. */
+.eu-theme :where(.button:is(.button--secondary, .button--outline):not(
+  :hover, :focus-visible, :disabled, [data-hovered], [data-pressed], [data-focus-visible],
+  [data-pending], [aria-disabled="true"], [aria-pressed="true"]
+)) { border-color: color-mix(in srgb, var(--eu-control-border) 48%, transparent); }
 .eu-theme :where(.button--ghost) { --button-fg: var(--eu-muted); }
 .eu-theme :where(.button--ghost:not(:disabled)) { --button-fg: var(--eu-secondary-text); }
 .eu-theme :where(.button--danger:not(:disabled)) {
@@ -243,7 +248,7 @@
 .eu-theme :where(.input, .select__trigger, .search-field__group, .textarea) { border-radius: var(--eu-radius-md); }
 .eu-theme :where(.input, .select__trigger, .search-field__group) { min-height: var(--eu-control-height); }
 .eu-theme :where(.input, .select__trigger, .select__value, .textarea, .search-field__input) { font-size: var(--eu-control-font-size); }
-.eu-theme :where(.select__value) { min-inline-size: 0; overflow-wrap: anywhere; }
+.eu-theme :where(.select__value) { min-inline-size: 0; overflow-wrap: anywhere; position: relative; top: 1px; }
 /* One line plus two 4px insets and the border. A fixed input height
    clips large text while the adjacent select grows with its label. */
 .eu-theme[data-eu-density="compact"] :where(.input, .select__trigger) {

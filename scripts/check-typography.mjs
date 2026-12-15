@@ -7,7 +7,7 @@ import { chromium, expect } from '@playwright/test'
 import { captureOptions, settledFrame } from './design-screenshot.mjs'
 
 const [gallery, icons, output, mode] = process.argv.slice(2)
-assert(gallery?.endsWith('/') && icons?.endsWith('/') && output && (!mode || mode === '--baseline'))
+assert(gallery?.endsWith('/') && icons?.endsWith('/') && output && (!mode || ['--baseline', '--misans', '--blocked'].includes(mode)))
 mkdirSync(output, { recursive: true })
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
 const settings = { ...captureOptions, viewport: { width: 1234, height: 1208 }, reducedMotion: 'reduce', colorScheme: 'dark' }
@@ -61,7 +61,7 @@ async function inspect(page, name, samples) {
         scene[key].sample = text
         scene[key].tracking = await el.evaluate(n => getComputedStyle(n).letterSpacing)
       }
-      if (!mode) {
+      if (mode !== '--baseline') {
         assert.equal(stack, expected, name + ' ' + role)
         if (!families.has(role)) families.set(role, stack)
         assert.equal(stack, families.get(role), name + ' ' + selector)
@@ -78,6 +78,7 @@ try {
     page.on('request', request => {
       if (request.resourceType() === 'font') downloads.push(request.url())
     })
+    if (mode === '--blocked') await page.route(/MiSansVF.*\.ttf$/, route => route.abort())
     await page.goto(gallery + '#' + skin)
     await expect(page.locator('.eu-suite-root')).toHaveAttribute('data-library', skin)
     await expect(page.locator('[data-component]')).toHaveCount(skin === 'glass' ? 11 : 13)
@@ -113,10 +114,20 @@ try {
       }, text)
     }
     await inspect(page, skin + '-mixed', mixed)
-    if (!mode) assert.deepEqual(downloads, [], skin + ' should use local fonts')
+    if (mode !== '--baseline') {
+      if (mode === '--blocked') assert(downloads.some(url => url.includes('MiSansVF')), 'Missing MiSans request')
+      assert(downloads.every(url => [gallery, icons].some(root => url.startsWith(root))), 'External font request')
+      const expected = mode === '--misans' ? 'MiSansVF' : 'NotoSansCJKsc-Regular'
+      for (const [key, role] of mixed) {
+        if (role !== 'ui') continue
+        const { fonts } = report.scenes[skin + '-mixed'][key]
+        assert(fonts.some(f => f.isCustomFont && f.postScriptName === expected), skin + ' ' + key + JSON.stringify(fonts))
+        assert(fonts.some(f => f.isCustomFont && f.familyName.startsWith('Open Sans')), key + JSON.stringify(fonts))
+      }
+    }
     await page.close()
   }
-  if (!mode) {
+  if (mode !== '--baseline') {
     assert.equal(new Set(families.values()).size, 4)
     // Compare resolved families, independent of the weight chosen for a run.
     const faces = run => [...new Set(run.fonts.map(f => f.familyName))].sort()

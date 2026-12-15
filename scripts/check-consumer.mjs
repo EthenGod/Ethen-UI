@@ -113,6 +113,19 @@ createRoot(document.getElementById('root')!).render(<SearchPage />);
   writeFileSync(join(work, 'vite.config.js'), `import { writeFileSync } from 'node:fs'; export default { plugins:[{name:'verify-module-boundaries',generateBundle(_options,bundle){const modules=[]; for(const chunk of Object.values(bundle)){if(chunk.type==='chunk')for(const [id,info] of Object.entries(chunk.modules)){if(info.renderedLength>0)modules.push(id)}};writeFileSync('included-modules.json',JSON.stringify(modules));}}]};`)
   stage = 'install library tarball'
   runNpm(['install', '--ignore-scripts', './vendor/' + packed.filename], options())
+  const fontInput = process.env.ETHEN_MISANS_FILE
+  const allowedFonts = new Set(['src/fonts/open-sans-latin.woff2', 'src/fonts/NotoSansCJKsc-Regular.otf'])
+  if (packed.files.some(({ path }) => path.startsWith('ethen-fonts/') ||
+    (/\.(?:[ot]tf|woff2?|ttc)$/i.test(path) && !allowedFonts.has(path)))) {
+    throw new Error('Do not redistribute privately acquired fonts in the package')
+  }
+  if (fontInput) {
+    stage = 'prepare application fonts from the official variable font'
+    execFileSync(process.execPath, ['node_modules/@ethengod/ui/scripts/prepare-fonts.mjs', resolve(fontInput)], options())
+    for (const entry of ['main.tsx', 'glass-main.tsx']) {
+      writeFileSync(join(work, entry), "\nimport './ethen-fonts/fonts.css';\n", { flag: 'a' })
+    }
+  }
   const searchResult = runBin('@ethengod/ui', 'ethen-ui', ['find', '设置'])
   if (!searchResult.includes('SettingsPage')) throw new Error('Packaged catalog CLI did not find the settings recipe')
   copyFileSync(join(work, 'node_modules/@ethengod/ui/registry/settings-starter.tsx'), join(work, 'settings-starter.tsx'))
@@ -151,6 +164,22 @@ createRoot(document.getElementById('root')!).render(<SearchPage />);
   writeFileSync(join(work, 'api.config.js'), `export default {build:{outDir:'dist-api',lib:{entry:'api-check.tsx',formats:['es'],fileName:'api'},minify:false}};`)
   runBin('vite', 'vite', ['build', '--config', 'api.config.js'])
 
+  stage = 'check packaged font assets'
+  for (const dir of ['dist', 'dist-glass']) {
+    const assets = join(work, dir, 'assets')
+    for (const name of ['open-sans-latin.woff2', 'NotoSansCJKsc-Regular.otf', ...(fontInput ? ['MiSansVF.ttf'] : [])]) {
+      const source = name === 'MiSansVF.ttf' ? resolve(fontInput) : join(installed, 'src/fonts', name)
+      const asset = readdirSync(assets).find(path => path.startsWith(name.split('.')[0] + '-'))
+      if (!asset || sha256(readFileSync(join(assets, asset))) !== sha256(readFileSync(source))) {
+        throw new Error(dir + ' missing original font ' + name)
+      }
+    }
+  }
+  if (fontInput) {
+    stage = 'offline font rendering'
+    execFileSync(process.execPath, [resolve('scripts/check-font-consumer.mjs'), work], { stdio: 'inherit' })
+  }
+
   stage = 'measure packed tarball and basic JavaScript'
   const assets = join(work, 'dist/assets')
   const basicJavaScript = readdirSync(assets).filter(file => file.endsWith('.js')).sort().map(file => {
@@ -160,6 +189,7 @@ createRoot(document.getElementById('root')!).render(<SearchPage />);
   if (basicJavaScript.length === 0) throw new Error('Missing JavaScript in the basic consumer build')
   return {
     passed: true,
+    fonts: { bundledFallback: true, offlineMiSansTest: Boolean(fontInput) },
     package: packed.filename,
     packageSha256: sha256(readFileSync(tar)),
     packedSize: packed.size,

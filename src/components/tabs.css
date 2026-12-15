@@ -49,6 +49,8 @@
   &::before, &::after { content: ""; width: calc(1rem - 4px); flex-shrink: 10000; }
 }
 .eu-theme :where(.tabs__list-container .tabs__list[data-orientation="horizontal"] > .tabs__tab) {
+  /* Keep the indicator and hit area fixed. Only rebalance text-only tabs. */
+  &:not(:has(> svg)) { padding-block: 4px 2px; }
   --eu-tab-limit: calc(100% - 2 * var(--eu-tab-edge) + var(--eu-tab-gutter));
   /* Equal-width tabs must be able to shrink the spacers, even if the
      caller keeps their labels on one line. The default strip won't shrink. */

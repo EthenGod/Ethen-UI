@@ -1,3 +1,4 @@
+import { hasLocalFonts } from './local-fonts.js'
 import { StrictMode, Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { headerPairs } from './shell/glass-gesture-policy.json'
 import { createRoot } from 'react-dom/client'
@@ -86,6 +87,7 @@ function UsageGuide({ library, open, onOpenChange }: { library: LibraryStyle; op
           <Download size={16} data-eu-icon-action="download" aria-hidden="true" /><span>下载组件库<small>v{packageVersion} · 含源码与规范</small></span>
         </ShellDownload>}
         <pre className="eu-suite-install-command" onDragStart={event => event.preventDefault()}><code>npm install ./vendor/{archiveName}</code></pre>
+        <p>{hasLocalFonts && "本软件使用了 MiSans 字体。"}接入时从小米官网下载 MiSans，按使用文档在项目内构建字体。</p>
       </section>
       <section className="eu-suite-guide-example">
         <div className="eu-suite-guide-code-title"><h3>最小用法</h3><CopyCode code={code} /></div>

@@ -225,6 +225,10 @@ registry 提供 AI 规则与默认设置页模板，不是已经托管的公共�
 
 ## 字体与截图复核
 
+按 [README](../README.md#在接入项目内置字体) 在本地生成私有字体。运行 `ETHEN_MISANS_FILE=/absolute/path/MiSansVF.ttf npm run verify`，另需已安装 Playwright Chromium。专项从下载的 TGZ 安装、执行包内脚本，核对默认和玻璃构建的字体字节及断网实际字形，覆盖缺字与阻断。常规 CI 无私有输入，只测公开包和回退。两套样式引用的 `src/fonts/` 要随包保留。公开站准备脚本只接受校验过的 OFL 文件，使用未生成私有字体的干净检出。
+
+下方截图命令默认检查无私有输入的构建。含私有字体的同一构建在命令末尾分别加 `--misans` 和 `--blocked`，核对首选字体及故障回退。不要将这三组与系统已安装字体的截图混用。
+
 按 [字体分工](../DESIGN.md#字体分工) 选择角色。两套 CSS 入口均单独引入 `src/typography.css`。玻璃通过适配层覆盖上游字体，保留上游快照。独立报告嵌入同一份样式，不在模板里另写字体列表。图标静态页和复核页用 `eu-typography` 显式启用，避免修改接入项目的全局根样式。
 
 静态对照使用同一浏览器版本、操作系统、已装字体、语言、视口、缩放与主题。复核入口共用 `captureOptions`（zh-CN、DPR 1），用 `settledFrame` 等待字体和画面稳定。记录动画过程时按原时点采帧。Linux 中文截图环境需有简体字形，推荐 Open Sans（常规、半粗、粗体）、Noto Sans、Noto Sans CJK SC、Noto Serif CJK SC、DejaVu Sans Mono 和 Liberation Serif。跨平台只比较角色、回退和可读性。

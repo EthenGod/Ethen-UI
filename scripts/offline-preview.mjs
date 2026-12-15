@@ -67,8 +67,16 @@ html = html.replace(/<link\b[^>]*>/gi, tag => {
   if (rel === 'modulepreload' || rel === 'license') return ''
   if (rel !== 'stylesheet') return tag
   const href = tag.match(/\bhref=["']([^"']+)["']/i)?.[1]
-  const css = href && assets.get(localName(href))
+  let css = href && assets.get(localName(href))
   if (typeof css !== 'string') throw new Error(`Missing offline stylesheet: ${href}`)
+  // Both standalone themes own their font declarations. In a single file each
+  // duplicated data URL would cost another complete base64 copy of the font.
+  const faces = new Set()
+  css = css.replace(/@font-face\{[^{}]*\}/g, face => {
+    if (faces.has(face)) return ''
+    faces.add(face)
+    return face
+  })
   if (/@import\s+(?:url\s*\(|["'])/i.test(css)) throw new Error('Offline CSS still contains an @import.')
   for (const match of css.matchAll(/url\(\s*(["']?)(.*?)\1\s*\)/gi)) {
     const target = match[2].trim()

@@ -33,3 +33,9 @@ Tailwind 4.3.5 只在库开发和编译阶段生成样式。消费者直接引�
 没有复制 Animate UI、React Bits、Aceternity 或 Magic UI Pro 的组件源码。以后接纳新源码时，单独记录来源、版本、许可证、必要声明和本地改动。
 
 `docs/schemas/shadcn-registry*.json` 是从官方 schema 地址保存的格式快照，用来验证 registry 产物；它们不扩充组件目录。规则条目只写入 `docs/ethen-ui.md`，不会覆盖项目已有代理规则。
+
+## 界面字体
+
+- [Open Sans](https://github.com/googlefonts/opensans) 来自 [@fontsource-variable/open-sans 5.3.1](https://www.npmjs.com/package/@fontsource-variable/open-sans/v/5.3.1) 的 `open-sans-latin-wght-normal.woff2`。随包 48,320 字节，[SIL OFL 1.1](docs/licenses/Open-Sans-OFL.txt)。
+- [Noto Sans CJK SC Regular 2.004](https://github.com/notofonts/noto-cjk/blob/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf) 为完整原版，16,437,364 字节，SHA-256 `2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b`。[SIL OFL 1.1](docs/licenses/Noto-Sans-CJK-OFL.txt)，版权见字体元数据。仅带 Regular 一款，回退时粗细与 MiSans 可变字有区别。
+- [MiSans](https://hyperos.mi.com/font/download) 不在仓库和组件包内。接入应用单独下载并原样嵌入，按[官方说明](https://hyperos.mi.com/font/faq)在软件内注明使用。已核验的官方简体中文包中 `MiSansVF.ttf` 为 20,093,424 字节，SHA-256 `0ddef90648998900175cfdca9a6f087a2544c182f130b0ad4f7e94a03a115e79`，字重轴 150–700。禁止单独分发或修改该字体。上游更新时重新核验许可、来源和实际渲染后再改摘要。

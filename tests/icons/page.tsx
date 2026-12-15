@@ -1,3 +1,4 @@
+import.meta.glob("../../ethen-fonts/fonts.css", { eager: true })
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Droplets, Eye, EyeOff, Layers2, Moon, Play, Sun } from 'lucide-react'

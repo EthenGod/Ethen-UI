@@ -1,0 +1,13 @@
+/* URLs work from both src/fonts.css and either compiled dist entry.
+   The application supplies Ethen MiSans. Do not preload the full CJK fallback. */
+@font-face {
+  font-family: "Ethen Open Sans";
+  src: url("../src/fonts/open-sans-latin.woff2") format("woff2");
+  font-weight: 300 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Ethen Noto SC";
+  src: url("../src/fonts/NotoSansCJKsc-Regular.otf") format("opentype");
+  font-display: swap;
+}

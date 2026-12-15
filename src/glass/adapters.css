@@ -122,6 +122,7 @@
       }
     }
   }
+  .dk-button { font-weight: 420; }
   .dk-button[data-variant='primary'] { font-weight: 600; }
   .dk-button[data-variant='primary'][data-size='default'] { font-size: var(--dk-body); }
   @media (prefers-reduced-motion: no-preference) {

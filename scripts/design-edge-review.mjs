@@ -282,7 +282,7 @@ async function glassCaptions(page) {
   const narrow = page.viewportSize()
   const parts = {
     segmented: { '.eu-glass-segment-label > span': 3, '.eu-lg-state': 1 },
-    slider: { '.dk-range output': 1 },
+    slider: { '.dk-range output > span': 1 },
     select: { '.dk-muted': 1 },
     buttons: { '.dk-button[data-variant="ghost"]': 1, '.eu-lg-state': 1 },
   }

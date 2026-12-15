@@ -34,10 +34,13 @@ GlassSlider 的输出在轨道末端，读数与命中面分离。图标场景�
 
 ## 指针能力和输入切换
 
-- 共用热区以 `any-pointer: coarse` 判断有无粗指针。默认开关、单选与复选由主题统一提供触控下限。展厅仅设置组内行高和分隔距离，不另设一份触控条件。玻璃开关扩大外层，保持轨道、镜片和拖动行程不变。
+- 两套风格、展厅和样板默认共用稳定几何。选择行、玻璃开关外层、搜索清除和菜单选项保留 44px 热区。输入能力只控制反馈，不控制默认布局。允许窗口断点、显式密度和长文换行。玻璃轨道、镜片和拖动行程不变。
+- 仅供需要设备适配的宿主在主题内的独立容器声明 `data-eu-device-layout="adaptive"`。容器把 `--eu-device-target` 传给选择行、玻璃开关等使用该长度的后代。仅精细指针可用时取 32px，有粗指针或能力未知时取 44px。嵌套 `data-eu-device-layout="stable"` 可恢复固定 44px。保持弹出菜单和搜索清除热区固定，避免操作途中错选。
+- 显式适配用注册长度做 180ms 缓出，随布局一起移动。系统或主题减少动效时立即落位。缺少自定义属性插值的浏览器直接切换。容器应独立，避免覆盖宿主自身的过渡。组件和展厅不主动启用。
+- 触屏按下后主题根的 `data-eu-touch` 暂停悬停绘制，避免混合设备保留鼠标命中或缓存的悬停态。下次鼠标或笔移动、按下时恢复。不要屏蔽按压、拖动或键盘焦点。
 - 悬停效果按 `any-hover: hover` 开启，精细指针动效同时看 `any-pointer: fine`。点击、拖拽、触摸滚动按本次事件的 `pointerType` 分流。不要用是否支持触屏推断用户正在触摸。
-- 默认 SelectField 按打开菜单的实际输入决定选项密度，鼠标 40px，触控或笔 44px。仅在键盘等缺少具体指针时沿用主指针回退。打开后切换设备不能改变行高。用 `scripts/check-default-control-details.mjs` 验证跨设备选择和回焦。
-- `npm run test:browser` 的 `mouse-touch-and-mixed-input` 逐一核对鼠标、触控、主鼠标加触控、主触控加鼠标。先断言 Chromium 的媒体查询结果，再从两套展厅实际点按开关边缘、切换输入并进入交互样板。混合环境使用 Blink 指针能力设置和 CDP 触控事件，禁止改写被测 CSS 代替混合输入。
+- 默认 SelectField 保留 `data-opening-input` 记录操作来源。行高与来源无关。用 `scripts/check-default-control-details.mjs` 验证跨设备选择和回焦。
+- `npm run test:browser` 的 `mouse-touch-and-mixed-input` 逐一核对鼠标、触控、主鼠标加触控、主触控加鼠标。先断言 Chromium 的媒体查询结果，再从两套展厅实际点按开关边缘、切换输入并进入交互样板。混合环境使用 Blink 指针能力设置和 CDP 触控事件，禁止改写被测 CSS 代替混合输入。同一视口用 CDP 热切换输入能力，逐帧核对两套展厅和样板的位置及尺寸。仅在隔离测试容器启用适配，核对双向过渡中点和减少动效。
 
 ## 两套风格与公开入口
 
@@ -94,7 +97,7 @@ GlassField、展厅搜索和 GlassSelect 聚焦时保留静止时的细边颜色
 两套接口对照以 [COMPONENTS.md](../COMPONENTS.md) 为准，维护时尤其留意：
 
 - 默认 Field 使用 `onValueChange(string)`；GlassField、GlassSelect 使用原生 `onChange(event)` 和 `disabled`。
-- 默认 SelectField 按实际开启菜单的输入决定选项高度。鼠标 40px，手指和笔 44px，键盘或辅助技术依主指针选用行高。展开期间换用另一设备仍按原坐标选值，下次展开重新决定。长内容可以自然增高。
+- 默认 SelectField 单行选项至少 44px，展开期间换用另一设备仍按原坐标选值，重新展开后行高相同。长内容可以自然增高。
 - 默认 ToggleField 使用 `isSelected/onChange`，GlassSwitch 使用 `checked/onCheckedChange`。GlassSwitch 的 `label` 是可访问名称。外部可见标签以 `htmlFor` 关联开关的 `id`，点击文字也能操作。
 - GlassButton 首选 `pending`，也兼容继承的 React Aria `isPending`；两者任一为 true 时进入等待状态。按钮禁用使用 `isDisabled`。
 - GlassSegmented 保留 radio 语义、方向键、Home/End、禁用项跳过与单块 GlassSelection。选中底保留像素位移，窗口收窄时及时对齐，实际内容横溢和用户缩放仍由浏览器处理。拖动玻璃标题栏内显式配对的分段控件时，只有标题栏驱动物理形变。文字、图标、各子项和选中底板随外层一起位移、双轴缩放和回弹，不再叠加子控件的弹簧。

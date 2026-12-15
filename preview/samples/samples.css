@@ -60,7 +60,7 @@
 .eu-proof-catalog svg, .eu-proof-sources a svg { flex: none; }
 .eu-proof-catalog { font-size: var(--eu-preview-body); font-weight: 550; white-space: nowrap; }
 @media (any-hover: hover) {
-  .eu-proof-catalog:hover, .eu-proof-sources a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .eu-proof-catalog:hover:not(:where([data-eu-touch] *)), .eu-proof-sources a:hover:not(:where([data-eu-touch] *)) { text-decoration: underline; text-underline-offset: 3px; }
 }
 .eu-proof-main {
   --eu-browse-gutter:var(--eu-doc-reserved, 0px);
@@ -155,7 +155,7 @@
   text-decoration-color: currentColor;
 }
 @media (any-hover: hover) {
-  .eu-proof-glass :is(.eu-proof-catalog,.eu-proof-sources a):hover {
+  .eu-proof-glass :is(.eu-proof-catalog,.eu-proof-sources a):hover:not(:where([data-eu-touch] *)) {
     color: var(--dk-glass-selected-text,var(--dk-focus));
     text-decoration-color: currentColor;
   }

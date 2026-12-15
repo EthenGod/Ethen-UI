@@ -129,11 +129,11 @@
 }
 .eu-theme :where(.tabs__list-container__scroll-prev, .tabs__list-container__scroll-next) svg { width: 1rem; height: 1rem; }
 @media (any-hover: hover) {
-  .eu-theme :where(.tabs__tab:not([data-selected], [data-disabled]):is(:hover, [data-hovered])) {
+  .eu-theme :where(.tabs__tab:not([data-selected], [data-disabled]):hover:not(:where([data-eu-touch] *))) {
     opacity: 1;
     color: color-mix(in srgb, var(--eu-secondary-text) 60%, var(--eu-text));
   }
-  .eu-theme :where(.tabs__list-container__scroll-prev, .tabs__list-container__scroll-next):hover { opacity: 1; color: var(--eu-primary); }
+  .eu-theme :where(.tabs__list-container__scroll-prev, .tabs__list-container__scroll-next):hover:not(:where([data-eu-touch] *)) { opacity: 1; color: var(--eu-primary); }
 }
 
 @media (forced-colors: active) {

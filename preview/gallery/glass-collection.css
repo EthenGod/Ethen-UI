@@ -55,9 +55,7 @@ html:has(.eu-suite-root[data-library="glass"][data-eu-mode="dark"][data-scene="n
 .eu-lg-surface-bottom { display:flex; align-items:center; justify-content:space-between; gap:15px; }
 .eu-lg-surface-bottom > span { display:flex; align-items:center; gap:5px; color:var(--dk-muted); font-size:var(--eu-preview-caption); }
 .eu-lg-surface-bottom i { width:5px; height:5px; border-radius:50%; background:#2b9a7c; }
-@media (any-pointer:coarse) {
-  .eu-lg-content .dk-button[data-size="icon"][aria-pressed] { min-width:44px; min-height:44px; }
-}
+.eu-lg-content .dk-button[data-size="icon"][aria-pressed] { min-width:44px; min-height:44px; }
 .eu-lg-dialog-form { display:grid; gap:24px; }
 .eu-lg-dialog-form .eu-lg-settings { max-width:none; }
 

@@ -46,7 +46,7 @@
   }
 
   .eu-select-field__popover {
-    --eu-select-row-height: 40px;
+    --eu-select-row-height: 44px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -69,27 +69,14 @@
     margin-block-start: 1px;
   }
 
-  /* Use the input that opened this list. Keeping row geometry fixed until close
-     lets the user switch devices without moving another option under their finger. */
-  .eu-select-field__popover:is([data-opening-input="touch"], [data-opening-input="pen"]) {
-    --eu-select-row-height: 44px;
-  }
-  @media (pointer: coarse) {
-    .eu-select-field__popover:not([data-opening-input="mouse"]) {
-      --eu-select-row-height: 44px;
-    }
-  }
-
-  @media (any-pointer: coarse) {
-    .eu-search-input .search-field__clear-button {
-      min-inline-size: 44px;
-      min-block-size: 44px;
-      margin-inline-end: 0;
-      /* Keep HeroUI's original visible disc inside the touch target. */
-      padding: max(0px, calc((44px - 1.25rem) / 2));
-      border-radius: 50%;
-      background-clip: content-box;
-    }
+  .eu-search-input .search-field__clear-button {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    margin-inline-end: 0;
+    /* Keep HeroUI's original visible disc inside the touch target. */
+    padding: max(0px, calc((44px - 1.25rem) / 2));
+    border-radius: 50%;
+    background-clip: content-box;
   }
 
   .eu-select-field__popover .list-box-item :is(.label, .description) {

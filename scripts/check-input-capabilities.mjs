@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { checkAdaptiveLayout, checkDeviceLayout } from './check-device-layout.mjs'
 import { chromium, expect } from '@playwright/test'
 
 // Playwright hasTouch replaces the primary mouse. Blink's capability flags
@@ -19,8 +20,9 @@ async function checkSwitch(page, skin, { touch, mouse }) {
   await target.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
   const before = await input.isChecked()
   const box = await target.boundingBox()
+  assert(box.height >= 44)
   if (touch) {
-    assert(box.height >= 44)
+    if (mouse) await target.hover()
     // The edge is outside the painted switch. Verify the actual hit area.
     const client = await page.context().newCDPSession(page)
     const point = { x: box.x + box.width / 2, y: box.y + 3 }
@@ -28,10 +30,25 @@ async function checkSwitch(page, skin, { touch, mouse }) {
     await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     await client.detach()
     await expect(input).toBeChecked({ checked: !before })
+    // A parked mouse can leave :hover active after the finger lifts.
+    const control = target.locator(glass ? '.dk-switch' : '.switch__control')
+    await expect.poll(() => control.evaluate((el, glass) => {
+      const css = getComputedStyle(el)
+      const [paint, base] = glass
+        ? ['--eu-switch-track-ink', el.hasAttribute('data-checked') ? '--dk-switch-on' : '--dk-switch-off']
+        : ['--switch-control-bg-hover', '--switch-control-bg']
+      return css.getPropertyValue(paint).trim() === css.getPropertyValue(base).trim()
+    }, glass)).toBe(true)
+    if (mouse) await page.mouse.move(10, 10)
   }
   if (mouse) {
     await target.hover()
-    if (glass) {
+    if (!glass) {
+      await expect.poll(() => target.locator('.switch__control').evaluate(el => {
+        const css = getComputedStyle(el)
+        return css.getPropertyValue('--switch-control-bg-hover') !== css.getPropertyValue('--switch-control-bg')
+      })).toBe(true)
+    } else {
       const track = target.locator('.dk-switch')
       await expect(track).toHaveCSS('height', '22px')
       await expect.poll(() => track.evaluate(el => {
@@ -69,14 +86,16 @@ export async function checkInputCapabilities(browser, base) {
         await page.goto(base + '?rail=overlay#' + skin)
         await page.locator('.eu-suite-grid[data-library="' + skin + '"]').waitFor()
         await page.evaluate(() => document.fonts.ready)
+        const gallery = !touch && await checkDeviceLayout(page, false)
+        const adaptive = !touch && skin === 'default' && await checkAdaptiveLayout(page)
         if (skin === 'default') {
           const rows = await page.locator('.eu-show-selection-demo :is(.eu-toggle-field,.checkbox)').evaluateAll(
             items => items.map(el => el.getBoundingClientRect()).map(r => [r.top, r.height]))
-          const step = touch ? 44 : 32
+          const step = 44
           assert.deepEqual(rows.map(([, h]) => h), Array(5).fill(step))
           assert.deepEqual(rows.slice(1).map(([y], i) => y - rows[i][0]), [step, step + 17, step, step])
         }
-        if (touch) await checkTargets(page, ['.eu-suite-header-actions > :is(button,a)', '.eu-suite-libraries button',
+        await checkTargets(page, ['.eu-suite-header-actions > :is(button,a)', '.eu-suite-libraries button',
           '.eu-suite-card-head > button', '.eu-suite-card-foot > button', '.eu-suite-footer :is(.eu-toggle-field,.eu-glass-switch)',
           ...(skin === 'glass' ? ['.eu-suite-scenes button'] : [])])
         if (mouse) {
@@ -87,9 +106,10 @@ export async function checkInputCapabilities(browser, base) {
         await checkSwitch(page, skin, { touch, mouse })
         await page.getByRole('link', { name: '交互样板', exact: true }).click()
         await page.locator('.eu-proof-settings').waitFor()
-        if (touch) await checkTargets(page, ['.eu-proof-catalog', '.eu-proof-header button',
+        await checkTargets(page, ['.eu-proof-catalog', '.eu-proof-header button',
           '.eu-proof-heading button', '.eu-proof-states button', '.eu-proof-footer :is(.eu-toggle-field,.eu-glass-switch)'])
-        results.push({ primary, mixed, skin })
+        const sample = !touch && await checkDeviceLayout(page, true)
+        results.push({ primary, mixed, skin, gallery, sample, adaptive })
       }
     } finally {
       await page.close()

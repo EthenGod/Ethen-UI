@@ -2,6 +2,7 @@
 @import "@heroui/styles";
 @import "./fonts.css";
 @import "./typography.css";
+@import "./components/device-layout.css";
 @import "./theme.css";
 @import "./components/tabs.css";
 @import "./components/inline-direction.css";

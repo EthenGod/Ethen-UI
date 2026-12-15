@@ -40,7 +40,7 @@
     }
     &:focus-visible [data-eu-icon-action] { --eu-icon-engaged: 1; }
     @media (any-hover: hover) and (any-pointer: fine) {
-      &:hover [data-eu-icon-action] {
+      &:hover:not(:where([data-eu-touch] *)) [data-eu-icon-action] {
         --eu-icon-engaged: 1;
         > * {
           transition-duration: var(--eu-icon-in, 165ms);
@@ -123,7 +123,7 @@
     [data-slot="close-button-icon"] > path { transform-origin: center; transition: scale 145ms ease-out; }
     &:is(:focus-visible,:active) [data-slot="close-button-icon"] > path { scale: .86; }
     @media (any-hover:hover) and (any-pointer:fine) {
-      &:hover [data-slot="close-button-icon"] > path { scale: .86; }
+      &:hover:not(:where([data-eu-touch] *)) [data-slot="close-button-icon"] > path { scale: .86; }
     }
   }
 }

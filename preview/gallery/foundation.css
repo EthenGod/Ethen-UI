@@ -17,7 +17,12 @@
 .eu-show-field-demo .label { font-size: var(--eu-preview-body); }
 .eu-show-selection-demo { display: grid; gap: 10px; width: min(100%, 284px); margin-inline: auto; }
 .eu-show-selection-demo .label { font-size: var(--eu-preview-body); }
-.eu-show-checks { display: grid; padding-block-start: 8px; border-block-start: 1px solid var(--eu-border); }
+/* Inset the contents, keeping the full label hit area. */
+.eu-show-selection-demo { --eu-selection-inset: clamp(0px, 50% - 118px, 12px); }
+.eu-show-selection-demo .eu-toggle-field__control,
+.eu-show-checks .checkbox__content { padding-inline: var(--eu-selection-inset); }
+.eu-show-checks { display: grid; margin-block-start: 4px; }
+.eu-show-checks::before { content: ""; margin: 0 var(--eu-selection-inset) 12px; border-block-start: 1px solid var(--eu-border); }
 .eu-show-checks .checkbox__content { justify-content: space-between; gap: 12px; width: 100%; min-block-size: 32px; }
 @media (any-pointer: coarse) {
   .eu-show-checks .checkbox__content { min-block-size: 44px; }

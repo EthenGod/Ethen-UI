@@ -1,14 +1,51 @@
 import assert from 'node:assert/strict'
+import { expect } from '@playwright/test'
+
+export function checkDeviceLayout(page, sample) {
+  return checkStableGeometry(page, sample
+    ? '.eu-proof-header, .eu-proof-heading, .eu-proof-settings, .eu-proof-catalog, .eu-proof-footer'
+    : '.eu-suite-header-actions > *, .eu-suite-card, .eu-suite-search-wrap, .eu-show-selection-demo, .eu-glass-switch')
+}
+
+export async function checkAdaptiveSuggestions(page) {
+  const wrap = page.locator('.eu-suite-search-wrap')
+  const field = wrap.getByRole('combobox', { name: '搜索组件', exact: true })
+  const viewport = wrap.locator('.eu-scroll-viewport')
+  const rail = wrap.locator('.eu-scrollbar[data-orientation="vertical"]')
+  await wrap.evaluate(el => el.dataset.euDeviceLayout = 'adaptive')
+  try {
+    await field.click()
+    for (let i = 0; i < 9; i++) await field.press('ArrowDown')
+    await expect(wrap).toHaveCSS('--eu-device-target', '32px')
+    await expect(rail.locator('.eu-scroll-thumb')).toBeAttached()
+    await expect(rail).toHaveCSS('opacity', '0')
+    const active = await field.getAttribute('aria-activedescendant')
+    assert(active)
+    const offset = await viewport.evaluate(el => el.scrollTop)
+    assert(offset > 0)
+    const geometry = await checkStableGeometry(page,
+      '.eu-suite-suggestion-scroll :is(.eu-scroll-viewport, [role="option"], .eu-scrollbar[data-orientation="vertical"], .eu-scrollbar[data-orientation="vertical"] .eu-scroll-thumb)')
+    await expect(field).toHaveAttribute('aria-activedescendant', active)
+    await expect(field).toBeFocused()
+    assert.equal(await viewport.evaluate(el => el.scrollTop), offset)
+    const selected = wrap.locator('[aria-selected="true"]')
+    await expect(selected).toHaveAttribute('id', active)
+    assert((await selected.boundingBox()).height >= 44)
+    await field.press('ArrowUp')
+    await expect(field).not.toHaveAttribute('aria-activedescendant', active)
+    return { ...geometry, offset }
+  } finally {
+    await field.press('Escape')
+    await wrap.evaluate(el => delete el.dataset.euDeviceLayout)
+  }
+}
 
 // Change actual media capabilities without navigating or changing the viewport.
 // Sample every rendered frame so a transient jump cannot hide at the endpoints.
-export async function checkDeviceLayout(page, sample) {
+async function checkStableGeometry(page, selector) {
   const client = await page.context().newCDPSession(page)
   const touch = enabled => client.send('Emulation.setTouchEmulationEnabled', { enabled })
   try {
-    const selector = sample
-      ? '.eu-proof-header, .eu-proof-heading, .eu-proof-settings, .eu-proof-catalog, .eu-proof-footer'
-      : '.eu-suite-header-actions > *, .eu-suite-card, .eu-suite-search-wrap, .eu-show-selection-demo, .eu-glass-switch'
     await page.evaluate(async () => {
       await document.fonts.ready
       await Promise.allSettled(document.getAnimations().filter(a =>

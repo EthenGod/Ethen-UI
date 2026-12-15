@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { checkAdaptiveLayout, checkDeviceLayout } from './check-device-layout.mjs'
+import { checkAdaptiveLayout, checkAdaptiveSuggestions, checkDeviceLayout } from './check-device-layout.mjs'
 import { chromium, expect } from '@playwright/test'
 
 // Playwright hasTouch replaces the primary mouse. Blink's capability flags
@@ -88,6 +88,7 @@ export async function checkInputCapabilities(browser, base) {
         await page.evaluate(() => document.fonts.ready)
         const gallery = !touch && await checkDeviceLayout(page, false)
         const adaptive = !touch && skin === 'default' && await checkAdaptiveLayout(page)
+        const suggestions = !touch && await checkAdaptiveSuggestions(page)
         if (skin === 'default') {
           const rows = await page.locator('.eu-show-selection-demo :is(.eu-toggle-field,.checkbox)').evaluateAll(
             items => items.map(el => el.getBoundingClientRect()).map(r => [r.top, r.height]))
@@ -109,7 +110,7 @@ export async function checkInputCapabilities(browser, base) {
         await checkTargets(page, ['.eu-proof-catalog', '.eu-proof-header button',
           '.eu-proof-heading button', '.eu-proof-states button', '.eu-proof-footer :is(.eu-toggle-field,.eu-glass-switch)'])
         const sample = !touch && await checkDeviceLayout(page, true)
-        results.push({ primary, mixed, skin, gallery, sample, adaptive })
+        results.push({ primary, mixed, skin, gallery, sample, adaptive, suggestions })
       }
     } finally {
       await page.close()

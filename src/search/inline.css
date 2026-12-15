@@ -69,9 +69,11 @@
 }
 .eu-glass-theme .eu-suite-suggestions { border-radius:var(--dk-radius); }
 .eu-glass-theme .eu-suite-suggestion-scroll { opacity:var(--eu-gallery-popup-strength); }
+/* An open list keeps its scroll extent and hit targets even inside an
+   adaptive host. Long or enlarged labels can still grow naturally. */
 .eu-suite-suggestions [role="option"] {
   display:flex; align-items:center; justify-content:space-between; gap:10px;
-  min-height:max(38px, var(--eu-device-target, 44px)); padding:6px 12px; padding-inline-end:10px; box-sizing:border-box; overflow-wrap:anywhere;
+  min-height:44px; padding:6px 12px; padding-inline-end:10px; box-sizing:border-box; overflow-wrap:anywhere;
   border-radius:calc(var(--suite-radius, var(--eu-radius-md, 10px)) * .65); cursor:default; user-select:none;
   color:var(--dk-text, var(--eu-text)); font:500 var(--eu-type-body, .875rem)/1.35 var(--dk-font, var(--eu-font, system-ui));
 }

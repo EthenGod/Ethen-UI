@@ -4,8 +4,8 @@
 <h1 align="center">Ethen UI</h1>
 <p align="center">React 19 组件库 · 两种界面风格<br>试用组件，查看代码，下载接入包</p>
 <p align="center">
-  <a href="https://ethengod.github.io/Ethen-UI/#default"><img src="https://raw.githubusercontent.com/EthenGod/Ethen-UI/b544125552639f1e471100214553f73d59e33131/docs/readme/default.svg" alt="打开默认展厅"></a>
-  <a href="https://ethengod.github.io/Ethen-UI/#glass"><img src="https://raw.githubusercontent.com/EthenGod/Ethen-UI/b544125552639f1e471100214553f73d59e33131/docs/readme/glass.svg" alt="打开液态玻璃展厅"></a>
+  <a href="https://ethengod.github.io/Ethen-UI/#default"><img src="https://raw.githubusercontent.com/EthenGod/Ethen-UI/0d2827a56178ade0200e6a9f89a8a21fb03eac55/docs/readme/default.svg" alt="打开默认展厅"></a>
+  <a href="https://ethengod.github.io/Ethen-UI/#glass"><img src="https://raw.githubusercontent.com/EthenGod/Ethen-UI/0d2827a56178ade0200e6a9f89a8a21fb03eac55/docs/readme/glass.svg" alt="打开液态玻璃展厅"></a>
 </p>
 <p align="center">
   <a href="#安装">安装</a> · <a href="COMPONENTS.md">组件手册</a> · <a href="AI_INTEGRATION.md">AI 接入</a> · <a href="DESIGN.md">设计规范</a>

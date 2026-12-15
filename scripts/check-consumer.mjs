@@ -114,7 +114,8 @@ createRoot(document.getElementById('root')!).render(<SearchPage />);
   stage = 'install library tarball'
   runNpm(['install', '--ignore-scripts', './vendor/' + packed.filename], options())
   const fontInput = process.env.ETHEN_MISANS_FILE
-  const allowedFonts = new Set(['src/fonts/open-sans-latin.woff2', 'src/fonts/NotoSansCJKsc-Regular.otf'])
+  const bundledFonts = ['open-sans-latin.woff2', 'noto-sans-mono-latin.woff2', 'NotoSansCJKsc-Regular.otf']
+  const allowedFonts = new Set(bundledFonts.map(name => 'src/fonts/' + name))
   if (packed.files.some(({ path }) => path.startsWith('ethen-fonts/') ||
     (/\.(?:[ot]tf|woff2?|ttc)$/i.test(path) && !allowedFonts.has(path)))) {
     throw new Error('Do not redistribute privately acquired fonts in the package')
@@ -167,7 +168,7 @@ createRoot(document.getElementById('root')!).render(<SearchPage />);
   stage = 'check packaged font assets'
   for (const dir of ['dist', 'dist-glass']) {
     const assets = join(work, dir, 'assets')
-    for (const name of ['open-sans-latin.woff2', 'NotoSansCJKsc-Regular.otf', ...(fontInput ? ['MiSansVF.ttf'] : [])]) {
+    for (const name of [...bundledFonts, ...(fontInput ? ['MiSansVF.ttf'] : [])]) {
       const source = name === 'MiSansVF.ttf' ? resolve(fontInput) : join(installed, 'src/fonts', name)
       const asset = readdirSync(assets).find(path => path.startsWith(name.split('.')[0] + '-'))
       if (!asset || sha256(readFileSync(join(assets, asset))) !== sha256(readFileSync(source))) {

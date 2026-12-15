@@ -85,7 +85,9 @@ copy(join('out', previewNoticesFile), join(site, previewNoticesFile), build.noti
 for (const [name, hash] of Object.entries(build.assets)) {
   assert(hash)
   if (/\.(?:otf|woff2)$/.test(name)) {
-    const font = name.endsWith('.otf') ? 'NotoSansCJKsc-Regular.otf' : 'open-sans-latin.woff2'
+    const font = ['open-sans-latin.woff2', 'noto-sans-mono-latin.woff2', 'NotoSansCJKsc-Regular.otf']
+      .find(file => name.startsWith('assets/' + file.split('.')[0] + '-'))
+    assert(font, name)
     assert.equal(hash, digest(readFileSync(join('src/fonts', font))))
   } else assert(/^assets\/[\w-]+\.(?:js|css|jpg)$/.test(name), name)
   copy(join('out', name), join(site, name), hash)

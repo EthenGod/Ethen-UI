@@ -11,3 +11,9 @@
   src: url("../src/fonts/NotoSansCJKsc-Regular.otf") format("opentype");
   font-display: swap;
 }
+@font-face {
+  font-family: "Ethen Mono";
+  src: url("../src/fonts/noto-sans-mono-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}

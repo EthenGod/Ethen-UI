@@ -2,7 +2,7 @@
 
 ## 当前入口
 
-两套界面统一字体角色，接入应用需[从官方单独准备 MiSans](README.md#在接入项目内置字体)。仓库与安装包只带两款 OFL 字体。普通 CI 走 Noto 回退，[字体专项](docs/MAINTENANCE.md#字体与截图复核)需私有原件。线上展厅独立更新。
+两套界面统一字体角色，接入应用需[从官方单独准备 MiSans](README.md#在接入项目内置字体)。仓库与安装包只带三款 OFL 字体。普通 CI 走 Noto 回退，[字体专项](docs/MAINTENANCE.md#字体与截图复核)需私有原件。线上展厅独立更新。
 
 独立图标复验以 `7684d43b` 为对照。运行 `npm run review:icons` 查看 [图标与动效](docs/verification/details-2026-12-14.md#独立图标预览)，产物只用于单独复核。
 

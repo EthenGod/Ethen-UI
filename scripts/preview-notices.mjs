@@ -12,6 +12,7 @@ const sourceNotices = [
   'docs/licenses/Lucide-ISC.txt',
   'docs/licenses/Open-Sans-OFL.txt',
   'docs/licenses/Noto-Sans-CJK-OFL.txt',
+  'docs/licenses/Noto-Sans-Mono-OFL.txt',
   'docs/licenses/shadcn-MIT.txt',
   'src/glass/RADIX-COLORS-LICENSE.txt',
   'src/motion/licenses/magic-ui.txt',

@@ -27,7 +27,7 @@ npm install ./vendor/ethengod-ui-0.1.0.tgz
 
 ### 在接入项目内置字体
 
-两套样式都带 Open Sans 拉丁可变字和完整的 Noto Sans CJK SC Regular 回退字库。中文界面首选 MiSans，需在目标应用构建前单独准备。开发机和私有 CI 都使用同一官方原件，无需在系统安装字体。
+两套样式都带 Open Sans、Noto Sans Mono 拉丁可变字和完整的 Noto Sans CJK SC Regular 回退字库。中文界面首选 MiSans，需在目标应用构建前单独准备。开发机和私有 CI 都使用同一官方原件，无需在系统安装字体。
 
 1. 从[小米官方下载页](https://hyperos.mi.com/font/download)阅读许可，下载简体中文 MiSans，解压并在仓库外保存 `MiSans/可变字体/MiSansVF.ttf`。不要转换、裁剪或把原包放进公共仓库、组件包、下载区。
 2. 在应用根目录执行下方命令。脚本校验原件后生成 `ethen-fonts/`，相同输入可重复执行。遇到版本不符先核对[来源和摘要](THIRD-PARTY.md)，不要跳过校验。

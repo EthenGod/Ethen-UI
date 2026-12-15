@@ -118,17 +118,17 @@ try {
       // Re-registering an identical face in the lazy theme starts a second
       // download on no-store hosts, even if the first theme finished loading.
       const declared = await page.evaluate(() => Array.from(document.fonts, f => f.family.replaceAll('"', '')))
-      for (const family of ['Ethen Open Sans', 'Ethen Noto SC']) {
+      for (const family of ['Ethen Open Sans', 'Ethen Noto SC', 'Ethen Mono']) {
         assert.equal(declared.filter(name => name === family).length, 1, skin + ' ' + family)
       }
       if (mode === '--blocked') assert(downloads.some(url => url.includes('MiSansVF')), 'Missing MiSans request')
       assert(downloads.every(url => [gallery, icons].some(root => url.startsWith(root))), 'External font request')
       const expected = mode === '--misans' ? 'MiSansVF' : 'NotoSansCJKsc-Regular'
       for (const [key, role] of mixed) {
-        if (role !== 'ui') continue
+        const latin = role === 'mono' ? 'Noto Sans Mono' : 'Open Sans'
         const { fonts } = report.scenes[skin + '-mixed'][key]
         assert(fonts.some(f => f.isCustomFont && f.postScriptName === expected), skin + ' ' + key + JSON.stringify(fonts))
-        assert(fonts.some(f => f.isCustomFont && f.familyName.startsWith('Open Sans')), key + JSON.stringify(fonts))
+        assert(fonts.some(f => f.isCustomFont && f.familyName.startsWith(latin)), key + JSON.stringify(fonts))
       }
     }
     await page.close()

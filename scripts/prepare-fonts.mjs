@@ -10,7 +10,7 @@ if (createHash('sha256').update(mi).digest('hex') !== '0ddef90648998900175cfdca9
   throw new Error('与已核验的官方 MiSansVF.ttf 不符。请检查原包和版本，勿转换或裁剪字体。')
 }
 const read = file => readFileSync(new URL('../' + file, import.meta.url))
-const license = ['Open-Sans', 'Noto-Sans-CJK'].map(name => read('docs/licenses/' + name + '-OFL.txt').toString().trim()).join('\n\n')
+const license = ['Open-Sans', 'Noto-Sans-CJK', 'Noto-Sans-Mono'].map(name => read('docs/licenses/' + name + '-OFL.txt').toString().trim()).join('\n\n')
 const notice = '本软件使用了 MiSans 字体。来源 https://hyperos.mi.com/font/download'
 const output = 'ethen-fonts'
 mkdirSync(output, { recursive: true })

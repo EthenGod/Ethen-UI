@@ -80,7 +80,7 @@
 /* Disable implicit transitions on the two changing surfaces. Even the
    theme's reduced duration can leave the old choice behind for one frame. */
 .eu-suite-suggestions [role="option"], .eu-suite-suggestions code { transition-property:none; }
-.eu-suite-suggestions code { min-width:0; font:400 var(--eu-type-caption, .75rem)/1.3 ui-monospace,monospace; color:var(--dk-muted, var(--eu-muted)); text-align:end; }
+.eu-suite-suggestions code { min-width:0; font:400 var(--eu-type-caption, .75rem)/1.3 var(--eu-font-mono); color:var(--dk-muted, var(--eu-muted)); text-align:end; }
 .eu-suite-suggestions [aria-selected="true"] { background-color:color-mix(in srgb,var(--dk-text, var(--eu-text)) 9%,transparent); }
 .eu-glass-theme .eu-suite-suggestions [role="option"] { border-radius:calc(var(--dk-radius) * .65); }
 .eu-glass-theme .eu-suite-suggestions [aria-selected="true"] { background-color:var(--dk-glass-selected-fill,var(--dk-hover)); }

@@ -1,12 +1,13 @@
 // node scripts/capture-annotations.mjs before|after URL SOURCE_CHECKOUT REVISION [EVIDENCE]
 // node scripts/capture-annotations.mjs report [EVIDENCE]
 // SOURCE_CHECKOUT must contain the recorded production build. Never modify the photographed page.
+import { reportTypography } from './design-typography.mjs'
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium, expect } from '@playwright/test'
 import { captureBuild, captureLabel, compareBuilds } from './design-capture-build.mjs'
-import { settledFrame } from './design-screenshot.mjs'
+import { captureOptions, settledFrame } from './design-screenshot.mjs'
 
 const [phase, url, source, revision, folder] = process.argv.slice(2)
 const evidence = resolve((phase === 'report' ? url : folder) || 'artifacts/annotations/pairs')
@@ -54,7 +55,7 @@ async function capture() {
     const build = await captureBuild(browser, url, source, ['index.html'], revision)
     assert.equal(build.revision, revision, 'Use the full commit ID of a recorded production build')
     if (phase === 'before') assert.equal(build.revision, '1323bb5279e89bb7fca123611d937f641de873f2', 'Expected the deployed v5 build')
-    const context = await browser.newContext({ viewport: desktop, deviceScaleFactor: 1, colorScheme: 'dark', locale: 'zh-CN' })
+    const context = await browser.newContext({ ...captureOptions, viewport: desktop, colorScheme: 'dark' })
     const page = await context.newPage()
     const errors = []
     page.on('pageerror', e => errors.push(e.message))
@@ -290,14 +291,15 @@ function readableReport(data, browser) {
   const optics = material.filter(([, name]) => existsSync(join(evidence, '..', 'material', name)))
   const serialized = JSON.stringify({ ...data, optics }).replaceAll('<', '\\u003c')
   return `<!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="eu-typography">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>展厅批注对照 · Ethen UI</title>
 <style>
+${reportTypography}
   :root {
     color-scheme: light dark;
-    font: 15px/1.6 "Segoe UI", "Microsoft YaHei", sans-serif;
+    font:var(--eu-type-body)/1.6 var(--eu-font-ui);
     color: light-dark(#22262d, #eef1f5);
     background: light-dark(#f5f6f8, #141619);
     --line: light-dark(#cfd3da, #3e454e);

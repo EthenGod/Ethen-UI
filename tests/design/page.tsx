@@ -1,3 +1,4 @@
+import.meta.glob("../../ethen-fonts/fonts.css", { eager: true })
 import { useState, type ComponentType } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Theme, type Accent, type Density } from '../../src/index.js'

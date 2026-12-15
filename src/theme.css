@@ -1,5 +1,5 @@
 .eu-theme {
-  --eu-font: 'Inter', 'Segoe UI Variable Text', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --eu-font: var(--eu-font-ui);
   --eu-bg: #f4f5f7;
   --eu-surface: #ffffff;
   --eu-surface-secondary: #f0f2f5;
@@ -23,10 +23,6 @@
   --eu-radius-xl: 20px;
   --eu-space-panel: 24px;
   --eu-control-height: 40px;
-  --eu-type-caption: max(12px, .75rem);
-  --eu-type-body: max(14px, .875rem);
-  --eu-type-heading: max(17px, 1.0625rem);
-  --eu-type-title: max(26px, 1.625rem);
   --eu-control-font-size: var(--eu-type-body);
   --eu-fast: 150ms;
   --eu-enter: 250ms;
@@ -90,8 +86,6 @@
   color: var(--eu-text);
   background: var(--eu-bg);
   font: var(--eu-type-body)/1.55 var(--eu-font);
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
 }
 .eu-theme[data-eu-mode="dark"] {
   --eu-bg: #111418;
@@ -125,7 +119,6 @@
 .eu-theme :where(button, input, textarea, select) { font-family: inherit; }
 .eu-theme :where(a, button, input, textarea, [tabindex]):focus-visible { outline-offset: 3px; }
 .eu-theme :where(svg) { flex-shrink: 0; }
-.eu-theme :where(code, pre) { font-family: 'Cascadia Code', 'SFMono-Regular', Consolas, monospace; }
 
 /* Keep HeroUI's type sizes local to its controls. A host may use a small
    rem grid and unrelated Tailwind utilities inside the same theme. */
@@ -149,10 +142,11 @@
   border-radius: var(--eu-button-radius);
   padding-inline: 16px;
   font-size: var(--eu-control-font-size);
-  font-weight: 550;
+  font-weight: 420;
   letter-spacing: 0;
   transition: transform var(--eu-enter) var(--eu-spring), background-color var(--eu-fast) ease-out, border-color var(--eu-fast) ease-out, box-shadow var(--eu-fast) ease-out;
 }
+.eu-theme :where(.button--primary, .button--danger) { font-weight: 600; }
 .eu-theme :where(.button--sm) { --eu-button-radius: var(--eu-radius-sm); --eu-button-size: 32px; padding-inline: 12px; font-size: var(--eu-type-caption); }
 .eu-theme :where(.button--lg) { --eu-button-radius: 12px; --eu-button-size: 44px; padding-inline: 20px; font-size: var(--eu-type-body); }
 .eu-theme :where(.button-group .button) { border-radius: 0; }
@@ -185,6 +179,11 @@
   box-shadow: 0 1px 2px #17223605;
 }
 .eu-theme :where(.button--outline) { border-color: var(--eu-control-border); }
+/* Only soften the resting edge. Leave active and keyboard feedback intact. */
+.eu-theme :where(.button:is(.button--secondary, .button--outline):not(
+  :hover, :focus-visible, :disabled, [data-hovered], [data-pressed], [data-focus-visible],
+  [data-pending], [aria-disabled="true"], [aria-pressed="true"]
+)) { border-color: color-mix(in srgb, var(--eu-control-border) 48%, transparent); }
 .eu-theme :where(.button--ghost) { --button-fg: var(--eu-muted); }
 .eu-theme :where(.button--ghost:not(:disabled)) { --button-fg: var(--eu-secondary-text); }
 .eu-theme :where(.button--danger:not(:disabled)) {
@@ -249,7 +248,7 @@
 .eu-theme :where(.input, .select__trigger, .search-field__group, .textarea) { border-radius: var(--eu-radius-md); }
 .eu-theme :where(.input, .select__trigger, .search-field__group) { min-height: var(--eu-control-height); }
 .eu-theme :where(.input, .select__trigger, .select__value, .textarea, .search-field__input) { font-size: var(--eu-control-font-size); }
-.eu-theme :where(.select__value) { min-inline-size: 0; overflow-wrap: anywhere; }
+.eu-theme :where(.select__value) { min-inline-size: 0; overflow-wrap: anywhere; position: relative; top: 1px; }
 /* One line plus two 4px insets and the border. A fixed input height
    clips large text while the adjacent select grows with its label. */
 .eu-theme[data-eu-density="compact"] :where(.input, .select__trigger) {
@@ -527,7 +526,7 @@
   font-size: var(--eu-dialog-title);
   line-height: var(--eu-dialog-title-line);
   font-weight: 600;
-  letter-spacing: -.02em;
+  letter-spacing: var(--eu-tracking-title);
   overflow-wrap: anywhere;
 }
 .eu-theme :where(.modal__close-trigger, .drawer__close-trigger) {

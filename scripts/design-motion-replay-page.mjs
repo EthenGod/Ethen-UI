@@ -1,3 +1,4 @@
+import { reportTypography } from './design-typography.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -51,9 +52,10 @@ export function renderPage(records) {
 <figcaption><strong>${phase === 'before' ? '调整前' : '调整后'}</strong> <code>${captureLabel(record)}</code>
 <a class="original">原视频</a></figcaption><video muted playsinline preload="auto"></video><p class="outcome note" hidden></p></figure>`).join('')
   const data = JSON.stringify(records).replaceAll('<', '\\u003c')
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+  return `<!doctype html><html lang="zh-CN" class="eu-typography"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>动效对照 · Ethen UI</title><style>
-:root{color-scheme:light dark;scrollbar-gutter:stable;--rule:color-mix(in srgb,CanvasText 18%,Canvas);--muted:color-mix(in srgb,CanvasText 72%,Canvas);font:14px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif}
+${reportTypography}
+:root{color-scheme:light dark;scrollbar-gutter:stable;--rule:color-mix(in srgb,CanvasText 18%,Canvas);--muted:color-mix(in srgb,CanvasText 72%,Canvas);font:var(--eu-type-body)/1.5 var(--eu-font-ui)}
 *{box-sizing:border-box}body{margin:0;background:Canvas;color:CanvasText}main{max-width:1480px;margin:auto;padding:18px clamp(12px,3vw,40px) 36px}
 h1{font-size:26px;line-height:1.2;margin:0}.head,figcaption,.fields,.transport{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
 .head{justify-content:space-between;border-bottom:1px solid var(--rule);padding-bottom:14px;margin-bottom:16px}

@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium, expect } from '@playwright/test'
 
-import { settledFrame } from './design-screenshot.mjs'
+import { captureOptions, settledFrame } from './design-screenshot.mjs'
 import { interfaceFontSizes, measureType } from './design-type-measure.mjs'
 import { captureBuild } from './design-capture-build.mjs'
 
@@ -237,7 +237,7 @@ try {
   const verify = () => captureBuild(browser, new URL('../', base), checkout, ['index.html', 'review/index.html'])
   const build = await verify()
   for (const [size, width, height, mode] of [['wide', 1180, 780, 'light'], ['narrow', 320, 700, 'dark'], ['short', 640, 340, 'light']]) {
-    const context = await browser.newContext({ viewport: { width, height }, colorScheme: mode, reducedMotion: size === 'short' ? 'reduce' : 'no-preference', hasTouch: size === 'narrow' })
+    const context = await browser.newContext({ ...captureOptions, viewport: { width, height }, colorScheme: mode, reducedMotion: size === 'short' ? 'reduce' : 'no-preference', hasTouch: size === 'narrow' })
     const page = await context.newPage()
     page.setDefaultTimeout(3500)
     page.on('pageerror', err => report.errors.push(err.message))
@@ -262,7 +262,7 @@ try {
     console.log(size, ids.length, 'cases')
     await context.close()
   }
-  const p = await browser.newPage({ viewport: { width: 780, height: 820 } })
+  const p = await browser.newPage({ ...captureOptions, viewport: { width: 780, height: 820 } })
   for (const mode of ['light','dark']) for (const density of ['comfortable','compact']) for (const accent of ['blue','indigo','teal','rose']) {
     await open(p, 'controls', mode, '&density=' + density + '&accent=' + accent)
     await expect(p.locator('[data-theme-probe]')).toContainText([mode,accent,density,'主题浮层宿主'].join(' / '))

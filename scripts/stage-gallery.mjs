@@ -26,7 +26,7 @@ const files = new Set([
   'index.html', 'package.json', 'registry.json', 'tsconfig.json', 'tsconfig.lib.json',
   'vite.config.ts', 'vite.lib.config.ts',
   ...['build-catalog', 'build-preview-downloads', 'build-registry', 'build-styles', 'catalog-data',
-    'catalog', 'check-catalog', 'offline-preview', 'preview-build-record', 'preview-notices', 'run-npm']
+    'catalog', 'check-catalog', 'offline-preview', 'preview-build-record', 'preview-notices', 'prepare-fonts', 'run-npm']
     .map(name => 'scripts/' + name + '.mjs'),
 ])
 for (const path of git('ls-files', '-z', '--', 'src', 'preview', 'registry', 'docs/licenses', 'docs/schemas').split('\0')) {
@@ -84,7 +84,12 @@ assert(build.notice && build.entry && Object.keys(build.assets).length)
 copy(join('out', previewNoticesFile), join(site, previewNoticesFile), build.notice)
 for (const [name, hash] of Object.entries(build.assets)) {
   assert(hash)
-  assert(/^assets\/[\w-]+\.(?:js|css|jpg)$/.test(name), name)
+  if (/\.(?:otf|woff2)$/.test(name)) {
+    const font = ['open-sans-latin.woff2', 'noto-sans-mono-latin.woff2', 'NotoSansCJKsc-Regular.otf']
+      .find(file => name.startsWith('assets/' + file.split('.')[0] + '-'))
+    assert(font, name)
+    assert.equal(hash, digest(readFileSync(join('src/fonts', font))))
+  } else assert(/^assets\/[\w-]+\.(?:js|css|jpg)$/.test(name), name)
   copy(join('out', name), join(site, name), hash)
 }
 checkRevision()

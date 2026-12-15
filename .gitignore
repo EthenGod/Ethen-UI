@@ -66,3 +66,6 @@ npm-debug.log*
 *.bak
 *.swp
 *~
+
+# Locally acquired application fonts, never source or package inputs
+/ethen-fonts/

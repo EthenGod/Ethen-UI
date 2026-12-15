@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
+import { captureOptions } from './design-screenshot.mjs'
 import { digest, previewAsset, recordFile } from './preview-build-record.mjs'
 
 // Use the build that actually answered this URL. Older builds have no
@@ -45,7 +46,8 @@ export async function captureBuild(browser, origin, checkout, files, expectedRev
       revisions.add(build?.revision ?? null)
     }
     assert.equal(revisions.size, 1, 'Rebuild the gallery and fixtures from the same checkout')
-    return { revision: [...revisions][0], entries }
+    const capture = { platform: process.platform, browser: browser.version(), ...captureOptions }
+    return { revision: [...revisions][0], entries, capture }
   } finally { await probe.close() }
 }
 
@@ -59,6 +61,10 @@ export function captureLabel(record) {
 }
 
 export function compareBuilds(before, after) {
+  // Allow historical receipts without capture metadata.
+  if (before.capture && after.capture) {
+    assert.deepEqual(before.capture, after.capture, 'Use the same platform, browser, locale and pixel density')
+  }
   if (before.revision && after.revision) {
     assert.notEqual(before.revision, after.revision, 'Both recordings point to the same revision')
   } else if (before.entries && after.entries) {

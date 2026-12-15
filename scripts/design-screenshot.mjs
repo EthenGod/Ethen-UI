@@ -1,5 +1,8 @@
 import { expect } from '@playwright/test'
 
+// Keep language-dependent glyph selection and CSS pixel density comparable.
+export const captureOptions = { locale: 'zh-CN', deviceScaleFactor: 1 }
+
 // Native Slider/Drawer implementations may start transforms after their
 // accessibility state changes. Photograph the final position without altering
 // animation playback; the browser regression samples the moving frames.

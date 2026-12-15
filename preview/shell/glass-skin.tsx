@@ -3,7 +3,7 @@ import { useContext, useId, useState, type ComponentPropsWithRef, type ReactNode
 import { GlassTheme, GlassButton, GlassFocusSearch, GlassSpotlightSearch, GlassSegmented, GlassSurface, GlassSwitch, GlassDialog } from '../../src/glass/index.js'
 import { GallerySkinContext, type GallerySkin, type ShellButtonProps, type ShellDownloadProps, type ShellSegmentedProps, type ShellToggleProps, type ShellDialogProps } from './skin.js'
 import { GalleryOverlayHostContext } from './inspector-portals.js'
-import '../../src/glass/glass.css'
+import '../../src/glass/collection.css'
 import '../gallery/glass-collection.css'
 
 function MaterialButton({ size = 'sm', variant = 'ghost', isIconOnly, ...props }: ShellButtonProps) {

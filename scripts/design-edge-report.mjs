@@ -1,3 +1,4 @@
+import { reportTypography } from './design-typography.mjs'
 import assert from 'node:assert/strict'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -60,9 +61,10 @@ const captionRows = [['light','浅色','1440 × 900'],['dark','深色','320 × 7
     '</td><td>' + Math.min(...scores.map(score => score.min)).toFixed(2) + '∶1</td></tr>'
 }).join('')
 const [oldVersion, newVersion] = [before, after].map(captureLabel)
-const html = `<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+const html = `<!doctype html><html lang="zh-CN" class="eu-typography"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>320px 展厅复核 · Ethen UI</title><style>
-*{box-sizing:border-box}html{color-scheme:light dark}body{margin:0;background:Canvas;color:CanvasText;font:14px/1.6 "Segoe UI","Microsoft YaHei UI",sans-serif}
+${reportTypography}
+*{box-sizing:border-box}html{color-scheme:light dark}body{margin:0;background:Canvas;color:CanvasText;font:var(--eu-type-body)/1.6 var(--eu-font-ui)}
 main{max-width:760px;margin:auto;padding:20px clamp(12px,4vw,28px) 40px}h1{font-size:28px;margin:4px 0}h2{font-size:18px;margin:28px 0 6px}p,figure{margin:8px 0}
 a{color:LinkText;text-underline-offset:3px}nav{display:flex;gap:8px 18px;flex-wrap:wrap}label,figcaption{display:block;font-weight:600}
 select{display:block;max-width:100%;width:100%;min-width:0;font:inherit;padding:8px;margin-bottom:6px}

@@ -104,6 +104,14 @@ async function check(name, run) {
     }
   }
 }
+// React can insert the first CJK text after the load event. Let its request
+// finish before the next navigation, while still reporting every failed asset.
+async function fontsReady() {
+  await page.evaluate(async () => {
+    document.body.getBoundingClientRect()
+    await document.fonts.ready
+  })
+}
 async function fresh(width = 1440, height = 1000, url = baseUrl) {
   // A hash-only goto is a same-document navigation and preserves React state.
   await page.goto('about:blank')
@@ -117,6 +125,7 @@ async function fresh(width = 1440, height = 1000, url = baseUrl) {
   const library = new URL(url).hash === '#glass' ? 'glass' : 'default'
   await expect(root()).toHaveAttribute('data-library', library)
   await expect(cards()).toHaveCount(collections[library].ids.length)
+  await fontsReady()
   await frames()
 }
 const collections = {
@@ -1374,15 +1383,18 @@ try {
         await page.getByRole('button', { name: '切换浅色模式', exact: true }).click()
         await expect(root()).toHaveAttribute('data-eu-mode', 'light')
         assert.equal(new URL(await sample.getAttribute('href'), page.url()).searchParams.get('mode'), 'light')
+        await fontsReady()
         await sample.click()
         const album = page.locator('.eu-proof-root')
         await expect(album).toHaveAttribute('data-library', library)
         await expect(album).toHaveAttribute('data-eu-mode', 'light')
         await expect(page.locator('html')).toHaveAttribute('data-eu-entry-mode', 'light')
+        await fontsReady()
         await page.goto(entry + '?sample#' + library)
         await expect(album).toHaveAttribute('data-library', library)
         await expect(album).toHaveAttribute('data-eu-mode', 'dark')
         await expect(page.locator('html')).toHaveAttribute('data-eu-entry-mode', 'dark')
+        await fontsReady()
       }
     }
   })

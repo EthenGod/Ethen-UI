@@ -490,6 +490,7 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
       await title.fill('海岸图志')
       const other = library === 'glass' ? '默认风格' : '液态玻璃'
       await page.getByRole('navigation', { name: '组件库风格' }).getByText(other, { exact: true }).click()
+      await expect(page.locator('.eu-suite-root')).toHaveAttribute('data-library', library === 'default' ? 'glass' : 'default')
       await expect(title).toHaveValue('海岸图志')
       await expect(proof.locator('.eu-reading-text > div')).toHaveCSS('line-height', '40px')
       return { initialAssets }

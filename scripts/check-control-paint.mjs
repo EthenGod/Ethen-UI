@@ -96,7 +96,7 @@ async function selection(page) {
   const open = page.getByRole('button', { name: '接入项目', exact: true })
   await expect(open).toHaveCSS('user-select', 'none')
   await open.click()
-  for (const selector of ['.eu-suite-guide-heading p', '.eu-suite-install-command code']) {
+  for (const selector of ['.eu-suite-guide-heading p', '.eu-suite-install-command code', '.eu-suite-install > p']) {
     const text = page.locator(selector).first()
     // Resolve the first line after the dialog has settled, not its moving box.
     await text.hover({ trial: true })
@@ -109,8 +109,11 @@ async function selection(page) {
     })
     await page.mouse.move(x, y)
     await page.mouse.down()
-    await page.mouse.move(x + 90, y, { steps: 5 })
-    await page.mouse.up()
+    try {
+      await page.mouse.move(x + 90, y, { steps: 5 })
+      assert(!await text.evaluate(el => Boolean(el.closest('[data-dk-glass-contact], [data-dk-glass-dragging]'))),
+        'Selecting guide text must not drag the glass dialog')
+    } finally { await page.mouse.up() }
     assert(await text.evaluate(el => {
       const range = getSelection()
       return el.contains(range.anchorNode) && range.toString().length > 1

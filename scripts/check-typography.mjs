@@ -115,6 +115,12 @@ try {
     }
     await inspect(page, skin + '-mixed', mixed)
     if (mode !== '--baseline') {
+      // Re-registering an identical face in the lazy theme starts a second
+      // download on no-store hosts, even if the first theme finished loading.
+      const declared = await page.evaluate(() => Array.from(document.fonts, f => f.family.replaceAll('"', '')))
+      for (const family of ['Ethen Open Sans', 'Ethen Noto SC']) {
+        assert.equal(declared.filter(name => name === family).length, 1, skin + ' ' + family)
+      }
       if (mode === '--blocked') assert(downloads.some(url => url.includes('MiSansVF')), 'Missing MiSans request')
       assert(downloads.every(url => [gallery, icons].some(root => url.startsWith(root))), 'External font request')
       const expected = mode === '--misans' ? 'MiSansVF' : 'NotoSansCJKsc-Regular'

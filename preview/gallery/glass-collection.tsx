@@ -8,7 +8,7 @@ import { useTheme } from '../../src/theme.js'
 import { CollectionBrowser, type CollectionControls } from './cards.js'
 import type { ShowcaseItem } from './types.js'
 import { GalleryOverlayHostContext } from '../shell/inspector-portals.js'
-import '../../src/glass/glass.css'
+import '../../src/glass/collection.css'
 import { SkeletonPreview } from './skeleton-preview.js'
 import './glass-collection.css'
 

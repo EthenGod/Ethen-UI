@@ -7,7 +7,7 @@ import { CoverForm } from './glass-form.js'
 import { sampleSource } from '../../scripts/sample-source.mjs'
 import form from './glass-form.tsx?raw'
 import model from './model.ts?raw'
-import '../../src/glass/glass.css'
+import '../../src/glass/collection.css'
 
 const code = sampleSource(form, model, 'glass')
 

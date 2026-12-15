@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict'
+import { chromium, expect } from '@playwright/test'
+
+// Playwright hasTouch replaces the primary mouse. Blink's capability flags
+// let both devices coexist, without changing any stylesheet under test.
+export function launchMixedPointers(primary = 'fine') {
+  const fine = primary === 'fine'
+  const flags = ['availablePointerTypes=6', 'availableHoverTypes=3', 'maxTouchPoints=5',
+    'primaryPointerType=' + (fine ? 4 : 2), 'primaryHoverType=' + (fine ? 2 : 1)]
+  return chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+    args: ['--blink-settings=' + flags.join(',')] })
+}
+
+async function checkSwitch(page, skin, { touch, mouse }) {
+  const glass = skin === 'glass'
+  const group = page.locator(glass ? '[data-component="glass-switch"]' : '.eu-show-selection-demo')
+  const target = group.locator(glass ? '.eu-glass-switch' : '.eu-toggle-field').first()
+  const input = group.getByRole('switch').first()
+  await target.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  const before = await input.isChecked()
+  const box = await target.boundingBox()
+  if (touch) {
+    assert(box.height >= 44)
+    // The edge is outside the painted switch. Verify the actual hit area.
+    const client = await page.context().newCDPSession(page)
+    const point = { x: box.x + box.width / 2, y: box.y + 3 }
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await client.detach()
+    await expect(input).toBeChecked({ checked: !before })
+  }
+  if (mouse) {
+    await target.hover()
+    if (glass) {
+      const track = target.locator('.dk-switch')
+      await expect(track).toHaveCSS('height', '22px')
+      await expect.poll(() => track.evaluate(el => {
+        const css = getComputedStyle(el)
+        const ink = el.hasAttribute('data-checked') ? '--dk-switch-on-hover' : '--dk-switch-off-hover'
+        return css.getPropertyValue('--eu-switch-track-ink').trim() === css.getPropertyValue(ink).trim()
+      })).toBe(true)
+    }
+    await target.click()
+    await expect(input).toBeChecked({ checked: touch ? before : !before })
+  }
+  assert.equal((await target.boundingBox()).height, box.height)
+}
+
+async function checkTargets(page, selectors) {
+  for (const selector of selectors) {
+    const heights = await page.locator(selector).evaluateAll(items =>
+      items.filter(el => el.getClientRects().length).map(el => el.offsetHeight))
+    assert(heights.length && heights.every(height => height >= 44), selector + ': ' + heights)
+  }
+}
+
+export async function checkInputCapabilities(browser, base) {
+  const results = []
+  for (const primary of ['fine', 'coarse']) for (const mixed of [false, true]) {
+    const touch = mixed || primary === 'coarse'
+    const mouse = mixed || primary === 'fine'
+    const engine = mixed ? await launchMixedPointers(primary) : browser
+    const page = await engine.newPage({ viewport: { width: 1234, height: 1261 }, reducedMotion: 'no-preference', hasTouch: touch && !mixed })
+    try {
+      const actual = await page.evaluate(() => ['pointer: fine', 'any-pointer: coarse', 'any-pointer: fine',
+        'hover: hover', 'any-hover: hover'].map(query => matchMedia('(' + query + ')').matches))
+      assert.deepEqual(actual, [primary === 'fine', touch, mouse, primary === 'fine', mouse])
+      for (const skin of ['default', 'glass']) {
+        await page.goto(base + '?rail=overlay#' + skin)
+        await page.locator('.eu-suite-grid[data-library="' + skin + '"]').waitFor()
+        await page.evaluate(() => document.fonts.ready)
+        if (skin === 'default') {
+          const rows = await page.locator('.eu-show-selection-demo :is(.eu-toggle-field,.checkbox)').evaluateAll(
+            items => items.map(el => el.getBoundingClientRect()).map(r => [r.top, r.height]))
+          const step = touch ? 44 : 32
+          assert.deepEqual(rows.map(([, h]) => h), Array(5).fill(step))
+          assert.deepEqual(rows.slice(1).map(([y], i) => y - rows[i][0]), [step, step + 17, step, step])
+        }
+        if (touch) await checkTargets(page, ['.eu-suite-header-actions > :is(button,a)', '.eu-suite-libraries button',
+          '.eu-suite-card-head > button', '.eu-suite-card-foot > button', '.eu-suite-footer :is(.eu-toggle-field,.eu-glass-switch)',
+          ...(skin === 'glass' ? ['.eu-suite-scenes button'] : [])])
+        if (mouse) {
+          const repository = page.locator('.eu-suite-repository')
+          await repository.hover()
+          await expect(repository.locator('[data-eu-icon-action]')).toHaveCSS('--eu-icon-engaged', '1')
+        }
+        await checkSwitch(page, skin, { touch, mouse })
+        await page.getByRole('link', { name: '交互样板', exact: true }).click()
+        await page.locator('.eu-proof-settings').waitFor()
+        if (touch) await checkTargets(page, ['.eu-proof-catalog', '.eu-proof-header button',
+          '.eu-proof-heading button', '.eu-proof-states button', '.eu-proof-footer :is(.eu-toggle-field,.eu-glass-switch)'])
+        results.push({ primary, mixed, skin })
+      }
+    } finally {
+      await page.close()
+      if (mixed) await engine.close()
+    }
+  }
+  return results
+}

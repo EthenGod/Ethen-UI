@@ -66,22 +66,6 @@ export async function checkResponsiveGallery(browser, base) {
       await page.setViewportSize({ width:1226, height:700 })
       await frame(page)
       assert.equal(await moves(page), 0)
-      if (skin === 'default') {
-        // Playwright's hasTouch also changes the primary pointer. Exercise
-        // just the gallery's any-pointer rule on this disposable fine page.
-        const heights = await page.locator('.eu-show-selection-demo').evaluate(group => {
-          function enableTouch(rules) {
-            for (const rule of rules) {
-              if (rule instanceof CSSMediaRule && /any-pointer:\s*coarse/.test(rule.conditionText)
-                  && rule.cssText.includes('.eu-show-checks')) rule.media.mediaText = 'all'
-              if (rule.cssRules) enableTouch(rule.cssRules)
-            }
-          }
-          for (const sheet of document.styleSheets) enableTouch(sheet.cssRules)
-          return [...group.querySelectorAll('.eu-toggle-field, .checkbox')].map(row => row.offsetHeight)
-        })
-        assert(heights.length === 5 && heights.every(h => h >= 44), 'Mixed pointer targets: ' + heights)
-      }
       results.push({ skin, widths, dragCanceledWithoutClearingSelection:canceled })
     } finally { await page.close() }
   }

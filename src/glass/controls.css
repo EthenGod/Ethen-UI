@@ -275,6 +275,9 @@
     background-color var(--dk-fast) ease-out, opacity var(--dk-fast) ease-out;
 }
 .eu-glass-switch { touch-action: pan-y pinch-zoom; }
+@media (any-pointer: coarse) {
+  .eu-glass-switch { min-block-size: 44px; align-items: center; }
+}
 .dk-switch[data-eu-switch-dragging] {
   --eu-switch-travel-time: 0ms;
   --eu-switch-elastic-time: 0ms;
@@ -286,7 +289,7 @@
 }
 .dk-switch::before { position: absolute; inset: -4px 0; border-radius: inherit; content: ''; }
 .dk-switch[data-checked] { --eu-switch-track-ink: var(--dk-switch-on); --eu-switch-thumb-ink: var(--dk-switch-checked-ink); }
-@media (hover: hover) {
+@media (any-hover: hover) {
   .dk-switch:hover:not([data-disabled], [data-checked]) { --eu-switch-track-ink: var(--dk-switch-off-hover); }
   .dk-switch[data-checked]:hover:not([data-disabled]) { --eu-switch-track-ink: var(--dk-switch-on-hover); }
 }
@@ -377,7 +380,7 @@
         --eu-switch-reveal: clamp(0%, calc(100% * var(--eu-switch-offset) / var(--eu-switch-travel)), 100%);
         --eu-switch-track-paint: color-mix(in srgb, var(--eu-switch-off-paint), var(--eu-switch-on-paint) var(--eu-switch-reveal));
       }
-      @media (hover: hover) {
+      @media (any-hover: hover) {
         .dk-switch:is(:hover, [data-eu-switch-dragging]):not([data-disabled]) {
           --eu-switch-off-paint: color-mix(in srgb, var(--dk-switch-off-hover) 43%, transparent);
           --eu-switch-on-paint: color-mix(in srgb, var(--dk-switch-on-hover) 50%, transparent);
@@ -387,7 +390,7 @@
          leave it behind the thumb on a reversal. */
       .eu-switch-track-pigment { transition: none; }
     }
-    @media (hover: hover) {
+    @media (any-hover: hover) {
       .dk-switch:hover:not([data-disabled], [data-checked]) { --eu-switch-track-tint: 43%; }
       .dk-switch[data-checked]:hover:not([data-disabled]) { --eu-switch-track-tint: 50%; }
     }

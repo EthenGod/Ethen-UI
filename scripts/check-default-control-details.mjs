@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { launchMixedPointers } from './check-input-capabilities.mjs'
 import { chromium, expect } from '@playwright/test'
 
 const [baseUrl = 'http://127.0.0.1:4184/', output = 'artifacts/default-control-details', phase = 'after'] = process.argv.slice(2)
@@ -117,8 +118,7 @@ async function menu(width, touch, font, mode) {
 async function hybridMenu() {
   // Blink exposes both pointers in CSS. Dispatch touch input directly so enabling
   // touchscreen emulation does not replace the primary mouse with a coarse pointer.
-  const hybrid = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
-    args: ['--blink-settings=availablePointerTypes=6,primaryPointerType=4,availableHoverTypes=3,primaryHoverType=2,maxTouchPoints=5'] })
+  const hybrid = await launchMixedPointers()
   try {
     const page = await hybrid.newPage({ viewport: { width: 1027, height: 1180 } })
     const client = await page.context().newCDPSession(page)

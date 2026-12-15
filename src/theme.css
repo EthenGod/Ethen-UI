@@ -346,8 +346,8 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-.eu-theme :where(.switch__content, .checkbox__content, .radio__content) { min-block-size: 24px; }
-@media (pointer: coarse) {
+.eu-theme :where(.switch__content, .checkbox__content, .radio__content) { min-block-size: max(24px, var(--eu-choice-row-min, 0px)); }
+@media (any-pointer: coarse) {
   .eu-theme :where(.switch__content, .checkbox__content, .radio__content) { min-block-size: 44px; }
 }
 /* Keep disabled captions readable. The indicator carries the change in opacity. */
@@ -443,7 +443,7 @@
 }
 .eu-theme .eu-select-field__popover { border-radius: calc(var(--eu-radius-sm) + 4px); }
 .eu-theme .eu-select-field__popover .list-box-item { border-radius: var(--eu-radius-sm); }
-@media (hover: hover) {
+@media (any-hover: hover) {
   .eu-theme .eu-select-field__popover .list-box-item {
     transition: transform var(--eu-enter) var(--eu-ease-out), box-shadow var(--eu-fast) var(--eu-ease-out), background-color var(--eu-fast) var(--eu-ease-out);
   }

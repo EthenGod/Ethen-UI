@@ -2,6 +2,8 @@
 
 ## 当前入口
 
+从 `f66d02f` 继续的设置列表留白和触控检查见[设计规范](DESIGN.md#设置条目的留白)和[输入切换回归](docs/MAINTENANCE.md#指针能力和输入切换)。复验默认「开关与复选」请固定 1234 × 1261、深色和相同输入能力。
+
 两套展厅和交互样板的一级滚动条默认浮层，使用 `?rail=reserve` 对照留位。运行 `npm run test:browser` 中的 `gallery-detail-motion-and-sheet-slider` 复核显隐与切页。
 
 两套界面统一字体角色，接入应用需[从官方单独准备 MiSans](README.md#在接入项目内置字体)。仓库与安装包只带三款 OFL 字体。普通 CI 走 Noto 回退，[字体专项](docs/MAINTENANCE.md#字体与截图复核)需私有原件。线上展厅独立更新。

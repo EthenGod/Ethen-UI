@@ -15,20 +15,18 @@
 .eu-show-field-demo .eu-field:first-child { display: grid; grid-template-rows: auto auto minmax(1rem, auto); }
 .eu-show-field-demo .eu-show-foundation-note { margin-block-start: .5rem; }
 .eu-show-field-demo .label { font-size: var(--eu-preview-body); }
-.eu-show-selection-demo { display: grid; gap: 10px; width: min(100%, 284px); margin-inline: auto; }
+/* Keep the space inside each hit area. Only distinct groups add a gap. */
+.eu-show-selection-demo {
+  --eu-choice-row-min: 32px;
+  --eu-selection-inset: clamp(0px, 50% - 118px, 12px);
+  display: grid; width: min(100%, 284px); margin-inline: auto;
+}
 .eu-show-selection-demo .label { font-size: var(--eu-preview-body); }
-/* Inset the contents, keeping the full label hit area. */
-.eu-show-selection-demo { --eu-selection-inset: clamp(0px, 50% - 118px, 12px); }
 .eu-show-selection-demo .eu-toggle-field__control,
 .eu-show-checks .checkbox__content { padding-inline: var(--eu-selection-inset); }
-.eu-show-checks { display: grid; margin-block-start: 4px; }
-.eu-show-checks::before { content: ""; margin: 0 var(--eu-selection-inset) 12px; border-block-start: 1px solid var(--eu-border); }
-.eu-show-checks .checkbox__content { justify-content: space-between; gap: 12px; width: 100%; min-block-size: 32px; }
-@media (any-pointer: coarse) {
-  /* A fine primary pointer can coexist with a touch screen. */
-  .eu-show-selection-demo .eu-toggle-field__control,
-  .eu-show-checks .checkbox__content { min-block-size: 44px; }
-}
+.eu-show-checks { display: grid; }
+.eu-show-checks::before { content: ""; margin: 8px var(--eu-selection-inset); border-block-start: 1px solid var(--eu-border); }
+.eu-show-checks .checkbox__content { justify-content: space-between; gap: 12px; width: 100%; }
 .eu-show-select-demo { display: grid; gap: 18px; max-width: 292px; margin-inline: auto; }
 .eu-show-select-demo .label { font-size: var(--eu-preview-body); }
 .eu-show-palette-sample { display: grid; grid-template-columns: repeat(4, 1fr); height: 30px; gap: 6px; }

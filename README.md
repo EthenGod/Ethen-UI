@@ -2,7 +2,7 @@
   <img src="https://raw.githubusercontent.com/EthenGod/Ethen-UI/ff37615eaefefc8467fd287f23e0c2423dc82def/docs/readme/ethen-ui.svg" width="68" height="68" alt="">
 </p>
 <h1 align="center">Ethen UI</h1>
-<p align="center">一套 React 19 组件库，两种界面风格。<br>在展厅试用组件，查看代码，下载接入包。</p>
+<p align="center">React 19 组件库 · 两种界面风格<br>试用组件，查看代码，下载接入包</p>
 <p align="center">
   <a href="https://ethengod.github.io/Ethen-UI/#default"><img src="https://raw.githubusercontent.com/EthenGod/Ethen-UI/ff37615eaefefc8467fd287f23e0c2423dc82def/docs/readme/default.svg" width="116" height="40" alt="打开默认展厅"></a>
   <a href="https://ethengod.github.io/Ethen-UI/#glass"><img src="https://raw.githubusercontent.com/EthenGod/Ethen-UI/ff37615eaefefc8467fd287f23e0c2423dc82def/docs/readme/glass.svg" width="116" height="40" alt="打开液态玻璃展厅"></a>

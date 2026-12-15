@@ -16,6 +16,22 @@ export async function checkNarrowControls(browser, baseUrl) {
         await search.fill('输入')
         const clear = page.getByRole('button', { name: '清空组件搜索' })
         await search.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }))
+        // A four-pixel footer overflow used to toggle the native gutter on
+        // alternate frames. The clear action then moved between down and up.
+        await page.evaluate(() => document.fonts.ready)
+        const positions = await clear.evaluate(async node => {
+          const frames = []
+          for (let i = 0; i < 6; i++) {
+            await new Promise(requestAnimationFrame)
+            const { x, y } = node.getBoundingClientRect()
+            const root = document.documentElement
+            frames.push([x, y, root.scrollWidth - root.clientWidth, root.hasAttribute('data-eu-document-rail')])
+          }
+          return frames
+        })
+        assert(positions.every(([x, y, overflow, rail]) =>
+          x === positions[0][0] && y === positions[0][1] && overflow <= 1 && rail),
+          library + ' at ' + size + 'px must keep one stable touch target: ' + JSON.stringify(positions))
         const target = await clear.evaluate(node => {
           const { left, top, width, height } = node.getBoundingClientRect()
           const x = left + width / 2, y = top + height / 2

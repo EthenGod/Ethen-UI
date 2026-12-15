@@ -343,7 +343,9 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
   .eu-suite-card-head { padding-inline:16px; }
   .eu-suite-stage { padding:22px; }
   .eu-suite-footer { flex-wrap:wrap; padding-block:25px; min-height:0; row-gap:18px; }
-  .eu-suite-footer > div { justify-content:space-between; width:100%; }
+  /* Avoid a native/custom scrollbar loop when enlarged text cannot
+     share a row. Keep each action intact and wrap the whole action. */
+  .eu-suite-footer > div { justify-content:space-between; width:100%; flex-wrap:wrap; row-gap:8px; }
 }
 @media(max-width:600px) {
   html { scroll-padding-top:145px; }

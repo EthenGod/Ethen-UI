@@ -55,7 +55,9 @@ async function checkSecondaryRail(page, viewport, box) {
   const geometry = () => rail.evaluate(el => {
     const view = el.parentElement.querySelector('.eu-scroll-viewport')
     const opacity = Number(getComputedStyle(el).opacity)
-    return { offset: view.scrollTop, progress: opacity, width: el.clientWidth,
+    const name = view.querySelector('code')
+    const inset = view.getBoundingClientRect().right - name.getBoundingClientRect().right
+    return { offset: view.scrollTop, progress: opacity, width: el.clientWidth, inset,
       gutter: el.parentElement.getBoundingClientRect().right - view.firstElementChild.getBoundingClientRect().right,
       shift: parseFloat(getComputedStyle(el.firstElementChild, '::before').translate) }
   })
@@ -66,6 +68,7 @@ async function checkSecondaryRail(page, viewport, box) {
     await expect(rail).not.toHaveAttribute('data-scroll-travel', '')
     const sample = await geometry()
     assert.equal(sample.gutter, 0)
+    assert.equal(sample.inset, 10)
     assert.equal(sample.progress, 0)
     // Let the return finish before each independent wheel gesture.
     await viewport.evaluate(el => new Promise(resolve => {
@@ -92,6 +95,7 @@ async function checkSecondaryRail(page, viewport, box) {
       await frame.evaluate((el, t) => { el.railMotion.currentTime = t }, time)
       const sample = await geometry()
       assert(sample.progress > 0 && sample.progress < 1)
+      assert(Math.abs(sample.inset - 10) < .1, 'API name moves with the viewport')
       assert(Math.abs(sample.gutter - sample.progress * sample.width) < .1)
       assert(Math.abs(sample.shift + sample.gutter - sample.width) < .1)
       frames.push(sample)
@@ -228,6 +232,11 @@ export async function checkGallerySearch(browser, base) {
         }
         const initialScroll = await page.evaluate(() => scrollY)
         const viewport = page.locator('.eu-suite-suggestion-scroll .eu-scroll-viewport')
+        const edges = await viewport.evaluate(el => {
+          const css = getComputedStyle(el)
+          return { radius: parseFloat(css.borderRadius), mask: css.maskImage }
+        })
+        assert(edges.radius > 0 && edges.mask.includes('linear-gradient'), JSON.stringify(edges))
         const box = await viewport.boundingBox()
         const x = box.x + box.width / 2, y = box.y + box.height * .75
         const railFrames = narrow ? [] : await checkSecondaryRail(page, viewport, box)

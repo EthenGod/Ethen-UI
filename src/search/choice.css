@@ -1,6 +1,6 @@
-/* Let the rail borrow the trailing inset as it enters. Text keeps its line
+/* In global search, let the rail borrow the trailing inset as it enters. Text keeps its line
    breaks so a keyboard jump cannot push the chosen row out of view. */
-:is(.eu-suite-suggestions,.eu-spot-panel) [role="option"] {
+.eu-spot-panel [role="option"] {
   padding-inline-end:calc(4px + var(--dk-rail-width) * (1 - var(--eu-scroll-reveal-y)));
 }
 /* Once measured, the difference between viewport and frame already gives
@@ -10,7 +10,7 @@
   --eu-scroll-ease-y:initial;
   --eu-scroll-time-y:initial;
 }
-.eu-scroll-viewport[data-eu-choice-sized] [role="option"] {
+.eu-spot-scroll > .eu-scroll-viewport[data-eu-choice-sized] [role="option"] {
   padding-inline-end:clamp(4px,calc(4px + var(--dk-rail-width) + 100% - var(--eu-choice-width)),calc(4px + var(--dk-rail-width)));
 }
 

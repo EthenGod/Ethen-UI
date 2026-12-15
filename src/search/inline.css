@@ -62,6 +62,7 @@
 .eu-suite-suggestion-scroll { flex:1; }
 .eu-suite-suggestion-scroll [role="listbox"] { position:relative; margin-block:0; padding:0; list-style:none; }
 .eu-suite-suggestion-scroll > .eu-scroll-viewport {
+  border-radius:calc(var(--dk-radius, var(--suite-radius, var(--eu-radius-md, 10px))) * .65);
   touch-action:pan-y pinch-zoom;
   /* The card or scroll frame already fades the entire list. */
   --eu-gallery-popup-strength:initial;
@@ -70,7 +71,7 @@
 .eu-glass-theme .eu-suite-suggestion-scroll { opacity:var(--eu-gallery-popup-strength); }
 .eu-suite-suggestions [role="option"] {
   display:flex; align-items:center; justify-content:space-between; gap:10px;
-  min-height:38px; padding:6px 12px; box-sizing:border-box; overflow-wrap:anywhere;
+  min-height:38px; padding:6px 12px; padding-inline-end:10px; box-sizing:border-box; overflow-wrap:anywhere;
   border-radius:calc(var(--suite-radius, var(--eu-radius-md, 10px)) * .65); cursor:default; user-select:none;
   color:var(--dk-text, var(--eu-text)); font:500 var(--eu-type-body, .875rem)/1.35 var(--dk-font, var(--eu-font, system-ui));
 }

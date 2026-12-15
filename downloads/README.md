@@ -25,6 +25,22 @@ npm install ./vendor/ethengod-ui-0.1.0.tgz
 
 样式已编译。目标项目支持 ESM、JSX 与 CSS 导入即可，不需要为组件库再配置 Tailwind 插件。
 
+### 在接入项目内置字体
+
+两套样式都带 Open Sans、Noto Sans Mono 拉丁可变字和完整的 Noto Sans CJK SC Regular 回退字库。中文界面首选 MiSans，需在目标应用构建前单独准备。开发机和私有 CI 都使用同一官方原件，无需在系统安装字体。
+
+1. 从[小米官方下载页](https://hyperos.mi.com/font/download)阅读许可，下载简体中文 MiSans，解压并在仓库外保存 `MiSans/可变字体/MiSansVF.ttf`。不要转换、裁剪或把原包放进公共仓库、组件包、下载区。
+2. 在应用根目录执行下方命令。脚本校验原件后生成 `ethen-fonts/`，相同输入可重复执行。遇到版本不符先核对[来源和摘要](https://github.com/EthenGod/Ethen-UI/blob/3ae04634c38f63c67251311c92e6760308984ab0/THIRD-PARTY.md)，不要跳过校验。
+3. 在应用主入口加 `import './ethen-fonts/fonts.css'`（入口在 `src/` 时用 `../ethen-fonts/fonts.css`），保留原有主题 CSS 导入。构建工具须把 CSS 中的相对 URL 作为同源资源输出。不要预加载 Noto。
+4. 在软件「关于」或授权信息页注明「本软件使用了 MiSans 字体」，并把 `ethen-fonts/NOTICE.txt` 的完整内容随软件提供。字体只随应用嵌入，禁止将 MiSans 作为独立资源再分发。[小米 FAQ](https://hyperos.mi.com/font/faq)
+5. 离线打开成品，检查「保存 A8」分别使用 MiSans VF 和 Open Sans，再屏蔽 MiSans 验证 Noto Sans CJK SC。缺少原件时仍可用内置回退预览，不能据此认定首选字体已接入。
+
+```sh
+node node_modules/@ethengod/ui/scripts/prepare-fonts.mjs "/path/to/MiSans/可变字体/MiSansVF.ttf"
+```
+
+组件库本地展厅在源码根运行 `node scripts/prepare-fonts.mjs "/path/to/MiSansVF.ttf"` 后重新构建，展厅、交互样板和独立图标页会自动加载。无私有输入的仓库构建使用 Noto。不要把本机带字体的验收产物放进公开下载。
+
 ## 默认风格
 
 使用 `Theme`、普通组件名称和 `styles.css`。默认蓝色强调、中性表面、常规 40px 控件；明暗默认深色，传入 `mode="system"` 跟随系统。
@@ -97,7 +113,7 @@ export function GlassPreferences({ mode }: { mode?: 'light' | 'dark' | 'system' 
 | `@ethengod/ui/styles.css` | 默认、页面组合、分栏与动效样式 |
 | `@ethengod/ui/glass.css` | 独立玻璃样式，包含按需动效所需的样式 |
 
-普通入口不导入玻璃、Motion 或分栏运行时。保存请求和业务数据由应用提供。默认设置页的完整接入见 [SettingsStarter](https://github.com/EthenGod/Ethen-UI/blob/9c050c23d5b19d15ca84f9ff619f2bcf8e9272de/registry/settings-starter.tsx)。
+普通入口不导入玻璃、Motion 或分栏运行时。保存请求和业务数据由应用提供。默认设置页的完整接入见 [SettingsStarter](https://github.com/EthenGod/Ethen-UI/blob/3ae04634c38f63c67251311c92e6760308984ab0/registry/settings-starter.tsx)。
 
 ## 让 AI 使用
 
@@ -108,7 +124,7 @@ npx --no-install ethen-ui find Glass
 npx --no-install ethen-ui find 设置 --json
 ```
 
-命令读取已安装包的目录，不联网查询。设计约定见 [DESIGN.md](DESIGN.md)，维护路径见 [PROJECT_MAP.md](https://github.com/EthenGod/Ethen-UI/blob/9c050c23d5b19d15ca84f9ff619f2bcf8e9272de/PROJECT_MAP.md)。
+命令读取已安装包的目录，不联网查询。设计约定见 [DESIGN.md](DESIGN.md)，维护路径见 [PROJECT_MAP.md](https://github.com/EthenGod/Ethen-UI/blob/3ae04634c38f63c67251311c92e6760308984ab0/PROJECT_MAP.md)。
 
 ## 开发与验证
 
@@ -128,8 +144,8 @@ npm exec -- vite preview --host 127.0.0.1 --port 4184 --strictPort
 
 `npm run verify` 运行类型检查、单测、构建、目录校验、示例编译和真实安装测试。示例从展厅、影集表单和本 README 提取，对照包的公开声明编译。
 
-浏览器测试使用 Playwright Chromium。首次使用可运行 `npm exec -- playwright install chromium`，也可将 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指向本机 Chrome。另开终端运行 `npm run test:browser`。动效专项使用 `npm run review:motion -- http://127.0.0.1:4184/ .`。有效回放的保存位置和适用版本见[验证记录](https://github.com/EthenGod/Ethen-UI/blob/9c050c23d5b19d15ca84f9ff619f2bcf8e9272de/VALIDATION.md)。
+浏览器测试使用 Playwright Chromium。首次使用可运行 `npm exec -- playwright install chromium`，也可将 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指向本机 Chrome。另开终端运行 `npm run test:browser`。动效专项使用 `npm run review:motion -- http://127.0.0.1:4184/ .`。有效回放的保存位置和适用版本见[验证记录](https://github.com/EthenGod/Ethen-UI/blob/3ae04634c38f63c67251311c92e6760308984ab0/VALIDATION.md)。
 
 ## 来源与许可
 
-项目采用 GPL-3.0-only。依赖及移植代码保留各自的来源、许可和版权声明，详见 [THIRD-PARTY.md](https://github.com/EthenGod/Ethen-UI/blob/9c050c23d5b19d15ca84f9ff619f2bcf8e9272de/THIRD-PARTY.md)。
+项目采用 GPL-3.0-only。依赖及移植代码保留各自的来源、许可和版权声明，详见 [THIRD-PARTY.md](https://github.com/EthenGod/Ethen-UI/blob/3ae04634c38f63c67251311c92e6760308984ab0/THIRD-PARTY.md)。

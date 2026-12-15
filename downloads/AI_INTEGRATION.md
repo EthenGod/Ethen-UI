@@ -8,7 +8,7 @@
 
 已有区域沿用所选风格。新项目未指定时用 `default`。
 
-启用第三方声明检查的项目接入 `@ethengod/ui/motion` 时，请核对实际锁文件。TypeScript 7.0.2、`@types/react@19.3.3`、`motion@14.14.0` 与 `csstype@3.2.4` 的组合会在 Framer Motion 的 `MotionStyle.pathLength` 报 TS2320。保留其余依赖并在独立消费项目中将 `csstype` 锁到满足 React 类型依赖范围的 `3.2.2` 后，五个入口均通过 `skipLibCheck: false` 和生产构建。采用该组合前，也要验证宿主自己的 CSS 类型。[消费验证](https://github.com/EthenGod/Ethen-UI/blob/9c050c23d5b19d15ca84f9ff619f2bcf8e9272de/docs/verification/public-components-2026-12-10.md)
+启用第三方声明检查的项目接入 `@ethengod/ui/motion` 时，请核对实际锁文件。TypeScript 7.0.2、`@types/react@19.3.3`、`motion@14.14.0` 与 `csstype@3.2.4` 的组合会在 Framer Motion 的 `MotionStyle.pathLength` 报 TS2320。保留其余依赖并在独立消费项目中将 `csstype` 锁到满足 React 类型依赖范围的 `3.2.2` 后，五个入口均通过 `skipLibCheck: false` 和生产构建。采用该组合前，也要验证宿主自己的 CSS 类型。[消费验证](https://github.com/EthenGod/Ethen-UI/blob/3ae04634c38f63c67251311c92e6760308984ab0/docs/verification/public-components-2026-12-10.md)
 
 | 风格 | 组件入口 | 主题容器 | 样式 |
 | --- | --- | --- | --- |
@@ -16,6 +16,10 @@
 | `glass` | `@ethengod/ui/glass` | `GlassTheme` | `@ethengod/ui/glass.css` |
 
 用对应主题包住应用或接入区域，入口导入一次已编译的样式。额外样式按所选 `libraries[].styles` 和组件条目引入。[组件目录](catalog.json)
+
+## 在目标应用构建字体
+
+按 [README 的字体步骤](README.md#在接入项目内置字体) 从小米官方单独取得 MiSansVF.ttf，在目标应用根目录执行已安装包的 `scripts/prepare-fonts.mjs`，在入口额外导入生成的 `ethen-fonts/fonts.css`。开发和私有 CI 从仓库外提供原件，禁止改字、转格式、单独再分发或运行时向第三方取字。保留软件内 MiSans 使用声明和三份 OFL。核对打包后的同源文件、断网混排、单字缺失和阻断 MiSans 时的 Noto 回退。未取得原件须说明首选字体未验收。将项目实际命令、入口与验收方式另记在目标项目的构建说明里，下面的规则原文保持独立。
 
 ## 补充目标项目的 AGENTS.md
 
@@ -56,13 +60,13 @@ UI设计可以参考Apple的风格和设计规范。
 
 ## 接入页面
 
-一级滚动条显隐会让操作目标移位、表单换行或改变栏数时，采用覆盖模式，保留边缘操作所需的安全间距。其余页面沿用随滚动条显隐平滑让位的布局。锁滚期间保持已有留宽，解锁时平滑恢复可见度。减少动效时直接到达终态。两套风格遵守同一规则。
+一级滚动条在宽屏和窄屏均默认使用浮层模式（overlay），显隐不挤压正文，并为边缘操作保留安全间距。只有确认显隐和过渡期间不会影响操作位置、文本换行或分栏数量时，才考虑显式启用留位模式（reserve）。锁滚期间保持已有留宽，解锁时平滑恢复可见度。减少动效时直接到达终态。两套风格遵守同一规则。
 
 页内筛选选用 `FocusSearch` 或 `GlassFocusSearch`，传入调用方筛选后的候选，并把下方稳定的结果容器（含空状态）传给 `resultsRef`。字段、候选和结果共用一个有留白的圆角开口，页面其他模块放在开口之外。全局入口选用 `SpotlightSearch` 或 `GlassSpotlightSearch`，传入项目自己的索引和选择回调。[组件手册](COMPONENTS.md)
 
 - 沿用项目的设计说明。需要补写 `DESIGN.md` 时，从现有主题、组件和真实页面整理颜色、字号、间距与状态用法。具体值引用现有变量。
 - 优先复用相应风格的公开组件。用 `npx --no-install ethen-ui find 设置 --json` 查已安装版的目录。以组件手册和类型为准。默认组件使用 HeroUI v3 接口，页面组合查包内的 `RECIPES.md`。缺少合适的组件时说明缺口。[库的设计约定](DESIGN.md) [组件手册](COMPONENTS.md)
-- 保留字段名、校验、请求和重置。保存失败时保留输入。浮层跟随触发区主题，细节见[维护约定](https://github.com/EthenGod/Ethen-UI/blob/9c050c23d5b19d15ca84f9ff619f2bcf8e9272de/docs/MAINTENANCE.md)。动效优先用组件自带效果。额外动效和可调分栏分别按需使用 `/motion` 和 `/layout`。采用新的浏览器能力时核对目标环境和降级方案。[浏览器实现指南](https://developer.chrome.com/docs/modern-web-guidance)
+- 保留字段名、校验、请求和重置。保存失败时保留输入。浮层跟随触发区主题，细节见[维护约定](https://github.com/EthenGod/Ethen-UI/blob/3ae04634c38f63c67251311c92e6760308984ab0/docs/MAINTENANCE.md)。动效优先用组件自带效果。额外动效和可调分栏分别按需使用 `/motion` 和 `/layout`。采用新的浏览器能力时核对目标环境和降级方案。[浏览器实现指南](https://developer.chrome.com/docs/modern-web-guidance)
 
 ## 完成验证
 

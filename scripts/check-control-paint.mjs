@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { settledFrame } from './design-screenshot.mjs'
 import { comparePixels } from './check-glass-pointer-light.mjs'
 
 // Hide one source without changing layout. Occluded pixels must stay still.
@@ -96,9 +97,15 @@ async function selection(page) {
   const open = page.getByRole('button', { name: '接入项目', exact: true })
   await expect(open).toHaveCSS('user-select', 'none')
   await open.click()
+  await expect(page.locator('.eu-suite-guide-heading')).toBeVisible()
+  // An actionable paragraph can still be inside the dialog's entrance scale.
+  // Its left edge moves farther than our 4px inset. Measure on a settled frame.
+  await settledFrame(page)
+  if (await page.locator('.eu-suite-root').getAttribute('data-library') === 'glass') {
+    await expect(page.locator('.dk-dialog[data-variant="dialog"]')).toHaveCSS('transform', 'none')
+  }
   for (const selector of ['.eu-suite-guide-heading p', '.eu-suite-install-command code', '.eu-suite-install > p']) {
     const text = page.locator(selector).first()
-    // Resolve the first line after the dialog has settled, not its moving box.
     await text.hover({ trial: true })
     const { x, y } = await text.evaluate(el => {
       getSelection().removeAllRanges()
@@ -108,16 +115,20 @@ async function selection(page) {
       return { x: b.x + 4, y: b.y + b.height / 2 }
     })
     await page.mouse.move(x, y)
+    assert(await text.evaluate((el, point) => el.contains(document.elementFromPoint(point.x, point.y)), { x, y }),
+      'The first line must receive the drag at ' + selector)
     await page.mouse.down()
     try {
       await page.mouse.move(x + 90, y, { steps: 5 })
       assert(!await text.evaluate(el => Boolean(el.closest('[data-dk-glass-contact], [data-dk-glass-dragging]'))),
         'Selecting guide text must not drag the glass dialog')
     } finally { await page.mouse.up() }
-    assert(await text.evaluate(el => {
+    const selection = await text.evaluate(el => {
       const range = getSelection()
-      return el.contains(range.anchorNode) && range.toString().length > 1
-    }), page.url() + ' ' + selector)
+      return { inside: el.contains(range.anchorNode), length: range.toString().length,
+        selectable: getComputedStyle(el).userSelect, anchor: range.anchorNode?.parentElement?.tagName }
+    })
+    assert(selection.inside && selection.length > 1, page.url() + ' ' + selector + ' ' + JSON.stringify(selection))
   }
   await page.keyboard.press('Escape')
 }

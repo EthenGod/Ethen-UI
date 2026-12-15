@@ -18,6 +18,10 @@ export async function checkAdaptiveSuggestions(page) {
     for (let i = 0; i < 9; i++) await field.press('ArrowDown')
     await expect(wrap).toHaveCSS('--eu-device-target', '32px')
     await expect(rail.locator('.eu-scroll-thumb')).toBeAttached()
+    // A keyboard scroll can cross the rail's reveal threshold. Wait for
+    // the scroll event and its normal gutter animation before sampling.
+    await viewport.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
+    await expect(rail).not.toHaveAttribute('data-scroll-travel', '')
     await expect(rail).toHaveCSS('opacity', '0')
     const active = await field.getAttribute('aria-activedescendant')
     assert(active)

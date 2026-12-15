@@ -177,7 +177,7 @@ createRoot(document.getElementById('root')!).render(<SearchPage />);
   }
   if (fontInput) {
     stage = 'offline font rendering'
-    execFileSync(process.execPath, [resolve('scripts/check-font-consumer.mjs'), work], { stdio: 'inherit' })
+    execFileSync(process.execPath, [join(import.meta.dirname, 'check-font-consumer.mjs'), work], { stdio: 'inherit' })
   }
 
   stage = 'measure packed tarball and basic JavaScript'

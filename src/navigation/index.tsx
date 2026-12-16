@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef, ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useRef, type ComponentPropsWithRef, type FocusEvent, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '../lib/cn.js'
 
@@ -29,6 +29,38 @@ export function Breadcrumb({ ancestors, current, className, ...props }: Breadcru
 
 // Keep a bounded window even for remote collections with millions of pages.
 export function Pagination({ page, pageCount, onPageChange, hrefForPage, className, ...props }: PaginationProps) {
+  // The page window can shift under the same focused button. Remount only
+  // its stroke, never the button, and don't sweep across wrapped rows.
+  const position = useRef<{ left: number; top: number } | null>(null)
+  const moveStroke = useCallback((target: HTMLElement, from: typeof position.current) => {
+    const left = target.offsetLeft, top = target.offsetTop
+    target.style.setProperty('--eu-page-from', (from?.top === top ? from.left - left : 0) + 'px')
+    position.current = { left, top }
+  }, [])
+  function pageFocus({ currentTarget: target, relatedTarget: from }: FocusEvent<HTMLElement>) {
+    moveStroke(target, from instanceof HTMLElement && from.parentElement === target.parentElement
+      ? { left: from.offsetLeft, top: from.offsetTop } : null)
+  }
+  const placeStroke = useCallback((stroke: HTMLSpanElement | null) => {
+    const target = stroke?.parentElement
+    if (target && target === target.ownerDocument.activeElement) moveStroke(target, position.current)
+  }, [moveStroke])
+
+  // A refresh may remove just the focused control, leaving the pager mounted.
+  const restore = useRef<HTMLElement | null>(null)
+  const watch = useCallback((node: HTMLElement | null) => {
+    if (!node) return
+    return () => {
+      if (node === node.ownerDocument.activeElement) restore.current = node.parentElement
+    }
+  }, [])
+  useLayoutEffect(() => {
+    const nav = restore.current
+    restore.current = null
+    if (nav?.isConnected && nav.ownerDocument.activeElement === nav.ownerDocument.body) {
+      nav.querySelector<HTMLElement>('[aria-current="page"]')?.focus()
+    }
+  })
   if (!Number.isSafeInteger(pageCount) || pageCount < 2) return null
   const current = Number.isSafeInteger(page) ? Math.min(pageCount, Math.max(1, page)) : 1
   const start = Math.max(1, Math.min(current - 1, pageCount - 2))
@@ -37,13 +69,14 @@ export function Pagination({ page, pageCount, onPageChange, hrefForPage, classNa
   function control(target: number, label: string, content: ReactNode, key: string | number) {
     const disabled = target < 1 || target > pageCount
     const active = target === current
-    const attrs = { 'aria-label': label, 'aria-current': active ? 'page' as const : undefined }
+    const attrs = { ref: watch, onFocus: pageFocus, 'aria-label': label, 'aria-current': active ? 'page' as const : undefined }
+    const stroke = <span key={start} ref={placeStroke} className="eu-page-stroke" aria-hidden="true" />
     if (hrefForPage && !disabled) {
-      return <a key={key} {...attrs} href={hrefForPage(target)}>{content}</a>
+      return <a key={key} {...attrs} href={hrefForPage(target)}>{content}{stroke}</a>
     }
     // Keep the arrow focused when a keyboard user reaches the boundary.
     return <button key={key} {...attrs} type="button" aria-disabled={disabled || undefined}
-      onClick={() => { if (!disabled && !active) onPageChange?.(target) }}>{content}</button>
+      onClick={() => { if (!disabled && !active) onPageChange?.(target) }}>{content}{stroke}</button>
   }
 
   return <nav aria-label="分页" {...props} className={cn('eu-pages', className)}>

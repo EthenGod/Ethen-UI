@@ -94,6 +94,18 @@ async function exercise(page, id, shot, touch, size, mode) {
     const next = button('下一页')
     await next.press('Enter')
     await expect(content.getByText('记录 11', { exact: true })).toBeVisible()
+    const third = button('第 3 页，共 3 页')
+    await third.press('Enter')
+    await button('显示 20 条').evaluate(el => el.click())
+    await expect(button('第 2 页，共 2 页')).toBeFocused()
+    await expect(status).toHaveText('第 2 / 2 页，共 20 条')
+    await button('显示 25 条').press('Enter')
+    await third.press('Enter')
+    const filter = role('textbox', '筛选记录')
+    await filter.fill('筛选')
+    await expect(filter).toBeFocused()
+    await expect(status).toHaveText('第 2 / 2 页，共 20 条')
+    await filter.clear()
     for (const total of [6, 0]) {
       await next.focus()
       // Simulate a data refresh without moving keyboard focus to the host.
@@ -163,7 +175,11 @@ async function exercise(page, id, shot, touch, size, mode) {
   } else if (id === 'default-resizable' || id === 'manual-layout') {
     await next('separator')
   } else if (id === 'default-tabs') {
-    await role('tab', '浏览').click(); await expect(role('tab', '浏览')).toHaveAttribute('aria-selected', 'true')
+    await role('tab', '最近').press('ArrowRight')
+    await expect(role('tab', '浏览')).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('Tab')
+    await expect(role('tabpanel')).toBeFocused()
+    await expect(role('tabpanel')).toHaveCSS('outline-style', 'solid')
   } else if (id === 'glass-glass-segmented') {
     await role('radio').last().click(); await expect(role('radio').last()).toHaveAttribute('aria-checked', 'true')
   } else if (id === 'glass-glass-tooltip') {
@@ -253,8 +269,17 @@ async function exercise(page, id, shot, touch, size, mode) {
     for (const value of ['loading','empty','error']) {
       await state.selectOption(value); await shoot(page, shot + '-' + value)
     }
-    await press(button(/重试/)); await expect(trigger).toBeVisible()
-    const search = content.locator('input[type="search"]'); await search.fill('无匹配'); await press(button('清除筛选')); await expect(trigger).toBeVisible()
+    const search = content.locator('input[type="search"]')
+    const recover = async action => {
+      if (touch) await action.tap()
+      else await action.press('Enter')
+      await expect(trigger).toBeVisible()
+      if (touch) await expect(search).not.toBeFocused()
+      else await expect(search).toBeFocused()
+    }
+    await recover(button(/重试/))
+    await search.fill('无匹配')
+    await recover(button('清除筛选'))
   } else throw new Error('Map the new review case: ' + id)
 }
 try {

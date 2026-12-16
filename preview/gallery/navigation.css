@@ -40,23 +40,49 @@
   .eu-show-shelves button:hover:not([data-eu-touch] *) { background-color: var(--eu-nav-hover); }
 }
 .eu-show-shelves button:active { background-color: color-mix(in srgb, var(--eu-nav-tint) 12%, transparent); }
-.eu-show-navigation small { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; font-size: var(--eu-type-caption); color: var(--eu-nav-muted); }
-.eu-show-navigation small kbd + kbd { margin-inline-start: 6px; }
+.eu-show-navigation small {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+  font-size: var(--eu-type-caption);
+  color: var(--eu-nav-muted);
+}
+.eu-show-navigation small span { display: inline-flex; align-items: center; gap: 6px; }
+.eu-show-path { display: flex; align-items: center; }
+.eu-show-path .eu-crumbs { border-radius: var(--eu-nav-radius); }
+.eu-show-path .eu-crumbs:focus-visible { outline: 2px solid var(--eu-nav-tint); outline-offset: 1px; }
+.eu-show-tail {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: 4px;
+  font: 500 var(--eu-type-body)/1.45 var(--eu-font-ui);
+}
+.eu-show-tail span { min-inline-size: 44px; text-align: center; }
+.eu-show-tail svg { color: var(--eu-nav-muted); transform: scaleX(var(--eu-inline-sign, 1)); }
+.eu-show-frame { display: grid; }
+.eu-show-frame > * { grid-area: 1 / 1; }
+.eu-show-navigation [aria-hidden="true"]:is(.eu-show-photo, .eu-show-tail) { pointer-events: none; opacity: 0; }
 
-/* Only the entering content moves. The live region and pager keep their DOM identity. */
+/* The retained path, live region and pager never move during a page turn. */
+@keyframes eu-show-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes eu-show-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes eu-show-browse {
   from { opacity: 0; translate: calc(var(--eu-browse-offset, 8px) * var(--eu-inline-sign, 1)) 0; }
   to { opacity: 1; translate: 0 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .eu-show-navigation:is([data-browse="return"], [data-browse="previous"]) { --eu-browse-offset: -8px; }
-  .eu-show-navigation[data-browse="enter"] .eu-pages,
-  .eu-show-navigation[data-browse] :is(.eu-show-shelves, .eu-show-photo) {
-    animation: eu-show-browse 190ms ease-out;
-  }
+  .eu-show-navigation[data-browse="return"] { --eu-browse-offset: -8px; }
+  .eu-show-navigation[data-browse="enter"] .eu-crumbs :is(svg, li[aria-current]) { animation: eu-show-fade-in 170ms ease-out; }
+  .eu-show-tail { animation: eu-show-fade-out 140ms ease-out; }
+  .eu-show-navigation[data-browse="turn"] [role="status"] .eu-show-photo { animation: eu-show-fade-in 180ms ease-out; }
+  .eu-show-photo[aria-hidden] { animation: eu-show-fade-out 135ms ease-out; }
+  .eu-show-navigation[data-browse="enter"] .eu-show-album,
+  .eu-show-navigation[data-browse="return"] .eu-show-shelves { animation: eu-show-browse 190ms ease-out; }
   .eu-show-shelves button { transition: background-color 140ms ease-out; }
 }
-:is([data-reduce-motion="true"],[data-eu-glass-reduced="true"]) .eu-show-navigation :is(.eu-show-shelves, .eu-show-photo, .eu-pages, button) {
+:is([data-reduce-motion="true"],[data-eu-glass-reduced="true"]) .eu-show-navigation[data-browse] :is(.eu-show-shelves, .eu-show-album, .eu-show-photo, .eu-show-tail, .eu-crumbs svg, .eu-crumbs li[aria-current], button) {
   animation: none;
   transition: none;
 }

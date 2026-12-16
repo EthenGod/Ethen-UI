@@ -54,7 +54,8 @@ function PagedListCase() {
   const { PagedList } = Object.values(pagedList)[0]
   return <>
     <div className="eu-review-line">
-      {[25, 6, 0].map(n => <button type="button" key={n} onClick={() => setTotal(n)}>显示 {n} 条</button>)}
+      <input aria-label="筛选记录" onChange={event => setTotal(event.target.value ? 20 : 25)} />
+      {[25, 20, 6, 0].map(n => <button type="button" key={n} onClick={() => setTotal(n)}>显示 {n} 条</button>)}
     </div>
     <PagedList current="文件" ancestors={[{ label: '目录', href: '/files' }]}
       items={Array.from({ length: total }, (_, i) => i + 1)} getKey={n => n} renderItem={n => '记录 ' + n} />

@@ -78,6 +78,11 @@
   min-width: 0; padding-block: 5px; line-height: 1.15;
 }
 .eu-theme :where(.tabs__panel) { margin-top: 10px; }
+.eu-theme .tabs__panel:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--eu-radius-md);
+}
 /* Shared selection transitions read the previous element's animations.
    A host without that API can still place the indicator immediately. */
 [data-eu-static-selection] :is([data-slot="tabs-indicator"], .tabs__panel) { transition: none; }

@@ -51,6 +51,22 @@ for (const [skin, Trail, Pages, Key] of [
     expect(change.mock.calls).toEqual([[3], [4]])
   })
 
+  it('recovers a removed page without taking focus from a filter or a surviving page', () => {
+    const list = (count: number) => <>
+      <input aria-label="筛选" />
+      <Pages page={3} pageCount={count} onPageChange={() => {}} />
+    </>
+    const { rerender } = render(list(3))
+    screen.getByRole('button', { current: 'page' }).focus()
+    rerender(list(2))
+    expect(screen.getByRole('button', { name: '第 2 页，共 2 页' })).toHaveFocus()
+    rerender(list(3))
+    expect(screen.getByRole('button', { name: '第 2 页，共 3 页' })).toHaveFocus()
+    screen.getByRole('textbox').focus()
+    rerender(list(2))
+    expect(screen.getByRole('textbox')).toHaveFocus()
+  })
+
   it('bounds large page sets, clamps stale selections and hides trivial navigation', () => {
     const hrefForPage = vi.fn((n: number) => '?page=' + n)
     const view = (count: number) => <Pages page={999999} pageCount={count} hrefForPage={hrefForPage} />

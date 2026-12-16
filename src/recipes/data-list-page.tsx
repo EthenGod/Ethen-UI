@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, type ReactNode } from 'react'
+import { useCallback, useMemo, useRef, type ReactNode } from 'react'
 import { SearchX } from 'lucide-react'
 import { Button, EmptyState, Notice, PageHeader, SearchInput, SelectField, Skeleton } from '../components/index.js'
 import { cn } from '../lib/cn.js'
@@ -53,6 +53,17 @@ export function DataListPage<T>({ title, description, items, getKey, getSearchTe
 
   const { reducedMotion } = useTheme()
 
+  const searchField = useRef<HTMLInputElement>(null)
+  // Restore only when a keyboard-focused action actually leaves the page.
+  // A pending retry may finish after focus has already moved elsewhere.
+  const resultState = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return
+    return () => {
+      const active = node.ownerDocument.activeElement
+      if (active?.matches(':focus-visible') && node.contains(active)) searchField.current?.focus()
+    }
+  }, [])
+
   const clearFilters = () => {
     onSearchChange('')
     filter?.onChange(allValue)
@@ -62,7 +73,7 @@ export function DataListPage<T>({ title, description, items, getKey, getSearchTe
     <section className={cn('eu-data-page', className)}>
       <PageHeader title={title} description={description} actions={actions} />
       <div className="eu-data-toolbar">
-        <SearchInput label={`搜索${title}`} placeholder="搜索名称或关键词…" value={search} onValueChange={onSearchChange} />
+        <SearchInput ref={searchField} label={`搜索${title}`} placeholder="搜索名称或关键词…" value={search} onValueChange={onSearchChange} />
         {filter && <SelectField label={filter.label ?? '筛选状态'} items={[...filter.options]} value={filter.value} onValueChange={value => filter.onChange(value ?? allValue)} />}
       </div>
       <div className="eu-data-summary" role="status">{loading ? '正在加载…' : error ? '载入失败' : `显示 ${filtered.length} 项，共 ${items.length} 项`}</div>
@@ -80,9 +91,9 @@ export function DataListPage<T>({ title, description, items, getKey, getSearchTe
             </div>)}
           </div>
         ) : error ? (
-          <Notice tone="danger" title="无法载入内容" action={onRetry && <Button size="sm" variant="secondary" onPress={onRetry}>重试</Button>}>{error}</Notice>
+          <Notice ref={resultState} tone="danger" title="无法载入内容" action={onRetry && <Button size="sm" variant="secondary" onPress={onRetry}>重试</Button>}>{error}</Notice>
         ) : filtered.length === 0 ? (
-          <EmptyState title={hasFilter ? '没有匹配结果' : emptyTitle} description={hasFilter ? '试试其他关键词，或清除筛选条件。' : emptyDescription}
+          <EmptyState ref={resultState} title={hasFilter ? '没有匹配结果' : emptyTitle} description={hasFilter ? '试试其他关键词，或清除筛选条件。' : emptyDescription}
             icon={hasFilter ? <SearchX data-eu-icon-entry="empty-search" size={25} /> : undefined} action={hasFilter && <Button variant="secondary" onPress={clearFilters}>清除筛选</Button>} />
         ) : (
           <div className="eu-data-list-container">

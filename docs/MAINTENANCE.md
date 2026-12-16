@@ -155,7 +155,7 @@ Theme 与 GlassTheme 各自通过 PortalProvider 将浮层放入当前主题根�
 
 ## 展厅边界
 
-展厅用于选风格、看组件效果、试交互和取代码。`preview/main.tsx` 当前只接入 默认 13 张组件卡和玻璃 11 张组件卡。它们是示例数量，不是公开组件数量。
+展厅用于选风格、看组件效果、试交互和取代码。两套风格的预期卡片及顺序见[展厅清单](../scripts/gallery-inventory.mjs)。一个示例可组合多个控件，公开出口以[组件目录](../catalog.json)为准。
 
 动效、分栏和页面组合的实跑示例位于 `/review/`。运行 `npm run verify` 后执行 `npm run review:build` 生成该页。对外展厅仍按默认和玻璃两种风格浏览。[历史旧预览位置](../HANDOFF.md#版本沿革)
 
@@ -217,7 +217,7 @@ registry 提供 AI 规则与默认设置页模板，不是已经托管的公共�
 | 直接拖阅读、影集、卡片、弹窗、抽屉、提示或搜索面板的空白与标题 | 前景外壳及其内容共同移动，里外相邻表面保持各自状态 | 前景材质 |
 | 首页和影集标题岛的品牌、风格分段 | 仅直接相关的标题岛变形，当前控件随它一起移动和缩放。接入、主题和源码按钮不触发标题岛 | 当前玻璃控件 |
 
-批准例外须同时满足四项：区域信息密度低；联动解释前景与父件的功能关系；不会与输入、选字或滚动争夺指针；明确写出唯一的直接父件，接收后不得再次传播。更改例外时同步更新[组件和展厅逐处清单](../preview/shell/glass-gesture-policy.json)。清单以「触发区／父件或无／理由」记录公开导出、11 张玻璃卡、首页补充区域和影集；P01、P02 同时给出实际父件和来源位置，绑定展厅标记并由浏览器审计。当前展厅只有标题岛声明 `data-eu-glass-host="group"` 和 `data-eu-glass-pair`，品牌链接显式引用对应父件，如 `data-eu-glass-link="P01:parent"`；风格分段仅在直属导航声明 `data-eu-glass-link="P01:selection"`。影集用 P02。缺少任一侧许可就使用前景默认策略。双侧标记不会继承。命中嵌套表面、跨 GlassTheme、模态或 Portal 时，禁止越过该边界继续寻找父层。不要在高密度卡片、表单或任意后代容器上批量添加配对标记。
+批准例外须同时满足四项：区域信息密度低；联动解释前景与父件的功能关系；不会与输入、选字或滚动争夺指针；明确写出唯一的直接父件，接收后不得再次传播。更改例外时同步更新[组件和展厅逐处清单](../preview/shell/glass-gesture-policy.json)。清单以「触发区／父件或无／理由」记录公开导出、全部玻璃卡、首页补充区域和影集；P01、P02 同时给出实际父件和来源位置，绑定展厅标记并由浏览器审计。当前展厅只有标题岛声明 `data-eu-glass-host="group"` 和 `data-eu-glass-pair`，品牌链接显式引用对应父件，如 `data-eu-glass-link="P01:parent"`；风格分段仅在直属导航声明 `data-eu-glass-link="P01:selection"`。影集用 P02。缺少任一侧许可就使用前景默认策略。双侧标记不会继承。命中嵌套表面、跨 GlassTheme、模态或 Portal 时，禁止越过该边界继续寻找父层。不要在高密度卡片、表单或任意后代容器上批量添加配对标记。
 
 `pre`、只读输入和滚动条天然保留原生手势。其他可选文本可用 `data-eu-glass-static` 明确退出自己和祖先的物理响应。鼠标和触屏轻按只启动允许的接触范围；超过拖动阈值才发生位移，触屏纵移优先滚动。释放、失焦和窗口出界会收尾。持续接触光只绑定前景材质；移动时的基础指针光不会让父件变形。Enter 或空格可反馈当前控件，不开启父件配对；焦点环独立。系统和应用减少动效省略形变、接触光和回弹，保留点击、选中、焦点和拖动取消。
 
@@ -257,7 +257,7 @@ node scripts/check-typography.mjs http://127.0.0.1:4184/ http://127.0.0.1:4221/ 
 
 ## 新增展厅条目
 
-1. 先核对两套公开出口和目录里的使用场景。沿用已有语义，例如 Notice 对应页内提醒、EmptyState 对应空状态、SpotlightSearch 对应命令搜索。层级与分页借鉴 [Breadcrumb](https://ui.shadcn.com/docs/components/radix/breadcrumb)、[Pagination](https://ui.shadcn.com/docs/components/radix/pagination) 和 [Kbd](https://ui.shadcn.com/docs/components/radix/kbd) 的组合方式。路径、页码和按键提示都可单独使用，业务请求和路由留给宿主。
+1. 先核对两套公开出口和目录里的使用场景。对照 [shadcn/ui 组件目录](https://ui.shadcn.com/docs/components)时，页内提醒可用 Notice，空状态可用 EmptyState，命令搜索可用 SpotlightSearch。层级与分页借鉴 [Breadcrumb](https://ui.shadcn.com/docs/components/radix/breadcrumb)、[Pagination](https://ui.shadcn.com/docs/components/radix/pagination) 和 [Kbd](https://ui.shadcn.com/docs/components/radix/kbd) 的组合方式。路径、页码和按键提示都可单独使用，业务请求和路由留给宿主。
 2. 在 `preview/gallery/foundation.tsx` 或 `glass-collection.tsx` 按展示顺序添加条目，写明可搜索别名和可编译的用法。玻璃的控件和卡片更新 `preview/shell/glass-gesture-policy.json`，搜索图标同步独立图标页。
 3. 在 `scripts/gallery-inventory.mjs` 注册预期 ID，其他检查引用 `gallerySize`，不从待测页面反推数量。补充 `design-coverage.mjs`、示例交互与性能场景。运行 `npm run verify` 和 `npm run test:browser`，窄屏用键盘选中最后一条并检查放大行高。
 4. 可独立复制的业务组合按 [registry item](https://ui.shadcn.com/docs/registry/registry-item-json) 在 `registry.json` 登记文件、目标和安装前提。使用 `npm run build:catalog` 同步目录及载荷。真实消费检查会从安装包复制每个组件模板并编译。

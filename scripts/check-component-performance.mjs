@@ -73,6 +73,10 @@ const inline = async (scope, page) => {
   await input.fill('')
   await input.press('Escape')
 }
+const navigation = async scope => {
+  await press(scope, '下一页')
+  await expect(scope.getByRole('status')).toContainText('风口')
+}
 const scenarios = {
   default: {
     buttons: async scope => flip(scope, 'button', '收藏', 'aria-pressed'),
@@ -108,6 +112,7 @@ const scenarios = {
       await handle.press('ArrowRight')
       await expect.poll(() => handle.getAttribute('aria-valuenow')).not.toBe(before)
     },
+    navigation,
     skeleton,
     spotlight,
     inline,
@@ -135,6 +140,7 @@ const scenarios = {
       await expect(page.getByRole('tooltip').filter({ hasText: '查看组件信息' })).toBeVisible()
       await page.keyboard.press('Tab')
     },
+    'glass-navigation': navigation,
     'glass-skeleton': skeleton,
     spotlight,
     inline,

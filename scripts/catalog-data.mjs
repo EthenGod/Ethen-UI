@@ -35,6 +35,9 @@ const items = [
   entry('TooltipGroup', 'composition', '', '相邻工具按钮的连续提示 tooltip group toolbar', { sourcePath: 'src/components/tooltip-group.tsx', example: '<TooltipGroup><TooltipGroup.Item label="复制正文"><Button>复制</Button></TooltipGroup.Item><TooltipGroup.Item label="下载文件"><Button>下载</Button></TooltipGroup.Item></TooltipGroup>' }),
   entry('Field', 'composition', '', '常规单行表单字段，标签、说明和错误 text input form', { example: '<Field label="名称" name="name" value={name} onValueChange={setName} />' }),
   entry('FieldGroup', 'composition', '', '有组名的原生表单分组 fieldset legend form', { source: { name: 'shadcn/ui', version: '0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4', license: 'MIT' }, sourcePath: 'src/components/field-group.tsx', example: '<FieldGroup legend="基本资料"><Field label="名称" name="name" /></FieldGroup>' }),
+  entry('Breadcrumb', 'composition', '', '层级路径与上级导航 面包屑 breadcrumb', { source: own, status: 'available', sourcePath: 'src/navigation/index.tsx', example: '<Breadcrumb ancestors={[{label:"影集", href:"/albums"}]} current="山野" />' }),
+  entry('Pagination', 'composition', '', '按页查看记录 分页 pagination', { source: own, status: 'available', sourcePath: 'src/navigation/index.tsx', example: '<Pagination page={page} pageCount={pages} onPageChange={setPage} />' }),
+  entry('Kbd', 'composition', '', '展示键盘按键与快捷键提示 键帽 keyboard kbd', { source: own, status: 'available', sourcePath: 'src/navigation/index.tsx', example: '<Kbd>Enter</Kbd>' }),
   entry('DialogPanel', 'composition', '', '自带标题和操作区的受控弹窗或右侧抽屉 modal dialog drawer', { sourcePath: 'src/components/dialog-panel.tsx', example: '<DialogPanel variant="sheet" open={open} onOpenChange={setOpen} title="设置">{children}</DialogPanel>' }),
   entry('ToggleField', 'composition', '', '带标签和说明的布尔偏好设置 settings switch', { example: '<ToggleField label="启用通知" isSelected={enabled} onChange={setEnabled} />' }),
   entry('SelectField', 'composition', '', '普通单选字段，统一标签与错误 single select', { example: '<SelectField label="语言" items={[{id:"zh",label:"中文"}]} value={language} onValueChange={setLanguage} />', constraints: ['value 与 onValueChange 使用 string | null；不是 selectedKeys。'] }),
@@ -88,6 +91,9 @@ const items = [
     ['GlassSpotlightSearch', '两个独立玻璃表面的全局搜索 glass command search', {
       source: own, sourcePath: 'src/glass/search.tsx', example: '<GlassSpotlightSearch items={items} onSelect={openItem} />',
     }],
+    ['GlassBreadcrumb', '层级路径与上级导航 面包屑 breadcrumb', { source: own, status: 'available', sourcePath: 'src/navigation/index.tsx', example: '<GlassBreadcrumb ancestors={[{label:"影集", href:"/albums"}]} current="山野" />' }],
+    ['GlassPagination', '按页查看记录 分页 pagination', { source: own, status: 'available', sourcePath: 'src/navigation/index.tsx', example: '<GlassPagination page={page} pageCount={pages} onPageChange={setPage} />' }],
+    ['GlassKbd', '展示键盘按键与快捷键提示 键帽 keyboard kbd', { source: own, status: 'available', sourcePath: 'src/navigation/index.tsx', example: '<GlassKbd>Enter</GlassKbd>' }],
     ['GlassSkeleton', '形状已知的液态玻璃加载占位 glass skeleton', {
       status: 'available', source: own, sourcePath: 'src/glass/skeleton.tsx',
       example: '<section aria-busy="true"><GlassSkeleton style={{ width: 68, height: 68 }} /></section>',

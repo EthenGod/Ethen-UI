@@ -1,4 +1,5 @@
 import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { NavigationPreview } from './navigation.js'
 import { LevelIcon } from './level-icon.js'
 import { SuccessIcon } from './success-icon.js'
 import { UNSAFE_PortalProvider } from 'react-aria'
@@ -197,6 +198,22 @@ export const glassDemos: ShowcaseItem[] = [
   { id:'glass-skeleton', title:'骨架加载', name:'GlassSkeleton', description:'低对比度软扫光，静态模式保留玻璃色的占位形状。',
     source:'Ethen UI', tags:['骨架','加载','占位','skeleton'], Preview:LoadingPreview,
     code:codeFor('GlassSkeleton','<section aria-label="封面" aria-busy="true">\n  <GlassSkeleton style={{ width: 68, height: 68, borderRadius: 9 }} />\n</section>') },
+  { id: 'glass-navigation', name: 'GlassPagination', title: '分页导航', description: '返回上级影集，按页浏览照片，用键帽提示键盘操作。',
+    source: 'Ethen UI', tags: ['面包屑', '路径', '导航', '快捷键', '键帽', 'GlassBreadcrumb', 'GlassKbd', 'pagination'], Preview: () => <GlassScene><NavigationPreview /></GlassScene>,
+    code: `import { useState } from 'react'
+import { GlassTheme, type GlassThemeProps, GlassBreadcrumb, GlassPagination, GlassKbd } from '@ethengod/ui/glass'
+import '@ethengod/ui/glass.css'
+
+export function Album({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
+  const [page, setPage] = useState(1)
+  const photos = ['云海', '雪线', '林间', '薄雾']
+  return <GlassTheme mode={mode}>
+    <GlassBreadcrumb ancestors={[{ label: '影集', href: '/albums' }]} current="山野" />
+    <p role="status">{photos[page - 1]}</p>
+    <GlassPagination page={page} pageCount={photos.length} onPageChange={setPage} />
+    <p><GlassKbd>Tab</GlassKbd> 移动焦点 <GlassKbd>Enter</GlassKbd> 确认</p>
+  </GlassTheme>
+}` },
 ]
 export default function GlassCollection(props: CollectionControls) {
   return <CollectionBrowser {...props} library="glass" items={glassDemos} />

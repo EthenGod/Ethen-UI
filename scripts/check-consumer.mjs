@@ -129,7 +129,12 @@ createRoot(document.getElementById('root')!).render(<SearchPage />);
   }
   const searchResult = runBin('@ethengod/ui', 'ethen-ui', ['find', '设置'])
   if (!searchResult.includes('SettingsPage')) throw new Error('Packaged catalog CLI did not find the settings recipe')
-  copyFileSync(join(work, 'node_modules/@ethengod/ui/registry/settings-starter.tsx'), join(work, 'settings-starter.tsx'))
+  const registry = JSON.parse(readFileSync(join(work, 'node_modules/@ethengod/ui/registry.json'), 'utf8'))
+  for (const item of registry.items) {
+    for (const file of item.files.filter(file => file.type === 'registry:component')) {
+      copyFileSync(join(work, 'node_modules/@ethengod/ui', file.path), join(work, basename(file.path)))
+    }
+  }
   runBin('typescript', 'tsc', ['--noEmit'])
   runBin('vite', 'vite', ['build'])
   stage = 'check packaged exports, documentation and styles'
@@ -143,8 +148,8 @@ createRoot(document.getElementById('root')!).render(<SearchPage />);
   const glassStyles = readFileSync(join(installed, 'dist/glass.css'), 'utf8')
   if (/@import\s+["']/.test(glassStyles)) throw new Error('Glass CSS still has external imports')
   for (const [file, css] of [['styles.css', styles], ['glass.css', glassStyles]]) {
-    for (const selector of ['.eu-motion-sr-only', '.eu-animated-number', '.eu-content-transition', '.eu-stagger-list', '.eu-border-beam-light']) {
-      if (!css.includes(selector)) throw new Error(`Missing optional motion style ${selector} in ${file}`)
+    for (const selector of ['.eu-pages', '.eu-crumbs', '.eu-kbd', '.eu-motion-sr-only', '.eu-animated-number', '.eu-content-transition', '.eu-stagger-list', '.eu-border-beam-light']) {
+      if (!css.includes(selector)) throw new Error(`Missing compiled style ${selector} in ${file}`)
     }
   }
   stage = 'check basic consumer bundle'
@@ -197,7 +202,7 @@ createRoot(document.getElementById('root')!).render(<SearchPage />);
     unpackedSize: packed.unpackedSize,
     checks: [
       'install exact gallery download via relative vendor path', 'all public files present', 'all public TypeScript exports',
-      'all public runtime exports bundled', 'registry settings starter typechecked against installed package',
+      'all public runtime exports bundled', 'registry components typechecked against installed package',
       'installed catalog CLI search', 'production Vite build without a Tailwind plugin',
       'standalone default searches build without glass runtime', 'independent glass consumer uses glass.css only', 'all new glass control props typechecked against installed package',
       'packaged AI documentation and source notices', 'no motion, glass, ScrollArea, Drawer or resizable runtime in basic consumer',

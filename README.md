@@ -134,6 +134,8 @@ export function GlassPreferences(
 - `@ethengod/ui/layout` 提供可调整分栏。页面组合与分栏使用默认样式。
 - `@ethengod/ui/motion` 提供入场、内容过渡和连续数字动效，两套主题均含所需样式。
 
+[分页导航](COMPONENTS.md#分页导航)包含两套风格的路径、页码与按键提示。默认风格的本地列表可从 [PagedList](registry/paged-list.tsx) 开始。
+
 ## 让 AI 使用
 
 先读 [AI 接入指南](AI_INTEGRATION.md) 和 [组件目录](catalog.json)。用 `library` 确定 `default` 或 `glass`，用 `category` 查技术类型。保留目标项目原有的 `AGENTS.md` 规则，按指南更新接入小节，再独立原样追加基础界面规范。

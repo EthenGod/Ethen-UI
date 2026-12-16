@@ -9,6 +9,7 @@
 │   ├── glass/         液态玻璃控件、样式和增强运行时
 │   ├── layout/        按需使用的分栏
 │   ├── motion/        按需使用的动效
+│   ├── navigation/    两套风格共用的面包屑、分页与键帽
 │   ├── recipes/       默认风格的页面组合
 │   ├── search/        两套搜索控件的共享逻辑和样式
 │   └── lib/           内部交互与样式工具
@@ -16,7 +17,7 @@
 │   ├── gallery/       组件预览、阅读示例和筛选
 │   ├── samples/       两套影集封面样板
 │   └── shell/         导航、主题、滚动条、接入和浮层
-├── registry/          接入规则和设置页模板
+├── registry/          接入规则、设置页和分页列表模板
 ├── scripts/           构建、检查和复验工具
 ├── tests/             单测与独立复验示例
 ├── docs/              长期约定、交接、验证记录与依赖许可
@@ -50,7 +51,7 @@
 | src/motion/ | 按需动效、来源与许可证 |
 | preview/main.tsx、preview/preview.css | 两套风格的展厅入口、搜索、预览与代码 |
 | preview/shell/ | 两套真实组件驱动的导航、搜索、卡片与浮层；玻璃整页材质 |
-| preview/gallery/ | 默认 13 张卡、玻璃 11 张卡、阅读首屏及共享卡片与类型 |
+| preview/gallery/ | 两套组件卡、阅读首屏及共享类型。验收清单见 scripts/gallery-inventory.mjs |
 | preview/samples/ | 本地“影集封面”双风格评审页、照片、可复制表单和浮层 |
 | preview/shell/inspector-portals.tsx | 展厅详情与内层示例共用的 Portal 容器 |
 | preview/gallery/reading.tsx、reading-glass.tsx、reading.css | 默认与玻璃展厅的首屏试用和实时排版稿 |
@@ -60,7 +61,7 @@
 | scripts/check-gallery-motion.mjs、scripts/design-motion-replay.mjs | 组件与样板动效检查，前后录像和播放器 |
 | scripts/catalog-data.mjs、docs/catalog.schema.json | 风格、用途、入口、状态与来源的机器契约 |
 | catalog.json | 生成后的公共导出索引，含 default / glass 两套 library |
-| registry/ | AI 规则与默认设置页接入模板 |
+| registry/ | AI 规则、设置页和分页列表接入模板 |
 | tests/、scripts/ | 行为、构建、目录、消费项目与浏览器验证 |
 | scripts/check-examples.mjs | 从实际展厅和 README 提取代码，对 dist 声明严格检查 |
 | scripts/build-preview-downloads.mjs | 由当前构建生成消费 tar 与下载文档 |

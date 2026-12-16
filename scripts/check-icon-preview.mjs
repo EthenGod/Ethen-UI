@@ -1,3 +1,4 @@
+import { gallerySize } from './gallery-inventory.mjs'
 // Run after review:icons and build:preview, with both static directories served.
 import assert from 'node:assert/strict'
 import { chromium, expect } from '@playwright/test'
@@ -39,7 +40,7 @@ async function verify(skin) {
   await source.goto(gallery + '#' + skin)
   await source.getByRole('button', { name:'全局搜索', exact:true }).click()
   const results = source.locator('.eu-spot-item-icon svg')
-  await expect(results).toHaveCount(skin === 'glass' ? 11 : 13)
+  await expect(results).toHaveCount(gallerySize(skin))
   // The palette translates in. During that movement a screen-space DOMRect
   // can be 18.00006px high. Compare the exact resting boxes and SVG nodes.
   const originals = await drawings(page.locator('[data-icon] .eu-spot-item-icon svg'))
@@ -63,7 +64,7 @@ async function verify(skin) {
     await expect(page.locator('aside h2 span')).toHaveText(original.width + ' px')
   }
   await page.getByRole('button', { name:/本轮调整 \d+/ }).click()
-  const count = skin === 'glass' ? 10 : 13
+  const count = skin === 'glass' ? 11 : 14
   await expect(items).toHaveCount(count)
   await expect(items.locator('.eu-icon-dot')).toHaveCount(count)
   await expect(page.locator('[data-icon=repository]')).toBeVisible()
@@ -83,7 +84,7 @@ async function verify(skin) {
   await expect(page.locator('aside [data-eu-icon-action]')).toHaveCSS('--eu-icon-engaged','1')
   await expect(page.locator('aside [data-eu-icon-action]')).toHaveCSS('--eu-icon-engaged','0')
   assert.deepEqual(await page.evaluate(() => window.samples), [])
-  console.log(skin, { played: ids.length, changed: count, drawings: skin === 'glass' ? 11 : 13 })
+  console.log(skin, { played: ids.length, changed: count, drawings: gallerySize(skin) })
   await page.close()
 }
 

@@ -1,3 +1,4 @@
+import { gallerySize } from './gallery-inventory.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 import { checkLoadingVisibility } from './check-loading-visibility.mjs'
@@ -167,7 +168,7 @@ export async function checkIconVocabulary(browser, base) {
       const options = p.getByRole('listbox').getByRole('option')
       await expect(options.first()).toBeVisible()
       const count = await options.count()
-      assert.equal(count,skin==='default'?13:11)
+      assert.equal(count,gallerySize(skin))
       const checked = new Set()
       for (let i=0;i<count;i++) {
         const active=await options.evaluateAll(nodes=>nodes.findIndex(node=>node.getAttribute('aria-selected')==='true'))

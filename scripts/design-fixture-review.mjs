@@ -151,6 +151,11 @@ async function exercise(page, id, shot, touch, size, mode) {
     await page.keyboard.press('Tab'); await button('组件信息').focus(); await expect(page.getByRole('tooltip')).toBeVisible()
   } else if (id === 'glass-glass-surface') {
     await expect(content.getByText('灵感随时可得')).toBeVisible()
+  } else if (id.endsWith('-navigation')) {
+    await expect(role('link', '影集')).toHaveAttribute('href', '/albums')
+    await button('下一页').press('Enter')
+    await expect(role('status')).toHaveText('雪线')
+    await expect(content.locator('kbd')).toHaveCount(2)
   } else if (id === 'default-skeleton' || id === 'glass-glass-skeleton') {
     const region = role('region', '封面')
     await expect(region).toHaveAttribute('aria-busy', 'true')

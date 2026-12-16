@@ -33,8 +33,6 @@ const GlassSkin = lazy(loadGlassSkin)
 const loading = <p className="eu-preview-loading" role="status">正在加载预览…</p>
 const repository = 'https://github.com/EthenGod/Ethen-UI'
 const archiveName = `${packageName.replace(/^@/, '').replace('/', '-')}-${packageVersion}.tgz`
-const order = ['buttons', 'fields', 'selection', 'select', 'tabs', 'slider', 'card', 'popover', 'modal', 'feedback', 'accordion', 'resizable', 'skeleton']
-const defaultItems = order.flatMap(id => foundationDemos.filter(item => item.id === id))
 const libraryNames = { default: '默认风格组件库', glass: '液态玻璃组件库' } as const
 const collectionOptions = [{ value: 'default', label: '默认风格', icon: <Layers2 data-eu-icon-action="layers" size={16} aria-hidden="true" /> }, { value: 'glass', label: '液态玻璃', icon: <Droplets data-eu-icon-action="drops" size={16} aria-hidden="true" /> }]
 const viewOptions = [{ value: 'preview', label: '效果预览' }, { value: 'code', label: '最小用法' }]
@@ -237,7 +235,7 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
             <a className="eu-suite-sample-link" href={previewHref(library, true, { mode, reduced, scene })}><ArrowRight size={16} aria-hidden="true" data-eu-icon-direction="forward" />交互样板</a>
             {library === 'glass'
               ? <GlassGallerySearch onSelect={openSearchResult} defaultOpen={searchOnArrival} />
-              : <GallerySearch items={defaultItems} onSelect={openSearchResult} defaultOpen={searchOnArrival} />}
+              : <GallerySearch items={foundationDemos} onSelect={openSearchResult} defaultOpen={searchOnArrival} />}
           </div>
         </div>
         {library === 'glass' && <div className="eu-suite-scenes" role="group" aria-label="玻璃背景">
@@ -254,7 +252,7 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       <section id="components" className="eu-suite-components" data-filtering={query.trim() ? '' : undefined} tabIndex={-1} aria-label={libraryNames[library]}>
         {library === 'glass'
           ? <GlassCollection query={query} onQueryChange={setQuery} onInspect={inspect} />
-          : <CollectionBrowser library="default" items={defaultItems} query={query} onQueryChange={setQuery} onInspect={inspect} />}
+          : <CollectionBrowser library="default" items={foundationDemos} query={query} onQueryChange={setQuery} onInspect={inspect} />}
       </section>
       <footer className="eu-suite-footer"><span>Ethen UI <span>/</span> {library === 'default' ? '默认风格' : '液态玻璃'}</span><div><ShellToggle label="减少动态效果" checked={reduced} onChange={setReduced} /><ShellButton aria-pressed={mode === 'system'} onPress={() => setMode('system')}>跟随系统主题</ShellButton></div></footer>
     </main>

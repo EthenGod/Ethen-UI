@@ -66,3 +66,5 @@ export type {
 
 export { FocusSearch, SpotlightSearch } from './search.js'
 export type { FocusSearchProps, SpotlightSearchProps, SearchItem } from '../search/types.js'
+
+export { Breadcrumb, Pagination, Kbd, type BreadcrumbProps, type PaginationProps, type KbdProps } from '../navigation/index.js'

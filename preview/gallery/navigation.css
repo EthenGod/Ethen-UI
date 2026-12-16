@@ -1,0 +1,6 @@
+.eu-show-navigation { display: grid; grid-template-columns: minmax(0,1fr); width: 100%; gap: 8px; color: var(--eu-nav-text); }
+.eu-show-navigation > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-height: 48px; padding: 0 6px; font-size: var(--eu-type-caption); color: var(--eu-nav-muted); }
+.eu-show-navigation strong { color: var(--eu-nav-text); font-size: var(--eu-type-heading); font-weight: 600; }
+.eu-show-navigation > div button { flex: 1; min-height: 44px; background: var(--eu-nav-key); border: 1px solid var(--eu-nav-border); border-radius: var(--eu-nav-radius); color: var(--eu-nav-text); cursor: pointer; }
+.eu-show-navigation small { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; font-size: var(--eu-type-caption); color: var(--eu-nav-muted); }
+.eu-show-navigation small kbd + kbd { margin-inline-start: 6px; }

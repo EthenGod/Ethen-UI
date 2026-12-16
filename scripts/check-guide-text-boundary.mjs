@@ -1,3 +1,4 @@
+import { gallerySize } from './gallery-inventory.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
@@ -27,7 +28,7 @@ export async function checkGuideTextBoundary(browser, base) {
       assert.deepEqual(metrics.map(m=>[m.size,m.weight,m.iconWidth]),[metrics[0],metrics[0]].map(m=>[m.size,m.weight,m.iconWidth]))
       assert(Math.abs(metrics[0].y-metrics[1].y)<1 && Math.abs(metrics[0].iconLeading-metrics[1].iconLeading)<1, JSON.stringify({library,width,metrics}))
       const toolbar = p.locator('.eu-suite-toolbar')
-      await expect(toolbar.getByRole('status')).toHaveText(library==='glass'?'11 个组件':'13 个组件')
+      await expect(toolbar.getByRole('status')).toHaveText(gallerySize(library) + ' 个组件')
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)
       await p.getByRole('button',{name:'接入项目',exact:true}).click()
       const d = p.getByRole('dialog')

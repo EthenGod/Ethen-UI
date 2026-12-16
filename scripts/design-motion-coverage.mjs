@@ -1,3 +1,4 @@
+import { gallerySize } from './gallery-inventory.mjs'
 import { captureOptions } from './design-screenshot.mjs'
 import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -224,7 +225,7 @@ async function checkEntries(page, settings) {
     gallery.hash = lib
     await page.goto(gallery.href)
     const cards = page.locator('[data-component]')
-    await expect(cards).toHaveCount(lib === 'default' ? 13 : 11)
+    await expect(cards).toHaveCount(gallerySize(lib))
     const ids = await cards.evaluateAll(nodes => nodes.map(n => n.dataset.component))
     const entry = { setting: settings.id, lib, ids }
     if (lib === 'default') {

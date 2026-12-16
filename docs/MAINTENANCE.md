@@ -254,3 +254,10 @@ node scripts/check-typography.mjs http://127.0.0.1:4184/ http://127.0.0.1:4221/ 
 ## 展厅与文档示例复核
 
 展厅和影集的本地链接支持 mode、motion 和 scene 查询参数，离线 HTML 使用同一导航逻辑。展厅、影集与两套主题未指定 mode 时默认深色。复制示例单独运行时默认深色，显式传入 mode 可与宿主页面同步，使用 system 可跟随系统。补查页由 `npm run review:build` 独立构建。公开导出、示例或字号变更时，更新逐项覆盖并重走浏览器流程。[复验说明](verification/design-audit.md)
+
+## 新增展厅条目
+
+1. 先核对两套公开出口和目录里的使用场景。沿用已有语义，例如 Notice 对应页内提醒、EmptyState 对应空状态、SpotlightSearch 对应命令搜索。层级与分页借鉴 [Breadcrumb](https://ui.shadcn.com/docs/components/radix/breadcrumb)、[Pagination](https://ui.shadcn.com/docs/components/radix/pagination) 和 [Kbd](https://ui.shadcn.com/docs/components/radix/kbd) 的组合方式。路径、页码和按键提示都可单独使用，业务请求和路由留给宿主。
+2. 在 `preview/gallery/foundation.tsx` 或 `glass-collection.tsx` 按展示顺序添加条目，写明可搜索别名和可编译的用法。玻璃的控件和卡片更新 `preview/shell/glass-gesture-policy.json`，搜索图标同步独立图标页。
+3. 在 `scripts/gallery-inventory.mjs` 注册预期 ID，其他检查引用 `gallerySize`，不从待测页面反推数量。补充 `design-coverage.mjs`、示例交互与性能场景。运行 `npm run verify` 和 `npm run test:browser`，窄屏用键盘选中最后一条并检查放大行高。
+4. 可独立复制的业务组合按 [registry item](https://ui.shadcn.com/docs/registry/registry-item-json) 在 `registry.json` 登记文件、目标和安装前提。使用 `npm run build:catalog` 同步目录及载荷。真实消费检查会从安装包复制每个组件模板并编译。

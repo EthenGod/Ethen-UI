@@ -7,3 +7,6 @@ export type { GlassSliderProps } from './slider.js'
 export { GlassFocusSearch, GlassSpotlightSearch } from './search.js'
 export type { FocusSearchProps as GlassFocusSearchProps, SpotlightSearchProps as GlassSpotlightSearchProps, SearchItem } from '../search/types.js'
 export { GlassSkeleton, type GlassSkeletonProps } from './skeleton.js'
+export { Breadcrumb as GlassBreadcrumb, Pagination as GlassPagination, Kbd as GlassKbd,
+  type BreadcrumbProps as GlassBreadcrumbProps, type PaginationProps as GlassPaginationProps,
+  type KbdProps as GlassKbdProps } from '../navigation/index.js'

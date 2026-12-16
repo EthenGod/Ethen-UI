@@ -1,3 +1,4 @@
+import { gallerySize } from './gallery-inventory.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
@@ -67,7 +68,7 @@ export async function checkGlassContentPose(browser, base) {
   try {
     await page.goto(base + '?mode=dark#glass')
     const cards = page.locator('#components [data-component]')
-    await expect(cards).toHaveCount(11)
+    await expect(cards).toHaveCount(gallerySize('glass'))
     for (const id of await cards.evaluateAll(nodes => nodes.map(node => node.dataset.component))) {
       const host = page.locator(card(id))
       await host.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }))

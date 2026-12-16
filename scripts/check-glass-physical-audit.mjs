@@ -48,6 +48,7 @@ export async function checkGlassPhysicalAudit(browser, base) {
       ['glass-sheet', 'button', '打开侧边面板', 1],
       ['glass-tooltip', 'button', '复制', 1],
       ['glass-skeleton', 'button', '查看骨架', 1],
+      ['glass-navigation', 'button', '下一页', 0],
     ]
     for (const [name, role, label, receivers] of cards) {
       const card = page.locator('[data-component="' + name + '"]')

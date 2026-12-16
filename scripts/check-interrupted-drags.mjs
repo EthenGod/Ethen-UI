@@ -1,3 +1,4 @@
+import { gallerySize } from './gallery-inventory.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
@@ -131,7 +132,7 @@ export async function checkInterruptedDrags(browser, base) {
     assert(selection[1] > selection[0])
     await p.mouse.up()
     await field.fill('')
-    await expect(dialog.getByRole('option')).toHaveCount(11)
+    await expect(dialog.getByRole('option')).toHaveCount(gallerySize('glass'))
 
     // Track and thumb operate independently of the floating material.
     const view = dialog.locator('.eu-spot-scroll > .eu-scroll-viewport')

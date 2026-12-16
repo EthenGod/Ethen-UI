@@ -1,6 +1,9 @@
+import { collections } from './gallery-inventory.mjs'
 // Map public exports to the actual rendered program used for inspection.
 // Keep cases explicit so adding an export cannot silently skip visual review.
 export const coverage = [
+  ['default-navigation','层级链接、键盘提示与受控翻页','Breadcrumb Pagination Kbd'],
+  ['glass-glass-navigation','玻璃层级链接、键盘提示与受控翻页','GlassBreadcrumb GlassPagination GlassKbd'],
   ['inline-and-global','页内筛选、全局搜索与回焦','FocusSearch SpotlightSearch'],
   ['glass-inline-and-global','羽化开口、双表面搜索与结果选择','GlassFocusSearch GlassSpotlightSearch'],
   ['default-accordion','开合与键盘焦点','Accordion'],
@@ -42,6 +45,9 @@ export const cases = {
   'default-cover-sample':'默认影集表单','glass-cover-sample':'玻璃影集表单',
 }
 const titles = { buttons:'按钮', fields:'字段', selection:'选择控件', select:'下拉选择', tabs:'页签', slider:'滑块', card:'卡片与头像', popover:'提示与浮层',
-  modal:'弹窗', feedback:'反馈', accordion:'折叠项', resizable:'可调分栏', switch:'开关', segmented:'分段选择', surface:'材质卡片', dialog:'玻璃弹窗', sheet:'浮动抽屉', tooltip:'提示', skeleton:'骨架加载' }
-for (const key of ['buttons','fields','selection','select','tabs','slider','card','popover','modal','feedback','accordion','resizable','skeleton']) cases['default-'+key] = '默认 · '+titles[key]
-for (const key of ['buttons','fields','select','switch','slider','segmented','surface','dialog','sheet','tooltip','skeleton']) cases['glass-glass-'+key] = '玻璃 · '+titles[key]
+  modal:'弹窗', feedback:'反馈', accordion:'折叠项', resizable:'可调分栏', switch:'开关', segmented:'分段选择', surface:'材质卡片', dialog:'玻璃弹窗', sheet:'浮动抽屉', tooltip:'提示', skeleton:'骨架加载', navigation:'分页导航' }
+for (const [skin, collection] of Object.entries(collections)) {
+  for (const id of collection.ids) {
+    cases[skin + '-' + id] = (skin === 'glass' ? '玻璃' : '默认') + ' · ' + titles[id.replace(/^glass-/, '')]
+  }
+}

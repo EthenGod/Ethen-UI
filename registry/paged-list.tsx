@@ -36,6 +36,6 @@ export function PagedList<T>({ ancestors, current, items, getKey, renderItem }: 
     {count > 0 && <ul>{items.slice(start, start + size).map(item =>
       <li key={getKey(item)}>{renderItem(item)}</li>)}</ul>}
     <Pagination ref={pager} page={page} pageCount={count} onPageChange={setPage} />
-    {count > 1 && <small><Kbd>Tab</Kbd> 选择页码，<Kbd>Enter</Kbd> 确认</small>}
+    {count > 1 && <small style={{ fontSize: "var(--eu-type-caption)" }}><Kbd>Tab</Kbd> 选择页码，<Kbd>Enter</Kbd> 确认</small>}
   </section>
 }

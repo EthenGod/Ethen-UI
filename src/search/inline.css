@@ -8,10 +8,11 @@
 .eu-suite-search-layer {
   position:absolute; z-index:6;
   --eu-suggestion-gap:6px;
-  --eu-suggestion-max:248px;
+  /* Five 44px rows, a readable glimpse of the next row and the panel inset. */
+  --eu-suggestion-max:262px;
   inset-inline:auto var(--eu-suggestion-inset,0px);
   top:calc(100% + var(--eu-suggestion-gap));
-  max-height:min(var(--eu-suggestion-max),var(--eu-suggestion-room,248px));
+  max-height:min(var(--eu-suggestion-max),var(--eu-suggestion-room,var(--eu-suggestion-max)));
   width:max(100%,14rem); max-width:var(--eu-suggestion-limit,calc(100vw - 24px)); display:flex;
   --eu-gallery-popup-strength:1;
   --eu-search-origin:-4px;
@@ -24,7 +25,7 @@
   --eu-search-origin:4px;
   top:auto; bottom:calc(100% + var(--eu-suggestion-gap));
   /* The shell already measures sticky chrome and releases it on short windows. */
-  max-height:min(var(--eu-suggestion-max),max(0px,calc(var(--eu-suggestion-room,248px) - var(--eu-gallery-scroll-inset,12px) + 10px)));
+  max-height:min(var(--eu-suggestion-max),max(0px,calc(var(--eu-suggestion-room,var(--eu-suggestion-max)) - var(--eu-gallery-scroll-inset,12px) + 10px)));
 }
 .eu-suite-search-layer[data-closed] { --eu-gallery-popup-strength:0; pointer-events:none; transition-duration:135ms; transition-timing-function:ease-in; }
 @starting-style {

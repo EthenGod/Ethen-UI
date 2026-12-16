@@ -1,6 +1,62 @@
-.eu-show-navigation { display: grid; grid-template-columns: minmax(0,1fr); width: 100%; gap: 8px; color: var(--eu-nav-text); }
-.eu-show-navigation > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-height: 48px; padding: 0 6px; font-size: var(--eu-type-caption); color: var(--eu-nav-muted); }
-.eu-show-navigation strong { color: var(--eu-nav-text); font-size: var(--eu-type-heading); font-weight: 600; }
-.eu-show-navigation > div button { flex: 1; min-height: 44px; background: var(--eu-nav-key); border: 1px solid var(--eu-nav-border); border-radius: var(--eu-nav-radius); color: var(--eu-nav-text); cursor: pointer; }
+.eu-show-navigation, .eu-show-album, .eu-show-shelves {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  color: var(--eu-nav-text);
+}
+.eu-show-photo, .eu-show-shelves button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 6px;
+}
+.eu-show-photo {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: var(--eu-type-caption);
+  color: var(--eu-nav-muted);
+  font-variant-numeric: tabular-nums;
+}
+.eu-show-photo strong { color: var(--eu-nav-text); font-size: var(--eu-type-heading); font-weight: 600; }
+.eu-show-shelves { gap: 4px; }
+.eu-show-shelves button {
+  padding-inline: 10px;
+  border: none;
+  border-radius: var(--eu-nav-radius);
+  background: transparent;
+  color: inherit;
+  font: 500 var(--eu-type-body)/1.45 var(--eu-font-ui);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+.eu-show-shelves button:focus-visible { outline: 2px solid var(--eu-nav-tint); outline-offset: 1px; }
+.eu-show-shelves svg:first-child { color: var(--eu-nav-tint); }
+.eu-show-shelves span { margin-inline-start: auto; color: var(--eu-nav-muted); font-size: var(--eu-type-caption); }
+.eu-show-shelves svg:last-child { color: var(--eu-nav-muted); transform: scaleX(var(--eu-inline-sign, 1)); }
+@media (any-hover: hover) {
+  .eu-show-shelves button:hover:not([data-eu-touch] *) { background-color: var(--eu-nav-hover); }
+}
+.eu-show-shelves button:active { background-color: color-mix(in srgb, var(--eu-nav-tint) 12%, transparent); }
 .eu-show-navigation small { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; font-size: var(--eu-type-caption); color: var(--eu-nav-muted); }
 .eu-show-navigation small kbd + kbd { margin-inline-start: 6px; }
+
+/* Only the entering content moves. The live region and pager keep their DOM identity. */
+@keyframes eu-show-browse {
+  from { opacity: 0; translate: calc(var(--eu-browse-offset, 8px) * var(--eu-inline-sign, 1)) 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .eu-show-navigation:is([data-browse="return"], [data-browse="previous"]) { --eu-browse-offset: -8px; }
+  .eu-show-navigation[data-browse="enter"] .eu-pages,
+  .eu-show-navigation[data-browse] :is(.eu-show-shelves, .eu-show-photo) {
+    animation: eu-show-browse 190ms ease-out;
+  }
+  .eu-show-shelves button { transition: background-color 140ms ease-out; }
+}
+:is([data-reduce-motion="true"],[data-eu-glass-reduced="true"]) .eu-show-navigation :is(.eu-show-shelves, .eu-show-photo, .eu-pages, button) {
+  animation: none;
+  transition: none;
+}

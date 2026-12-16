@@ -89,6 +89,25 @@ async function exercise(page, id, shot, touch, size, mode) {
     await expect(content.getByRole('status').last()).toHaveText('输入框')
   } else if (id.endsWith('-cover-sample')) {
     await role('textbox').fill('复核影集'); await press(button('预览封面')); await expect(content.locator('output')).toHaveText('复核影集')
+  } else if (id === 'paged-list') {
+    const status = role('status')
+    const next = button('下一页')
+    await next.press('Enter')
+    await expect(content.getByText('记录 11', { exact: true })).toBeVisible()
+    for (const total of [6, 0]) {
+      await next.focus()
+      // Simulate a data refresh without moving keyboard focus to the host.
+      await button('显示 ' + total + ' 条').evaluate(el => el.click())
+      await expect(next).toHaveCount(0)
+      await expect(role('link', '目录')).toBeFocused()
+      await expect(status).toHaveText(total ? '第 1 / 1 页，共 6 条' : '暂无内容')
+      await expect(status).toHaveAttribute('aria-atomic', 'true')
+      await button('显示 25 条').press('Enter')
+    }
+    await button('显示 0 条').press('Enter')
+    await expect(button('显示 0 条')).toBeFocused()
+    await expect(content.locator('section')).not.toContainText('没有记录')
+    await expect(status).toHaveText('暂无内容')
   } else if (id.startsWith('readme-') || id === 'starter') {
     await role('textbox', '显示名称').fill('巡检'); await role('switch').press('Space')
     await press(button(id === 'starter' ? '保存设置' : '保存'))

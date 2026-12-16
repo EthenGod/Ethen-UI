@@ -19,12 +19,16 @@ interface CoverProps {
 }
 const programs = import.meta.glob<Record<string, ComponentType<{ mode?: 'light' | 'dark' }>>>(['../../artifacts/examples-check/*.tsx', '../../artifacts/design-programs/*.tsx'], { eager: true })
 const starter = import.meta.glob<Record<string, ComponentType<{ initialValues: { name: string; notifications: boolean }; save: () => Promise<void> }>>>('../../registry/settings-starter.tsx', { eager: true })
+const pagedList = import.meta.glob<{ PagedList: ComponentType<{
+  ancestors: { label: string; href: string }[]; current: string; items: number[]
+  getKey: (n: number) => number; renderItem: (n: number) => string
+}> }>('../../registry/paged-list.tsx', { eager: true })
 const examples = Object.fromEntries(Object.entries(programs).map(([path, module]) => {
   const entry = Object.entries(module).find(([, value]) => typeof value === 'function')
   if (!entry) throw new Error('Missing example component in ' + path)
   return [path.split('/').at(-1)!.slice(0, -4), entry[1]]
 }))
-const pages = ['controls', 'list', 'settings', 'motion', 'glass', 'starter', 'inline-and-global', 'glass-inline-and-global']
+const pages = ['controls', 'list', 'settings', 'motion', 'glass', 'starter', 'paged-list', 'inline-and-global', 'glass-inline-and-global']
 const params = new URLSearchParams(location.search)
 const id = params.get('case') || 'controls'
 const drawerPlacement = (['left', 'right', 'top', 'bottom'] as const).find(side => side === params.get('drawer'))
@@ -45,7 +49,19 @@ function Program({ name }: { name: string }) {
     {previewed && <output>{title}</output>}</div>
   return name.startsWith('glass-') ? <GlassTheme mode={mode}>{form}</GlassTheme> : form
 }
+function PagedListCase() {
+  const [total, setTotal] = useState(25)
+  const { PagedList } = Object.values(pagedList)[0]
+  return <>
+    <div className="eu-review-line">
+      {[25, 6, 0].map(n => <button type="button" key={n} onClick={() => setTotal(n)}>显示 {n} 条</button>)}
+    </div>
+    <PagedList current="文件" ancestors={[{ label: '目录', href: '/files' }]}
+      items={Array.from({ length: total }, (_, i) => i + 1)} getKey={n => n} renderItem={n => '记录 ' + n} />
+  </>
+}
 function ReviewCase() {
+  if (id === 'paged-list') return <PagedListCase />
   if (id === 'controls') {
     if (params.has('actions')) return <AlbumActions glass={params.has('glass')} />
     if (params.has('sizing')) return <AlbumReview />

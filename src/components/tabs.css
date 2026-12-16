@@ -138,7 +138,16 @@
     opacity: 1;
     color: color-mix(in srgb, var(--eu-secondary-text) 60%, var(--eu-text));
   }
+  .eu-theme .tabs:not(.tabs--secondary) > .tabs__list-container .tabs__tab:hover:not(
+    [data-selected], [aria-selected="true"], [data-disabled], [data-pressed], :active, [data-eu-touch] *
+  ) { background-color: color-mix(in srgb, var(--eu-text) 6%, transparent); }
   .eu-theme :where(.tabs__list-container__scroll-prev, .tabs__list-container__scroll-next):hover:not(:where([data-eu-touch] *)) { opacity: 1; color: var(--eu-primary); }
+}
+
+/* Cancel a running hover fade before the moving indicator takes over. */
+.eu-theme .tabs:not(.tabs--secondary) > .tabs__list-container .tabs__tab:is(:active, [data-pressed], [aria-selected="true"]),
+.eu-theme .tabs:not(.tabs--secondary) > .tabs__list-container .tabs__list:has(> .tabs__tab:active) > .tabs__tab {
+  transition-property: color, outline-color;
 }
 
 @media (forced-colors: active) {

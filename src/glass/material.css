@@ -182,11 +182,13 @@
     > button:not(
       :disabled,
       [aria-disabled='true'],
+      :active,
       [aria-checked='true'],
       [aria-selected='true']
     ):hover:not(:where([data-eu-touch] *)) {
     color: var(--dk-text);
   }
+  :is(.dk-segments, .dk-tab-list) > button:active { transition: none; }
   :is(.dk-segments, .dk-tab-list) > button:disabled {
     opacity: 0.5;
     cursor: default;
@@ -583,7 +585,7 @@
           opacity: var(--eu-glass-popup-strength);
           transition: background-color var(--dk-fast) ease-out;
         }
-        select[data-dk-picker] option:enabled:is(:hover:not(:where([data-eu-touch] *)), :focus-visible) {
+        select[data-dk-picker] option:enabled:not(:checked):is(:hover:not(:where([data-eu-touch] *)), :focus-visible) {
           background: var(--dk-glass-hover-fill);
         }
         select[data-dk-picker] option:checked {

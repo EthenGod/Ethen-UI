@@ -5,7 +5,7 @@
 .eu-app-sidebar > * { flex-shrink:0; }
 .eu-app-nav { display:grid; grid-template-columns:minmax(0,1fr); gap:5px; }
 .eu-app-nav-item { display:flex; align-items:center; gap:12px; min-height:43px; width:100%; overflow-wrap:anywhere; border:0; border-radius:10px; padding:10px 13px; background:transparent; color:var(--eu-muted, var(--muted)); text-align:start; cursor:pointer; font:inherit; font-size:var(--eu-type-body, .875rem); font-weight:520; transition:background 150ms,color 150ms; }
-.eu-app-nav-item:hover:not(:where([data-eu-touch] *)) { background:var(--eu-hover, var(--surface-secondary)); color:var(--eu-fg, var(--foreground)); }
+.eu-app-nav-item:hover:not(:where(:active,[aria-current],[data-eu-touch] *)) { background:var(--eu-hover, var(--surface-secondary)); color:var(--eu-fg, var(--foreground)); }
 .eu-app-nav-item[aria-current="page"] {
   background:var(--eu-accent-soft, var(--accent-soft));
   color:var(--eu-accent, var(--accent));
@@ -64,10 +64,11 @@
 .eu-data-list-heading { padding:12px 20px; background:var(--eu-subtle, var(--surface-secondary)); font-size:var(--eu-type-caption, .75rem); color:var(--eu-secondary-text, var(--muted)); }
 .eu-data-list li + li { border-top:1px solid var(--eu-border, var(--border)); }
 .eu-data-row { width:100%; display:flex; align-items:center; gap:16px; padding:var(--eu-row-padding) 20px; border:0; background:transparent; font:inherit; text-align:start; cursor:pointer; transition:background 150ms; }
-.eu-data-row:hover:not(:where([data-eu-touch] *)) { background:var(--eu-hover, var(--surface-secondary)); }
+.eu-data-row:hover:not(:where(:active,[aria-current],[data-eu-touch] *)) { background:var(--eu-hover, var(--surface-secondary)); }
 .eu-data-row,.eu-detail-dialog :is(.drawer__heading,.eu-detail-description,.eu-detail-body) { overflow-wrap:anywhere; }
 .eu-data-row > * { min-width:0; }
 .eu-data-row[data-selected="true"] { background:var(--eu-accent-soft, var(--accent-soft)); }
+:is(.eu-app-nav-item,.eu-data-row):is(:active,[aria-current]) { transition-property:color; }
 .eu-data-row:focus-visible { outline:2px solid var(--eu-accent, var(--accent)); outline-offset:-3px; border-radius:8px; }
 /* Forced colors can map both fills to Canvas. Keep the current item distinct
    from the separate focus outline without overriding user-supplied content. */

@@ -1315,7 +1315,7 @@ export function mountGlass(root, animate = true) {
     }
     modal = next
   }
-  function placeGlass(target, x, y) {
+  function placeGlass(target, x, y, pressed = false) {
     if (!target?.isConnected) {
       glass.removeAttribute('data-on')
       return
@@ -1328,6 +1328,11 @@ export function mountGlass(root, animate = true) {
       borderRadius: getComputedStyle(target).borderRadius,
     })
     sheen.style.translate = (x - r.left) + 'px ' + (y - r.top) + 'px'
+    // The shared selection pane owns the highlight from press through
+    // selection. Keep the lens physics and ambient light independent.
+    const choice = target.matches('.dk-segments > button,.dk-tab-list > button,[role=group] > .dk-button[aria-pressed]')
+    const covered = choice && (pressed || target.matches('[aria-selected=true],[aria-checked=true],[aria-pressed=true]'))
+    glass.style.visibility = covered ? 'hidden' : ''
     glass.setAttribute('data-on', '')
     return r
   }
@@ -1376,7 +1381,7 @@ export function mountGlass(root, animate = true) {
     }
     material = next
     if (material) {
-      const bounds = placeGlass(material, pos.x, pos.y)
+      const bounds = placeGlass(material, pos.x, pos.y, !!contact)
       if (contact && bounds) locateSpread(bounds, pos.x, pos.y)
     } else glass.removeAttribute('data-on')
   }
@@ -1412,7 +1417,7 @@ export function mountGlass(root, animate = true) {
     }
     buildTextures()
     lift(target)
-    const bounds = placeGlass(surface, x, y)
+    const bounds = placeGlass(surface, x, y, true)
     if (!bounds) return null
     locateSpread(bounds, x, y)
     pulseTarget = surface

@@ -95,7 +95,7 @@
 @media (any-hover: hover) {
   .eu-crumbs li:has(:is(a,button):hover:not([data-eu-touch] *)) { color: var(--eu-nav-text); }
   .eu-crumbs :is(a,button):hover:not([data-eu-touch] *,:active) { background-color: var(--eu-nav-hover); }
-  .eu-pages :is(a,button):hover:not([aria-disabled],[aria-current],[data-eu-touch] *) {
+  .eu-pages :is(a,button):hover:not(:active:has(.eu-page-number),[aria-disabled],[aria-current],[data-eu-touch] *) {
     background-color: var(--eu-nav-hover);
     color: var(--eu-nav-text);
   }
@@ -107,6 +107,9 @@
   --eu-nav-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dk-accent) 10%, transparent);
   --eu-page-fill: var(--dk-glass-selected-fill, var(--dk-selected));
 }
+/* Clear even a partly faded neighbour on press. Keep text and focus independent. */
+.eu-pages :is(a,button)[aria-current],
+.eu-pages:has(> :active) > :has(> .eu-page-number) { transition-property: color; }
 .eu-page-marker {
   position: absolute;
   inset: 0;
@@ -129,6 +132,9 @@
 .eu-pages :is(a,button):focus-visible { outline-offset: -2px; }
 @keyframes eu-page-slide { from { transform: translateX(var(--eu-slide)); } }
 @keyframes eu-page-enter { from { opacity: 0; } }
+/* A new number can appear under a stationary pointer. Allow its hover
+   fill only after the 180ms window slide, then fade to the actual state. */
+@keyframes eu-page-arrival { 0%, 60% { background-color: transparent; } }
 @keyframes eu-page-focus {
   from { transform: translateX(var(--eu-page-from, 0)); }
   to { transform: translateX(0); }
@@ -136,6 +142,7 @@
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .eu-pages:not([data-reduce-motion=true] *,[data-eu-glass-reduced=true] *) {
     [data-eu-page-motion="slide"] { animation: eu-page-slide 180ms cubic-bezier(.2,.75,.25,1); }
+    > :has(> [data-eu-page-motion="enter"]) { animation: eu-page-arrival 300ms ease-out; }
     [data-eu-page-motion="enter"] { animation: eu-page-enter 180ms ease-out; }
   }
   .eu-pages :is(a,button):focus-visible:not([data-reduce-motion=true] *,[data-eu-glass-reduced=true] *) {

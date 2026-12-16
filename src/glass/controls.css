@@ -227,8 +227,8 @@
     cursor: pointer;
     transition: background-color var(--dk-fast) ease-out;
   }
-  select[data-dk-picker] option:checked { background: var(--dk-menu-selected); color: var(--dk-accent); }
-  select[data-dk-picker] option:enabled:is(:hover:not(:where([data-eu-touch] *)), :focus-visible) { background: var(--dk-hover); }
+  select[data-dk-picker] option:checked { background: var(--dk-menu-selected); color: var(--dk-accent); transition: none; }
+  select[data-dk-picker] option:enabled:not(:checked):is(:hover:not(:where([data-eu-touch] *)), :focus-visible) { background: var(--dk-hover); }
   select[data-dk-picker] option:focus-visible { outline: 2px solid var(--dk-focus); outline-offset: -2px; }
   select[data-dk-picker] option:disabled { color: var(--dk-muted); cursor: default; }
   select[data-dk-picker] option::checkmark { content: none; }

@@ -477,8 +477,9 @@
   .eu-theme .eu-select-field__popover .list-box-item {
     transition: transform var(--eu-enter) var(--eu-ease-out), box-shadow var(--eu-fast) var(--eu-ease-out), background-color var(--eu-fast) var(--eu-ease-out);
   }
-  .eu-theme .eu-select-field__popover :where(.list-box-item[data-selected="true"][data-hovered="true"]:not([data-disabled])) {
-    background-color: var(--accent-soft-hover);
+  .eu-theme .eu-select-field__popover .list-box-item[data-selected="true"] {
+    background-color: var(--accent-soft);
+    transition-property: transform, box-shadow;
   }
 }
 .eu-theme .eu-select-field__popover .list-box-item[data-selected="true"] .label { font-weight: 600; }

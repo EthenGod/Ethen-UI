@@ -41,6 +41,11 @@
 .eu-show-palette-blue { --eu-show-swatch: #176bdb; }
 .eu-show-palette-teal { --eu-show-swatch: #087d73; }
 .eu-show-palette-rose { --eu-show-swatch: #bd3864; }
+/* Only the mutually exclusive palette and notice choices own a selection fill. */
+:is(.eu-show-foundation-popover,.eu-show-feedback-demo) .button[aria-pressed]:is(:active,[data-pressed],[aria-pressed="true"]) {
+  background-color: var(--button-bg);
+  transition-property: transform, outline-color;
+}
 .eu-show-tabs-demo { max-width: 300px; margin-inline: auto; }
 .eu-show-tabs-demo .tabs__list { width: 100%; }
 .eu-show-tabs-demo .tabs__tab { flex: 1; padding-inline: min(4%, 1rem); white-space: nowrap; }

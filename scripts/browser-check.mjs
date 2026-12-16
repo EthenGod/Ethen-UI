@@ -13,6 +13,7 @@ import { checkSpotlightInput } from './check-spotlight-input.mjs'
 import { checkFocusSearch } from './check-focus-search.mjs'
 import { checkSpotlightPresence } from './check-spotlight-presence.mjs'
 import { checkGallerySearch } from './check-gallery-search.mjs'
+import { checkNavigationFeedback } from './check-navigation-feedback.mjs'
 import { checkOverlayInput } from './check-overlay-input.mjs'
 import { checkSampleMotion } from './check-sample-motion.mjs'
 import { checkMotionFallbacks, checkObserverFallbacks } from './check-motion-fallbacks.mjs'
@@ -558,6 +559,7 @@ try {
   await check('inline-mask-and-gallery-spotlight', () => checkFocusSearch(browser, baseUrl))
   await check('search-and-theme-without-web-animations', () => checkMotionFallbacks(browser, baseUrl))
   await check('controls-without-layout-observers', () => checkObserverFallbacks(browser, baseUrl))
+  await check('navigation-focus-wheel-and-hierarchy', () => checkNavigationFeedback(browser, baseUrl))
   await check('navigation-path-pagination-and-keyboard-hints', async () => {
     for (const skin of ['default', 'glass']) {
       await fresh(320, 720, baseUrl + '#' + skin)

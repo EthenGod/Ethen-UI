@@ -27,6 +27,38 @@ export function Breadcrumb({ ancestors, current, className, ...props }: Breadcru
   </nav>
 }
 
+// Compare slots in the current layout, so a resize or a direction change
+// never replays old screen coordinates. Only the decorative layers move.
+function usePageMotion(page: number, start: number, count: number) {
+  const marker = useRef<HTMLSpanElement>(null)
+  const previous = useRef({ page, start, count })
+  useLayoutEffect(() => {
+    const old = previous.current
+    previous.current = { page, start, count }
+    const active = marker.current
+    const nav = active?.parentElement?.parentElement
+    if (!active || !nav || old.count !== count || old.page === page) return
+    const labels = Array.from(nav.querySelectorAll<HTMLElement>('.eu-page-number'))
+    const slots = labels.map(label => label.parentElement!)
+    if (slots.some(slot => slot.offsetTop !== slots[0].offsetTop)) return
+    const offsets = slots.map(slot => slot.offsetLeft)
+    function slide(node: HTMLElement, delta: number) {
+      if (!delta) return
+      node.style.setProperty('--eu-slide', delta + 'px')
+      node.dataset.euPageMotion = 'slide'
+    }
+    slide(active, offsets[old.page - old.start] - offsets[page - start])
+    const shift = start - old.start
+    if (Math.abs(shift) !== 1) return
+    labels.forEach((label, i) => {
+      const x = offsets[i + shift]
+      if (x === undefined) label.dataset.euPageMotion = 'enter'
+      else slide(label, x - offsets[i])
+    })
+  }, [page, start, count])
+  return marker
+}
+
 // Keep a bounded window even for remote collections with millions of pages.
 export function Pagination({ page, pageCount, onPageChange, hrefForPage, className, ...props }: PaginationProps) {
   // The page window can shift under the same focused button. Remount only
@@ -61,22 +93,27 @@ export function Pagination({ page, pageCount, onPageChange, hrefForPage, classNa
       nav.querySelector<HTMLElement>('[aria-current="page"]')?.focus()
     }
   })
-  if (!Number.isSafeInteger(pageCount) || pageCount < 2) return null
   const current = Number.isSafeInteger(page) ? Math.min(pageCount, Math.max(1, page)) : 1
   const start = Math.max(1, Math.min(current - 1, pageCount - 2))
+  const marker = usePageMotion(current, start, pageCount)
+  if (!Number.isSafeInteger(pageCount) || pageCount < 2) return null
   const pages = Array.from({ length: Math.min(3, pageCount) }, (_, i) => start + i)
 
   function control(target: number, label: string, content: ReactNode, key: string | number) {
     const disabled = target < 1 || target > pageCount
     const active = target === current
     const attrs = { ref: watch, onFocus: pageFocus, 'aria-label': label, 'aria-current': active ? 'page' as const : undefined }
+    const face = typeof key === 'number' ? <>
+      {active && <span ref={marker} className="eu-page-marker" aria-hidden="true" />}
+      <span key={start} className="eu-page-number">{content}</span>
+    </> : content
     const stroke = <span key={start} ref={placeStroke} className="eu-page-stroke" aria-hidden="true" />
     if (hrefForPage && !disabled) {
-      return <a key={key} {...attrs} href={hrefForPage(target)}>{content}{stroke}</a>
+      return <a key={key} {...attrs} href={hrefForPage(target)}>{face}{stroke}</a>
     }
     // Keep the arrow focused when a keyboard user reaches the boundary.
     return <button key={key} {...attrs} type="button" aria-disabled={disabled || undefined}
-      onClick={() => { if (!disabled && !active) onPageChange?.(target) }}>{content}{stroke}</button>
+      onClick={() => { if (!disabled && !active) onPageChange?.(target) }}>{face}{stroke}</button>
   }
 
   return <nav aria-label="分页" {...props} className={cn('eu-pages', className)}>

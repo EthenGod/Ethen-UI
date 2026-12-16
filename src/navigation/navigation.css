@@ -62,26 +62,53 @@
   touch-action: manipulation;
   transition: background-color 150ms ease-out, color 150ms ease-out;
 }
-.eu-crumbs :is(a,button) { min-inline-size: min(44px, calc(100% - 18px)); }
+/* Keep the link hit area, but fit its painted surface to the label. */
+.eu-crumbs :is(a,button) {
+  position: relative;
+  isolation: isolate;
+  min-inline-size: min(44px, calc(100% - 18px));
+  border-radius: min(var(--eu-nav-radius), 9px);
+}
+.eu-crumbs :is(a,button)::before {
+  content: "";
+  position: absolute;
+  inset: 6px 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  transition: background-color 150ms ease-out, outline-color 120ms ease-out;
+  outline: 2px solid transparent;
+}
 :is(.eu-pages,.eu-crumbs) :is(a,button):focus-visible {
   outline: 2px solid var(--eu-nav-tint);
   outline-offset: 1px;
 }
 @media (any-hover: hover) {
-  :is(.eu-pages,.eu-crumbs) :is(a,button):hover:not([aria-disabled],[aria-current],[data-eu-touch] *) {
+  .eu-crumbs :is(a,button):hover:not([data-eu-touch] *) { color: var(--eu-nav-text); }
+  .eu-crumbs :is(a,button):hover:not([data-eu-touch] *)::before,
+  .eu-pages :is(a,button):hover:not([aria-disabled],[aria-current],[data-eu-touch] *) {
     background-color: var(--eu-nav-hover);
     color: var(--eu-nav-text);
   }
 }
+.eu-crumbs :is(a,button):focus-visible { outline: none; }
+.eu-crumbs :is(a,button):focus-visible::before { outline-color: var(--eu-nav-tint); }
 .eu-pages { position: relative; justify-content: center; gap: 2px; }
 .eu-glass-theme .eu-pages {
   --eu-nav-radius: 12px;
   --eu-nav-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dk-accent) 10%, transparent);
   --eu-page-fill: var(--dk-glass-selected-fill, var(--dk-selected));
 }
-.eu-pages [aria-current="page"] {
+.eu-page-marker {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
   background-color: var(--eu-page-fill, color-mix(in srgb, var(--eu-nav-tint) 14%, transparent));
   box-shadow: var(--eu-nav-shadow);
+}
+.eu-page-number { position: relative; pointer-events: none; }
+.eu-pages [aria-current="page"] {
   color: color-mix(in srgb, var(--eu-nav-tint) 65%, var(--eu-nav-text));
   font-weight: 650;
   cursor: default;
@@ -92,11 +119,17 @@
 .eu-pages [aria-disabled] { cursor: default; }
 .eu-pages [aria-disabled] svg { opacity: .42; }
 .eu-pages :is(a,button):focus-visible { outline-offset: -2px; }
+@keyframes eu-page-slide { from { transform: translateX(var(--eu-slide)); } }
+@keyframes eu-page-enter { from { opacity: 0; } }
 @keyframes eu-page-focus {
   from { transform: translateX(var(--eu-page-from, 0)); }
   to { transform: translateX(0); }
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .eu-pages:not([data-reduce-motion=true] *,[data-eu-glass-reduced=true] *) {
+    [data-eu-page-motion="slide"] { animation: eu-page-slide 180ms cubic-bezier(.2,.75,.25,1); }
+    [data-eu-page-motion="enter"] { animation: eu-page-enter 180ms ease-out; }
+  }
   .eu-pages :is(a,button):focus-visible:not([data-reduce-motion=true] *,[data-eu-glass-reduced=true] *) {
     outline: none;
   }
@@ -125,11 +158,14 @@
   letter-spacing: .015em;
   unicode-bidi: isolate;
 }
-:is([data-reduce-motion=true],[data-eu-glass-reduced=true]) :is(.eu-pages,.eu-crumbs) :is(a,button) { transition: none; }
+:is([data-reduce-motion=true],[data-eu-glass-reduced=true]) :is(.eu-pages,.eu-crumbs) :is(a,button),
+:is([data-reduce-motion=true],[data-eu-glass-reduced=true]) .eu-crumbs :is(a,button)::before { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  :is(.eu-pages,.eu-crumbs) :is(a,button) { transition: none; }
+  :is(.eu-pages,.eu-crumbs) :is(a,button),
+  :is(.eu-pages,.eu-crumbs) :is(a,button)::before { transition: none; }
 }
 @media (forced-colors: active) {
+  .eu-crumbs :is(a,button):focus-visible::before { outline-color: Highlight; transition: none; }
   .eu-pages [aria-current="page"] { border: 2px solid Highlight; }
   .eu-pages [aria-disabled] svg { opacity: 1; color: GrayText; }
 }

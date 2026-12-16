@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronRight, Mountain, Waves } from 'lucide-react'
 import { Breadcrumb, Kbd, Pagination } from '../../src/navigation/index.js'
 import { useTheme } from '../../src/theme.js'
@@ -8,6 +8,45 @@ const shelves = [
   { title: '山野', Icon: Mountain, files: ['雪线', '林间', '风口', '薄雾', '云海'] },
   { title: '海岸', Icon: Waves, files: ['潮汐', '灯塔', '落日', '沙丘', '岛屿'] },
 ]
+
+// Wheel paging belongs to the gallery. Ordinary pagination never captures
+// wheel input, and a page boundary must still scroll its containing document.
+function useAlbumWheel(page: number, count: number, turn: (page: number) => void) {
+  const pager = useRef<HTMLElement>(null)
+  const gesture = useRef({ distance: 0, last: -Infinity, lastTurn: -Infinity, direction: 0 })
+  useLayoutEffect(() => {
+    const node = pager.current
+    if (!node) {
+      gesture.current.direction = 0
+      return
+    }
+    function wheel(event: WheelEvent) {
+      if (!event.cancelable || event.defaultPrevented || event.ctrlKey || event.metaKey ||
+        event.altKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return
+      const sign = Math.sign(event.deltaY)
+      const next = page + sign
+      if (next < 1 || next > count) return
+      const now = event.timeStamp
+      const state = gesture.current
+      if (sign !== state.direction || now - state.last > 150) {
+        state.distance = 0
+        state.lastTurn = -Infinity
+      }
+      state.direction = sign
+      state.last = now
+      event.preventDefault()
+      if (now - state.lastTurn < 210) return
+      state.distance += event.deltaMode === 0 ? Math.abs(event.deltaY) : 40
+      if (state.distance < 40) return
+      state.distance = 0
+      state.lastTurn = now
+      turn(next)
+    }
+    node.addEventListener('wheel', wheel, { passive: false })
+    return () => node.removeEventListener('wheel', wheel)
+  }, [page, count, turn])
+  return pager
+}
 
 export function NavigationPreview() {
   const [shelf, setShelf] = useState<typeof shelves[number] | null>(shelves[0])
@@ -23,11 +62,12 @@ export function NavigationPreview() {
     setPage(1)
     path.current?.focus({ preventScroll: true })
   }
-  function turn(next: number) {
+  const turn = useCallback((next: number) => {
     setAction('turn')
     setLeaving(reducedMotion ? undefined : page)
     setPage(next)
-  }
+  }, [page, reducedMotion])
+  const pager = useAlbumWheel(page, shelf?.files.length ?? 0, turn)
   function photo(index: number) {
     return <><strong>{shelf?.files[index - 1]}</strong>第 {index} / {shelf?.files.length} 张</>
   }
@@ -40,7 +80,7 @@ export function NavigationPreview() {
           <ChevronRight size={14} /><span>{leaving}</span>
         </span>}
     </div>
-    {shelf ? <div className="eu-show-album">
+    {shelf ? <div key="album" className="eu-show-album">
       <div className="eu-show-frame">
         <div role="status" aria-atomic="true">
           <div key={page} className="eu-show-photo">{photo(page)}</div>
@@ -50,8 +90,8 @@ export function NavigationPreview() {
             {photo(leaving)}
           </div>}
       </div>
-      <Pagination page={page} pageCount={shelf.files.length} onPageChange={turn} />
-    </div> : <div className="eu-show-shelves">{shelves.map(item =>
+      <Pagination ref={pager} page={page} pageCount={shelf.files.length} onPageChange={turn} />
+    </div> : <div key="shelves" className="eu-show-shelves">{shelves.map(item =>
       <button type="button" key={item.title} onClick={() => open(item)}>
         <item.Icon size={18} aria-hidden="true" />{item.title}
         <span aria-hidden="true">{item.files.length} 张</span>

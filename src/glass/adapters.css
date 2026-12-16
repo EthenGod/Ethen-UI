@@ -126,6 +126,13 @@
   @media (prefers-reduced-motion: no-preference) {
     .dk-button[data-size='icon'][aria-pressed] > svg[fill] { transition: fill var(--dk-fast) ease-out; }
   }
+  @media (forced-colors: active) {
+    .dk-button { transition: none; }
+  }
+  .dk-button:not(:focus-visible, [data-focus-visible]) {
+    outline: 2px solid transparent;
+    outline-offset: 3px;
+  }
   .dk-button[data-focus-visible] {
     outline: 2px solid var(--dk-focus);
     outline-offset: 3px;

@@ -61,7 +61,8 @@
   cursor: pointer;
   transition: background-color var(--dk-fast) ease-out, border-color var(--dk-fast) ease-out,
     color var(--dk-fast) ease-out, opacity var(--dk-fast) ease-out,
-    transform var(--dk-fast) ease-out var(--eu-glass-button-delay, 0s);
+    transform var(--dk-fast) ease-out var(--eu-glass-button-delay, 0s),
+    outline-color 120ms ease-out;
 }
 .dk-button[data-variant="primary"] {
   background: var(--dk-solid);

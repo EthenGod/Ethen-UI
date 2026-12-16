@@ -563,15 +563,15 @@ try {
       await fresh(320, 720, baseUrl + '#' + skin)
       const demo = card(skin === 'glass' ? 'glass-navigation' : 'navigation')
       const button = name => demo.getByRole('button', { name, exact: true })
+      if (skin === 'glass') {
+        const radius = await card('glass-segmented').getByRole('radio', { checked: true }).evaluate(el => getComputedStyle(el).borderRadius)
+        await expect(demo.locator('.eu-pages [aria-current]')).toHaveCSS('border-radius', radius)
+      }
       await search().fill('Kbd')
       await expect(cards()).toHaveCount(1)
       await search().press('Escape')
       await expect(demo.locator('kbd')).toHaveText(['Tab', 'Enter'])
       const next = button('下一页')
-      if (skin === 'glass') {
-        const radius = await card('glass-segmented').locator('.dk-selection-pane').first().evaluate(el => getComputedStyle(el).borderRadius)
-        await expect(demo.locator('.eu-pages [aria-current]')).toHaveCSS('border-radius', radius)
-      }
       const hint = demo.locator('small')
       const hintTop = () => hint.evaluate(el => el.offsetTop)
       const initialTop = await hintTop()

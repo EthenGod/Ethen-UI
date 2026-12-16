@@ -31,9 +31,46 @@ export async function checkNavigationFeedback(browser, baseUrl) {
       const current = nav.locator('[aria-current="page"]')
       await card.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
       const root = button('影集')
+      const path = card.locator('.eu-crumbs')
+      const slot = path.locator('li').first()
+      const normal = await root.evaluate(el => getComputedStyle(el).color)
+      await slot.evaluate(el => {
+        el.addEventListener('transitionrun', event => {
+          if (event.target === el && event.propertyName === 'color') {
+            el.dataset.fading = 'true'
+          }
+        })
+      })
       await root.hover()
-      const sizes = await root.evaluate(el => [el.offsetHeight, parseFloat(getComputedStyle(el, '::before').height)])
-      assert(sizes[0] >= 44 && sizes[1] < sizes[0] && sizes[1] >= 30)
+      await expect(slot).toHaveAttribute('data-fading', 'true')
+      await expect(root).not.toHaveCSS('color', normal)
+      assert(await root.evaluate(el => {
+        const r = el.getBoundingClientRect()
+        const hits = y => document.elementFromPoint(r.x + r.width / 2, y) === el
+        return r.height === 32 && r.width >= 44 && hits(r.y - 5) && hits(r.bottom + 5)
+      }), 'The compact crumb must still accept input above and below its painted box')
+      await page.mouse.move(1, 1)
+      await expect(root).toHaveCSS('color', normal)
+      await root.focus()
+      await page.keyboard.press('Tab')
+      await page.keyboard.press('Shift+Tab')
+      await expect(root).toBeFocused()
+      await expect(root).toHaveCSS('outline-offset', '0px')
+      await expect(root).not.toHaveCSS('outline-color', 'rgba(0, 0, 0, 0)')
+      await page.keyboard.press('Enter')
+      await expect(path).toBeFocused()
+      await expect(path).toHaveCSS('outline-style', 'none')
+      const label = path.locator('[aria-current] > span')
+      await expect(label).toHaveCSS('height', '32px')
+      await expect(label).not.toHaveCSS('outline-color', 'rgba(0, 0, 0, 0)')
+      await page.keyboard.press('Tab')
+      await expect(button('山野')).toBeFocused()
+      await slot.evaluate(el => { delete el.dataset.fading })
+      await page.keyboard.press('Enter')
+      await expect(slot).toHaveAttribute('data-fading', 'true')
+      await expect(root).toHaveCSS('color', normal)
+      await button('下一页').click()
+      await expect(current).toHaveText('2')
 
       // Inspect actual keyframes on insertion, even on a slow rendering frame.
       await card.evaluate(el => {

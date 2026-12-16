@@ -31,68 +31,76 @@
   font: 500 var(--eu-type-body)/1.45 var(--eu-font-ui);
 }
 .eu-crumbs ol, .eu-pages { flex-wrap: wrap; }
-.eu-crumbs li { min-height: 44px; overflow-wrap: anywhere; }
-.eu-crumbs li[aria-current] span {
-  display: inline-flex;
-  justify-content: center;
-  box-sizing: border-box;
-  min-inline-size: min(44px, 100%);
-  padding-inline: 6px;
+.eu-crumbs {
+  --eu-crumb-target: 44px;
 }
+/* A path slot survives changing between a link and the current page. */
+.eu-crumbs li {
+  min-height: var(--eu-crumb-target);
+  overflow-wrap: anywhere;
+  color: var(--eu-nav-muted);
+  transition: color 160ms ease-out;
+}
+.eu-crumbs li[aria-current], .eu-crumbs li:has(:focus-visible) { color: var(--eu-nav-text); }
 .eu-crumbs svg { color: var(--eu-nav-muted); flex: none; }
 :is(.eu-pages,.eu-crumbs) svg { transform: scaleX(var(--eu-inline-sign, 1)); }
-:is(.eu-pages,.eu-crumbs) :is(a,button) {
+.eu-pages :is(a,button), .eu-crumbs li > :is(a,button,span) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-inline-size: min(44px,100%);
   max-inline-size: 100%;
+}
+.eu-pages :is(a,button) {
+  min-inline-size: min(44px,100%);
   min-height: 44px;
   padding: 0 6px;
-  background: transparent;
-  border: 0;
   border-radius: var(--eu-nav-radius);
   color: var(--eu-nav-muted);
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+:is(.eu-pages,.eu-crumbs) :is(a,button) {
+  padding-block: 0;
+  background: transparent;
+  border: 0;
   font: inherit;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
   text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color 150ms ease-out, color 150ms ease-out;
 }
-/* Keep the link hit area, but fit its painted surface to the label. */
-.eu-crumbs :is(a,button) {
+/* The real control owns all painted states. Only its hit area extends. */
+.eu-crumbs li > :is(a,button,span) {
   position: relative;
-  isolation: isolate;
-  min-inline-size: min(44px, calc(100% - 18px));
+  min-height: 32px;
+  min-inline-size: min(var(--eu-crumb-target), 100%);
+  padding-inline: 8px;
   border-radius: min(var(--eu-nav-radius), 9px);
+  color: inherit;
+  outline: 2px solid transparent;
+  outline-offset: 0;
+  transition: background-color 150ms ease-out, outline-color 120ms ease-out;
 }
 .eu-crumbs :is(a,button)::before {
   content: "";
   position: absolute;
-  inset: 6px 0;
-  border-radius: inherit;
-  z-index: -1;
-  pointer-events: none;
-  transition: background-color 150ms ease-out, outline-color 120ms ease-out;
-  outline: 2px solid transparent;
+  inset: 0;
+  block-size: max(100%, var(--eu-crumb-target));
+  margin-block: auto;
 }
-:is(.eu-pages,.eu-crumbs) :is(a,button):focus-visible {
-  outline: 2px solid var(--eu-nav-tint);
-  outline-offset: 1px;
-}
+.eu-crumbs :is(a,button):focus-visible,
+.eu-crumbs:focus-visible li[aria-current] > span { outline-color: var(--eu-nav-tint); outline-offset: 0; }
+.eu-pages :is(a,button):focus-visible { outline: 2px solid var(--eu-nav-tint); }
 @media (any-hover: hover) {
-  .eu-crumbs :is(a,button):hover:not([data-eu-touch] *) { color: var(--eu-nav-text); }
-  .eu-crumbs :is(a,button):hover:not([data-eu-touch] *)::before,
+  .eu-crumbs li:has(:is(a,button):hover:not([data-eu-touch] *)) { color: var(--eu-nav-text); }
+  .eu-crumbs :is(a,button):hover:not([data-eu-touch] *,:active) { background-color: var(--eu-nav-hover); }
   .eu-pages :is(a,button):hover:not([aria-disabled],[aria-current],[data-eu-touch] *) {
     background-color: var(--eu-nav-hover);
     color: var(--eu-nav-text);
   }
 }
-.eu-crumbs :is(a,button):focus-visible { outline: none; }
-.eu-crumbs :is(a,button):focus-visible::before { outline-color: var(--eu-nav-tint); }
+.eu-crumbs :is(a,button):active { background-color: color-mix(in srgb, var(--eu-nav-tint) 16%, transparent); }
 .eu-pages { position: relative; justify-content: center; gap: 2px; }
 .eu-glass-theme .eu-pages {
   --eu-nav-radius: 12px;
@@ -158,14 +166,14 @@
   letter-spacing: .015em;
   unicode-bidi: isolate;
 }
-:is([data-reduce-motion=true],[data-eu-glass-reduced=true]) :is(.eu-pages,.eu-crumbs) :is(a,button),
-:is([data-reduce-motion=true],[data-eu-glass-reduced=true]) .eu-crumbs :is(a,button)::before { transition: none; }
-@media (prefers-reduced-motion: reduce) {
-  :is(.eu-pages,.eu-crumbs) :is(a,button),
-  :is(.eu-pages,.eu-crumbs) :is(a,button)::before { transition: none; }
+:is([data-reduce-motion=true],[data-eu-glass-reduced=true]) :is(.eu-pages,.eu-crumbs) :is(li,a,button,span) { transition: none; }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .eu-pages :is(a,button), .eu-crumbs li, .eu-crumbs li > :is(a,button,span) { transition: none; }
 }
 @media (forced-colors: active) {
-  .eu-crumbs :is(a,button):focus-visible::before { outline-color: Highlight; transition: none; }
+  .eu-crumbs li > :is(a,button,span) { outline-style: none; }
+  .eu-crumbs :is(a,button):focus-visible,
+  .eu-crumbs:focus-visible li[aria-current] > span { outline: 2px solid Highlight; }
   .eu-pages [aria-current="page"] { border: 2px solid Highlight; }
   .eu-pages [aria-disabled] svg { opacity: 1; color: GrayText; }
 }

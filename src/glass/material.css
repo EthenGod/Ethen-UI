@@ -451,8 +451,17 @@
     border-radius: 999px;
     transition:
       --eu-slider-press-scale 120ms var(--dk-spring, ease-out),
+      outline-color var(--eu-slider-focus-time, 130ms) ease-out,
       box-shadow var(--eu-glass-slider-optical-timing, 200ms ease-in),
       border-color 160ms ease-out;
+  }
+  @media (forced-colors: none) {
+    /* Keep a transition endpoint for Tab exit. A pointer grab clears it immediately. */
+    .dk-slider-thumb {
+      outline: 2px solid transparent;
+      outline-offset: 3px;
+    }
+    .dk-slider-control:has([data-eu-slider-pointer-focus]) .dk-slider-thumb { outline-style: none; }
   }
   .eu-slider-optical-plane { display: none; }
   @media (prefers-reduced-motion: no-preference) {
@@ -871,6 +880,7 @@
     .dk-slider-control:is(:hover:not(:where([data-eu-touch] *)), .is-scrubbing) .dk-slider-thumb { border-color: var(--dk-accent); }
   }
   @media (forced-colors: active) {
+    .dk-slider-thumb { --eu-slider-focus-time: 0s; }
     .dk-slider-fill-clip {
       forced-color-adjust: none;
       background: Canvas;

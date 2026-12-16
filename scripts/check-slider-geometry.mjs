@@ -19,6 +19,13 @@ export async function checkSliderGeometry(browser, baseUrl) {
         await expect(input).toHaveValue('26')
         await expect(thumb).toHaveAttribute('data-focus-visible', 'true')
         const track = slider.locator('.slider__track')
+        if (!forced) {
+          const ring = () => thumb.evaluate(el => getComputedStyle(el, '::before').opacity)
+          await expect.poll(ring).toBe('1')
+          await expect(thumb).toHaveCSS('box-shadow', 'none')
+          await page.keyboard.press('Tab')
+          await expect.poll(ring).toBe('0')
+        }
         if (forced) {
           const color = await track.evaluate(el => ({
             rail: getComputedStyle(el, '::before').backgroundColor,

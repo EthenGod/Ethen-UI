@@ -50,8 +50,8 @@
 }
 .eu-show-navigation small span { display: inline-flex; align-items: center; gap: 6px; }
 .eu-show-path { display: flex; align-items: center; }
-.eu-show-path .eu-crumbs { border-radius: var(--eu-nav-radius); }
-.eu-show-path .eu-crumbs:focus-visible { outline: 2px solid var(--eu-nav-tint); outline-offset: 1px; }
+/* The current crumb paints the cue when the path receives return focus. */
+.eu-show-path .eu-crumbs:focus-visible { outline: none; }
 .eu-show-tail {
   display: flex;
   align-items: center;

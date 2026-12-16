@@ -15,15 +15,15 @@ export type PaginationProps = Landmark & { page: number; pageCount: number } & (
 export type KbdProps = ComponentPropsWithRef<'kbd'>
 
 export function Breadcrumb({ ancestors, current, className, ...props }: BreadcrumbProps) {
+  // Keep each path slot mounted when it changes between current and ancestor.
+  const items = ancestors.map((item, index) => <li key={index}>
+    {item.href !== undefined ? <a href={item.href}>{item.label}</a>
+      : <button type="button" onClick={item.onPress}>{item.label}</button>}
+    <ChevronRight size={14} aria-hidden="true" />
+  </li>)
+  items.push(<li key={ancestors.length} aria-current="page"><span>{current}</span></li>)
   return <nav aria-label="面包屑" {...props} className={cn('eu-crumbs', className)}>
-    <ol role="list">
-      {ancestors.map((item, index) => <li key={index}>
-        {item.href !== undefined ? <a href={item.href}>{item.label}</a>
-          : <button type="button" onClick={item.onPress}>{item.label}</button>}
-        <ChevronRight size={14} aria-hidden="true" />
-      </li>)}
-      <li aria-current="page"><span>{current}</span></li>
-    </ol>
+    <ol role="list">{items}</ol>
   </nav>
 }
 

@@ -33,7 +33,7 @@
 .eu-crumbs ol, .eu-pages { flex-wrap: wrap; }
 .eu-crumbs li { min-height: 44px; overflow-wrap: anywhere; }
 .eu-crumbs svg { color: var(--eu-nav-muted); flex: none; }
-:is(.eu-pages,.eu-crumbs):dir(rtl) svg { transform: scaleX(-1); }
+:is(.eu-pages,.eu-crumbs) svg { transform: scaleX(var(--eu-inline-sign, 1)); }
 :is(.eu-pages,.eu-crumbs) :is(a,button) {
   display: inline-flex;
   align-items: center;

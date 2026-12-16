@@ -582,6 +582,15 @@ try {
         nodes.map(node => [node.offsetTop, node.offsetWidth, node.offsetHeight]))
       assert.equal(sizes.length, 5)
       assert(sizes.every(([y, w, h]) => y === sizes[0][0] && w >= 44 && h >= 44))
+      // A host may switch direction without changing the document language.
+      const arrows = demo.locator('.eu-pages svg, .eu-crumbs svg')
+      await expect(arrows).toHaveCount(3)
+      for (const dir of ['rtl', 'ltr']) {
+        await demo.evaluate((el, dir) => { el.dir = dir }, dir)
+        const signs = await arrows.evaluateAll(nodes => nodes.map(svg =>
+          new DOMMatrixReadOnly(getComputedStyle(svg).transform).a))
+        assert.deepEqual(signs, Array(3).fill(dir === 'rtl' ? -1 : 1))
+      }
     }
   })
   await check('both-gallery-skeletons-loading-geometry-and-retry', () => checkGallerySkeleton(browser, baseUrl))

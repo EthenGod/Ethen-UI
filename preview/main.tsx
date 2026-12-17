@@ -158,6 +158,23 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
     if (library === requestedLibrary) return
     let stale = false
     let observer: MutationObserver | undefined
+    let finishCapture: (() => void) | undefined
+    const animate = library && !reduced && !document.hidden &&
+      !matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)').matches
+    async function settleSelector() {
+      if (!animate) return
+      // The glass pane measures the checked button in a mutation observer.
+      // Let it update before reading the outgoing selector's transitions.
+      await Promise.resolve()
+      const selector = shell.current?.querySelector('.eu-suite-libraries')
+      const selection = selector?.getAnimations?.({ subtree: true }).filter(animation => {
+        if (animation.playState !== 'running' || !('transitionProperty' in animation)) return false
+        if (animation.transitionProperty === 'background-color' || animation.transitionProperty === 'opacity') return true
+        const layer = (animation.effect as KeyframeEffect | null)?.target
+        return animation.transitionProperty === 'transform' && layer?.matches('.eu-suite-segmented,.dk-selection-pane')
+      })
+      if (selection) await Promise.allSettled(selection.map(animation => animation.finished))
+    }
     function applyWhenClosed() {
       if (stale || currentLibrary() !== requestedLibrary) return
       const root = shell.current?.closest('.eu-suite-root')
@@ -180,16 +197,31 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       } else if (origin) {
         restore.current = { selector: '.eu-suite-libraries button:is([aria-pressed="true"],[aria-checked="true"])' }
       }
-      startTransition(() => { setLibrary(requestedLibrary); setQuery('') })
+      const commit = () => startTransition(() => { setLibrary(requestedLibrary); setQuery('') })
+      if (!animate || !document.startViewTransition || document.hidden) return commit()
+      // Wait for the actual skin commit, including lazy children. Fading the
+      // live shell itself would isolate every glass backdrop for a frame.
+      const swap = document.startViewTransition(() => {
+        if (stale || currentLibrary() !== requestedLibrary) return
+        return new Promise<void>(resolve => {
+          finishCapture = resolve
+          commit()
+        })
+      })
+      void swap.ready.catch(() => {}) // A reversal may skip the snapshot.
     }
-    if (requestedLibrary === 'glass') void loadGlassSkin().then(applyWhenClosed, () => {
+    const loaded = requestedLibrary === 'glass' ? loadGlassSkin() : undefined
+    void Promise.all([loaded, settleSelector()]).then(applyWhenClosed, () => {
       if (stale || currentLibrary() !== 'glass') return
       returnToDefault()
       setLibrary('default')
     })
-    else applyWhenClosed()
-    return () => { stale = true; observer?.disconnect() }
-  }, [library, requestedLibrary, returnToDefault, setLibrary])
+    return () => {
+      stale = true
+      observer?.disconnect()
+      finishCapture?.()
+    }
+  }, [library, requestedLibrary, returnToDefault, setLibrary, reduced])
   function choose(next: LibraryStyle) {
     if (next === requestedLibrary) return
     focusOrigin.current = document.activeElement instanceof HTMLElement ? document.activeElement : null

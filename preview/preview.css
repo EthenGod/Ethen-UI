@@ -35,6 +35,17 @@ html:not([data-eu-document-rail]):has(.eu-glass-overlay) { --eu-viewport-track:c
 body { margin:0; min-width:280px; scrollbar-color:auto; }
 button,a,input,select { -webkit-tap-highlight-color:transparent; }
 
+/* Blend the outgoing gallery with the fully mounted skin. The scheme
+   reveal below has its own mask and interruption handling. */
+html:not([data-eu-theme-reveal]):has(.eu-suite-root) { view-transition-name:root; }
+html:not([data-eu-theme-reveal]):has(.eu-suite-root)::view-transition { pointer-events:none; }
+html:not([data-eu-theme-reveal]):has(.eu-suite-root)::view-transition-group(root),
+html:not([data-eu-theme-reveal]):has(.eu-suite-root)::view-transition-old(root),
+html:not([data-eu-theme-reveal]):has(.eu-suite-root)::view-transition-new(root) {
+  animation-duration:180ms;
+  animation-timing-function:ease-out;
+}
+
 /* Only the outgoing palette is captured. Input continues to hit the live page
    below the snapshot, including controls in the top layer. */
 @property --eu-preview-reveal-radius { syntax:"<length>"; inherits:false; initial-value:0px; }

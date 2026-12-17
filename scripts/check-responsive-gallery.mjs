@@ -71,3 +71,63 @@ export async function checkResponsiveGallery(browser, base) {
   }
   return results
 }
+
+// The first two-column rows have less space per example than a phone.
+export async function checkCompactGallery(browser, base) {
+  const page = await browser.newPage({ viewport: { width: 601, height: 1105 } })
+  const root = page.locator('.eu-suite-root')
+  const pager = page.locator('.eu-suite-grid .eu-pages')
+  const resize = width => page.setViewportSize({ width, height: 1105 })
+  try {
+    await page.goto(base + '?mode=dark#default')
+    const line = page.locator('.eu-show-popover-demo .eu-show-button-line')
+    await expect(line.locator('button')).toHaveCount(2)
+    assert(await line.evaluate(el => {
+      const [left, right] = el.querySelectorAll('button')
+      return left.offsetTop === right.offsetTop && left.offsetLeft < right.offsetLeft
+    }))
+    await resize(604)
+    await expect(pager).toHaveCSS('height', '44px')
+    await resize(610)
+    const choice = page.locator('.eu-suite-libraries button').last()
+    await choice.hover()
+    await choice.evaluate(async el => {
+      await Promise.allSettled(el.getAnimations().map(a => a.finished))
+      const html = document.documentElement
+      el.addEventListener('transitionend', event => {
+        if (event.propertyName === 'background-color') html.dataset.hoverExit = String(event.elapsedTime)
+      })
+      document.addEventListener('animationstart', event => {
+        if (event.pseudoElement === '::view-transition-new(root)') html.dataset.blend = 'true'
+      })
+    })
+    await choice.click()
+    await expect(root).toHaveAttribute('data-library', 'glass')
+    await expect(page.locator('html')).toHaveAttribute('data-hover-exit', '0.065')
+    if (await page.evaluate(() => !!document.startViewTransition)) {
+      await expect(page.locator('html')).toHaveAttribute('data-blend', 'true')
+    }
+    await expect(pager).toHaveCSS('height', '44px')
+    const skeleton = page.locator('.eu-show-skeleton')
+    assert(await skeleton.evaluate(el => el.parentElement.clientWidth - el.offsetWidth >= 32))
+    const range = page.locator('.eu-lg-range .dk-slider-control')
+    assert(await range.evaluate(el => el.offsetWidth >= 164))
+    // A lens below an opacity animation abruptly reacquires its backdrop
+    // at rest. Inspect the actual enter and return keyframes before they end.
+    const card = page.locator('[data-component="glass-navigation"]')
+    await card.evaluate(el => el.addEventListener('animationstart', event => {
+      if (event.animationName === 'eu-show-browse') {
+        el.dataset.browseSurface = event.target.className
+        if (event.target.getAnimations().some(a => a.effect.getKeyframes().some(k => 'opacity' in k))) {
+          el.dataset.isolated = 'true'
+        }
+      }
+    }))
+    for (const [name, layer] of [['影集', 'eu-show-shelves'], ['山野', 'eu-show-album']]) {
+      await card.getByRole('button', { name, exact: true }).click()
+      await expect(card).toHaveAttribute('data-browse-surface', layer)
+      await expect(card).not.toHaveAttribute('data-isolated')
+    }
+    await expect(pager).toHaveCSS('height', '44px')
+  } finally { await page.close() }
+}

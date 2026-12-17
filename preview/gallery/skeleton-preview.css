@@ -52,3 +52,10 @@
 .eu-show-skeleton-caption { inline-size: min(96%, 105px); block-size: 12px; }
 .eu-show-skeleton-error { display: flex; align-items: center; block-size: 68px; margin: 0; }
 .eu-show-skeleton-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* The glass skeleton lives directly in the full-bleed stage. */
+.eu-suite-grid[data-library="glass"] .eu-show-skeleton {
+  inline-size: min(100% - 32px, 196px);
+  gap: 18px;
+}
+.eu-suite-grid[data-library="glass"] .eu-show-skeleton-actions { justify-content: center; }

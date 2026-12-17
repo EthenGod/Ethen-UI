@@ -2,7 +2,9 @@
 .eu-show-button-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .eu-show-foundation-note { color: var(--eu-muted); font-size: var(--eu-preview-caption); line-height: 1.5; }
 .eu-show-buttons-demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 306px; margin-inline: auto; }
-.eu-show-buttons-demo .eu-show-button-line { justify-content: center; }
+.eu-show-buttons-demo .eu-show-button-line,
+.eu-show-popover-demo .eu-show-button-line { justify-content: center; }
+.eu-suite-stage:has(> .eu-show-popover-demo) { padding-inline: clamp(14px, 50% - 120px, 26px); }
 .eu-show-buttons-demo .button { white-space: nowrap; }
 /* Keep both controls in place as the primary action completes. */
 .eu-show-buttons-demo > .eu-show-button-line:first-child > .button:first-child { min-inline-size: min(100%, 11em); }
@@ -93,7 +95,7 @@
 .eu-show-resizable-demo > .eu-show-foundation-note { text-align: center; }
 @media (max-width: 400px) {
   .eu-show-button-line { gap: 7px; }
-  .eu-show-buttons-demo .button { padding-inline: 11px; }
+  .eu-show-buttons-demo .button, .eu-show-popover-demo .button { padding-inline: 11px; }
   .eu-show-buttons-demo > .eu-show-button-line:first-child > .button { padding-inline: 8px; }
   .eu-show-buttons-demo > .eu-show-button-line:first-child > .button:first-child { min-inline-size: min(100%, 10em); }
   .eu-show-buttons-demo > .eu-show-button-line:first-child > .button:last-child { min-inline-size: min(100%, 6em); }

@@ -116,6 +116,44 @@ export async function checkNavigationFeedback(browser, baseUrl) {
       await page.mouse.wheel(0, -110)
       await expect.poll(scroll).toBeLessThan(before)
       await expect(current).toHaveText('5')
+
+      // One decaying gesture can outlast a fixed cooldown.
+      await nav.evaluate(async node => {
+        for (const distance of [20, 32, 31, 30, 28, 25, 22, 19, 17, 15, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]) {
+          node.dispatchEvent(new WheelEvent('wheel', { deltaY: -distance, bubbles: true, cancelable: true }))
+          await new Promise(resolve => setTimeout(resolve, 20))
+        }
+      })
+      await expect(current).toHaveText('4')
+      await dispatch(120)
+      await expect(current).toHaveText('5')
+      for (const n of [4, 3]) {
+        await dispatch(-120)
+        await expect(current).toHaveText(String(n))
+      }
+
+      const jump = card.getByRole('button', { name: /^跳转页码/ })
+      const input = card.getByRole('spinbutton')
+      const position = () => nav.evaluate(el => el.offsetTop)
+      const start = await position()
+      await jump.press('Enter')
+      await expect(input).toBeFocused()
+      assert.equal(await position(), start)
+      for (const value of ['0', '6', '2.5', '']) {
+        await input.fill(value)
+        await input.press('Enter')
+        await expect(input).toBeVisible()
+        await expect(current).toHaveText('3')
+      }
+      await input.press('Escape')
+      await expect(jump).toBeFocused()
+      await jump.click()
+      await input.fill('1')
+      await input.press('Enter')
+      await expect(jump).toBeFocused()
+      await expect(current).toHaveText('1')
+      await expect(card.getByRole('status')).toHaveText('雪线第 1 / 5 张')
+      assert.equal(await position(), start)
     } finally { await page.close() }
   }
 }

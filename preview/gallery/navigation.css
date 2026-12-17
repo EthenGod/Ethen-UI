@@ -61,8 +61,61 @@
 }
 .eu-show-tail span { min-inline-size: 44px; text-align: center; }
 .eu-show-tail svg { color: var(--eu-nav-muted); transform: scaleX(var(--eu-inline-sign, 1)); }
-.eu-show-frame { display: grid; }
-.eu-show-frame > * { grid-area: 1 / 1; }
+/* Only the photo dissolves. The jump control stays in its own column. */
+.eu-show-frame { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; }
+.eu-show-frame > :is([role="status"],.eu-show-photo) { grid-area: 1 / 1; }
+.eu-show-jump, .eu-show-edit {
+  grid-area: 1 / 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin: 0;
+  color: var(--eu-nav-muted);
+  font: 500 var(--eu-type-caption)/1.4 var(--eu-font-ui);
+  font-variant-numeric: tabular-nums;
+}
+.eu-show-jump, .eu-show-edit button {
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  padding: 0 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.eu-show-jump b { color: var(--eu-nav-text); font-weight: 600; text-decoration: underline dotted; text-underline-offset: 3px; }
+.eu-show-edit :is(input,button) {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  color: var(--eu-nav-text);
+  font: inherit;
+}
+.eu-show-edit input {
+  appearance: textfield;
+  border: 1px solid var(--eu-nav-border);
+  border-radius: 10px;
+  background: var(--eu-nav-key);
+  padding: 0;
+  text-align: center;
+  font-size: 16px;
+}
+.eu-show-edit input::-webkit-inner-spin-button,
+.eu-show-edit input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.eu-show-edit button[type="submit"] { color: var(--eu-nav-tint); }
+.eu-show-jump:focus-visible, .eu-show-edit :is(input:focus,button:focus-visible) {
+  outline: 2px solid var(--eu-nav-tint); outline-offset: -2px;
+}
+@media (any-hover: hover) {
+  :is(.eu-show-jump,.eu-show-edit button):hover:not([data-eu-touch] *) { background-color: var(--eu-nav-hover); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .eu-show-navigation:not([data-reduce-motion="true"] *,[data-eu-glass-reduced="true"] *) {
+    :is(.eu-show-edit,.eu-show-jump > span) { animation: eu-show-fade-in 150ms ease-out; }
+    :is(.eu-show-jump,.eu-show-edit button) { transition: background-color 140ms ease-out; }
+  }
+}
 .eu-show-navigation [aria-hidden="true"]:is(.eu-show-photo, .eu-show-tail) { pointer-events: none; opacity: 0; }
 
 /* The retained path, live region and pager never move during a page turn. */

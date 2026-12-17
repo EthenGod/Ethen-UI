@@ -36,6 +36,9 @@ export async function checkChoiceFeedback(browser, baseUrl) {
       await page.goto(baseUrl + '?mode=dark#' + skin)
       if (skin === 'default') {
         const tabs = page.locator('.eu-show-tabs-demo [role="tablist"]')
+        const gap = await tabs.getByRole('tab').evaluateAll(items =>
+          items[1].getBoundingClientRect().left - items[0].getBoundingClientRect().right)
+        assert(Math.abs(gap - 4) < 0.1)
         for (const name of ['浏览', '最近']) {
           const tab = tabs.getByRole('tab', { name })
           await select(page, tabs, tab)

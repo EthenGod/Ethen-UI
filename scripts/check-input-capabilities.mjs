@@ -71,6 +71,26 @@ async function checkTargets(page, selectors) {
   }
 }
 
+async function checkCardActions(page) {
+  const actions = page.locator('.eu-suite-card :is(.eu-suite-card-head,.eu-suite-card-foot) > button')
+  const boxes = await actions.evaluateAll(nodes => nodes.map(el => {
+    const card = el.closest('.eu-suite-card').getBoundingClientRect()
+    const box = el.getBoundingClientRect()
+    const edge = el.closest('header') ? box.top - card.top : card.bottom - box.bottom
+    return [box.width, parseFloat(getComputedStyle(el, '::after').height), edge, card.right - box.right]
+  }))
+  assert(boxes.length && boxes.every(([w, h, edge, end]) => w >= 44 && h >= 44 && Math.abs(edge - end) < 1),
+    JSON.stringify(boxes))
+  const card = page.locator('[data-component$="navigation"]')
+  await card.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  for (const action of await card.locator(':is(header,footer) > button').all()) {
+    assert(await action.evaluate(el => {
+      const box = el.getBoundingClientRect()
+      return [-21, 21].every(dy => document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2 + dy) === el)
+    }), 'Card actions must accept input throughout the extended hit area')
+  }
+}
+
 export async function checkInputCapabilities(browser, base) {
   const results = []
   for (const primary of ['fine', 'coarse']) for (const mixed of [false, true]) {
@@ -97,8 +117,9 @@ export async function checkInputCapabilities(browser, base) {
           assert.deepEqual(rows.slice(1).map(([y], i) => y - rows[i][0]), [step, step + 17, step, step])
         }
         await checkTargets(page, ['.eu-suite-header-actions > :is(button,a)', '.eu-suite-libraries button',
-          '.eu-suite-card-head > button', '.eu-suite-card-foot > button', '.eu-suite-footer :is(.eu-toggle-field,.eu-glass-switch)',
+          '.eu-suite-footer :is(.eu-toggle-field,.eu-glass-switch)',
           ...(skin === 'glass' ? ['.eu-suite-scenes button'] : [])])
+        await checkCardActions(page)
         if (mouse) {
           const repository = page.locator('.eu-suite-repository')
           await repository.hover()

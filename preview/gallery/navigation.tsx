@@ -1,19 +1,19 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { ChevronRight, Mountain, Waves } from 'lucide-react'
+import { Check, ChevronRight, Mountain, Waves, X } from 'lucide-react'
 import { Breadcrumb, Kbd, Pagination } from '../../src/navigation/index.js'
 import { useTheme } from '../../src/theme.js'
 import './navigation.css'
 
 const shelves = [
   { title: '山野', Icon: Mountain, files: ['雪线', '林间', '风口', '薄雾', '云海'] },
-  { title: '海岸', Icon: Waves, files: ['潮汐', '灯塔', '落日', '沙丘', '岛屿'] },
+  { title: '海岸', Icon: Waves, files: ['潮汐', '灯塔'] },
 ]
 
 // Wheel paging belongs to the gallery. Ordinary pagination never captures
 // wheel input, and a page boundary must still scroll its containing document.
 function useAlbumWheel(page: number, count: number, turn: (page: number) => void) {
   const pager = useRef<HTMLElement>(null)
-  const gesture = useRef({ distance: 0, last: -Infinity, lastTurn: -Infinity, direction: 0 })
+  const gesture = useRef({ distance: 0, last: -Infinity, turned: false, direction: 0, previous: 0 })
   useLayoutEffect(() => {
     const node = pager.current
     if (!node) {
@@ -28,24 +28,76 @@ function useAlbumWheel(page: number, count: number, turn: (page: number) => void
       if (next < 1 || next > count) return
       const now = event.timeStamp
       const state = gesture.current
-      if (sign !== state.direction || now - state.last > 150) {
+      const pixels = Math.abs(event.deltaY)
+      // Line/page steps and repeated full-size equal notches are discrete.
+      // A decaying pixel stream stays one gesture until a pause or reversal.
+      const notch = event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL ||
+        (pixels >= 80 && Number.isInteger(pixels) && pixels === state.previous)
+      if (notch || sign !== state.direction || now - state.last > 150) {
         state.distance = 0
-        state.lastTurn = -Infinity
+        state.turned = false
       }
       state.direction = sign
       state.last = now
+      state.previous = pixels
       event.preventDefault()
-      if (now - state.lastTurn < 210) return
-      state.distance += event.deltaMode === 0 ? Math.abs(event.deltaY) : 40
+      if (state.turned) return
+      state.distance += notch ? 40 : pixels
       if (state.distance < 40) return
-      state.distance = 0
-      state.lastTurn = now
+      state.turned = true
       turn(next)
     }
     node.addEventListener('wheel', wheel, { passive: false })
     return () => node.removeEventListener('wheel', wheel)
   }, [page, count, turn])
   return pager
+}
+
+function PageJump({ page, count, onTurn }: { page: number; count: number; onTurn: (page: number) => void }) {
+  const [editing, setEditing] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const restore = useRef(false)
+  function close() {
+    restore.current = true
+    setEditing(false)
+  }
+  useLayoutEffect(() => {
+    if (editing && input.current) {
+      input.current.value = String(page)
+      input.current.focus({ preventScroll: true })
+      input.current.select()
+    } else if (restore.current) {
+      restore.current = false
+      trigger.current?.focus({ preventScroll: true })
+    }
+  }, [editing, page])
+
+  if (!editing) return <button type="button" className="eu-show-jump" ref={trigger}
+    aria-label={`跳转页码，当前第 ${page} 页，共 ${count} 页`} onClick={() => setEditing(true)}>
+    <span key={page}>第 <b>{page}</b> / {count} 张</span>
+  </button>
+  return <form className="eu-show-edit" aria-label="跳转页码"
+    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setEditing(false) }}
+    onKeyDown={event => {
+      if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+        event.preventDefault()
+        event.stopPropagation()
+        close()
+      }
+    }}
+    onSubmit={event => {
+      event.preventDefault()
+      const next = input.current!.valueAsNumber
+      if (next !== page) onTurn(next)
+      close()
+    }}>
+    <input ref={input} type="number" inputMode="numeric" enterKeyHint="go" required
+      aria-label={`页码，1 至 ${count}`} min={1} max={count} step={1} defaultValue={page} />
+    <span aria-hidden="true">/ {count}</span>
+    <button type="submit" aria-label="确认跳转" onMouseDown={event => event.preventDefault()}><Check size={16} /></button>
+    <button type="button" aria-label="取消跳转" onMouseDown={event => event.preventDefault()} onClick={close}><X size={16} /></button>
+  </form>
 }
 
 export function NavigationPreview() {
@@ -69,7 +121,7 @@ export function NavigationPreview() {
   }, [page, reducedMotion])
   const pager = useAlbumWheel(page, shelf?.files.length ?? 0, turn)
   function photo(index: number) {
-    return <><strong>{shelf?.files[index - 1]}</strong>第 {index} / {shelf?.files.length} 张</>
+    return <><strong>{shelf?.files[index - 1]}</strong><span className="eu-suite-sr">第 {index} / {shelf?.files.length} 张</span></>
   }
   return <div className="eu-show-navigation" data-browse={action}>
     <div className="eu-show-path">
@@ -89,6 +141,7 @@ export function NavigationPreview() {
           <div key={leaving} className="eu-show-photo" aria-hidden="true" onAnimationEnd={() => setLeaving(undefined)}>
             {photo(leaving)}
           </div>}
+        <PageJump page={page} count={shelf.files.length} onTurn={turn} />
       </div>
       <Pagination ref={pager} page={page} pageCount={shelf.files.length} onPageChange={turn} />
     </div> : <div key="shelves" className="eu-show-shelves">{shelves.map(item =>

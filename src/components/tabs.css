@@ -67,6 +67,13 @@
 .eu-theme :where(.tabs__list-container .tabs__list[data-orientation="horizontal"] > .tabs__tab:only-child) {
   --eu-tab-limit: calc(100% - var(--eu-tab-gutter));
 }
+/* The horizontal list ends with a spacer. Do not charge it a second gap. */
+.eu-theme :where(.tabs:not(.tabs--secondary) > .tabs__list-container .tabs__list) {
+  gap: var(--eu-choice-gap);
+}
+.eu-theme :where(.tabs:not(.tabs--secondary) > .tabs__list-container .tabs__list[data-orientation="horizontal"])::after {
+  margin-inline-start: calc(-1 * var(--eu-choice-gap));
+}
 /* A separate icon and count may need their own line. Extra flex items
    would also add gaps when the caller spaces the parts with gap. */
 .eu-theme :where(.tabs__list-container .tabs__list[data-orientation="horizontal"] > .tabs__tab:has(> svg)) {

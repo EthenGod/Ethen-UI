@@ -66,6 +66,7 @@
   --segment-foreground: var(--eu-text);
   --border: var(--eu-border);
   --separator: var(--eu-border);
+  --eu-choice-gap: 4px;
   --focus: var(--eu-primary);
   --link: var(--eu-primary);
   --backdrop: rgb(16 24 40 / 30%);

@@ -586,6 +586,13 @@ try {
         return [Math.round(box.left - card.left), Math.round(box.top - card.top)]
       })
       const initialPath = await rootPosition()
+      async function checkPager(count) {
+        const sizes = await demo.locator('.eu-pages button').evaluateAll(nodes =>
+          nodes.map(node => [node.offsetTop, node.offsetWidth, node.offsetHeight]))
+        assert.equal(sizes.length, count)
+        assert(sizes.every(([y, w, h]) => y === sizes[0][0] && w >= 44 && h >= 44))
+      }
+      await checkPager(5)
       const third = button('第 3 页，共 5 页')
       await button('第 2 页，共 5 页').focus()
       await page.keyboard.press('Tab')
@@ -608,13 +615,13 @@ try {
       await button('海岸').click()
       await expect(demo.getByRole('navigation', { name: '面包屑' })).toBeFocused()
       await expect(demo.getByRole('status')).toContainText('潮汐')
+      await expect(button('上一页')).toBeDisabled()
+      await checkPager(4)
       assert.deepEqual(await rootPosition(), initialPath)
       await next.press('Space')
       await expect(demo.getByRole('status')).toContainText('灯塔')
-      const sizes = await demo.locator('.eu-pages button').evaluateAll(nodes =>
-        nodes.map(node => [node.offsetTop, node.offsetWidth, node.offsetHeight]))
-      assert.equal(sizes.length, 5)
-      assert(sizes.every(([y, w, h]) => y === sizes[0][0] && w >= 44 && h >= 44))
+      await expect(next).toBeDisabled()
+      await checkPager(4)
       // A host may switch direction without changing the document language.
       const arrows = demo.locator('.eu-pages svg, .eu-crumbs svg')
       await expect(arrows).toHaveCount(3)

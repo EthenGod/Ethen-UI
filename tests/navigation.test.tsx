@@ -67,6 +67,19 @@ for (const [skin, Trail, Pages, Key] of [
     expect(screen.getByRole('textbox')).toHaveFocus()
   })
 
+  it('keeps focus when an in-place URL change replaces the active arrow at a boundary', () => {
+    const view = (page: number) => <Pages page={page} pageCount={3} hrefForPage={n => '?page=' + n} />
+    const { rerender } = render(view(2))
+    for (const [arrow, page] of [['下一页', 3], ['上一页', 1]] as const) {
+      rerender(view(2))
+      screen.getByRole('link', { name: arrow }).focus()
+      rerender(view(page))
+      const current = screen.getByRole('link', { current: 'page' })
+      expect(current).toHaveFocus()
+      expect(current).toHaveAttribute('href', '?page=' + page)
+    }
+  })
+
   it('bounds large page sets, clamps stale selections and hides trivial navigation', () => {
     const hrefForPage = vi.fn((n: number) => '?page=' + n)
     const view = (count: number) => <Pages page={999999} pageCount={count} hrefForPage={hrefForPage} />

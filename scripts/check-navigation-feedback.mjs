@@ -118,19 +118,26 @@ export async function checkNavigationFeedback(browser, baseUrl) {
       await expect(current).toHaveText('5')
 
       // One decaying gesture can outlast a fixed cooldown.
-      await nav.evaluate(async node => {
-        for (const distance of [20, 32, 31, 30, 28, 25, 22, 19, 17, 15, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]) {
-          node.dispatchEvent(new WheelEvent('wheel', { deltaY: -distance, bubbles: true, cancelable: true }))
-          await new Promise(resolve => setTimeout(resolve, 20))
+      // Use device timestamps, independent of how slowly a CI frame paints.
+      const burst = deltas => nav.evaluate(async (node, deltas) => {
+        let time = performance.now()
+        for (const deltaY of deltas) {
+          const event = new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true })
+          Object.defineProperty(event, 'timeStamp', { value: time += 20 })
+          node.dispatchEvent(event)
+          await new Promise(resolve => setTimeout(resolve, 0))
         }
-      })
+      }, deltas)
+      await burst([-20, -32, -31, -30, -28, -25, -22, -19, -17, -15, -13, -11, -10, -9, -8, -7, -6, -5, -4, -3, -2, -1])
       await expect(current).toHaveText('4')
-      await dispatch(120)
-      await expect(current).toHaveText('5')
-      for (const n of [4, 3]) {
-        await dispatch(-120)
+      for (const n of [5, 4, 3]) {
+        await dispatch(n === 5 ? 120 : -120)
         await expect(current).toHaveText(String(n))
       }
+      await burst([20, 72, 86, 86, 78, 62, 48, 35, 28, 22, 17, 11, 8, 4, 1])
+      await expect(current).toHaveText('4')
+      await dispatch(-1, { deltaMode: 1 })
+      await expect(current).toHaveText('3')
 
       const jump = card.getByRole('button', { name: /^跳转页码/ })
       const input = card.getByRole('spinbutton')
@@ -147,11 +154,16 @@ export async function checkNavigationFeedback(browser, baseUrl) {
       }
       await input.press('Escape')
       await expect(jump).toBeFocused()
-      await jump.click()
-      await input.fill('1')
-      await input.press('Enter')
-      await expect(jump).toBeFocused()
-      await expect(current).toHaveText('1')
+      for (const n of [2, 4, 2, 1, 5, 1]) {
+        await jump.press('Enter')
+        await expect(card.locator('.eu-show-frame > .eu-show-edit')).toHaveCount(1)
+        await input.fill(String(n))
+        await input.press('Enter')
+        await expect(jump).toBeFocused()
+        await expect(current).toHaveText(String(n))
+        await expect(card.getByRole('status')).toHaveCount(1)
+        if (n === 2 || n === 4) await expect(nav.locator('.eu-page-number').nth(1)).toHaveText(String(n))
+      }
       await expect(card.getByRole('status')).toHaveText('雪线第 1 / 5 张')
       assert.equal(await position(), start)
     } finally { await page.close() }

@@ -13,7 +13,7 @@ const shelves = [
 // wheel input, and a page boundary must still scroll its containing document.
 function useAlbumWheel(page: number, count: number, turn: (page: number) => void) {
   const pager = useRef<HTMLElement>(null)
-  const gesture = useRef({ distance: 0, last: -Infinity, turned: false, direction: 0, previous: 0 })
+  const gesture = useRef({ distance: 0, last: -Infinity, turned: false, direction: 0, step: 0 })
   useLayoutEffect(() => {
     const node = pager.current
     if (!node) {
@@ -29,20 +29,24 @@ function useAlbumWheel(page: number, count: number, turn: (page: number) => void
       const now = event.timeStamp
       const state = gesture.current
       const pixels = Math.abs(event.deltaY)
-      // Line/page steps and repeated full-size equal notches are discrete.
-      // A decaying pixel stream stays one gesture until a pause or reversal.
-      const notch = event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL ||
-        (pixels >= 80 && Number.isInteger(pixels) && pixels === state.previous)
-      if (notch || sign !== state.direction || now - state.last > 150) {
+      // A pixel wheel repeats the same full notch from the first event.
+      // Two equal samples within a variable trackpad stream are still inertia.
+      const fresh = sign !== state.direction || now - state.last > 150
+      const discrete = event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL
+      if (fresh || discrete) {
+        state.step = !discrete && pixels >= 40 && Number.isInteger(pixels) ? pixels : 0
+      } else if (pixels !== state.step) {
+        state.step = 0
+      }
+      if (fresh || discrete || state.step) {
         state.distance = 0
         state.turned = false
       }
       state.direction = sign
       state.last = now
-      state.previous = pixels
       event.preventDefault()
       if (state.turned) return
-      state.distance += notch ? 40 : pixels
+      state.distance += discrete ? 40 : pixels
       if (state.distance < 40) return
       state.turned = true
       turn(next)

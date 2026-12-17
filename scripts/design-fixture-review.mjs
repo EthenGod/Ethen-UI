@@ -240,7 +240,10 @@ async function exercise(page, id, shot, touch, size, mode) {
     await expect(role('alert')).toContainText('请填写名称')
     if (phase === 'after') await expect(content.locator('.eu-page-header')).toContainText('保存失败')
     await shoot(page, shot + '-error'); await field.fill('沿岸校样'); await press(button('保存设置'))
-    await expect(content.getByText('所有更改已保存')).toBeVisible()
+    if (phase === 'after') {
+      await expect(content.locator('.eu-settings-badge')).toHaveText('已同步')
+      await expect(content.locator('.eu-settings-footer [role=status]')).toHaveCount(0)
+    } else await expect(content.getByText('所有更改已保存')).toBeVisible()
   } else if (id === 'list') {
     const row = await content.locator('.eu-data-row').last().evaluate(el => ({ client:el.clientWidth, scroll:el.scrollWidth }))
     report.geometry.push({ shot, row })

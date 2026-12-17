@@ -33,14 +33,11 @@
 /* Reserve the longest state in the same grid cell. The visible status keeps
    its own accessible name. The placeholder follows text zoom and wraps too. */
 .eu-settings-page > .eu-page-header .eu-page-header__actions { margin-inline-start:auto; }
-:is(.eu-settings-badge,.eu-settings-status,.eu-settings-save) { display:grid; grid-template-columns:minmax(0,1fr); align-items:center; max-width:100%; }
-:is(.eu-settings-badge,.eu-settings-status,.eu-settings-save) > * { grid-area:1/1; }
-:is(.eu-settings-badge,.eu-settings-status,.eu-settings-save)::after { content:attr(data-eu-reserve); visibility:hidden; grid-area:1/1; }
+:is(.eu-settings-badge,.eu-settings-save) { display:grid; grid-template-columns:minmax(0,1fr); align-items:center; max-width:100%; }
+:is(.eu-settings-badge,.eu-settings-save) > * { grid-area:1/1; }
+:is(.eu-settings-badge,.eu-settings-save)::after { content:attr(data-eu-reserve); visibility:hidden; grid-area:1/1; }
 .eu-settings-badge { font-size:var(--eu-type-caption, 12px); justify-items:end; line-height:1.25rem; }
 .eu-settings-badge::after { padding:1px 0; padding-inline-start:calc(1.75rem + 2px); }
-.eu-settings-status { color:var(--eu-secondary-text, var(--muted)); font-size:var(--eu-type-caption, 12px); }
-.eu-settings-status > span { display:flex; align-items:center; gap:7px; }
-.eu-settings-status::after { padding-inline-start:22px; }
 .eu-settings-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; max-width:100%; margin-inline-start:auto; }
 .eu-settings-actions > button { flex-grow:1; }
 .eu-settings-save {
@@ -119,7 +116,6 @@
 @media (max-width:520px) {
   .eu-app-topbar { padding-inline:16px; }
   .eu-app-main { padding:24px 16px; }
-  .eu-settings-status { width:100%; }
   .eu-data-toolbar { flex-wrap:wrap; }
   .eu-data-toolbar > .eu-select-field { flex:1 1 100%; width:100%; }
   .eu-data-page { --eu-row-padding:15px; }

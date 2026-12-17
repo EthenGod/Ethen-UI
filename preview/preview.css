@@ -197,10 +197,8 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
   padding:var(--eu-card-edge); padding-inline-start:calc(var(--eu-card-edge) + var(--eu-card-inset));
 }
 .eu-suite-root :is(.eu-suite-card-head,.eu-suite-card-foot) > button:is(.button,.dk-button) {
-  position:relative; overflow:visible; flex:none; min-height:28px; height:auto;
-  padding:0 var(--eu-card-inset); gap:6px; line-height:20px; font-size:var(--eu-preview-caption);
+  position:relative; overflow:visible; flex:none; width:28px; min-width:28px; height:28px; min-height:28px; padding:0;
 }
-.eu-suite-card :is(.eu-suite-card-head,.eu-suite-card-foot) > button > span { padding-block-start:2px; }
 .eu-suite-card-head h2 { font:600 var(--eu-preview-heading)/1.4 var(--eu-preview-font); margin:0; letter-spacing:var(--eu-tracking-heading); }
 :where(.eu-suite-stage) {
   --eu-stage-height:264px;

@@ -136,6 +136,21 @@ export async function checkResponsiveGallery(browser, base) {
       const card = grid.getByRole('article').first()
       const usage = card.getByRole('button', { name:/最小用法/ })
       await grid.waitFor()
+      const cornerActions = await grid.evaluate(host => {
+        const errors = []
+        const cards = host.querySelectorAll('[data-component]')
+        for (const card of cards) {
+          const actions = card.querySelectorAll(':scope > :is(header,footer) > button')
+          if (actions.length !== 2) errors.push(card.dataset.component)
+          for (const button of actions) {
+            const target = getComputedStyle(button, '::after')
+            if (!button.getAttribute('aria-label') || !button.querySelector('svg') || button.innerText.trim() ||
+              !(parseFloat(target.width) >= 44 && parseFloat(target.height) >= 44)) errors.push(card.dataset.component)
+          }
+        }
+        return { count: cards.length * 2, errors }
+      })
+      assert.deepEqual(cornerActions.errors, [], skin + ' corner actions require a name, icon and 44px hit area')
       const transfer = await checkReflowPaths(page, skin)
       await card.evaluate(node => node.scrollIntoView({ block:'center' }))
       await usage.focus()
@@ -197,7 +212,7 @@ export async function checkResponsiveGallery(browser, base) {
       await page.setViewportSize({ width:1226, height:700 })
       await frame(page)
       assert.equal(await moves(page), 0)
-      results.push({ skin, transfer, widths, readingPosition, dragCanceledWithoutClearingSelection:canceled })
+      results.push({ skin, cornerActions, transfer, widths, readingPosition, dragCanceledWithoutClearingSelection:canceled })
     } finally { await page.close() }
   }
   return results

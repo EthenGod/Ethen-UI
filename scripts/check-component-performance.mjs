@@ -130,7 +130,7 @@ const scenarios = {
     'glass-slider': scope => changeRange(scope, '音量'),
     'glass-segmented': async scope => {
       await scope.getByText('月', { exact: true }).click()
-      await checkText(scope, '这个月')
+      await expect(scope.getByRole('radio', { name: '月', exact: true })).toBeChecked()
     },
     'glass-surface': async scope => flip(scope, 'button', '收藏 Ethen UI', 'aria-pressed'),
     'glass-dialog': modal('新建项目', '新建项目'),

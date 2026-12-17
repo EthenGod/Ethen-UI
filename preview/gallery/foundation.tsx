@@ -25,11 +25,11 @@ function ButtonsPreview() {
       <Button onPress={tryAction} isPending={status === 'pending'}>{status === 'pending' ? <Spinner size="sm" color="current" aria-hidden="true" /> : status === 'done' ? <SuccessIcon size={16} /> : <Plus data-eu-icon-action="add" size={16} aria-hidden="true" />}{status === 'pending' ? '处理中' : status === 'done' ? '完成，再试一次' : '试试点击'}</Button>
       <Button variant="secondary" onPress={() => setLiked(value => !value)} aria-pressed={liked}><Heart data-eu-icon-action="favorite" size={16} className="eu-show-favorite-icon" aria-hidden="true" fill={liked ? 'currentColor' : 'transparent'} />收藏</Button>
     </div>
-    <div className="eu-show-button-line"><Button variant="outline" size="sm" onPress={tryAction} isDisabled={status === 'pending'}>描边</Button><Button variant="ghost" size="sm" onPress={tryAction} isDisabled={status === 'pending'}>轻量</Button><Button variant="danger-soft" size="sm" onPress={() => setLiked(false)}>重置收藏<RotateCcw size={14} data-eu-icon-action="reset" aria-hidden="true" /></Button></div>
+    <div className="eu-show-button-line"><Button variant="outline" size="sm" onPress={tryAction} isDisabled={status === 'pending'}>描边</Button><Button variant="ghost" size="sm" onPress={tryAction} isDisabled={status === 'pending'}>轻量</Button><Button variant="ghost" size="sm" onPress={() => setLiked(false)}>重置收藏<RotateCcw size={14} data-eu-icon-action="reset" aria-hidden="true" /></Button></div>
     <div className="eu-show-button-line eu-show-button-states">
-      <Button size="sm" isDisabled>禁用状态</Button>
-      <span className="eu-show-foundation-note" role="status">
-        {status === 'done' ? '操作完成' : status === 'pending' ? '正在处理' : '等待操作'}
+      <Button variant="secondary" size="sm" isDisabled>禁用状态</Button>
+      <span className="eu-suite-sr" role="status">
+        {status === 'done' ? '操作完成' : status === 'pending' ? '正在处理' : ''}
       </span>
     </div>
   </div>
@@ -37,7 +37,7 @@ function ButtonsPreview() {
 
 function FieldsPreview() {
   const [title, setTitle] = useState('Ethen UI')
-  return <FieldGroup legend="项目资料" className="eu-show-foundation eu-show-field-demo"><Field label="项目名称" value={title} onValueChange={setTitle} error={!title.trim() ? '请输入项目名称' : undefined} placeholder="输入项目名称" /><Field label="创建者" defaultValue="Ethen" isReadOnly /><span className="eu-show-foundation-note">清空名称可查看校验状态</span></FieldGroup>
+  return <FieldGroup legend="项目资料" className="eu-show-foundation eu-show-field-demo"><Field label="项目名称" value={title} onValueChange={setTitle} error={!title.trim() ? '请输入项目名称' : undefined} placeholder="输入项目名称" /><Field label="创建者" defaultValue="Ethen" isReadOnly /></FieldGroup>
 }
 
 function SelectionPreview() {
@@ -89,8 +89,8 @@ function ModalPreview() {
   const [confirmed, setConfirmed] = useState(false)
   const [name, setName] = useState('未命名项目')
   return <div className="eu-show-foundation eu-show-modal-demo">
-    <Modal><Button variant="secondary"><Layers data-eu-icon-action="layers" size={16} aria-hidden="true" />打开弹窗</Button><Modal.Backdrop><Modal.Container size="sm"><Modal.Dialog className="eu-show-foundation-modal"><Modal.Header className="eu-dialog-header"><Modal.Heading>新建项目</Modal.Heading><Modal.CloseTrigger aria-label="关闭演示弹窗" /></Modal.Header><Modal.Body><Field label="项目名称" value={name} onValueChange={setName} /></Modal.Body><Modal.Footer><Button slot="close" variant="secondary">取消</Button><Button slot="close" isDisabled={!name.trim()} onPress={() => setConfirmed(true)}>创建项目</Button></Modal.Footer></Modal.Dialog></Modal.Container></Modal.Backdrop></Modal>
-    <span className="eu-show-foundation-note" role="status">{confirmed ? '项目已创建' : 'Esc 关闭，焦点返回触发按钮'}</span>
+    <Modal><Button variant="primary"><Layers data-eu-icon-action="layers" size={16} aria-hidden="true" />打开弹窗</Button><Modal.Backdrop><Modal.Container size="sm"><Modal.Dialog className="eu-show-foundation-modal"><Modal.Header className="eu-dialog-header"><Modal.Heading>新建项目</Modal.Heading><Modal.CloseTrigger aria-label="关闭演示弹窗" /></Modal.Header><Modal.Body><Field label="项目名称" value={name} onValueChange={setName} /></Modal.Body><Modal.Footer><Button slot="close" variant="secondary">取消</Button><Button slot="close" isDisabled={!name.trim()} onPress={() => setConfirmed(true)}>创建项目</Button></Modal.Footer></Modal.Dialog></Modal.Container></Modal.Backdrop></Modal>
+    <span className="eu-show-foundation-note" role="status">{confirmed ? '项目已创建' : ''}</span>
   </div>
 }
 
@@ -126,7 +126,7 @@ function FeedbackPreview() {
 
 function CardPreview() {
   const [following, setFollowing] = useState(false)
-  return <Card className="eu-show-foundation eu-show-profile-card"><Card.Header><Avatar size="lg" className="eu-show-profile-avatar"><Avatar.Fallback>E</Avatar.Fallback></Avatar><div><Card.Title>Ethen</Card.Title><Card.Description>产品设计师</Card.Description></div><span className="eu-show-profile-online" aria-label="在线" /></Card.Header><Card.Content><p>设计清晰、自然的界面。</p><div className="eu-show-profile-tags"><span>界面设计</span><span>交互设计</span></div></Card.Content><Card.Footer><span className="eu-show-profile-tag">Ethen UI</span><Button size="sm" variant={following ? 'secondary' : 'primary'} aria-pressed={following} onPress={() => setFollowing(value => !value)}>{following ? <SuccessIcon size={14} /> : <Plus data-eu-icon-action="add" size={14} aria-hidden="true" />}关注</Button></Card.Footer></Card>
+  return <Card className="eu-show-foundation eu-show-profile-card"><Card.Header><Avatar size="lg" className="eu-show-profile-avatar"><Avatar.Fallback>E</Avatar.Fallback></Avatar><div><Card.Title>Ethen</Card.Title><Card.Description>产品设计师</Card.Description></div><span className="eu-show-profile-online" aria-label="在线" /></Card.Header><Card.Content><div className="eu-show-profile-tags"><span>界面设计</span><span>交互设计</span></div></Card.Content><Card.Footer><span className="eu-show-profile-tag">Ethen UI</span><Button size="sm" variant={following ? 'secondary' : 'primary'} aria-pressed={following} onPress={() => setFollowing(value => !value)}>{following ? <SuccessIcon size={14} /> : <Plus data-eu-icon-action="add" size={14} aria-hidden="true" />}关注</Button></Card.Footer></Card>
 }
 
 function SliderPreview() {

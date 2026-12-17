@@ -127,6 +127,7 @@ export async function checkInputCapabilities(browser, base) {
         await checkTargets(page, ['.eu-suite-footer :is(.eu-toggle-field,.eu-glass-switch)'])
         await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
         await checkCompactTargets(page.locator('.eu-suite-header-actions > :is(button,a), .eu-suite-libraries button'), 34)
+        await checkCompactTargets(page.locator('.eu-suite-examples > :is(a,button)'), 34)
         if (skin === 'glass') await checkCompactTargets(page.locator('.eu-suite-scenes button'), 34)
         const gaps = await page.locator('.eu-suite-libraries :is(.toggle-button-group,.dk-segments)').evaluate(group => {
           const css = getComputedStyle(group)
@@ -142,8 +143,9 @@ export async function checkInputCapabilities(browser, base) {
         await checkSwitch(page, skin, { touch, mouse })
         await page.getByRole('link', { name: '交互样板', exact: true }).click()
         await page.locator('.eu-proof-settings').waitFor()
-        await checkTargets(page, ['.eu-proof-catalog', '.eu-proof-header button',
-          '.eu-proof-heading button', '.eu-proof-states button', '.eu-proof-footer :is(.eu-toggle-field,.eu-glass-switch)'])
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+        await checkCompactTargets(page.locator('.eu-proof-catalog, .eu-proof-header button, .eu-proof-heading button'), 34)
+        await checkTargets(page, ['.eu-proof-states button', '.eu-proof-footer :is(.eu-toggle-field,.eu-glass-switch)'])
         const sample = !touch && await checkDeviceLayout(page, true)
         results.push({ primary, mixed, skin, gallery, sample, adaptive, suggestions })
       }

@@ -175,7 +175,7 @@
   .eu-proof-header-surface { display: flex; flex-flow: row wrap; gap: 10px 6px; padding: 12px 14px; }
   .eu-proof-header-surface nav { order: 1; flex: 1 0 100%; min-width: 0; }
   .eu-proof-header-surface nav > *, .eu-proof-header-surface nav .dk-segments { width: 100%; }
-  .eu-proof-header-surface nav :is(.dk-segments,.toggle-button-group) { display: flex; min-height: 46px; }
+  .eu-proof-header-surface nav :is(.dk-segments,.toggle-button-group) { display: flex; }
   .eu-proof-header-surface nav :is(.dk-segments,.toggle-button-group) > button { flex: 1 1 0; min-width: 0; }
   .eu-proof-header-surface .eu-suite-brand { font-size: var(--eu-preview-heading); }
   .eu-proof-nav-actions { margin-inline-start: auto; gap: 7px; }

@@ -39,7 +39,6 @@ export interface ShellTooltipProps {
 export interface ShellFieldProps {
   label: string
   defaultValue: string
-  error?: string
   inputMode?: 'numeric'
   enterKeyHint?: 'go'
   ref?: Ref<HTMLInputElement>

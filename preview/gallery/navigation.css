@@ -65,7 +65,7 @@
 .eu-show-frame { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; }
 .eu-show-frame > :is([role="status"],.eu-show-photo) { grid-area: 1 / 1; }
 /* The field owns its border, focus, validation and transitions. The gallery
-   only sizes the number slot and keeps the message clear of the pager. */
+   only sizes the number slot. */
 .eu-show-count {
   grid-area: 1 / 2;
   display: grid;
@@ -112,13 +112,6 @@
   text-align: center;
   font-size: 16px;
   font-variant-numeric: tabular-nums;
-}
-.eu-show-count :is([data-slot="field-error"],.dk-error) {
-  position: absolute;
-  inset-inline-end: calc(100% + 14px);
-  top: 50%;
-  transform: translateY(-50%);
-  width: max-content;
 }
 @media (prefers-reduced-motion: no-preference) {
   .eu-show-navigation:not([data-reduce-motion="true"] *,[data-eu-glass-reduced="true"] *) {

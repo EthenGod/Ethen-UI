@@ -60,7 +60,7 @@ function useAlbumWheel(page: number, count: number, turn: (page: number) => void
 
 function PageJump({ page, count, onTurn }: { page: number; count: number; onTurn: (page: number) => void }) {
   const [editing, setEditing] = useState(false)
-  const [invalid, setInvalid] = useState(false)
+  const draft = useRef(String(page))
   const trigger = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const restore = useRef(false)
@@ -69,7 +69,7 @@ function PageJump({ page, count, onTurn }: { page: number; count: number; onTurn
     setEditing(false)
   }
   useLayoutEffect(() => {
-    setInvalid(false)
+    draft.current = String(page)
     if (editing) {
       input.current?.focus({ preventScroll: true })
       input.current?.select()
@@ -81,7 +81,16 @@ function PageJump({ page, count, onTurn }: { page: number; count: number; onTurn
 
   return <form className="eu-show-count" aria-label="跳转页码" noValidate
     onBlur={event => { if (editing && !event.currentTarget.contains(event.relatedTarget)) setEditing(false) }}
-    onInput={() => setInvalid(false)}
+    onInput={() => {
+      const field = input.current
+      if (!field) return
+      // Allow clearing the field to replace the number. Reject partial parses.
+      if (!field.value) draft.current = ''
+      else if (/^-?\d+$/.test(field.value)) {
+        draft.current = String(Math.max(1, Math.min(count, Number(field.value))))
+      }
+      if (field.value !== draft.current) field.value = draft.current
+    }}
     onKeyDown={event => {
       if (editing && event.key === 'Escape' && !event.nativeEvent.isComposing) {
         event.preventDefault()
@@ -91,19 +100,12 @@ function PageJump({ page, count, onTurn }: { page: number; count: number; onTurn
     }}
     onSubmit={event => {
       event.preventDefault()
-      if (!input.current) return
-      const value = input.current.value.trim()
-      const next = Number(value)
-      if (!/^\d+$/.test(value) || next < 1 || next > count) {
-        setInvalid(true)
-        input.current.select()
-        return
-      }
+      const next = draft.current ? Number(draft.current) : page
       if (next !== page) onTurn(next)
       close()
     }}>
     {editing ? <ShellField key={page} ref={input} inputMode="numeric" enterKeyHint="go"
-      label={`页码，1 至 ${count}`} defaultValue={String(page)} error={invalid ? `请输入 1–${count}` : undefined} />
+      label={`页码，1 至 ${count}`} defaultValue={String(page)} />
       : <ShellTooltip label="输入页码跳转">
         <ShellButton type="button" className="eu-show-jump" ref={trigger}
           aria-label={`跳转页码，当前第 ${page} 页，共 ${count} 页`} onPress={() => setEditing(true)}>

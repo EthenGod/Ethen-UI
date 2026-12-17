@@ -160,10 +160,10 @@ export async function checkNavigationFeedback(browser, baseUrl) {
       assert.deepEqual(await input.boundingBox(), digit)
       await checkCompactTargets(card.locator('.eu-show-count :is(input,button)'), 26)
       assert.equal(await position(), start)
-      for (const value of ['0', '6', '2.5', '']) {
+      for (const [value, expected] of [['0', '1'], ['6', '5'], ['2.5', '5'], ['abc', '5'], ['', '']]) {
         await input.fill(value)
-        await input.press('Enter')
-        await expect(input).toHaveAttribute('aria-invalid', 'true')
+        await expect(input).toHaveValue(expected)
+        await expect(input).not.toHaveAttribute('aria-invalid', 'true')
         await expect(current).toHaveText('3')
       }
       await input.press('Escape')
@@ -180,6 +180,17 @@ export async function checkNavigationFeedback(browser, baseUrl) {
       }
       await expect(card.getByRole('status')).toHaveText('雪线第 1 / 5 张')
       assert.equal(await position(), start)
+      await button('影集').click()
+      await button('海岸').click()
+      const coast = card.getByRole('textbox', { name: '页码，1 至 2' })
+      for (const [value, expected] of [['0', '1'], ['9', '2'], ['0', '1']]) {
+        await jump.click()
+        await coast.fill(value)
+        await expect(coast).toHaveValue(expected)
+        await coast.press('Enter')
+        await expect(current).toHaveText(expected)
+        await expect(jump).toBeFocused()
+      }
     } finally { await page.close() }
   }
 }

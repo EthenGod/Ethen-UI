@@ -52,17 +52,17 @@ function useRowMotion(sort: TableSort | null, data: readonly unknown[]) {
   const body = useRef<HTMLTableSectionElement>(null)
   const reduced = useContext(ThemeMotionContext)
   const previous = useRef(new Map<HTMLTableRowElement, number>())
-  const animations = useRef(new Map<HTMLTableRowElement, Animation>())
+  const animations = useRef(new Map<HTMLTableRowElement, { move: Animation; source: number }>())
   const last = useRef(sort)
   useLayoutEffect(() => {
     const changed = last.current?.column !== sort?.column || last.current?.direction !== sort?.direction
     last.current = sort
     const current = animations.current
     const stop = () => {
-      for (const animation of current.values()) animation.cancel()
+      for (const { move } of current.values()) move.cancel()
       current.clear()
     }
-    if (reduced || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (reduced || window.matchMedia?.('(prefers-reduced-motion: reduce), (forced-colors: active)').matches) {
       stop()
       previous.current.clear()
       return
@@ -73,25 +73,58 @@ function useRowMotion(sort: TableSort | null, data: readonly unknown[]) {
     if (changed && rows.length) {
       // A long table can reorder thousands of rows. Only animate destinations
       // in or just beyond the viewport, and avoid flying through multiple screens.
-      const origin = section.getBoundingClientRect().top - positions.get(rows[0])!
+      const first = positions.get(rows[0])!
+      const origin = section.getBoundingClientRect().top - first
       const height = window.innerHeight
+      const departures = new Map<number, number>()
       const moves = rows.map(row => {
         const before = previous.current.get(row)
         const top = positions.get(row)!
         const y = origin + top
-        if (before == null || y > height + 44 || y + row.offsetHeight < -44) return 0
-        const transform = current.has(row) ? getComputedStyle(row).transform : 'none'
-        const offset = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42
-        const delta = before + offset - top
-        return Math.abs(delta) > height ? Math.sign(delta) * row.offsetHeight : delta
+        if (before == null || y > height + 44 || y + row.offsetHeight < -44) return null
+        const running = current.get(row)
+        const style = running ? getComputedStyle(row) : null
+        const offset = style && style.transform !== 'none' ? new DOMMatrixReadOnly(style.transform).m42 : 0
+        const painted = before + offset
+        // During an interrupted sort, the row may still occupy its source slot
+        // even though the DOM and the accessibility tree already moved.
+        const source = running && Math.abs(painted - running.source) < Math.abs(offset) ? running.source : before
+        const delta = painted - top
+        const opacity = style ? Number(style.opacity) : 1
+        if (Math.abs(delta) < .5 && opacity === 1) return null
+        // Stagger adjacent swaps together. Reverse sorting must not stack all
+        // labels at the midpoint, or fade all the rows out in the same frame.
+        const delay = source === top || opacity === 0 ? 0 : Math.min(60, Math.max(0, Math.min(source, top) - first))
+        departures.set(source, delay)
+        if (Math.abs(delta) > height) return { delta: Math.sign(delta) * 5, opacity: 0, delay, source: top }
+        return { delta, opacity, delay, source }
       })
       stop()
       rows.forEach((row, i) => {
-        if (!moves[i] || !row.animate) return
-        const move = row.animate([{ transform: 'translateY(' + moves[i] + 'px)' }, { transform: 'none' }],
-          { duration: 190, easing: 'cubic-bezier(.2,.8,.2,1)' })
-        current.set(row, move)
-        move.onfinish = () => { if (current.get(row) === move) current.delete(row) }
+        const motion = moves[i]
+        if (!motion || !row.animate) return
+        const { delta, opacity, delay } = motion
+        // A three-way reorder can have different departure times. Start
+        // revealing the destination only after its old occupant has left.
+        const wait = Math.max(0, (departures.get(positions.get(row)!) ?? 0) - delay)
+        const duration = 165 + delay + wait
+        const translate = (y: number) => 'translateY(' + y + 'px)'
+        const step = Math.sign(delta) * 5
+        const from = { transform: translate(delta), opacity }
+        const to = { transform: 'none', opacity: 1, offset: 1 }
+        const frames: Keyframe[] = [from]
+        if (Math.abs(delta) >= 20) {
+          // Finish revealing a delayed row instead of freezing it mid-fade.
+          if (delay) frames.push({ transform: from.transform, opacity: 1, offset: delay / duration })
+          frames.push(
+            { transform: translate(delta - step), opacity: 0, offset: (63 + delay) / duration },
+            { transform: translate(step), opacity: 0, offset: (69 + delay + wait) / duration, easing: 'ease-out' },
+          )
+        }
+        frames.push(to)
+        const move = row.animate(frames, { duration })
+        current.set(row, { move, source: motion.source })
+        move.onfinish = () => { if (current.get(row)?.move === move) current.delete(row) }
       })
     }
     previous.current = positions
@@ -135,6 +168,7 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
       target.closest('tr') !== event.currentTarget ||
       (control && event.currentTarget.contains(control)) ||
       target.ownerDocument.getSelection()?.isCollapsed === false) return
+    event.currentTarget.querySelector<HTMLInputElement>('.eu-row-check input')?.focus({ preventScroll: true })
     toggle([key], selected.has(key))
   }
   return <div className={'eu-table-frame ' + className}>

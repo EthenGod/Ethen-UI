@@ -84,7 +84,7 @@ export function DatePicker({ label, locale = 'zh-CN', className = '', name, desc
       <Label>{label}</Label>
       <Group className="eu-date-control">
         <DateInput className="eu-date-input">{part => <DateSegment className="eu-date-part" segment={part} />}</DateInput>
-        <Button className="eu-date-open"><CalendarDays size={17} aria-hidden="true" /></Button>
+        <Button className="eu-date-open"><span aria-hidden="true"><CalendarDays size={17} /></span></Button>
       </Group>
       {description && <Text slot="description">{description}</Text>}
       <FieldError>{error}</FieldError>

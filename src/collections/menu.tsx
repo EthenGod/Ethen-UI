@@ -33,6 +33,14 @@ function Commands({ label, items, onAction, close, exiting }: Actions & { close?
   return <Menu aria-label={label} className="eu-commands" autoFocus={close ? 'first' : undefined}
     onClose={close} onAction={key => { close?.(); onAction(String(key)) }}>
     {(exiting ? visible.current : items).map(item => <MenuItem key={item.id} id={item.id} textValue={item.label}
+      onPointerMove={event => {
+        // A keyboard move can leave the pointer inside the previous item.
+        // HoverStart won't fire again until it leaves and re-enters.
+        const el = event.currentTarget
+        if (!item.isDisabled && event.pointerType === 'mouse' && el.ownerDocument.activeElement !== el) {
+          el.focus({ preventScroll: true })
+        }
+      }}
       className="eu-command" isDisabled={item.isDisabled} data-destructive={item.destructive || undefined}>
       {item.icon && <span aria-hidden="true">{item.icon}</span>}{item.label}
     </MenuItem>)}

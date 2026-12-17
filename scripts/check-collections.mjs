@@ -33,7 +33,18 @@ export async function checkCollections(browser, base, skin, touch = false) {
     }
     const favorite = page.getByRole('menuitem', { name: '收藏照片' })
     await contained()
-    if (!touch) await expect(favorite).toBeFocused()
+    if (!touch) {
+      await expect(favorite).toBeFocused()
+      const pin = page.getByRole('menuitem', { name: '置顶照片' })
+      await pin.hover()
+      await expect(pin).toBeFocused()
+      await page.keyboard.press('ArrowUp')
+      await expect(favorite).toBeFocused()
+      // The pointer is still on the second command. Only the first has a wash.
+      await expect(pin).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      await pin.hover({ position: { x: 18, y: 19 } })
+      await expect(pin).toBeFocused()
+    }
     await popup.evaluate(el => {
       const observer = new MutationObserver(() => {
         if (!el.hasAttribute('data-exiting')) return
@@ -70,8 +81,21 @@ export async function checkCollections(browser, base, skin, touch = false) {
     await table.evaluate(node => {
       const observer = new MutationObserver(() => {
         observer.disconnect()
-        node.movingRows = Array.from(node.tBodies[0].rows).filter(row => row.getAnimations()
-          .some(animation => animation.effect.getKeyframes().some(frame => frame.transform?.includes('translateY')))).length
+        const rows = Array.from(node.tBodies[0].rows)
+        const moves = rows.flatMap(row => row.getAnimations().filter(animation =>
+          animation.effect.getKeyframes().some(frame => frame.transform?.includes('translateY'))))
+        node.movingRows = moves.length
+        // Seek the real sort animation, independent of screenshot/CI timing.
+        // A row is 45px tall and its single line of text is about 20px tall.
+        node.readable = true
+        if (!moves.length) return
+        for (const ms of [15, 27, 45, 66, 90, 120, 150]) {
+          for (const move of moves) move.currentTime = ms
+          const tops = rows.filter(row => Number(getComputedStyle(row).opacity) > .08)
+            .map(row => row.getBoundingClientRect().top).sort((a, b) => a - b)
+          if (!tops.length || tops.some((top, i) => i && top - tops[i - 1] < 20)) node.readable = false
+        }
+        for (const move of moves) move.currentTime = 0
       })
       observer.observe(node, { subtree: true, attributes: true, attributeFilter: ['aria-sort'] })
     })
@@ -79,7 +103,10 @@ export async function checkCollections(browser, base, skin, touch = false) {
     await expect(first).toHaveText('海岸7')
     const movingRows = await table.evaluate(node => node.movingRows)
     if (touch) assert.equal(movingRows, 0)
-    else assert(movingRows > 0)
+    else {
+      assert(movingRows > 0)
+      assert(await table.evaluate(node => node.readable), 'sorting eclipsed or stacked row labels')
+    }
     await expect(table.locator('[aria-sort]')).toHaveAttribute('aria-sort', 'ascending')
     await click(count)
     await expect(first).toHaveText('街景32')
@@ -90,10 +117,28 @@ export async function checkCollections(browser, base, skin, touch = false) {
     await expect(table.locator('tbody input:checked')).toHaveCount(0)
     await click(first.locator('td').nth(1))
     await expect(table.getByLabel('选择街景')).toBeChecked()
+    if (!touch) {
+      await expect(table.getByLabel('选择街景')).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(table.getByLabel('选择山野')).toBeFocused()
+    }
     await click(table.getByLabel('选择街景'))
     await expect(table.locator('tbody input:checked')).toHaveCount(0)
     const dates = card('dates')
     const launch = dates.locator('.eu-date-open')
+    const parts = dates.locator('.eu-date-part[role=spinbutton]')
+    assert.deepEqual(await parts.evaluateAll(nodes => nodes.map(el => el.offsetHeight >= 44 && el.offsetWidth >= 28)),
+      [true, true, true])
+    if (!touch) {
+      await click(parts.first())
+      await page.keyboard.press('Tab')
+      await expect(parts.nth(1)).toBeFocused()
+      await page.keyboard.press('ArrowDown')
+      await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2026-11-18')
+      await page.keyboard.press('ArrowUp')
+    }
+    // The gap after the last segment and the trailing icon share a trigger.
+    assert((await launch.boundingBox()).width > 44)
     await click(launch)
     await contained()
     const selected = popup.locator('.eu-day[data-selected]')

@@ -51,13 +51,13 @@
   outline:none; cursor:pointer; user-select:none; overflow-wrap:anywhere;
 }
 .eu-command[data-destructive] { color:var(--eu-collection-error); }
-.eu-command:is([data-focused],[data-hovered]):not([data-disabled]) { background-color:var(--eu-nav-hover); }
+.eu-command[data-focused]:not([data-disabled]) { background-color:var(--eu-nav-hover); }
 .eu-command[data-pressed]:not([data-disabled]) { background-color:var(--eu-wash); }
-.eu-command:not([data-destructive]):is([data-focused],[data-hovered]) > span { color:var(--eu-selected-text); }
+.eu-command:not([data-destructive])[data-focused] > span { color:var(--eu-selected-text); }
 .eu-command > span { display:flex; flex:none; }
 .eu-context-area:focus-visible, .eu-command[data-focus-visible],
 .eu-month-header button[data-focus-visible], .eu-column-sort:focus-visible, .eu-row-check input:focus-visible + span,
-.eu-date-open[data-focus-visible] {
+.eu-date-open[data-focus-visible] > span {
   outline:2px solid var(--eu-nav-tint);
   outline-offset:-2px;
 }
@@ -110,7 +110,7 @@
 .eu-date-picker :is([slot=description],.react-aria-FieldError) { color:var(--eu-nav-muted); font-size:var(--eu-type-caption); }
 .eu-date-picker .react-aria-FieldError { color:var(--eu-collection-error); }
 .eu-date-control {
-  display:flex; align-items:center; justify-content:space-between; padding-inline-start:12px;
+  display:flex; align-items:center; justify-content:space-between; padding-inline-start:8px;
   border:1px solid var(--eu-nav-border); border-radius:calc(var(--eu-collection-radius) - 3px);
   background:var(--eu-collection-paper);
 }
@@ -118,16 +118,42 @@
   border-color:var(--eu-nav-tint); box-shadow:0 0 0 3px var(--eu-wash);
 }
 .eu-date-picker[data-invalid] .eu-date-control { border-color:var(--eu-collection-error); }
-.eu-date-control .eu-date-open,.eu-month-header button {
+/* The unused part of the field opens the picker. The focus and hover
+   surface stays on the calendar icon, separate from the editable parts. */
+.eu-date-control .eu-date-open {
+  flex:1 0 44px; display:flex; justify-content:flex-end; outline:none;
+}
+.eu-date-open > span,.eu-month-header button {
   display:grid; place-items:center; width:44px; height:44px; flex:none; border-radius:15px;
   border:6px solid transparent; background-clip:padding-box; box-sizing:border-box;
 }
-.eu-month-header button[data-focus-visible],.eu-date-control .eu-date-open[data-focus-visible] { outline-offset:-5px; }
-.eu-date-control .eu-date-open[aria-expanded=true] { color:var(--eu-selected-text); background-color:var(--eu-wash); }
+.eu-month-header button[data-focus-visible],.eu-date-control .eu-date-open[data-focus-visible] > span { outline-offset:-5px; }
+.eu-date-control .eu-date-open[aria-expanded=true] > span { color:var(--eu-selected-text); background-color:var(--eu-wash); }
 .eu-date-input { display:flex; align-items:center; min-width:0; flex-wrap:wrap; }
-.eu-date-part { border-radius:4px; padding:1px; }
+.eu-date-part[data-type=literal] { padding-inline:2px; color:var(--eu-nav-muted); }
+.eu-date-part[role=spinbutton] {
+  box-sizing:border-box; min-width:28px; min-height:44px; padding-inline:5px;
+  position:relative; isolation:isolate; padding-block:9px;
+  text-align:center; line-height:26px; cursor:text;
+}
+.eu-date-part[role=spinbutton]::before {
+  content:""; position:absolute; inset:9px 0; z-index:-1; border-radius:6px; pointer-events:none;
+}
+@media (any-hover:hover) {
+  .eu-date-picker:not([data-disabled],[data-readonly]) .eu-date-part[role=spinbutton]:hover:not(:focus,[data-eu-touch] *)::before {
+    background-color:var(--eu-nav-hover);
+  }
+}
+.eu-date-picker[data-disabled] :is(.eu-date-part,.eu-date-open) { cursor:default; }
 .eu-date-part[data-placeholder] { color:var(--eu-nav-muted); }
-.eu-date-part:focus { outline:none; background:var(--eu-nav-tint); color:var(--eu-collection-paper); }
+.eu-date-part:focus { outline:none; color:var(--eu-nav-text); }
+.eu-date-part:focus::before {
+  background-color:var(--eu-wash); box-shadow:inset 0 0 0 1px var(--eu-nav-tint);
+}
+.eu-glass-theme .eu-date-part:focus::before {
+  background-color:color-mix(in srgb,var(--dk-accent) 32%,var(--dk-subtle));
+  box-shadow:inset 0 0 0 1px var(--dk-accent-border),var(--eu-nav-shadow);
+}
 .eu-date-dialog { padding:8px; outline:none; }
 .eu-calendar {
   width:min(308px, 100%); user-select:none;
@@ -162,8 +188,8 @@
   content:""; position:absolute; top:calc(50% + 10px); width:4px; height:4px; border-radius:2px; background:currentColor;
 }
 .eu-day[data-hovered]:not([data-selected],[data-disabled],[data-unavailable])::before,
-.eu-month-header button[data-hovered],.eu-date-control button[data-hovered] { background-color:var(--eu-nav-hover); }
-.eu-month-header button[data-pressed],.eu-date-control button[data-pressed] { background-color:var(--eu-wash); }
+.eu-month-header button[data-hovered],.eu-date-control button[data-hovered] > span { background-color:var(--eu-nav-hover); }
+.eu-month-header button[data-pressed],.eu-date-control button[data-pressed] > span { background-color:var(--eu-wash); }
 .eu-day[data-selected] { color:var(--eu-collection-paper); font-weight:600; }
 .eu-day[data-selected]::before { background:var(--eu-nav-tint); }
 .eu-day[data-selected][data-focus-visible]::before { outline-offset:1px; }
@@ -213,17 +239,17 @@
   .eu-day > span,.eu-month-header .react-aria-Heading { animation:eu-date-arrive 165ms ease-out; }
   .eu-collection-popup[data-entering] { animation:eu-collection-in 155ms ease-out; }
   .eu-collection-popup[data-exiting] { animation:eu-collection-out 105ms ease-in; }
-  .eu-day::before, :is(.eu-command,.eu-command > span,.eu-data-table tbody tr,.eu-row-check span,.eu-row-check svg,.eu-date-control,.eu-date-open,.eu-column-sort,.eu-column-sort svg,.eu-month-header button) {
+  .eu-day::before, .eu-date-part::before, :is(.eu-command,.eu-command > span,.eu-data-table tbody tr,.eu-row-check span,.eu-row-check svg,.eu-date-control,.eu-date-open > span,.eu-date-part,.eu-column-sort,.eu-column-sort svg,.eu-month-header button) {
     transition:background-color 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, rotate 180ms ease, scale 140ms ease;
   }
 }
-:is([data-reduce-motion=true],[data-eu-glass-reduced=true]) :is(.eu-day > span,.eu-month-header .react-aria-Heading,.eu-collection-popup,.eu-command,.eu-command > span,.eu-data-table tbody tr,.eu-row-check span,.eu-row-check svg,.eu-date-control,.eu-date-open,.eu-column-sort,.eu-column-sort svg,.eu-month-header button),
-:is([data-reduce-motion=true],[data-eu-glass-reduced=true]) .eu-day::before { animation:none; transition:none; }
+:is([data-reduce-motion=true],[data-eu-glass-reduced=true]) :is(.eu-day > span,.eu-month-header .react-aria-Heading,.eu-collection-popup,.eu-command,.eu-command > span,.eu-data-table tbody tr,.eu-row-check span,.eu-row-check svg,.eu-date-control,.eu-date-open > span,.eu-date-part,.eu-column-sort,.eu-column-sort svg,.eu-month-header button),
+:is([data-reduce-motion=true],[data-eu-glass-reduced=true]) :is(.eu-day,.eu-date-part)::before { animation:none; transition:none; }
 @media (forced-colors:active) {
-  .eu-day[data-selected],.eu-command[data-focused],.eu-row-check :is(:checked,:indeterminate) + span,.eu-date-part:focus {
+  .eu-day[data-selected],.eu-command[data-focused],.eu-row-check :is(:checked,:indeterminate) + span,.eu-date-part:focus,.eu-glass-theme .eu-date-part:focus {
     forced-color-adjust:none; background:Highlight; color:HighlightText;
   }
-  .eu-day[data-selected]::before { display:none; }
+  .eu-day[data-selected]::before,.eu-date-part:focus::before { display:none; }
   .eu-data-table tbody tr[data-selected] { outline:1px solid Highlight; outline-offset:-1px; }
   .eu-row-check input:not(:checked,:indeterminate) + span svg { visibility:hidden; }
   .eu-day[data-focus-visible]::before { outline:none; }

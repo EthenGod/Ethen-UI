@@ -86,6 +86,7 @@ for (const [name, Menu, Trigger, Context, Table, Month, Picker] of [
     expect(select).toHaveBeenCalledExactlyOnceWith(['a'])
     const checkbox = screen.getByLabelText('选择a')
     expect(checkbox).toBeChecked()
+    expect(checkbox).toHaveFocus()
     fireEvent.click(checkbox.closest('label')!)
     expect(select).toHaveBeenCalledTimes(2)
     expect(checkbox).not.toBeChecked()

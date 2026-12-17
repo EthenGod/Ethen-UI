@@ -10,24 +10,34 @@ async function select(target, { layer = target, pseudo = '', property = 'backgro
     getComputedStyle(el, pseudo || null).getPropertyValue(property), [property, pseudo])
   await target.hover()
   if (property === 'opacity') await expect.poll(fill).toBe('1')
-  else {
-    await expect.poll(fill).not.toBe(transparent)
-    await target.evaluate(el => Promise.allSettled(el.getAnimations()
-      .filter(a => a.transitionProperty === 'background-color').map(a => a.finished)))
-  }
-  await layer.evaluate((el, [property, pseudo]) => {
+  else await expect.poll(fill).not.toBe(transparent)
+  const handle = await target.elementHandle()
+  await layer.evaluate(async (el, { target, property, pseudo }) => {
+    // A computed 1 can precede the last hover-in frame. Drain its events,
+    // then pair only a transition started after this press with its end.
+    await Promise.allSettled(el.getAnimations({ subtree: true })
+      .filter(a => a.transitionProperty === property).map(a => a.finished))
     delete el.dataset.exitMs
-    function done(event) {
-      if (event.target !== el || event.propertyName !== property || event.pseudoElement !== pseudo) return
-      el.dataset.exitMs = String(event.elapsedTime * 1000)
-      el.removeEventListener('transitionend', done)
-    }
-    el.addEventListener('transitionend', done)
-  }, [property, pseudo])
+    target.addEventListener('pointerdown', () => {
+      const matches = event => event.target === el && event.propertyName === property && event.pseudoElement === pseudo
+      function start(event) {
+        if (!matches(event)) return
+        el.removeEventListener('transitionrun', start)
+        el.addEventListener('transitionend', done)
+      }
+      function done(event) {
+        if (!matches(event)) return
+        el.dataset.exitMs = String(event.elapsedTime * 1000)
+        el.removeEventListener('transitionend', done)
+      }
+      el.addEventListener('transitionrun', start)
+    }, { once: true })
+  }, { target: handle, property, pseudo })
+  await handle.dispose()
   await target.click()
   await expect(layer).toHaveAttribute('data-exit-ms', /.+/)
   const ms = Number(await layer.getAttribute('data-exit-ms'))
-  assert(ms > 0 && ms < 100, 'Hover should fade before the selection arrives: ' + ms)
+  assert(ms > 0 && ms < 100, (await target.innerText()) + ' hover exit took ' + ms + 'ms')
   await expect.poll(fill).toBe(property === 'opacity' ? '0' : transparent)
 }
 

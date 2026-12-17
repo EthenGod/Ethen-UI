@@ -1,14 +1,14 @@
 @import './gallery/foundation.css';
 @import './shell/document-scrollbar.css';
 
-/* Only the glyphs changing rows are painted by temporary, inert fragments. */
+/* Only the glyphs changing position are painted by temporary, inert fragments. */
 .eu-reading-spread .eu-reading-text :is(h3, p), .eu-proof-figure .eu-proof-titles strong { position:relative; }
 .eu-reflow-text { display:block; }
 .eu-reflow-text::highlight(eu-reflow-moving) { color:transparent; }
-.eu-reflow-in, .eu-reflow-out {
+.eu-reflow-in, .eu-reflow-out, .eu-reflow-move {
   position:absolute; font:inherit; white-space:pre; pointer-events:none; user-select:none;
 }
-:is(.eu-reflow-in,.eu-reflow-out)::before { content:attr(data-copy); }
+:is(.eu-reflow-in,.eu-reflow-out,.eu-reflow-move)::before { content:attr(data-copy); }
 
 .eu-preview-load-notice { margin-block-end:16px; }
 .eu-preview-load-notice a { color:inherit; text-decoration:underline; text-underline-offset:.15em; }

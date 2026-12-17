@@ -58,7 +58,7 @@ async function checkReflowPaths(page, skin) {
     await frame(page)
   }
   const waitForRest = () => page.waitForFunction(() =>
-    !document.getAnimations().some(a => a.id.startsWith('eu-responsive-')) && !document.querySelector('.eu-reflow-in, .eu-reflow-out'))
+    !document.getAnimations().some(a => a.id.startsWith('eu-responsive-')) && !document.querySelector('.eu-reflow-in, .eu-reflow-out, .eu-reflow-move'))
   await resize(970)
   await page.evaluate(() => document.fonts.ready)
   await waitForRest()
@@ -73,6 +73,7 @@ async function checkReflowPaths(page, skin) {
         const el = animation.effect.target
         const first = animation.effect.getKeyframes()[0]
         records.push({ id: animation.id, translate: first.translate, end: animation.effect.getKeyframes().at(-1).translate, width: first.width,
+          fades: animation.effect.getKeyframes().some(key => key.opacity !== undefined && key.opacity !== '1'),
           text: el.dataset.copy, whole: el.matches('.eu-reflow-text'),
           card: el.matches('.eu-suite-grid > [data-component]:nth-child(2)'),
           button: el.matches('.eu-show-button-line > button, .eu-reading-actions > button') })
@@ -93,11 +94,15 @@ async function checkReflowPaths(page, skin) {
     const text = el.querySelector('.eu-reflow-text').firstChild
     const range = document.createRange()
     const lines = new Set()
-    return Array.from(text.data, (_, i) => {
-      range.setStart(text, i)
-      range.setEnd(text, i + 1)
-      lines.add(range.getBoundingClientRect().top)
-      return lines.size
+    const origin = el.getBoundingClientRect().left
+    let offset = 0
+    return Array.from(text.data, char => {
+      range.setStart(text, offset)
+      offset += char.length
+      range.setEnd(text, offset)
+      const box = range.getBoundingClientRect()
+      lines.add(box.top)
+      return { row: lines.size, left: box.left - origin }
     })
   })
   let beforeRows = await rows()
@@ -106,7 +111,17 @@ async function checkReflowPaths(page, skin) {
     await waitForRest()
     const paths = await take()
     const afterRows = await rows()
-    const changed = Array.from(source).filter((_, i) => beforeRows[i] !== afterRows[i]).join('')
+    const characters = Array.from(source)
+    const changed = characters.filter((_, i) => beforeRows[i].row !== afterRows[i].row).join('')
+    const moved = afterRows.flatMap((box, i) => {
+      const dx = beforeRows[i].left - box.left
+      return beforeRows[i].row === box.row && Math.abs(dx) >= .5 ? [{ char: characters[i], dx }] : []
+    })
+    const slides = paths.filter(item => item.id === 'eu-responsive-text-move')
+    assert(moved.length > 0 && moved.length + changed.length < source.length)
+    assert.equal(slides.map(item => item.text).join(''), moved.map(item => item.char).join(''))
+    assert(slides.every(item => !item.whole && !item.fades && parseFloat(item.end) === 0))
+    assert(Math.abs(parseFloat(slides[0].translate) - moved[0].dx) < .5, skin + ' preserve same-line position')
     assert(changed && changed.length < source.length)
     const incoming = paths.filter(item => item.id === 'eu-responsive-text-in')
     const outgoing = paths.filter(item => item.id === 'eu-responsive-text-out')

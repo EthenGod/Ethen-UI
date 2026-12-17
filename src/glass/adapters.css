@@ -74,6 +74,10 @@
     font-weight: 600;
     visibility: hidden;
   }
+  .dk-light-clip[data-covered] {
+    opacity: 0;
+    transition-duration: var(--eu-choice-exit);
+  }
   /* Keep both ends of the lens on the same trajectory when it narrows.
      Ease-out on size alone lets the trailing edge cross the track. */
   [data-dk-selection-ready] > .dk-selection-pane {

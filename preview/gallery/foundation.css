@@ -44,7 +44,7 @@
 /* Only the mutually exclusive palette and notice choices own a selection fill. */
 :is(.eu-show-foundation-popover,.eu-show-feedback-demo) .button[aria-pressed]:is(:active,[data-pressed],[aria-pressed="true"]) {
   background-color: var(--button-bg);
-  transition-property: transform, outline-color;
+  transition: transform var(--eu-enter) var(--eu-spring), outline-color 120ms ease-out, background-color var(--eu-choice-exit) ease-out;
 }
 .eu-show-tabs-demo { max-width: 300px; margin-inline: auto; }
 .eu-show-tabs-demo .tabs__list { width: 100%; }

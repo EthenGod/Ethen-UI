@@ -1,3 +1,9 @@
+/* A pressed choice gives up its hover before the selection arrives. */
+:is(.eu-theme,.eu-glass-theme) { --eu-choice-exit: 65ms; }
+:is([data-reduce-motion=true],[data-eu-glass-reduced=true]) { --eu-choice-exit: 0ms; }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  :is(.eu-theme,.eu-glass-theme) { --eu-choice-exit: 0ms; }
+}
 .eu-theme {
   --eu-nav-text: var(--eu-text);
   --eu-nav-muted: var(--eu-secondary-text);
@@ -96,8 +102,9 @@
   .eu-crumbs li:has(:is(a,button):hover:not([data-eu-touch] *)) { color: var(--eu-nav-text); }
   .eu-crumbs :is(a,button):hover:not([data-eu-touch] *,:active) { background-color: var(--eu-nav-hover); }
   .eu-pages :is(a,button):hover:not(:active:has(.eu-page-number),[aria-disabled],[aria-current],[data-eu-touch] *) {
-    background-color: var(--eu-nav-hover);
     color: var(--eu-nav-text);
+    &:has(> .eu-page-number)::before { opacity: 1; }
+    &:not(:has(> .eu-page-number)) { background-color: var(--eu-nav-hover); }
   }
 }
 .eu-crumbs :is(a,button):active { background-color: color-mix(in srgb, var(--eu-nav-tint) 16%, transparent); }
@@ -109,9 +116,17 @@
   --eu-nav-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dk-accent) 10%, transparent);
   --eu-page-fill: var(--dk-glass-selected-fill, var(--dk-selected));
 }
-/* Clear even a partly faded neighbour on press. Keep text and focus independent. */
-.eu-pages :is(a,button)[aria-current],
-.eu-pages:has(> :active) > :has(> .eu-page-number) { transition-property: color; }
+/* The button survives a window shift. Slide its fading hover with the
+   digit, independently of the marker travelling in the opposite direction. */
+.eu-pages > :has(> .eu-page-number)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--eu-nav-hover);
+  opacity: 0;
+  pointer-events: none;
+}
 .eu-page-marker {
   position: absolute;
   inset: 0;
@@ -132,19 +147,25 @@
 .eu-pages [aria-disabled] { cursor: default; }
 .eu-pages [aria-disabled] svg { opacity: .42; }
 .eu-pages :is(a,button):focus-visible { outline-offset: -2px; }
-@keyframes eu-page-slide { from { transform: translateX(var(--eu-slide)); } }
+@keyframes eu-page-slide { from { transform: translateX(var(--eu-page-shift)); } }
 @keyframes eu-page-enter { from { opacity: 0; } }
 /* A new number can appear under a stationary pointer. Allow its hover
    fill only after the 180ms window slide, then fade to the actual state. */
-@keyframes eu-page-arrival { 0%, 60% { background-color: transparent; } }
+@keyframes eu-page-arrival { 0%, 60% { opacity: 0; } }
 @keyframes eu-page-focus {
   from { transform: translateX(var(--eu-page-from, 0)); }
   to { transform: translateX(0); }
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .eu-pages:not([data-reduce-motion=true] *,[data-eu-glass-reduced=true] *) {
-    [data-eu-page-motion="slide"] { animation: eu-page-slide 180ms cubic-bezier(.2,.75,.25,1); }
-    > :has(> [data-eu-page-motion="enter"]) { animation: eu-page-arrival 300ms ease-out; }
+    > :has(> .eu-page-number)::before { transition: opacity 150ms ease-out; }
+    > :is(:active,[aria-current])::before,
+    &:has(> :active) > :is(a,button)::before { transition-duration: var(--eu-choice-exit); }
+    [data-eu-page-motion="slide"],
+    > :has(> .eu-page-number[data-eu-page-motion="slide"])::before {
+      animation: eu-page-slide 180ms cubic-bezier(.2,.75,.25,1);
+    }
+    > :has(> [data-eu-page-motion="enter"])::before { animation: eu-page-arrival 300ms ease-out; }
     [data-eu-page-motion="enter"] { animation: eu-page-enter 180ms ease-out; }
   }
   .eu-pages :is(a,button):focus-visible:not([data-reduce-motion=true] *,[data-eu-glass-reduced=true] *) {

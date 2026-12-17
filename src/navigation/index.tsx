@@ -42,9 +42,10 @@ function usePageMotion(page: number, start: number, count: number) {
     const slots = labels.map(label => label.parentElement!)
     if (slots.some(slot => slot.offsetTop !== slots[0].offsetTop)) return
     const offsets = slots.map(slot => slot.offsetLeft)
-    function slide(node: HTMLElement, delta: number) {
+    function slide(node: HTMLElement, delta: number, origin = node) {
       if (!delta) return
-      node.style.setProperty('--eu-slide', delta + 'px')
+      // Number and hover share their origin. The marker has its own.
+      origin.style.setProperty('--eu-page-shift', delta + 'px')
       node.dataset.euPageMotion = 'slide'
     }
     slide(active, offsets[old.page - old.start] - offsets[page - start])
@@ -53,7 +54,7 @@ function usePageMotion(page: number, start: number, count: number) {
     labels.forEach((label, i) => {
       const x = offsets[i + shift]
       if (x === undefined) label.dataset.euPageMotion = 'enter'
-      else slide(label, x - offsets[i])
+      else slide(label, x - offsets[i], slots[i])
     })
   }, [page, start, count])
   return marker

@@ -124,7 +124,7 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
   .eu-suite-segmented > .toggle-button:hover:not([data-selected],[aria-checked="true"],[data-pressed],:active,[data-eu-touch] *) { background:color-mix(in srgb,currentColor 5%,transparent); }
 }
 .eu-suite-segmented > .toggle-button:is([aria-checked="true"],[data-pressed],:active),
-.eu-suite-segmented:has(> .toggle-button:active) > .toggle-button { transition-property:transform,box-shadow; }
+.eu-suite-segmented:has(> .toggle-button:active) > .toggle-button { transition:transform 250ms, background-color var(--eu-choice-exit) ease-out, box-shadow 100ms ease-out; }
 [data-reduce-motion="true"] .eu-suite-segmented::before { transition:none; }
 @media (prefers-reduced-motion:reduce) { .eu-suite-segmented::before { transition:none; } }
 @media (forced-colors:active) {
@@ -200,7 +200,7 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
 .eu-suite-scenes .eu-suite-scene.dk-button[data-variant="outline"]:is([aria-pressed="true"],[data-pressed],:active) {
   background:color-mix(in srgb,var(--dk-muted) 5%,transparent);
   border-color:var(--dk-control-border);
-  transition-property:transform,outline-color;
+  transition:transform var(--dk-fast) ease-out var(--eu-glass-button-delay,0s), outline-color 120ms ease-out, background-color var(--eu-choice-exit) ease-out, border-color var(--eu-choice-exit) ease-out;
 }
 .eu-suite-swatch {
   position:absolute; inset:3px; display:grid; place-items:center; border-radius:inherit; pointer-events:none;

@@ -1332,7 +1332,7 @@ export function mountGlass(root, animate = true) {
     // selection. Keep the lens physics and ambient light independent.
     const choice = target.matches('.dk-segments > button,.dk-tab-list > button,[role=group] > .dk-button[aria-pressed]')
     const covered = choice && (pressed || target.matches('[aria-selected=true],[aria-checked=true],[aria-pressed=true]'))
-    glass.style.visibility = covered ? 'hidden' : ''
+    glass.toggleAttribute('data-covered', covered)
     glass.setAttribute('data-on', '')
     return r
   }

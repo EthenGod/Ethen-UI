@@ -1,9 +1,10 @@
 'use client'
 
+import { useContext, useLayoutEffect, useRef } from 'react'
 import { parseDate } from '@internationalized/date'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { I18nProvider } from 'react-aria-components/I18nProvider'
-import { Calendar as AriaCalendar, CalendarCell, CalendarGrid, Heading, Button } from 'react-aria-components/Calendar'
+import { Calendar as AriaCalendar, CalendarStateContext, CalendarCell, CalendarGrid, Heading, Button } from 'react-aria-components/Calendar'
 import { DatePicker as AriaPicker, DateInput, DateSegment, FieldError, Group, Label, Text } from 'react-aria-components/DatePicker'
 import { Dialog } from 'react-aria-components/Dialog'
 import { CollectionPopup } from './popup.js'
@@ -45,10 +46,18 @@ function dateProps({ value, defaultValue, onChange, minValue, maxValue, isDateUn
 }
 
 function Month() {
+  const start = useContext(CalendarStateContext)!.visibleRange.start
+  const previous = useRef(start)
+  const header = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const direction = Math.sign(start.compare(previous.current))
+    previous.current = start
+    if (direction) header.current?.parentElement?.style.setProperty('--eu-month-step', String(direction))
+  }, [start])
   return <>
-    <header className="eu-month-header">
+    <header ref={header} className="eu-month-header">
       <Button slot="previous"><ChevronLeft aria-hidden="true" size={16} /></Button>
-      <Heading />
+      <Heading key={start.toString()} />
       <Button slot="next"><ChevronRight aria-hidden="true" size={16} /></Button>
     </header>
     <CalendarGrid className="eu-month-grid" weekdayStyle="narrow">

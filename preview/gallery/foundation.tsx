@@ -478,7 +478,7 @@ export function AlbumsTable({ mode }: Pick<ThemeProps, 'mode'> = {}) {
   const [keys, setKeys] = useState<string[]>([])
   return <Theme mode={mode}>
     <DataTable label="影集" rows={rows} getRowKey={row => row.id}
-      getRowLabel={row => row.name} selectedKeys={keys} onSelectionChange={setKeys}
+      getRowLabel={row => row.name} selectOnRowClick selectedKeys={keys} onSelectionChange={setKeys}
       columns={[
         { id: 'album', label: '影集', render: row => row.name },
         { id: 'size', label: '张数', render: row => row.count, compare: (a, b) => a.count - b.count },

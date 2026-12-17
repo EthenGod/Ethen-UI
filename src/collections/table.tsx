@@ -26,6 +26,8 @@ export interface DataTableProps<Row> {
   onSortChange?: (sort: TableSort) => void
   /** Provide a readable row name to enable multi-selection. */
   getRowLabel?: (row: Row) => string
+  /** Also allow clicks on non-interactive cell content to toggle selection. */
+  selectOnRowClick?: boolean
   selectedKeys?: readonly string[]
   defaultSelectedKeys?: readonly string[]
   onSelectionChange?: (keys: string[]) => void
@@ -98,7 +100,7 @@ function useRowMotion(sort: TableSort | null, data: readonly unknown[]) {
 }
 
 export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultSort, onSortChange,
-  getRowLabel, selectedKeys, defaultSelectedKeys, onSelectionChange, isRowDisabled,
+  getRowLabel, selectOnRowClick = false, selectedKeys, defaultSelectedKeys, onSelectionChange, isRowDisabled,
   emptyContent = '暂无数据', className = '' }: DataTableProps<Row>) {
   const [localSort, setSort] = useState<TableSort | null>(defaultSort ?? null)
   const [localKeys, setKeys] = useState<readonly string[]>(defaultSelectedKeys ?? [])
@@ -126,6 +128,15 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
     if (sort === undefined) setSort(next)
     onSortChange?.(next)
   }
+  function selectRow(event: React.MouseEvent<HTMLTableRowElement>, key: string) {
+    const target = event.target as Element
+    const control = target.closest('a,button,label,input,select,textarea,summary,[contenteditable],[tabindex],[role]')
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
+      target.closest('tr') !== event.currentTarget ||
+      (control && event.currentTarget.contains(control)) ||
+      target.ownerDocument.getSelection()?.isCollapsed === false) return
+    toggle([key], selected.has(key))
+  }
   return <div className={'eu-table-frame ' + className}>
     <table className="eu-data-table" aria-label={label}>
       <thead><tr>
@@ -141,7 +152,10 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
         })}
       </tr></thead>
       <tbody ref={body}>
-        {data.map(({ row, key, disabled }) => <tr key={key} data-selected={!!getRowLabel && selected.has(key) || undefined}>
+        {data.map(({ row, key, disabled }) => <tr key={key}
+          data-selected={!!getRowLabel && selected.has(key) || undefined}
+          data-selectable={!!getRowLabel && selectOnRowClick && !disabled || undefined}
+          onClick={getRowLabel && selectOnRowClick && !disabled ? event => selectRow(event, key) : undefined}>
           {getRowLabel && <td><Selection label={'选择' + getRowLabel(row)} checked={selected.has(key)}
             disabled={disabled} onChange={() => toggle([key], selected.has(key))} /></td>}
           {columns.map(column => <td key={column.id} data-align={column.align}>{column.render(row)}</td>)}

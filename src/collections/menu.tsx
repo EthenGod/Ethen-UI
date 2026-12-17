@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { Menu, MenuItem, MenuTrigger } from 'react-aria-components/Menu'
 import { CollectionPopup } from './popup.js'
 
@@ -25,10 +25,14 @@ export interface ActionMenuProps extends Actions {
   onOpenChange?: (open: boolean) => void
 }
 
-function Commands({ label, items, onAction, close }: Actions & { close?: () => void }) {
+function Commands({ label, items, onAction, close, exiting }: Actions & { close?: () => void; exiting: boolean }) {
+  // The action may immediately change its own label. Keep the outgoing command
+  // visible until the popup closes, without delaying the action itself.
+  const visible = useRef(items)
+  useLayoutEffect(() => { if (!exiting) visible.current = items }, [exiting, items])
   return <Menu aria-label={label} className="eu-commands" autoFocus={close ? 'first' : undefined}
     onClose={close} onAction={key => { close?.(); onAction(String(key)) }}>
-    {items.map(item => <MenuItem key={item.id} id={item.id} textValue={item.label}
+    {(exiting ? visible.current : items).map(item => <MenuItem key={item.id} id={item.id} textValue={item.label}
       className="eu-command" isDisabled={item.isDisabled} data-destructive={item.destructive || undefined}>
       {item.icon && <span aria-hidden="true">{item.icon}</span>}{item.label}
     </MenuItem>)}
@@ -38,7 +42,7 @@ function Commands({ label, items, onAction, close }: Actions & { close?: () => v
 export function ActionMenu({ trigger, isOpen, onOpenChange, ...actions }: ActionMenuProps) {
   return <MenuTrigger isOpen={isOpen} onOpenChange={onOpenChange}>
     {trigger}
-    <CollectionPopup placement="bottom end"><Commands {...actions} /></CollectionPopup>
+    <CollectionPopup placement="bottom end">{exiting => <Commands {...actions} exiting={exiting} />}</CollectionPopup>
   </MenuTrigger>
 }
 
@@ -79,7 +83,7 @@ export function ContextMenu({ children, className = '', ...actions }: ContextMen
     {children}
     <span ref={anchor} aria-hidden="true" className="eu-context-point" />
     <CollectionPopup triggerRef={anchor} offset={2} isOpen={open} onOpenChange={setOpen} aria-label={actions.label}>
-      <Commands {...actions} close={() => setOpen(false)} />
+      {exiting => <Commands {...actions} exiting={exiting} close={() => setOpen(false)} />}
     </CollectionPopup>
   </div>
 }

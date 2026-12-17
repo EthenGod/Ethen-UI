@@ -65,6 +65,32 @@ for (const [name, Menu, Trigger, Context, Table, Month, Picker] of [
     expect(all).not.toBeChecked()
   })
 
+  it('opts into cell clicks without double toggling or capturing embedded controls and selected text', () => {
+    const select = vi.fn()
+    const options = { ...props, getRowLabel: props.getRowKey, onSelectionChange: select,
+      isRowDisabled: (row: RecordRow) => row.id === 'b',
+      columns: [...columns, { id: 'open', label: '详情', render: (row: RecordRow) => <button>打开{row.id}</button> }] }
+    const { rerender } = render(<Table {...options} />)
+    const a = screen.getByText('a')
+    fireEvent.click(a)
+    expect(select).not.toHaveBeenCalled()
+    rerender(<Table {...options} selectOnRowClick />)
+    fireEvent.click(screen.getByText('b'))
+    fireEvent.click(screen.getByText('打开a'))
+    fireEvent.click(a, { ctrlKey: true })
+    const selection = window.getSelection()!
+    selection.selectAllChildren(a)
+    try { fireEvent.click(a) } finally { selection.removeAllRanges() }
+    expect(select).not.toHaveBeenCalled()
+    fireEvent.click(a)
+    expect(select).toHaveBeenCalledExactlyOnceWith(['a'])
+    const checkbox = screen.getByLabelText('选择a')
+    expect(checkbox).toBeChecked()
+    fireEvent.click(checkbox.closest('label')!)
+    expect(select).toHaveBeenCalledTimes(2)
+    expect(checkbox).not.toBeChecked()
+  })
+
   it('defers controlled state to the parent and handles an empty page', () => {
     const sort = vi.fn(), select = vi.fn()
     const controls = { getRowLabel: props.getRowKey, sort: null, onSortChange: sort, selectedKeys: [], onSelectionChange: select }

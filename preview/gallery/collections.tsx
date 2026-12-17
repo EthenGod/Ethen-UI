@@ -43,7 +43,7 @@ const columns: DataColumn<typeof albums[number]>[] = [
 
 export function TablePreview() {
   return <DataTable label="影集列表" rows={albums} columns={columns} getRowKey={row => row.id}
-    getRowLabel={row => row.name} defaultSelectedKeys={['shore']} />
+    getRowLabel={row => row.name} selectOnRowClick defaultSelectedKeys={['shore']} />
 }
 
 export function DatesPreview({ enlarged }: { enlarged?: boolean }) {

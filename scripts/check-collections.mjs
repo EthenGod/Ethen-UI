@@ -34,8 +34,16 @@ export async function checkCollections(browser, base, skin, touch = false) {
     const favorite = page.getByRole('menuitem', { name: '收藏照片' })
     await contained()
     if (!touch) await expect(favorite).toBeFocused()
+    await popup.evaluate(el => {
+      const observer = new MutationObserver(() => {
+        if (!el.hasAttribute('data-exiting')) return
+        document.documentElement.dataset.exitingAction = el.querySelector('[role=menuitem]')?.textContent
+      })
+      observer.observe(el, { attributes: true, childList: true, subtree: true, characterData: true })
+    })
     await click(favorite)
     await expect(popup).toHaveCount(0)
+    if (!touch) assert.equal(await page.locator('html').getAttribute('data-exiting-action'), '收藏照片')
     await expect(card('menu').getByLabel('已收藏')).toHaveCount(1)
     if (!touch) {
       await expect(more).toBeFocused()
@@ -80,6 +88,10 @@ export async function checkCollections(browser, base, skin, touch = false) {
     await expect(table.locator('tbody input:checked')).toHaveCount(4)
     await click(all)
     await expect(table.locator('tbody input:checked')).toHaveCount(0)
+    await click(first.locator('td').nth(1))
+    await expect(table.getByLabel('选择街景')).toBeChecked()
+    await click(table.getByLabel('选择街景'))
+    await expect(table.locator('tbody input:checked')).toHaveCount(0)
     const dates = card('dates')
     const launch = dates.locator('.eu-date-open')
     await click(launch)
@@ -114,6 +126,21 @@ export async function checkCollections(browser, base, skin, touch = false) {
     await expect(modal).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(modal).toHaveCount(0)
+    if (!touch) {
+      await page.setViewportSize({ width: 390, height: 420 })
+      await launch.evaluate(node => node.scrollIntoView({ block: 'center' }))
+      await click(launch)
+      await contained()
+      const height = () => popup.evaluate(el => el.clientHeight)
+      const before = await height()
+      // Move from five weeks in December to six in May (zh-CN).
+      for (let i = 0; i < 5; i++) await click(popup.locator('.eu-month-header button').last())
+      await expect(popup.locator('.eu-month-header')).toContainText('2027年5月')
+      assert(Math.abs(before - await height()) <= 1)
+      assert(await popup.evaluate(el => el.scrollHeight <= el.clientHeight + 1))
+      await click(popup.locator('.eu-day:not([data-outside-month])').filter({ hasText: /^31$/ }))
+      await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2027-05-31')
+    }
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
     assert.deepEqual(errors, [])
     return { skin, touch, actions: true, table: true, movingRows, dates: true }

@@ -16,6 +16,7 @@
 .eu-example-tearoff span { background:var(--eu-wash,color-mix(in srgb,var(--eu-nav-tint) 14%,transparent)); padding:4px; font-size:var(--eu-type-caption); }
 .eu-example-tearoff strong { padding:3px; font-size:28px; font-weight:550; font-variant-numeric:tabular-nums; }
 @media (prefers-reduced-motion:no-preference) {
+  .eu-suite-root:not([data-reduce-motion=true]) .eu-example-asset [role=status] svg,
   .eu-suite-root:not([data-reduce-motion=true]) .eu-example-tearoff strong { animation:eu-collection-in 155ms ease-out; }
 }
 .eu-suite-stage.eu-show-table { padding:14px; }

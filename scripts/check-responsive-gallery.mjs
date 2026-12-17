@@ -58,7 +58,7 @@ async function checkReflowPaths(page, skin) {
     await frame(page)
   }
   const waitForRest = () => page.waitForFunction(() =>
-    !document.getAnimations().some(a => a.id.startsWith('eu-responsive-')) && !document.querySelector('.eu-reflow-out'))
+    !document.getAnimations().some(a => a.id.startsWith('eu-responsive-')) && !document.querySelector('.eu-reflow-in, .eu-reflow-out'))
   await resize(970)
   await page.evaluate(() => document.fonts.ready)
   await waitForRest()
@@ -73,6 +73,7 @@ async function checkReflowPaths(page, skin) {
         const el = animation.effect.target
         const first = animation.effect.getKeyframes()[0]
         records.push({ id: animation.id, translate: first.translate, end: animation.effect.getKeyframes().at(-1).translate, width: first.width,
+          text: el.dataset.copy, whole: el.matches('.eu-reflow-text'),
           card: el.matches('.eu-suite-grid > [data-component]:nth-child(2)'),
           button: el.matches('.eu-show-button-line > button, .eu-reading-actions > button') })
       }
@@ -87,13 +88,35 @@ async function checkReflowPaths(page, skin) {
   const take = () => page.evaluate(() => window.takeTransfers())
   const paragraph = page.locator('.eu-reading-spread .eu-reading-text p')
   const source = await paragraph.textContent()
+  // Compare real line assignments independently of the motion implementation.
+  const rows = () => paragraph.evaluate(el => {
+    const text = el.querySelector('.eu-reflow-text').firstChild
+    const range = document.createRange()
+    const lines = new Set()
+    return Array.from(text.data, (_, i) => {
+      range.setStart(text, i)
+      range.setEnd(text, i + 1)
+      lines.add(range.getBoundingClientRect().top)
+      return lines.size
+    })
+  })
+  let beforeRows = await rows()
   for (const [width, sign] of [[935, -1], [970, 1]]) {
     await resize(width)
     await waitForRest()
     const paths = await take()
-    const incoming = paths.find(item => item.id === 'eu-responsive-text-in')
-    const outgoing = paths.find(item => item.id === 'eu-responsive-text-out')
-    assert(sign * parseFloat(incoming?.translate) < 0 && sign * parseFloat(outgoing?.end) > 0, skin + ' text direction ' + width)
+    const afterRows = await rows()
+    const changed = Array.from(source).filter((_, i) => beforeRows[i] !== afterRows[i]).join('')
+    assert(changed && changed.length < source.length)
+    const incoming = paths.filter(item => item.id === 'eu-responsive-text-in')
+    const outgoing = paths.filter(item => item.id === 'eu-responsive-text-out')
+    assert.equal(incoming.map(item => item.text).join(''), changed, skin + ' only animate rewrapped text at ' + width)
+    assert(incoming.every(item => !item.whole && sign * parseFloat(item.translate) < 0))
+    // The following word takes the old slot on expansion. Never draw over it.
+    if (sign < 0) assert(outgoing.length > 0)
+    assert(outgoing.every(item => !item.whole && changed.includes(item.text) && sign * parseFloat(item.end) > 0))
+    assert.equal(await page.evaluate(() => CSS.highlights.has('eu-reflow-moving')), false)
+    beforeRows = afterRows
     assert.equal(await paragraph.textContent(), source)
   }
   await resize(710)

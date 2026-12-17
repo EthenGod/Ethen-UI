@@ -199,7 +199,7 @@ export const glassDemos: ShowcaseItem[] = [
     source:'Ethen UI', tags:['骨架','加载','占位','skeleton'], Preview:LoadingPreview,
     code:codeFor('GlassSkeleton','<section aria-label="封面" aria-busy="true">\n  <GlassSkeleton style={{ width: 68, height: 68, borderRadius: 9 }} />\n</section>') },
   { id: 'glass-navigation', name: 'GlassPagination', title: '分页导航', description: '返回上级影集，按页浏览照片，用键帽提示键盘操作。',
-    source: 'Ethen UI', tags: ['面包屑', '路径', '导航', '快捷键', '键帽', 'GlassBreadcrumb', 'GlassKbd', 'pagination'], Preview: () => <GlassScene><NavigationPreview /></GlassScene>,
+    source: 'Ethen UI', tags: ['面包屑', '路径', '导航', '快捷键', '键帽', 'GlassBreadcrumb', 'GlassKbd', 'pagination'], Preview: () => <GlassScene><NavigationPreview glass /></GlassScene>,
     code: `import { useState } from 'react'
 import { GlassTheme, type GlassThemeProps, GlassBreadcrumb, GlassPagination, GlassKbd } from '@ethengod/ui/glass'
 import '@ethengod/ui/glass.css'

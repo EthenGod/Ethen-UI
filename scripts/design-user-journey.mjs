@@ -96,7 +96,9 @@ async function navigate(entry, url, library) {
     const external = []
     p.on('pageerror', error => report.errors.push(error.message))
     p.on('request', req => { if (/^https?:/.test(req.url()) && new URL(req.url()).hostname !== '127.0.0.1') external.push(req.url()) })
-    await p.goto(url)
+    const system = new URL(url)
+    system.searchParams.set('mode', 'system')
+    await p.goto(system.href)
     if (glass) await p.getByRole('navigation',{name:'组件库风格'}).getByText('液态玻璃',{exact:true}).tap()
     const shell = p.locator('.eu-suite-root')
     await expect(shell).toHaveAttribute('data-library', library)
@@ -109,7 +111,7 @@ async function navigate(entry, url, library) {
     }))
     assert(restored.content <= restored.viewport + 1 && Math.abs(restored.scale - 1) < .01,
       'Rotating back to portrait enlarged the document: ' + JSON.stringify(restored))
-    await p.getByRole('button', { name:'跟随系统主题' }).tap()
+    await expect(p.getByRole('button', { name:'跟随系统主题' })).toHaveCount(0)
     await expect(shell).toHaveAttribute('data-eu-mode', 'dark')
     await p.getByText('减少动态效果', { exact:true }).tap()
     await expect(shell).toHaveAttribute('data-reduce-motion','true')
@@ -134,7 +136,7 @@ async function navigate(entry, url, library) {
     await expect(shell).toHaveAttribute('data-library',library)
     await expect(shell).toHaveAttribute('data-reduce-motion','true')
     await expect(shell).toHaveAttribute('data-eu-mode','dark')
-    await expect(p.getByRole('button',{name:'跟随系统主题'})).toHaveAttribute('aria-pressed','true')
+    await expect(p.getByRole('button',{name:'跟随系统主题'})).toHaveCount(0)
     if (glass) await expect(shell).toHaveAttribute('data-scene','blue')
     await p.emulateMedia({ colorScheme:'light' })
     await expect(shell).toHaveAttribute('data-eu-mode','light')

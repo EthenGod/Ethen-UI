@@ -168,3 +168,10 @@
     background-color: var(--dk-glass-selected-fill, var(--dk-selected));
   }
 }
+.eu-glass-theme .eu-show-shelves > .dk-button {
+  justify-content: flex-start;
+  min-height: 48px;
+  padding: 0 10px;
+  border-radius: var(--eu-nav-radius);
+  font-size: var(--eu-type-body);
+}

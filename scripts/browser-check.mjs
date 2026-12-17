@@ -593,6 +593,8 @@ try {
         const rows = await targets.evaluateAll(nodes => nodes.map(node => node.offsetTop))
         assert.equal(rows.length, count)
         assert.equal(new Set(rows).size, 1)
+        // Measure the resting face after the key-release spring settles.
+        await expect(pager.locator('[data-dk-glass-motion]')).toHaveCount(0)
         await checkCompactTargets(targets, 34)
       }
       await checkPager(5)
@@ -1477,9 +1479,8 @@ try {
   })
 
   await check('system-theme-propagates-to-both-collections', async () => {
-    await fresh()
-    await page.getByRole('button', { name: '跟随系统主题', exact: true }).click()
-    await expect(page.getByRole('button', { name: '跟随系统主题', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await fresh(1440, 1000, baseUrl + '?mode=system')
+    await expect(page.getByRole('button', { name: '跟随系统主题', exact: true })).toHaveCount(0)
     await page.emulateMedia({ colorScheme: 'dark' })
     await expect(root()).toHaveAttribute('data-eu-mode', 'dark')
     await chooseLibrary('glass')
@@ -1488,7 +1489,7 @@ try {
     await expect(root()).toHaveAttribute('data-eu-mode', 'light')
     await expectGlassThemeState('data-dk-mode', 'light')
     await page.getByRole('button', { name: '切换深色模式', exact: true }).click()
-    await expect(page.getByRole('button', { name: '跟随系统主题', exact: true })).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.getByRole('button', { name: '跟随系统主题', exact: true })).toHaveCount(0)
     await expect(root()).toHaveAttribute('data-eu-mode', 'dark')
     await chooseLibrary('default')
     await expect(root()).toHaveAttribute('data-eu-mode', 'dark')

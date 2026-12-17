@@ -225,8 +225,6 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
 .eu-suite-footer > div { display:flex; align-items:center; gap:20px; }
 .eu-suite-footer .eu-toggle-field__control { gap:10px; }
 .eu-suite-footer .eu-toggle-field__label { font-size:var(--eu-preview-caption); font-weight:400; }
-.eu-suite-footer > div > :is(.button,.dk-button) { font-size:var(--eu-preview-caption); }
-.eu-suite-footer > div > :is(.button,.dk-button)[aria-pressed="true"] { color:var(--suite-accent); }
 
 /* Glass shell uses the source field, segmented control and switch. */
 .eu-suite-glass-segmented { min-width:0; margin:0; padding:0; border:0; }
@@ -417,14 +415,13 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
 /* Keep the painted surface compact. The transparent extension has its own
    gutter, so it cannot overlap another button or enlarge the focus ring. */
 .eu-suite-root :is(.eu-suite-header-actions,.eu-suite-scenes) > :is(button,a),
-.eu-suite-footer > div > button,
 .eu-proof-root :is(.eu-proof-nav-actions,.eu-proof-heading) > :is(button,a) {
   position:relative; overflow:visible; min-height:34px; height:auto; min-width:34px;
 }
 .eu-suite-root :is(.eu-suite-icon-button,.eu-suite-repository,.eu-suite-scene),
 .eu-proof-nav-actions > button { width:34px; }
 :is(.eu-suite-libraries,.eu-proof-header nav) .toggle-button { position:relative; height:auto; min-height:32px; }
-:is(.eu-suite-header-actions,.eu-suite-scenes,.eu-suite-card-head,.eu-suite-card-foot,.eu-suite-footer > div) > :is(button,a)::after,
+:is(.eu-suite-header-actions,.eu-suite-scenes,.eu-suite-card-head,.eu-suite-card-foot) > :is(button,a)::after,
 .eu-suite-examples > :is(.eu-suite-sample-link,.eu-spot-trigger)::after,
 .eu-proof-root :is(.eu-proof-nav-actions,.eu-proof-heading) > :is(button,a)::after,
 :is(.eu-suite-libraries,.eu-proof-header nav) button::after {

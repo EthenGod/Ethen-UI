@@ -59,7 +59,7 @@ function useAlbumWheel(page: number, count: number, turn: (page: number) => void
   return album
 }
 
-function PageJump({ page, count, onTurn }: { page: number; count: number; onTurn: (page: number) => void }) {
+function PageJump({ glass, page, count, onTurn }: { glass: boolean; page: number; count: number; onTurn: (page: number) => void }) {
   const [editing, setEditing] = useState(false)
   const draft = useRef(String(page))
   const trigger = useRef<HTMLButtonElement>(null)
@@ -105,7 +105,7 @@ function PageJump({ page, count, onTurn }: { page: number; count: number; onTurn
     {editing ? <ShellField key={page} ref={input} inputMode="numeric" enterKeyHint="go"
       label={`页码，1 至 ${count}`} defaultValue={String(page)} />
       : <ShellTooltip label="输入页码跳转">
-        <ShellButton type="button" className="eu-show-jump" ref={trigger}
+        <ShellButton type="button" variant={glass ? 'secondary' : 'ghost'} className="eu-show-jump" ref={trigger}
           aria-label={`跳转页码，当前第 ${page} 页，共 ${count} 页`} onPress={() => setEditing(true)}>
           <b key={page}>{page}</b>
         </ShellButton>
@@ -114,7 +114,7 @@ function PageJump({ page, count, onTurn }: { page: number; count: number; onTurn
   </form>
 }
 
-export function NavigationPreview() {
+export function NavigationPreview({ glass = false }: { glass?: boolean }) {
   const [shelf, setShelf] = useState<typeof shelves[number] | null>(shelves[0])
   const [page, setPage] = useState(2)
   const { reducedMotion } = useTheme()
@@ -155,15 +155,19 @@ export function NavigationPreview() {
           <div key={leaving} className="eu-show-photo" aria-hidden="true" onAnimationEnd={() => setLeaving(undefined)}>
             {photo(leaving)}
           </div>}
-        <PageJump page={page} count={shelf.files.length} onTurn={turn} />
+        <PageJump glass={glass} page={page} count={shelf.files.length} onTurn={turn} />
       </div>
       <Pagination page={page} pageCount={shelf.files.length} onPageChange={turn} />
-    </div> : <div key="shelves" className="eu-show-shelves">{shelves.map(item =>
-      <button type="button" key={item.title} onClick={() => open(item)}>
+    </div> : <div key="shelves" className="eu-show-shelves">{shelves.map(item => {
+      const label = <>
         <item.Icon size={18} aria-hidden="true" />{item.title}
         <span aria-hidden="true">{item.files.length} 张</span>
         <ChevronRight size={16} aria-hidden="true" />
-      </button>)}</div>}
+      </>
+      return glass
+        ? <ShellButton key={item.title} type="button" variant="secondary" onPress={() => open(item)}>{label}</ShellButton>
+        : <button key={item.title} type="button" onClick={() => open(item)}>{label}</button>
+    })}</div>}
     <small><span><Kbd>Tab</Kbd>移动焦点</span><span><Kbd>Enter</Kbd>确认</span></small>
   </div>
 }

@@ -401,3 +401,26 @@
     .dk-switch[data-checked] .dk-thumb { background: HighlightText; }
   }
 }
+
+/* Share a single optical map across the pagination track, as for segments.
+   The number and selection animations remain independent of its pressure. */
+.eu-glass-theme .eu-pages {
+  width: fit-content;
+  margin-inline: auto;
+  border-radius: 16px;
+  background: var(--dk-subtle);
+  --dk-glass-optics: initial;
+}
+/* Include the 34px faces in the track's intrinsic width. A percentage
+   minimum resolves to zero during fit-content sizing and wraps the last pages. */
+.eu-glass-theme .eu-pages > :is(a,button) { min-inline-size: 34px; }
+@supports (backdrop-filter: blur(1px)) {
+  @media screen and (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
+    .eu-glass-theme .eu-pages {
+      --dk-glass-blur: var(--dk-glass-control-blur);
+      background: color-mix(in srgb, var(--dk-surface) var(--dk-glass-control-tint), transparent);
+      backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-blur))) saturate(145%);
+      box-shadow: var(--dk-glass-control-shadow);
+    }
+  }
+}

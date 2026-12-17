@@ -259,7 +259,7 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
           ? <GlassCollection query={query} onQueryChange={setQuery} onInspect={inspect} />
           : <CollectionBrowser library="default" items={foundationDemos} query={query} onQueryChange={setQuery} onInspect={inspect} />}
       </section>
-      <footer className="eu-suite-footer"><span>Ethen UI <span>/</span> {library === 'default' ? '默认风格' : '液态玻璃'}</span><div><ShellToggle label="减少动态效果" checked={reduced} onChange={setReduced} /><ShellButton aria-pressed={mode === 'system'} onPress={() => setMode('system')}>跟随系统主题</ShellButton></div></footer>
+      <footer className="eu-suite-footer"><span>Ethen UI <span>/</span> {library === 'default' ? '默认风格' : '液态玻璃'}</span><div><ShellToggle label="减少动态效果" checked={reduced} onChange={setReduced} /></div></footer>
     </main>
     <Inspector item={inspected} open={inspectorOpen} tab={inspectorTab} onTab={setInspectorTab} onOpenChange={setInspectorOpen} />
     <UsageGuide library={library} open={guideOpen} onOpenChange={setGuideOpen} />

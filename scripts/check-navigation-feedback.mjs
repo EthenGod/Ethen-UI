@@ -31,6 +31,27 @@ export async function checkNavigationFeedback(browser, baseUrl) {
       const button = name => card.getByRole('button', { name, exact: true })
       const current = nav.locator('[aria-current="page"]')
       await card.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+      if (skin === 'glass') {
+        await expect(nav).toHaveCSS('height', '44px')
+        const refraction = () => nav.evaluate(el => {
+          const id = el.style.getPropertyValue('--dk-glass-optics').match(/#([\w-]+)/)?.[1]
+          return Number(document.getElementById(id)?.querySelector('feDisplacementMap')?.getAttribute('scale'))
+        })
+        await expect.poll(refraction).toBeGreaterThan(0)
+        const idle = await refraction()
+        await current.hover()
+        await page.mouse.down()
+        try {
+          await expect(current).toHaveAttribute('data-dk-glass-contact', '')
+          await expect.poll(() => current.evaluate(el => parseFloat(getComputedStyle(el).scale))).toBeGreaterThan(1)
+          await expect.poll(refraction).toBeGreaterThan(idle)
+          await expect(nav).not.toHaveAttribute('data-dk-glass-motion')
+        } finally {
+          await page.mouse.up()
+        }
+        await expect(current).not.toHaveAttribute('data-dk-glass-motion')
+        await expect.poll(refraction).toBe(idle)
+      }
       const root = button('影集')
       const path = card.locator('.eu-crumbs')
       const slot = path.locator('li').first()

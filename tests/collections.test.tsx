@@ -1,0 +1,107 @@
+import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { ActionMenu, Button, ContextMenu, DataTable, Calendar, DatePicker, type DataColumn } from '../src/index.js'
+import { GlassActionMenu, GlassButton, GlassContextMenu, GlassDataTable, GlassCalendar, GlassDatePicker } from '../src/glass/index.js'
+
+const records = [{ id: 'a', n: 2 }, { id: 'b', n: 1 }, { id: 'c', n: 1 }]
+type RecordRow = typeof records[number]
+const columns: DataColumn<RecordRow>[] = [
+  { id: 'key', label: '影集', render: row => row.id },
+  { id: 'count', label: '张数', render: row => row.n, compare: (a, b) => a.n - b.n },
+]
+const props = { label: '影集列表', columns, rows: records, getRowKey: (row: RecordRow) => row.id }
+const actions = [{ id: 'edit', label: '编辑', isDisabled: true }, { id: 'save', label: '保存' }]
+
+for (const [name, Menu, Trigger, Context, Table, Month, Picker] of [
+  ['default', ActionMenu, Button, ContextMenu, DataTable, Calendar, DatePicker],
+  ['glass', GlassActionMenu, GlassButton, GlassContextMenu, GlassDataTable, GlassCalendar, GlassDatePicker],
+] as const) describe(name + ' collections', () => {
+  it('skips disabled commands and submits just once', async () => {
+    const user = userEvent.setup()
+    const choose = vi.fn()
+    render(<Menu label="文件操作" items={actions} trigger={<Trigger>文件</Trigger>} onAction={choose} />)
+    screen.getByRole('button').focus()
+    await user.keyboard('{ArrowDown}')
+    const save = await screen.findByRole('menuitem', { name: '保存' })
+    await waitFor(() => expect(save).toHaveFocus())
+    await user.keyboard('{Enter}')
+    expect(choose).toHaveBeenCalledExactlyOnceWith('save')
+    await waitFor(() => expect(screen.getByRole('button')).toHaveFocus())
+  })
+
+  it('preserves editing menus inside context targets', () => {
+    render(<Context label="操作" items={actions} onAction={vi.fn()}><input aria-label="名称" /></Context>)
+    expect(fireEvent.contextMenu(screen.getByRole('textbox'))).toBe(true)
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
+  it('sorts stably without changing source data or making display columns interactive', () => {
+    const { container } = render(<Table {...props} />)
+    const order = () => Array.from(container.querySelectorAll('tbody td:first-child'), td => td.textContent)
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    const button = screen.getByRole('button')
+    fireEvent.click(button)
+    expect(order()).toEqual(['b', 'c', 'a'])
+    expect(button.closest('th')).toHaveAttribute('aria-sort', 'ascending')
+    expect(records[0].id).toBe('a')
+    fireEvent.click(button)
+    expect(order()).toEqual(['a', 'b', 'c'])
+    expect(button.closest('th')).toHaveAttribute('aria-sort', 'descending')
+  })
+
+  it('selects only available rows and preserves selections outside the current page', () => {
+    const selection = vi.fn()
+    render(<Table {...props} getRowLabel={props.getRowKey} isRowDisabled={row => row.id === 'a'}
+      defaultSelectedKeys={['remote', 'a', 'b']} onSelectionChange={selection} />)
+    const all = screen.getByLabelText('选择全部可用行')
+    expect(all).toBePartiallyChecked()
+    expect(screen.getByLabelText('选择a')).toBeDisabled()
+    fireEvent.click(all)
+    expect(selection).toHaveBeenLastCalledWith(['remote', 'a', 'b', 'c'])
+    expect(all).toBeChecked()
+    fireEvent.click(all)
+    expect(selection).toHaveBeenLastCalledWith(['remote', 'a'])
+    expect(all).not.toBeChecked()
+  })
+
+  it('defers controlled state to the parent and handles an empty page', () => {
+    const sort = vi.fn(), select = vi.fn()
+    const controls = { getRowLabel: props.getRowKey, sort: null, onSortChange: sort, selectedKeys: [], onSelectionChange: select }
+    const { rerender } = render(<Table {...props} {...controls} />)
+    fireEvent.click(screen.getByRole('button'))
+    expect(sort).toHaveBeenCalledWith({ column: 'count', direction: 'ascending' })
+    expect(screen.getByText('张数').closest('th')).not.toHaveAttribute('aria-sort')
+    fireEvent.click(screen.getByLabelText('选择b'))
+    expect(select).toHaveBeenCalledWith(['b'])
+    expect(screen.getByLabelText('选择b')).not.toBeChecked()
+    rerender(<Table {...props} {...controls} rows={[]} emptyContent="暂无影集" />)
+    expect(screen.getByLabelText('选择全部可用行')).toBeDisabled()
+    expect(screen.getByText('暂无影集')).toHaveAttribute('colspan', '3')
+  })
+
+  it('respects unavailable dates and both bounds across leap day', async () => {
+    const choose = vi.fn()
+    const user = userEvent.setup()
+    const { container } = render(<Month label="月历" defaultValue="2024-02-28" onChange={choose}
+      minValue="2024-02-25" maxValue="2024-02-29" isDateUnavailable={date => date === '2024-02-27'} />)
+    const days = Array.from(container.querySelectorAll<HTMLElement>('.eu-day:not([data-outside-month])'))
+    expect(days).toHaveLength(29)
+    expect(days[23]).toHaveAttribute('data-disabled')
+    expect(days[26]).toHaveAttribute('data-unavailable')
+    await user.click(days[26])
+    expect(choose).not.toHaveBeenCalled()
+    await user.click(days[28])
+    expect(choose).toHaveBeenCalledExactlyOnceWith('2024-02-29')
+    expect(container.querySelector('.eu-month-header button:last-child')).toBeDisabled()
+  })
+
+  it('submits civil dates unchanged across locales and clears a controlled date', () => {
+    const form = (date: string | null) => <form><Picker label="日期" locale="en-US" value={date} name="opening" isReadOnly /></form>
+    const { container, rerender } = render(form('2024-02-29'))
+    const value = () => new FormData(container.querySelector('form')!).get('opening')
+    expect(value()).toBe('2024-02-29')
+    rerender(form(null))
+    expect(value()).toBe('')
+  })
+})

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ReflowCopy } from '../shell/reflow-copy.js'
+import { MenuPreview, TablePreview, DatesPreview } from './collections.js'
 import { NavigationPreview } from './navigation.js'
 import { LevelIcon } from './level-icon.js'
 import { SuccessIcon } from './success-icon.js'
@@ -448,8 +449,57 @@ export function SkeletonExample({ mode }: { mode?: ColorMode } = {}) {
     <Skeleton aria-hidden="true" animationType="shimmer" style={{ width: 68, height: 68, borderRadius: 9 }} />
   </section></Theme>
 }` },
+  { id: 'menu', name: 'ActionMenu', title: '操作菜单', description: '点更多或右键点击照片。键盘聚焦照片后按 Shift + F10。',
+    source: 'Ethen UI', tags: ['下拉操作', '右键', 'context menu', 'ContextMenu', 'dropdown'], Preview: MenuPreview,
+    code: `import { useState } from 'react'
+import { Theme, type ThemeProps, ActionMenu, ContextMenu, Button } from '@ethengod/ui'
+import '@ethengod/ui/styles.css'
+
+export function PhotoActions({ mode }: Pick<ThemeProps, 'mode'> = {}) {
+  const [saved, setSaved] = useState(false)
+  const actions = {
+    label: '照片操作',
+    items: [{ id: 'star', label: saved ? '取消收藏' : '收藏照片' }],
+    onAction: () => setSaved(value => !value),
+  }
+  return <Theme mode={mode}>
+    <ContextMenu {...actions}>{saved ? '已收藏浅滩' : '浅滩'}</ContextMenu>
+    <ActionMenu {...actions} trigger={<Button>更多</Button>} />
+  </Theme>
+}` },
+  { id: 'table', name: 'DataTable', title: '数据表格', description: '按列排序，选择的影集在重新排序后仍保持勾选。',
+    source: 'Ethen UI', tags: ['表格', '行选择', '排序', 'table', 'sort'], Preview: TablePreview, stageClassName: 'eu-show-table',
+    code: `import { useState } from 'react'
+import { Theme, type ThemeProps, DataTable } from '@ethengod/ui'
+import '@ethengod/ui/styles.css'
+
+export function AlbumsTable({ mode }: Pick<ThemeProps, 'mode'> = {}) {
+  const rows = [{ id: 'a', name: '山野', count: 18 }, { id: 'b', name: '海岸', count: 7 }]
+  const [keys, setKeys] = useState<string[]>([])
+  return <Theme mode={mode}>
+    <DataTable label="影集" rows={rows} getRowKey={row => row.id}
+      getRowLabel={row => row.name} selectedKeys={keys} onSelectionChange={setKeys}
+      columns={[
+        { id: 'album', label: '影集', render: row => row.name },
+        { id: 'size', label: '张数', render: row => row.count, compare: (a, b) => a.count - b.count },
+      ]} />
+  </Theme>
+}` },
+  { id: 'dates', name: 'DatePicker', title: '日历与日期选择', description: '可直接键入年月日，或用方向键在月历上选取日期。',
+    source: 'Ethen UI', tags: ['日期选择器', '日历', 'Calendar', 'date picker'], Preview: DatesPreview,
+    code: `import { useState } from 'react'
+import { Theme, type ThemeProps, Calendar, DatePicker } from '@ethengod/ui'
+import '@ethengod/ui/styles.css'
+
+export function Schedule({ mode }: Pick<ThemeProps, 'mode'> = {}) {
+  const [date, setDate] = useState<string | null>('2026-12-18')
+  return <Theme mode={mode}>
+    <DatePicker label="展览日期" name="opening" value={date} onChange={setDate} />
+    <Calendar label="展览月历" value={date} onChange={setDate} />
+  </Theme>
+}` },
   { id: 'navigation', name: 'Pagination', title: '分页导航', description: '返回上级影集，按页浏览照片，用键帽提示键盘操作。',
-    source: 'Ethen UI', tags: ['面包屑', '路径', '导航', '快捷键', '键帽', 'Breadcrumb', 'Kbd', 'pagination'], Preview: NavigationPreview,
+    source: 'Ethen UI', tags: ['面包屑', '路径', '导航', '快捷键', '键帽', 'Breadcrumb', 'Kbd', 'pagination'], Preview: () => <NavigationPreview />,
     code: `import { useState } from 'react'
 import { Theme, type ThemeProps, Breadcrumb, Pagination, Kbd } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'

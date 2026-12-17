@@ -8,6 +8,6 @@ export interface ShowcaseItem {
   readonly source: string
   readonly tags: readonly string[]
   readonly code: string
-  readonly Preview: ComponentType
+  readonly Preview: ComponentType<{ enlarged?: boolean }>
   readonly stageClassName?: string
 }

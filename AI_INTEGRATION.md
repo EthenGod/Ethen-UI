@@ -17,6 +17,10 @@
 
 用对应主题包住应用或接入区域，入口导入一次已编译的样式。额外样式按所选 `libraries[].styles` 和组件条目引入。[组件目录](catalog.json)
 
+## 操作、表格和日期
+
+触发动作使用同套 `ActionMenu` 或 `ContextMenu`，右键操作同时提供可见入口。需要列排序、多行选择时用 `DataTable` 并提供稳定行键。单日表单用 `DatePicker`，常驻月历用 `Calendar`，以 `YYYY-MM-DD` 传值。玻璃入口均加 `Glass` 前缀。详见[组件手册](COMPONENTS.md#操作菜单)。
+
 ## 在目标应用构建字体
 
 按 [README 的字体步骤](README.md#在接入项目内置字体) 从小米官方单独取得 MiSansVF.ttf，在目标应用根目录执行已安装包的 `scripts/prepare-fonts.mjs`，在入口额外导入生成的 `ethen-fonts/fonts.css`。开发和私有 CI 从仓库外提供原件，禁止改字、转格式、单独再分发或运行时向第三方取字。保留软件内 MiSans 使用声明和三份 OFL。核对打包后的同源文件、断网混排、单字缺失和阻断 MiSans 时的 Noto 回退。未取得原件须说明首选字体未验收。将项目实际命令、入口与验收方式另记在目标项目的构建说明里，下面的规则原文保持独立。

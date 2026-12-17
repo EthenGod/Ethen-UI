@@ -10,3 +10,6 @@ export { GlassSkeleton, type GlassSkeletonProps } from './skeleton.js'
 export { Breadcrumb as GlassBreadcrumb, Pagination as GlassPagination, Kbd as GlassKbd,
   type BreadcrumbProps as GlassBreadcrumbProps, type PaginationProps as GlassPaginationProps,
   type KbdProps as GlassKbdProps } from '../navigation/index.js'
+export { ActionMenu as GlassActionMenu, ContextMenu as GlassContextMenu, type ActionItem as GlassActionItem, type ActionMenuProps as GlassActionMenuProps, type ContextMenuProps as GlassContextMenuProps } from '../collections/menu.js'
+export { DataTable as GlassDataTable, type DataTableProps as GlassDataTableProps, type DataColumn as GlassDataColumn, type TableSort as GlassTableSort } from '../collections/table.js'
+export { Calendar as GlassCalendar, DatePicker as GlassDatePicker, type CalendarProps as GlassCalendarProps, type DatePickerProps as GlassDatePickerProps } from '../collections/dates.js'

@@ -68,3 +68,6 @@ export { FocusSearch, SpotlightSearch } from './search.js'
 export type { FocusSearchProps, SpotlightSearchProps, SearchItem } from '../search/types.js'
 
 export { Breadcrumb, Pagination, Kbd, type BreadcrumbProps, type PaginationProps, type KbdProps } from '../navigation/index.js'
+export { ActionMenu, ContextMenu, type ActionItem, type ActionMenuProps, type ContextMenuProps } from '../collections/menu.js'
+export { DataTable, type DataTableProps, type DataColumn, type TableSort } from '../collections/table.js'
+export { Calendar, DatePicker, type CalendarProps, type DatePickerProps } from '../collections/dates.js'

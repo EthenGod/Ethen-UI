@@ -263,3 +263,10 @@ node scripts/check-typography.mjs http://127.0.0.1:4184/ http://127.0.0.1:4221/ 
 2. 在 `preview/gallery/foundation.tsx` 或 `glass-collection.tsx` 按展示顺序添加条目，写明可搜索别名和可编译的用法。玻璃的控件和卡片更新 `preview/shell/glass-gesture-policy.json`，搜索图标同步独立图标页。
 3. 在 `scripts/gallery-inventory.mjs` 注册预期 ID，其他检查引用 `gallerySize`，不从待测页面反推数量。补充 `design-coverage.mjs`、示例交互与性能场景。运行 `npm run verify` 和 `npm run test:browser`，窄屏用键盘选中最后一条并检查放大行高。
 4. 可独立复制的业务组合按 [registry item](https://ui.shadcn.com/docs/registry/registry-item-json) 在 `registry.json` 登记文件、目标和安装前提。使用 `npm run build:catalog` 同步目录及载荷。真实消费检查会从安装包复制每个组件模板并编译。
+
+## 操作菜单、数据表格与日历
+
+两套入口复用 `src/collections/` 的行为，主题通过各自样式入口提供色彩和材质。维护 `preview/gallery/collections.tsx` 时同时检查卡片、展开预览和可复制代码。月份和行选择以实际日期或记录键标识，避免按位置重建状态。
+
+- `npm test -- tests/collections.test.tsx` 检查禁用动作、稳定排序、全选范围、受控值、闰日及表单提交。
+- `npm run test:browser` 中的 `collections-*` 从两套真实入口分别走键盘和窄窗触控。先把照片滚入视口再按 Tab，避免直接聚焦屏外按钮。核对右键锚点、回焦、表头半选、跨年、弹层内再开日历和减少动效。

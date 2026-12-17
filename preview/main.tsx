@@ -67,7 +67,7 @@ function Inspector({ item, open, tab, onTab, onOpenChange }: { item: ShowcaseIte
   return <ShellDialog open={open} onOpenChange={onOpenChange} title={item?.title ?? ''} description={item?.name} closeLabel="关闭组件详情">
     <div className="eu-suite-inspector-toolbar"><ShellSegmented label="详情视图" className="eu-suite-view-tabs" value={tab} options={viewOptions} onChange={value => onTab(value as InspectMode)} />{tab === 'code' && item && <CopyCode code={item.code} />}</div>
     {tab === 'preview' && Preview
-      ? <div className={'eu-show-stage eu-suite-enlarged ' + (item?.stageClassName ?? '')}><Preview /></div>
+      ? <div className={'eu-show-stage eu-suite-enlarged ' + (item?.stageClassName ?? '')}><Preview enlarged /></div>
       : <ScrollArea label={(item?.name ?? '') + ' 最小用法'} className="eu-scroll-code" viewport={<pre className="eu-suite-code" onDragStart={event => event.preventDefault()} />} content={<code />}>{item?.code}</ScrollArea>}
     {tab === 'preview' && <p className="eu-suite-inspector-note"><ReflowCopy>{item?.description ?? ''}</ReflowCopy></p>}
   </ShellDialog>

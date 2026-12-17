@@ -48,6 +48,9 @@ export async function checkGlassPhysicalAudit(browser, base) {
       ['glass-sheet', 'button', '打开侧边面板', 1],
       ['glass-tooltip', 'button', '复制', 1],
       ['glass-skeleton', 'button', '查看骨架', 1],
+      ['glass-menu', 'button', '更多照片操作', 1],
+      ['glass-table', 'button', '张数', 1],
+      ['glass-dates', null, '.eu-date-open', 1],
       ['glass-navigation', 'button', '下一页', 1],
     ]
     for (const [name, role, label, receivers] of cards) {
@@ -64,6 +67,12 @@ export async function checkGlassPhysicalAudit(browser, base) {
       })
       audit.push({ card: name, hit: label, receivers })
       if (role === 'combobox') await page.keyboard.press('Escape')
+      // Menu triggers can open on pointer down, before the release outside.
+      if (name === 'glass-menu' || name === 'glass-dates') {
+        const popup = page.locator('.eu-collection-popup')
+        if (await popup.isVisible()) await page.keyboard.press('Escape')
+        await expect(popup).toHaveCount(0)
+      }
     }
 
     const reading = page.locator('.eu-reading-spread')

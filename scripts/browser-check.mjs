@@ -13,6 +13,7 @@ import { checkSpotlightInput } from './check-spotlight-input.mjs'
 import { checkFocusSearch } from './check-focus-search.mjs'
 import { checkSpotlightPresence } from './check-spotlight-presence.mjs'
 import { checkGallerySearch } from './check-gallery-search.mjs'
+import { checkCollections } from './check-collections.mjs'
 import { checkNavigationFeedback } from './check-navigation-feedback.mjs'
 import { checkChoiceFeedback } from './check-choice-feedback.mjs'
 import { checkOverlayInput } from './check-overlay-input.mjs'
@@ -561,6 +562,11 @@ try {
   await check('search-and-theme-without-web-animations', () => checkMotionFallbacks(browser, baseUrl))
   await check('controls-without-layout-observers', () => checkObserverFallbacks(browser, baseUrl))
   await check('choice-hover-yields-to-selection', () => checkChoiceFeedback(browser, baseUrl))
+  for (const skin of ['default', 'glass']) {
+    for (const touch of [false, true]) {
+      await check(`collections-${skin}-${touch ? 'touch' : 'keyboard'}`, () => checkCollections(browser, baseUrl, skin, touch))
+    }
+  }
   await check('navigation-focus-wheel-and-hierarchy', () => checkNavigationFeedback(browser, baseUrl))
   await check('navigation-path-pagination-and-keyboard-hints', async () => {
     for (const skin of ['default', 'glass']) {

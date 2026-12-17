@@ -1,0 +1,85 @@
+'use client'
+
+import { useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { Menu, MenuItem, MenuTrigger } from 'react-aria-components/Menu'
+import { CollectionPopup } from './popup.js'
+
+export interface ActionItem {
+  id: string
+  label: string
+  icon?: ReactNode
+  isDisabled?: boolean
+  destructive?: boolean
+}
+
+interface Actions {
+  label: string
+  items: readonly ActionItem[]
+  onAction: (id: string) => void
+}
+
+export interface ActionMenuProps extends Actions {
+  /** A Button or GlassButton in the same theme. */
+  trigger: ReactElement
+  isOpen?: boolean
+  onOpenChange?: (open: boolean) => void
+}
+
+function Commands({ label, items, onAction, close }: Actions & { close?: () => void }) {
+  return <Menu aria-label={label} className="eu-commands" autoFocus={close ? 'first' : undefined}
+    onClose={close} onAction={key => { close?.(); onAction(String(key)) }}>
+    {items.map(item => <MenuItem key={item.id} id={item.id} textValue={item.label}
+      className="eu-command" isDisabled={item.isDisabled} data-destructive={item.destructive || undefined}>
+      {item.icon && <span aria-hidden="true">{item.icon}</span>}{item.label}
+    </MenuItem>)}
+  </Menu>
+}
+
+export function ActionMenu({ trigger, isOpen, onOpenChange, ...actions }: ActionMenuProps) {
+  return <MenuTrigger isOpen={isOpen} onOpenChange={onOpenChange}>
+    {trigger}
+    <CollectionPopup placement="bottom end"><Commands {...actions} /></CollectionPopup>
+  </MenuTrigger>
+}
+
+export interface ContextMenuProps extends Actions {
+  children: ReactNode
+  className?: string
+}
+
+/** Keep the pointer anchor inside the target's coordinate system, including scrolled panels. */
+export function ContextMenu({ children, className = '', ...actions }: ContextMenuProps) {
+  const anchor = useRef<HTMLSpanElement>(null)
+  const [open, setOpen] = useState(false)
+  function show(target: HTMLDivElement, x?: number, y?: number) {
+    const box = target.getBoundingClientRect()
+    target.focus({ preventScroll: true })
+    const point = anchor.current!
+    point.style.left = (x == null ? 0 : x - box.left - target.clientLeft) + 'px'
+    point.style.top = (y == null ? target.clientHeight : y - box.top - target.clientTop) + 'px'
+    setOpen(true)
+  }
+  return <div role="group" aria-label={actions.label} tabIndex={0} aria-haspopup="menu" aria-expanded={open}
+    className={'eu-context-area ' + className}
+    onContextMenu={event => {
+      const origin = event.target as HTMLElement
+      if (event.defaultPrevented || !actions.items.length || origin.isContentEditable ||
+        origin.closest('input,textarea,[contenteditable=""],[contenteditable=true],[contenteditable=plaintext-only]')) return
+      event.preventDefault()
+      event.stopPropagation()
+      show(event.currentTarget, event.clientX, event.clientY)
+    }}
+    onKeyDown={event => {
+      if (event.target !== event.currentTarget || !actions.items.length) return
+      if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey) || event.key === 'Enter') {
+        event.preventDefault()
+        show(event.currentTarget)
+      }
+    }}>
+    {children}
+    <span ref={anchor} aria-hidden="true" className="eu-context-point" />
+    <CollectionPopup triggerRef={anchor} offset={2} isOpen={open} onOpenChange={setOpen} aria-label={actions.label}>
+      <Commands {...actions} close={() => setOpen(false)} />
+    </CollectionPopup>
+  </div>
+}

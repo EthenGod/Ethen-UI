@@ -58,6 +58,9 @@ export function specimens(skin: Skin) {
     ]),
     component(glass ? 'dialog' : 'modal', '模态弹窗', '带标题和确认按钮的弹窗从中心展开。'),
     component(glass ? 'surface' : 'card', '卡片', '只延长标题，保持内容与容器对齐。', false),
+    component('menu', '操作菜单', '向右提示当前命令。'),
+    component('table', '数据表格', '行边界下移，表头与列保持原位。'),
+    component('dates', '日历与日期选择', '日期标记向后移动一格。'),
     component('navigation', '分页导航', '当前页保持原位，右箭头指向下一页。'),
     component('skeleton', '骨架加载', '用头像和两行占位表示内容尚未就绪，短行延长一次。'),
   ]

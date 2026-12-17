@@ -88,9 +88,9 @@ export function mountGlass(root, animate = true) {
   const forced = matchMedia('(forced-colors:active)')
   const opaque = matchMedia('(prefers-reduced-transparency:reduce)')
   const pageControl = '.eu-pages > :is(button,a[href])'
-  const navigationControl = pageControl + ',.eu-crumbs li > :is(button,a[href])'
+  const navigationControl = pageControl + ',.eu-crumbs li > :is(button,a[href]),.eu-month-header > button,.eu-date-open,.eu-column-sort'
   const glassSelector =
-    '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-button:not([data-variant=ghost]),.dk-dialog,.dk-tooltip,.eu-slider-optical-plane,.dk-switch .dk-thumb,.dk-field select,.eu-pages'
+    '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-button:not([data-variant=ghost]),.dk-dialog,.dk-tooltip,.eu-slider-optical-plane,.dk-switch .dk-thumb,.dk-field select,.eu-pages,.eu-table-frame,.eu-date-control,.eu-collection-popup'
   // A cached curved surface refracts only the backdrop; foreground content stays exact.
   // It is rebuilt only after a real size change, never on pointer motion or scrolling.
   // The material stylesheet chooses an opaque surface when the browser cannot
@@ -353,12 +353,13 @@ export function mountGlass(root, animate = true) {
     }
     function paintOptics({ el, rec, liveW, liveH, r, blur }) {
       const header = el.matches('.dk-glass-surface'),
-        sliced = header
+        // A long table must never allocate a displacement map as tall as its rows.
+        sliced = header || el.matches('.eu-table-frame')
       if (rec.surface !== el) {
         rec.surface.style.setProperty('--dk-picker-height', liveH + 'px')
       }
       // Preserve the short-axis curve at full resolution, even on very wide toolbars.
-      const cap = header
+      const cap = sliced
         ? Math.min(
             Math.floor((Math.min(liveW, liveH) - 2) / 2),
             Math.round(r * 1.625),
@@ -379,7 +380,7 @@ export function mountGlass(root, animate = true) {
       rec.sliced = sliced
       rec.cap = cap
       rec.margin = margin
-      const band = header
+      const band = sliced
         ? cap
         : Math.min(36, Math.min(w, h) * 0.48, Math.max(12, r || 24))
       const shift = rayPeak * band * (slider ? .79 : switchLens ? .39 : 1)

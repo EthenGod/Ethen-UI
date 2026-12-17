@@ -73,6 +73,22 @@ const inline = async (scope, page) => {
   await input.fill('')
   await input.press('Escape')
 }
+const menu = async (scope, page) => {
+  await press(scope, '更多照片操作', 'ArrowDown')
+  await page.getByRole('menuitem', { name: '收藏照片' }).press('Enter')
+  await expect(scope.getByLabel('已收藏')).toHaveCount(1)
+}
+const table = async scope => {
+  await press(scope, '张数')
+  await expect(scope.locator('tbody tr').first()).toHaveText('海岸7')
+}
+const dates = async (scope, page) => {
+  await scope.locator('.eu-date-open').press('Enter')
+  await expect(page.locator('.eu-day[data-selected]')).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Enter')
+  await expect(scope.locator('input[hidden][name=opening]')).toHaveValue('2026-12-19')
+}
 const navigation = async scope => {
   await press(scope, '下一页')
   await expect(scope.getByRole('status')).toContainText('风口')
@@ -112,7 +128,7 @@ const scenarios = {
       await handle.press('ArrowRight')
       await expect.poll(() => handle.getAttribute('aria-valuenow')).not.toBe(before)
     },
-    navigation,
+    menu, table, dates, navigation,
     skeleton,
     spotlight,
     inline,
@@ -140,6 +156,7 @@ const scenarios = {
       await expect(page.getByRole('tooltip').filter({ hasText: '查看组件信息' })).toBeVisible()
       await page.keyboard.press('Tab')
     },
+    'glass-menu': menu, 'glass-table': table, 'glass-dates': dates,
     'glass-navigation': navigation,
     'glass-skeleton': skeleton,
     spotlight,

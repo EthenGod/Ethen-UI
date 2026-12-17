@@ -15,6 +15,7 @@
 @import "./components/skeleton-wave.css";
 @import "./components/icon-actions.css";
 @import "./navigation/navigation.css";
+@import "./collections/collections.css";
 @import './search/inline.css';
 @import './search/spotlight.css';
 @import './search/choice.css';

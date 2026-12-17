@@ -840,6 +840,101 @@
       "example": "<FieldGroup legend=\"基本资料\"><Field label=\"名称\" name=\"name\" /></FieldGroup>"
     },
     {
+      "name": "ActionMenu",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "触发下拉动作 操作菜单 dropdown menu",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/collections/menu.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<ActionMenu label=\"操作\" trigger={<Button>更多</Button>} items={items} onAction={run} />"
+    },
+    {
+      "name": "ContextMenu",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "右键或键盘打开操作菜单 context menu",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/collections/menu.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<ContextMenu label=\"操作\" items={items} onAction={run}>照片</ContextMenu>"
+    },
+    {
+      "name": "DataTable",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "按列排序与按行勾选 数据表格 sortable table",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/collections/table.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<DataTable label=\"影集\" rows={rows} columns={columns} getRowKey={row => row.id} getRowLabel={row => row.name} />"
+    },
+    {
+      "name": "Calendar",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "按月浏览并选择单日 日历 calendar",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/collections/dates.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<Calendar label=\"日历\" value={date} onChange={setDate} />"
+    },
+    {
+      "name": "DatePicker",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "可输入或从日历选择的日期字段 date picker",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/collections/dates.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<DatePicker label=\"日期\" name=\"date\" defaultValue=\"2026-12-18\" />"
+    },
+    {
       "name": "Breadcrumb",
       "library": "default",
       "category": "composition",
@@ -1763,6 +1858,121 @@
       "sourcePath": "src/glass/search.tsx",
       "docs": "COMPONENTS.md",
       "example": "<GlassSpotlightSearch items={items} onSelect={openItem} />",
+      "constraints": [
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassActionMenu",
+      "library": "glass",
+      "category": "glass",
+      "status": "available",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "触发下拉动作 操作菜单 dropdown menu",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/collections/menu.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassActionMenu label=\"操作\" trigger={<GlassButton>更多</GlassButton>} items={items} onAction={run} />",
+      "constraints": [
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassContextMenu",
+      "library": "glass",
+      "category": "glass",
+      "status": "available",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "右键或键盘打开操作菜单 context menu",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/collections/menu.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassContextMenu label=\"操作\" items={items} onAction={run}>照片</GlassContextMenu>",
+      "constraints": [
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassDataTable",
+      "library": "glass",
+      "category": "glass",
+      "status": "available",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "按列排序与按行勾选 数据表格 sortable table",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/collections/table.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassDataTable label=\"影集\" rows={rows} columns={columns} getRowKey={row => row.id} getRowLabel={row => row.name} />",
+      "constraints": [
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassCalendar",
+      "library": "glass",
+      "category": "glass",
+      "status": "available",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "按月浏览并选择单日 日历 calendar",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/collections/dates.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassCalendar label=\"日历\" value={date} onChange={setDate} />",
+      "constraints": [
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassDatePicker",
+      "library": "glass",
+      "category": "glass",
+      "status": "available",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "可输入或从日历选择的日期字段 date picker",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/collections/dates.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassDatePicker label=\"日期\" name=\"date\" defaultValue=\"2026-12-18\" />",
       "constraints": [
         "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
         "GlassTheme effects=false 或减少动画时关闭可选运行时。"

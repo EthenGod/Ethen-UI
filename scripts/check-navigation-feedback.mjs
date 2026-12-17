@@ -141,6 +141,7 @@ export async function checkNavigationFeedback(browser, baseUrl) {
       await expect(current).toHaveText('3')
 
       const jump = card.getByRole('button', { name: /^跳转页码/ })
+      if (skin === 'glass') await expect(jump).toHaveCSS('border-radius', '8px')
       const input = card.getByRole('textbox', { name: '页码，1 至 5' })
       const position = () => nav.evaluate(el => el.offsetTop)
       await card.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
@@ -158,6 +159,7 @@ export async function checkNavigationFeedback(browser, baseUrl) {
       await expect(input).toHaveAttribute('inputmode', 'numeric')
       await expect(input).toHaveAttribute('enterkeyhint', 'go')
       assert.deepEqual(await input.boundingBox(), digit)
+      if (skin === 'glass') await expect(input).toHaveCSS('border-radius', '8px')
       await checkCompactTargets(card.locator('.eu-show-count :is(input,button)'), 26)
       assert.equal(await position(), start)
       for (const [value, expected] of [['0', '0'], ['6', '6'], ['2.5', '6'], ['abc', '6'], ['', '']]) {
@@ -186,6 +188,7 @@ export async function checkNavigationFeedback(browser, baseUrl) {
       await page.mouse.wheel(0, -120)
       await expect(current).toHaveText('1')
       await button('影集').click()
+      if (skin === 'glass') await expect(button('海岸')).toHaveCSS('border-radius', '12px')
       await button('海岸').click()
       const coast = card.getByRole('textbox', { name: '页码，1 至 2' })
       for (const [value, expected] of [['0', '1'], ['9', '2'], ['0', '1']]) {

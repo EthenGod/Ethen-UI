@@ -141,3 +141,30 @@
   animation: none;
   transition: none;
 }
+
+/* Album controls share the glass pager's corners. Keep the smaller
+   number and its editor on the same outline throughout the swap. */
+.eu-glass-theme .eu-show-navigation {
+  --eu-nav-radius: 12px;
+  --eu-nav-hover: var(--dk-glass-hover-fill, var(--dk-hover));
+}
+.eu-glass-theme .eu-show-count :is(button.eu-show-jump, .dk-field input) {
+  border-radius: 8px;
+}
+@media (forced-colors: none) and (prefers-contrast: no-preference) and (not (prefers-reduced-transparency: reduce)) {
+  .eu-glass-theme .eu-show-navigation {
+    --eu-album-edge: color-mix(in srgb, var(--dk-text) 10%, transparent);
+    --eu-nav-border: var(--eu-album-edge);
+    --eu-nav-key: color-mix(in srgb, var(--dk-surface) 20%, transparent);
+  }
+  .eu-glass-theme .eu-show-navigation :is(.eu-show-shelves button, .eu-show-jump) {
+    box-shadow: inset 0 0 0 1px var(--eu-album-edge), inset 0 1px var(--dk-glass-edge, transparent);
+  }
+  .eu-glass-theme :where(.eu-show-shelves) button {
+    --eu-nav-hover: color-mix(in srgb, var(--dk-text) 10%, transparent);
+    background-color: color-mix(in srgb, var(--dk-surface) 14%, transparent);
+  }
+  .eu-glass-theme .eu-show-count .eu-show-jump:is([data-hovered]:hover, [data-pressed]) {
+    background-color: var(--dk-glass-selected-fill, var(--dk-selected));
+  }
+}

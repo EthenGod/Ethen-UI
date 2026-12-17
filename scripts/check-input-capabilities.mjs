@@ -90,9 +90,11 @@ async function checkCardActions(page) {
     const card = el.closest('.eu-suite-card').getBoundingClientRect()
     const box = el.getBoundingClientRect()
     const edge = el.closest('header') ? box.top - card.top : card.bottom - box.bottom
-    return [box.width, parseFloat(getComputedStyle(el, '::after').height), edge, card.right - box.right]
+    const hit = getComputedStyle(el, '::after')
+    return [box.width, box.height, parseFloat(hit.width), parseFloat(hit.height), edge, card.right - box.right]
   }))
-  assert(boxes.length && boxes.every(([w, h, edge, end]) => w >= 44 && h >= 44 && Math.abs(edge - end) < 1),
+  assert(boxes.length && boxes.every(([w, h, hitW, hitH, edge, end]) =>
+    w === 28 && h === 28 && hitW >= 44 && hitH >= 44 && Math.abs(edge - end) < 1),
     JSON.stringify(boxes))
   const card = page.locator('[data-component$="navigation"]')
   await card.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))

@@ -75,7 +75,10 @@ export async function checkGlassPointerLight(page) {
 // Antialiased edge pixels are partial coverage, so compare the strongest ink.
 async function glyphContrast(page, clip) {
   const ink = await page.screenshot({ clip, caret: 'hide' })
-  const mask = await page.addStyleTag({ content: '[data-test-pressed-ink] {-webkit-text-fill-color:transparent !important;}' })
+  const mask = await page.addStyleTag({ content: `
+    [data-test-pressed-ink] { -webkit-text-fill-color:transparent !important; }
+    svg[data-test-pressed-ink] { visibility:hidden !important; }
+  ` })
   try {
     const paper = await page.screenshot({ clip, caret: 'hide' })
     return await comparePixels(page, ink, paper, true)
@@ -84,28 +87,27 @@ async function glyphContrast(page, clip) {
 
 async function inkOn(page, target, name) {
   await target.scrollIntoViewIfNeeded()
-  const inkCenter = await target.evaluate(el => {
-    const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode()
+  // Measure the actual foreground, including the icon-only usage action.
+  const measure = (el, mark) => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    let text
+    while ((text = walker.nextNode()) && !text.textContent.trim()) {}
+    const ink = text?.parentElement ?? el.querySelector('svg[data-eu-icon-action]')
+    if (!ink) throw new Error('Expected visible text or a gallery action icon')
+    if (mark) ink.setAttribute('data-test-pressed-ink', '')
     const range = document.createRange()
-    range.selectNodeContents(text)
-    const b = range.getBoundingClientRect()
-    return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
-  })
+    if (text) range.selectNodeContents(text)
+    const b = (text ? range : ink).getBoundingClientRect()
+    if (!mark) return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+    return { x: Math.floor(b.x), y: Math.floor(b.y + scrollY), width: Math.ceil(b.width), height: Math.ceil(b.height) }
+  }
+  const inkCenter = await target.evaluate(measure, false)
   await page.mouse.move(inkCenter.x, inkCenter.y)
   await page.mouse.down()
   try {
     // Let the restored spread and the contact spring settle.
     await page.waitForTimeout(350)
-    const clip = await target.evaluate(el => {
-      const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
-      let node
-      while ((node = text.nextNode()) && !node.textContent.trim()) {}
-      const range = document.createRange()
-      range.selectNodeContents(node)
-      node.parentElement.setAttribute('data-test-pressed-ink', '')
-      const b = range.getBoundingClientRect()
-      return { x: Math.floor(b.x), y: Math.floor(b.y + scrollY), width: Math.ceil(b.width), height: Math.ceil(b.height) }
-    })
+    const clip = await target.evaluate(measure, true)
     const contrast = await glyphContrast(page, clip)
     const mode = new URL(page.url()).searchParams.get('mode')
     console.log(`Pressed glass ink (${mode}, ${name}): ${contrast.toFixed(3)}:1`)

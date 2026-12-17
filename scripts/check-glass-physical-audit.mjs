@@ -48,7 +48,7 @@ export async function checkGlassPhysicalAudit(browser, base) {
       ['glass-sheet', 'button', '打开侧边面板', 1],
       ['glass-tooltip', 'button', '复制', 1],
       ['glass-skeleton', 'button', '查看骨架', 1],
-      ['glass-navigation', 'button', '下一页', 0],
+      ['glass-navigation', 'button', '下一页', 1],
     ]
     for (const [name, role, label, receivers] of cards) {
       const card = page.locator('[data-component="' + name + '"]')
@@ -58,6 +58,8 @@ export async function checkGlassPhysicalAudit(browser, base) {
         await card.locator('.eu-lg-theme > .dk-light-overlay').waitFor({ state: 'attached' })
       await hold(element, receivers, async () => {
         await expect(card).not.toHaveAttribute('data-dk-glass-contact', '')
+        // Pagination shares one optical track, but each button owns its spring.
+        if (name === 'glass-navigation') await expect(element).toHaveAttribute('data-dk-glass-contact', '')
         if (name === 'glass-slider') await expect(card.locator('.dk-slider-control')).toHaveClass(/is-scrubbing/)
       })
       audit.push({ card: name, hit: label, receivers })

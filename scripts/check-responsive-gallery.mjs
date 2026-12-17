@@ -134,6 +134,28 @@ async function checkReflowPaths(page, skin) {
     beforeRows = afterRows
     assert.equal(await paragraph.textContent(), source)
   }
+  // A word that has just arrived on the next line can collide with a
+  // still-moving suffix on the next tick. Capture the runs before paint.
+  await paragraph.evaluate(el => {
+    const collisions = []
+    const observer = new MutationObserver(() => {
+      const runs = Array.from(el.querySelectorAll('.eu-reflow-move'), n => n.getBoundingClientRect())
+      for (const a of runs) for (const b of runs) {
+        if (a === b || Math.abs(a.top - b.top) > 1) continue
+        if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1) collisions.push(innerWidth)
+      }
+    })
+    observer.observe(el, { childList: true })
+    window.endTextProbe = () => { observer.disconnect(); return collisions }
+  })
+  for (const width of [946, 922, 898, 874, 850, 826, 802, 778, 826, 874, 922, 970]) {
+    await page.setViewportSize({ width, height: 1050 })
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve(true))))
+  }
+  await waitForRest()
+  assert.deepEqual(await page.evaluate(() => window.endTextProbe()), [], skin + ' overlapping text during resize')
+  assert.equal(await paragraph.textContent(), source)
+  assert.equal(await page.evaluate(() => CSS.highlights.has('eu-reflow-moving')), false)
   await resize(710)
   await waitForRest()
   await take()

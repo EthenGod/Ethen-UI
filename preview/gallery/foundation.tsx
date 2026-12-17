@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { ReflowCopy } from '../shell/reflow-copy.js'
 import { NavigationPreview } from './navigation.js'
 import { LevelIcon } from './level-icon.js'
 import { SuccessIcon } from './success-icon.js'
@@ -81,7 +82,7 @@ function TabsPreview() {
 
 function AccordionPreview() {
   return <Accordion className="eu-show-foundation eu-show-accordion-demo" defaultExpandedKeys={['colors']}>
-    {[{ id: 'colors', title: '颜色与主题', body: '浅色与深色，共用相同的组件结构。' }, { id: 'motion', title: '交互与动效', body: '进入 250ms，退出 200ms；尊重减少动态效果偏好。' }, { id: 'access', title: '键盘与焦点', body: '使用 Tab 移动焦点，Enter 或空格展开。' }].map(item => <Accordion.Item key={item.id} id={item.id}><Accordion.Heading><Accordion.Trigger>{item.title}<Accordion.Indicator><ChevronDown size={16} aria-hidden="true" /></Accordion.Indicator></Accordion.Trigger></Accordion.Heading><Accordion.Panel><Accordion.Body>{item.body}</Accordion.Body></Accordion.Panel></Accordion.Item>)}
+    {[{ id: 'colors', title: '颜色与主题', body: '浅色与深色，共用相同的组件结构。' }, { id: 'motion', title: '交互与动效', body: '进入 250ms，退出 200ms；尊重减少动态效果偏好。' }, { id: 'access', title: '键盘与焦点', body: '使用 Tab 移动焦点，Enter 或空格展开。' }].map(item => <Accordion.Item key={item.id} id={item.id}><Accordion.Heading><Accordion.Trigger>{item.title}<Accordion.Indicator><ChevronDown size={16} aria-hidden="true" /></Accordion.Indicator></Accordion.Trigger></Accordion.Heading><Accordion.Panel><Accordion.Body><ReflowCopy>{item.body}</ReflowCopy></Accordion.Body></Accordion.Panel></Accordion.Item>)}
   </Accordion>
 }
 

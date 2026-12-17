@@ -2,10 +2,10 @@ import { useLayoutEffect } from 'react'
 import { observeLocalReflow } from './local-reflow.js'
 import { observeTextReflow } from './text-reflow.js'
 
-type Group = { breaks: number[]; targets: string; collection?: string; defaultOnly?: boolean }
+type Group = { breaks: number[]; targets: string; collection?: string; defaultOnly?: boolean; centered?: boolean }
 const columnBreaks = [600, 1100]
 const gallery: Group[] = [
-  { breaks: [720], targets: '.eu-suite-header-inner > .eu-suite-libraries', defaultOnly: true },
+  { breaks: [720], targets: '.eu-suite-header-inner > .eu-suite-libraries', centered: true },
   { breaks: [700, 720], targets: '.eu-reading-spread > :is(.eu-reading-proof,.eu-reading-controls)' },
   { breaks: [700, 720], targets: '.eu-suite-components' },
   { breaks: [600], targets: '.eu-suite-scenes, .eu-reading-spread' },
@@ -34,8 +34,7 @@ export function useResponsiveMotion(root: HTMLElement | null, route: 'gallery' |
   useLayoutEffect(() => {
     if (!root || skin === null) return
     const media = matchMedia('(prefers-reduced-motion: reduce)')
-    // The glass segmented track resizes its lens in live layout. Translating the
-    // full sticky nav re-rasterizes that nested optic during the next resize.
+    // The album header still delegates its glass lens to the optical runtime.
     const layouts: Layout[] = (route === 'gallery' ? gallery : album)
       .filter(group => skin === 'default' || !group.defaultOnly).map(group => ({ ...group }))
     const cards = layouts.find(layout => layout.collection)
@@ -193,7 +192,7 @@ export function useResponsiveMotion(root: HTMLElement | null, route: 'gallery' |
       }
       const scroll = scrollY
       const obsolete = new Set<HTMLElement>()
-      const transfers: { node: HTMLElement; x: number; y: number; fromWidth?: number }[] = []
+      const transfers: { node: HTMLElement; x: number; y: number; fromWidth?: number; toWidth?: number }[] = []
       // Gather geometry before any animation is written back to the DOM.
       for (const layout of layouts) {
         const before = layout.sample
@@ -219,8 +218,11 @@ export function useResponsiveMotion(root: HTMLElement | null, route: 'gallery' |
         const rects = new Map<HTMLElement, DOMRect>()
         for (const node of targets(layout)) {
           const [dx, dy] = offset(node)
+          const interrupted = layout.centered && crossing && moves.has(node)
+          const liveWidth = interrupted ? node.getBoundingClientRect().width : undefined
+          if (interrupted) cancel(node)
           const rect = node.getBoundingClientRect()
-          const to = !dx && !dy ? rect : new DOMRect(rect.x - dx, rect.y - dy, rect.width, rect.height)
+          const to = interrupted || (!dx && !dy) ? rect : new DOMRect(rect.x - dx, rect.y - dy, rect.width, rect.height)
           rects.set(node, to)
           if (!crossing || !before || !adjacent) {
             if (crossing) obsolete.add(node)
@@ -237,24 +239,27 @@ export function useResponsiveMotion(root: HTMLElement | null, route: 'gallery' |
           // Invert the actual layout change, including the unfinished part
           // of an interrupted transfer. For a card outside the viewport
           // only travel to/from the nearest edge, not through hidden rows.
-          const x = from.x + dx - to.x
+          // The two header choices spread apart on the second row.
+          // Match their common center and the width, not just the left edge.
+          const x = from.x + dx - to.x + (layout.centered ? (from.width - to.width) / 2 : 0)
           const origin = wasVisible ? priorY + dy : Math.max(-to.height, Math.min(before.height, priorY + dy))
           const y = origin - to.y
           // Keep the surface and its right-aligned controls together. Width
           // resolves against the live track so subsequent drag ticks remain fluid.
-          const fromWidth = layout.collection && wasVisible ? (moves.has(node) ? rect.width : from.width) : undefined
+          const fromWidth = layout.centered ? liveWidth ?? from.width
+            : layout.collection && wasVisible ? (moves.has(node) ? rect.width : from.width) : undefined
           if (!fromWidth && Math.hypot(x, y) < 1) continue
-          transfers.push({ node, x, y, fromWidth })
+          transfers.push({ node, x, y, fromWidth, toWidth: layout.centered ? to.width : undefined })
         }
         layout.sample = { width, height, scroll, rects }
       }
       lastScroll = scroll
       for (const node of obsolete) cancel(node)
-      for (const { node, x, y, fromWidth } of transfers) {
+      for (const { node, x, y, fromWidth, toWidth } of transfers) {
         const frames: PropertyIndexedKeyframes = { translate: [`${x}px ${y}px`, '0px 0px'] }
         if (fromWidth) {
           node.setAttribute('data-eu-repacking', '')
-          frames.width = [fromWidth + 'px', '100%']
+          frames.width = [fromWidth + 'px', toWidth && width > 720 ? toWidth + 'px' : '100%']
         }
         const animation = node.animate(frames,
           { duration: node.hasAttribute('data-component') ? 245 : 190, easing: 'cubic-bezier(.22,.66,.28,1)' })
@@ -281,8 +286,9 @@ export function useResponsiveMotion(root: HTMLElement | null, route: 'gallery' |
         return
       }
       // WebKit can paint a new grid before an animation frame requested
-      // from resize. Apply just the column crossing in this resize delivery.
-      if ((cards?.sample && columnCount(next) !== columns && !inBuffer(next)) ||
+      // from resize. Transfer discrete crossings in this resize delivery.
+      if ((main && (next <= 720) !== (width <= 720)) ||
+          (cards?.sample && columnCount(next) !== columns && !inBuffer(next)) ||
           (main && (next <= 700) !== stacked && Math.abs(next - 700) > 6)) {
         review(false)
       } else frame = requestAnimationFrame(() => { frame = 0; review(false) })

@@ -3,6 +3,7 @@
 
 /* Only the glyphs changing position are painted by temporary, inert fragments. */
 .eu-reading-spread .eu-reading-text :is(h3, p), .eu-proof-figure .eu-proof-titles strong { position:relative; }
+.eu-reflow-host { display:block; position:relative; }
 .eu-reflow-text { display:block; }
 .eu-reflow-text::highlight(eu-reflow-moving) { color:transparent; }
 .eu-reflow-in, .eu-reflow-out, .eu-reflow-move {
@@ -158,8 +159,14 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
     outline:2px dashed currentColor; outline-offset:-3px;
   }
 }
+/* Keep the navigation centered independently of the two edge actions. */
+.eu-suite-header-inner > .eu-suite-brand { grid-area:1 / 1; }
+.eu-suite-libraries { grid-column:1 / -1; grid-row:1; justify-self:center; width:max-content; }
+.eu-suite-libraries[data-eu-repacking] .toggle-button-group,
+.eu-suite-libraries[data-eu-repacking] .dk-segments { display:flex; width:100%; }
+.eu-suite-libraries[data-eu-repacking] :is(.toggle-button, .dk-segments > button) { flex:1 1 0; min-width:0; }
 .eu-suite-libraries .toggle-button { gap:7px; padding-inline:20px; font-size:var(--eu-preview-body); }
-.eu-suite-header-actions { justify-self:end; display:flex; align-items:center; gap:12px; }
+.eu-suite-header-actions { grid-area:1 / -2; justify-self:end; display:flex; align-items:center; gap:12px; }
 .eu-suite-header-actions .eu-suite-doc-button { gap:5px; }
 .eu-suite-repository { --suite-icon-hover:color-mix(in srgb,var(--suite-ink) 6%,transparent); display:grid; place-items:center; width:32px; height:32px; color:var(--suite-muted); text-decoration:none; border-radius:var(--eu-radius-sm); }
 .eu-suite-glass .eu-suite-repository { --suite-icon-hover:var(--dk-glass-hover-fill,var(--dk-hover)); border-radius:var(--dk-radius); }
@@ -360,7 +367,7 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
   .eu-suite-glass .eu-suite-header-inner { padding-block:8px; }
   .eu-suite-brand { font-size:var(--eu-preview-heading); }
   .eu-suite-header-actions { grid-column:2; grid-row:1; gap:10px; }
-  .eu-suite-libraries { grid-column:1 / -1; grid-row:2; min-width:0; }
+  .eu-suite-libraries { grid-row:2; min-width:0; width:100%; }
   .eu-suite-libraries .toggle-button-group,
   .eu-suite-libraries .eu-suite-glass-segmented .dk-segments { display:flex; width:100%; }
   .eu-suite-libraries .toggle-button,

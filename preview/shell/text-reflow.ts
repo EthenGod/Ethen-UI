@@ -7,7 +7,7 @@ const overlaps = (lines: Lines, run: Glyph) =>
   lines.glyphs.some(g => g.row === run.row && g.right > run.left + .5 && g.left < run.right - .5)
 const highlight = 'eu-reflow-moving'
 
-export function observeTextReflow(root: HTMLElement, blocked: () => boolean) {
+export function observeTextReflow(root: HTMLElement, blocked: () => boolean, single = false) {
   if (typeof ResizeObserver === 'undefined' || !root.animate || !CSS.highlights ||
       typeof Highlight === 'undefined' || !Intl.Segmenter) return
   const samples = new Map<HTMLElement, Lines>()
@@ -15,30 +15,48 @@ export function observeTextReflow(root: HTMLElement, blocked: () => boolean) {
   const slides = new WeakMap<Glyph, Slide>()
   const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
   const range = document.createRange()
-  const hidden = new Highlight()
+  const previous = new WeakMap<HTMLElement, { direction: number; fast: boolean }>()
   const contrast = matchMedia('(forced-colors: active)')
 
   function measure(text: Text, rect: DOMRect, height: number) {
     const glyphs: Glyph[] = []
-    let first = 0
+    let first = 0, origin = rect.left
     for (const { index, segment } of segmenter.segment(text.data)) {
       const end = index + segment.length
       range.setStart(text, index)
       range.setEnd(text, end)
       const box = range.getBoundingClientRect()
-      if (!index) first = box.top
+      if (!index) {
+        first = box.top
+        // WebKit rounds the block and its inline fragments separately while
+        // their parent moves. Use the local run origin for flush-left text.
+        if (Math.abs(box.left - rect.left) < 2) origin = box.left
+      }
       glyphs.push({ start: index, end, row: Math.round((box.top - first) / height),
-        left: box.left - rect.left, right: box.right - rect.left })
+        left: box.left - origin, right: box.right - origin })
     }
     return glyphs
   }
 
   function transfer(node: HTMLElement, source: Text, before: Lines, after: Lines, direction: number) {
+    // A second wrap can move the newly arrived word into the previous slide.
+    // During a burst keep one short offset for the entire surviving row.
+    // A single reversal still starts at its painted position.
+    const last = previous.get(node)
+    const pending = transitions.has(node)
+    // Coalesced resize events may skip several lines in one rendering frame.
+    // A busy renderer may still have a pending slide after its nominal duration.
+    const fast = Math.abs(after.viewport - before.viewport) > 52 ||
+      Math.abs(after.width - before.width) > 150 ||
+      (!!last && pending && (last.fast || direction === last.direction))
+    previous.set(node, { direction, fast })
+    const hidden = CSS.highlights.get(highlight) ?? new Highlight()
     // Sample the remaining offset before cancelling an interrupted move.
     // All measurements are local to the text block, excluding parent motion.
     const shifts = after.glyphs.map((to, i) => {
       const from = before.glyphs[i]
       if (from.row !== to.row) return null
+      if (fast) return { x: Math.max(-4, Math.min(4, from.left - to.left)), y: 0 }
       const slide = slides.get(from)
       const remaining = slide ? 1 - (slide.animation.effect?.getComputedTiming().progress ?? 1) : 0
       return {
@@ -47,6 +65,7 @@ export function observeTextReflow(root: HTMLElement, blocked: () => boolean) {
       }
     })
     transitions.get(node)?.()
+    const duration = fast ? 55 : 150
     const masks: Range[] = []
     const fragments: { copy: HTMLElement; animation: Animation }[] = []
     function createCopy(fragment: Glyph, kind: 'in' | 'out' | 'move') {
@@ -70,7 +89,7 @@ export function observeTextReflow(root: HTMLElement, blocked: () => boolean) {
         clipPath: `inset(0 ${dx > 0 ? dx + occupied : 0}px 0 ${dx < 0 ? occupied - dx : 0}px)` }
       const rest = { translate: '0px', opacity: 1, clipPath: 'inset(0)' }
       const animation = copy.animate(entering ? [offset, rest] : [rest, offset],
-        { duration: entering ? 150 : 90, easing: 'ease-out', fill: 'forwards' })
+        { duration: entering ? duration : 90, easing: 'ease-out', fill: 'forwards' })
       animation.id = entering ? 'eu-responsive-text-in' : 'eu-responsive-text-out'
       fragments.push({ copy, animation })
     }
@@ -99,13 +118,13 @@ export function observeTextReflow(root: HTMLElement, blocked: () => boolean) {
       if (shift) {
         const copy = createCopy(to, 'move')
         const animation = copy.animate({ translate: [`${shift.x}px ${shift.y}px`, '0px 0px'] },
-          { duration: 150, easing: 'ease-out', fill: 'forwards' })
+          { duration, easing: 'ease-out', fill: 'forwards' })
         animation.id = 'eu-responsive-text-move'
         const slide = { ...shift, animation }
         for (let j = first; j <= i; j++) slides.set(after.glyphs[j], slide)
         fragments.push({ copy, animation })
       } else {
-        if (!overlaps(after, from)) paint(from, false)
+        if (!fast && !overlaps(after, from)) paint(from, false)
         paint(to, true)
       }
     }
@@ -140,7 +159,7 @@ export function observeTextReflow(root: HTMLElement, blocked: () => boolean) {
       const rect = node.getBoundingClientRect()
       const before = samples.get(node)
       const source = node.firstChild
-      if (!rect.width || rect.bottom <= 0 || rect.top >= innerHeight || !(source instanceof Text) || source.nextSibling) {
+      if (!rect.width || !(source instanceof Text) || source.nextSibling) {
         samples.delete(node)
         changes.push(() => transitions.get(node)?.())
         continue
@@ -148,7 +167,7 @@ export function observeTextReflow(root: HTMLElement, blocked: () => boolean) {
       range.selectNodeContents(source)
       const text = source.data
       const height = parseFloat(getComputedStyle(node).lineHeight)
-      const shape = Array.from(range.getClientRects(), line => [Math.round(line.left - rect.left), Math.round(line.width * 10)]).join(',')
+      const shape = Array.from(range.getClientRects(), line => Math.round(line.width * 10)).join(',')
       if (before?.text === text && before.shape === shape && before.height === height) {
         before.viewport = innerWidth
         before.width = rect.width
@@ -159,11 +178,13 @@ export function observeTextReflow(root: HTMLElement, blocked: () => boolean) {
       // A buffered stack change may commit after the final resize event.
       const direction = before && (Math.sign(innerWidth - before.viewport) ||
         (Math.abs(before.width - rect.width) > 150 ? Math.sign(before.width - rect.width) : 0))
-      if (before && before.text === text && direction) changes.push(() => transfer(node, source, before, after, direction))
-      else changes.push(() => transitions.get(node)?.())
+      if (before && before.text === text && direction && rect.bottom > 0 && rect.top < innerHeight) {
+        changes.push(() => transfer(node, source, before, after, direction))
+      } else changes.push(() => transitions.get(node)?.())
     }
     for (const apply of changes) apply()
   })
-  for (const node of root.querySelectorAll('.eu-reading-spread .eu-reflow-text, .eu-proof-figure .eu-reflow-text')) observer.observe(node)
+  if (single) observer.observe(root)
+  else for (const node of root.querySelectorAll('.eu-reading-spread .eu-reflow-text, .eu-proof-figure .eu-reflow-text')) observer.observe(node)
   return { reset, stop, dispose() { observer.disconnect(); reset() } }
 }

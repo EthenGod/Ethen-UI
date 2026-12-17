@@ -38,7 +38,10 @@ export function observeLocalReflow(root: HTMLElement, blocked: () => boolean) {
       scope.width = frame.width
       scope.viewport = innerWidth
       scope.children = new Map()
-      if (disabled || frame.bottom < 0 || frame.top > innerHeight || !frame.width) continue
+      if (disabled || !frame.width) continue
+      // A scroll into view need not trigger another resize. Retain small
+      // controls' local positions even before their first visible crossing.
+      const visible = frame.bottom > 0 && frame.top < innerHeight
       for (const node of container.querySelectorAll<HTMLElement>(scope.selector)) {
         const rect = node.getBoundingClientRect()
         if (!rect.width) continue
@@ -48,7 +51,7 @@ export function observeLocalReflow(root: HTMLElement, blocked: () => boolean) {
         const to = { x: x - (dx || 0), y: y - (dy || 0) }
         scope.children.set(node, to)
         const from = previous.get(node)
-        if (!resizing || !from || node.matches(':active') || container.closest('[data-filter-exit],[data-filter-reveal]')) continue
+        if (!visible || !resizing || !from || node.matches(':active') || container.closest('[data-filter-exit],[data-filter-reveal]')) continue
         // Continuous flex sizing already tracks the user's hand. Animate
         // the discrete steps (row wraps and jumps between column widths).
         if (Math.abs(from.y - to.y) < 3 && Math.abs(from.x - to.x) < Math.max(5, delta + 2)) continue

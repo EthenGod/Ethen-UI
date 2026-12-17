@@ -1,12 +1,11 @@
 import { createContext, useContext, type ComponentPropsWithRef, type ComponentType, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import type { ButtonProps as AriaButtonProps } from 'react-aria-components'
-import { Button, Card, DialogPanel, FocusSearch, SpotlightSearch, ToggleField } from '../../src/components/index.js'
+import { Button, Card, DialogPanel, Field, FocusSearch, SpotlightSearch, ToggleField, Tooltip } from '../../src/components/index.js'
 
 export interface ShellButtonProps extends Omit<AriaButtonProps, 'children' | 'className'> {
   children?: ReactNode
   className?: string
-  title?: string
   variant?: 'primary' | 'secondary' | 'ghost'
   size?: 'sm' | 'md'
   isIconOnly?: boolean
@@ -32,7 +31,22 @@ export interface ShellDialogProps {
   className?: string
 }
 export interface ShellDownloadProps { href: string; children: ReactNode }
+export interface ShellTooltipProps {
+  label: string
+  children: ReactNode
+  placement?: 'top' | 'bottom'
+}
+export interface ShellFieldProps {
+  label: string
+  defaultValue: string
+  error?: string
+  inputMode?: 'numeric'
+  enterKeyHint?: 'go'
+  ref?: Ref<HTMLInputElement>
+}
 export interface GallerySkin {
+  Tooltip: ComponentType<ShellTooltipProps>
+  Field: ComponentType<ShellFieldProps>
   Button: ComponentType<ShellButtonProps>
   Download: ComponentType<ShellDownloadProps>
   Segmented: ComponentType<ShellSegmentedProps>
@@ -43,6 +57,15 @@ export interface GallerySkin {
   Dialog: ComponentType<ShellDialogProps>
 }
 
+function DefaultTooltip({ label, children, placement }: ShellTooltipProps) {
+  return <Tooltip delay={500} closeDelay={100}>
+    {children}
+    <Tooltip.Content placement={placement} offset={8}>{label}</Tooltip.Content>
+  </Tooltip>
+}
+function DefaultField({ inputMode, enterKeyHint, ...props }: ShellFieldProps) {
+  return <Field {...props} inputProps={{ inputMode, enterKeyHint }} validationBehavior="aria" />
+}
 function DefaultButton({ size = 'sm', variant = 'ghost', ...props }: ShellButtonProps) {
   return <Button {...props} size={size} variant={variant} />
 }
@@ -69,9 +92,11 @@ function DefaultDownload({ href, children }: ShellDownloadProps) {
   return <a className="button button--primary button--md eu-suite-download" href={href} download>{children}</a>
 }
 
-const defaultSkin: GallerySkin = { Button: DefaultButton, Download: DefaultDownload, Segmented: DefaultSegmented, FocusSearch, SpotlightSearch, Surface: DefaultSurface, Toggle: DefaultToggle, Dialog: DefaultDialog }
+const defaultSkin: GallerySkin = { Tooltip: DefaultTooltip, Field: DefaultField, Button: DefaultButton, Download: DefaultDownload, Segmented: DefaultSegmented, FocusSearch, SpotlightSearch, Surface: DefaultSurface, Toggle: DefaultToggle, Dialog: DefaultDialog }
 export const GallerySkinContext = createContext<GallerySkin>(defaultSkin)
 
+export function ShellTooltip(props: ShellTooltipProps) { const { Tooltip } = useContext(GallerySkinContext); return <Tooltip {...props} /> }
+export function ShellField(props: ShellFieldProps) { const { Field } = useContext(GallerySkinContext); return <Field {...props} /> }
 export function ShellButton(props: ShellButtonProps) { const { Button } = useContext(GallerySkinContext); return <Button {...props} /> }
 export function ShellDownload(props: ShellDownloadProps) { const { Download } = useContext(GallerySkinContext); return <Download {...props} /> }
 export function ShellSegmented(props: ShellSegmentedProps) { const { Segmented } = useContext(GallerySkinContext); return <Segmented {...props} /> }

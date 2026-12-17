@@ -1,6 +1,6 @@
 import { Link } from 'react-aria-components'
 import { useContext, useId, useState, type ComponentPropsWithRef, type ReactNode } from 'react'
-import { GlassTheme, GlassButton, GlassFocusSearch, GlassSpotlightSearch, GlassSegmented, GlassSurface, GlassSwitch, GlassDialog } from '../../src/glass/index.js'
+import { GlassTheme, GlassButton, GlassField, GlassTooltip, GlassFocusSearch, GlassSpotlightSearch, GlassSegmented, GlassSurface, GlassSwitch, GlassDialog } from '../../src/glass/index.js'
 import { GallerySkinContext, type GallerySkin, type ShellButtonProps, type ShellDownloadProps, type ShellSegmentedProps, type ShellToggleProps, type ShellDialogProps } from './skin.js'
 import { GalleryOverlayHostContext } from './inspector-portals.js'
 import '../../src/glass/collection.css'
@@ -34,7 +34,7 @@ function MaterialDialog({ open, onOpenChange, title, description, closeLabel, ch
       {children}
     </GlassDialog>
 }
-export const glassSkin: GallerySkin = { Button: MaterialButton, Download: MaterialDownload, Segmented: MaterialSegmented, FocusSearch: GlassFocusSearch, SpotlightSearch: GlassSpotlightSearch, Surface: MaterialSurface, Toggle: MaterialToggle, Dialog: MaterialDialog }
+export const glassSkin: GallerySkin = { Tooltip: GlassTooltip, Field: GlassField, Button: MaterialButton, Download: MaterialDownload, Segmented: MaterialSegmented, FocusSearch: GlassFocusSearch, SpotlightSearch: GlassSpotlightSearch, Surface: MaterialSurface, Toggle: MaterialToggle, Dialog: MaterialDialog }
 
 /** One persistent scene sits behind the material, including portalled dialogs. */
 function Wallpaper() {

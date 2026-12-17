@@ -1,7 +1,8 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { Check, ChevronRight, Mountain, Waves, X } from 'lucide-react'
+import { ChevronRight, Mountain, Waves } from 'lucide-react'
 import { Breadcrumb, Kbd, Pagination } from '../../src/navigation/index.js'
 import { useTheme } from '../../src/theme.js'
+import { ShellButton, ShellField, ShellTooltip } from '../shell/skin.js'
 import './navigation.css'
 
 const shelves = [
@@ -59,6 +60,7 @@ function useAlbumWheel(page: number, count: number, turn: (page: number) => void
 
 function PageJump({ page, count, onTurn }: { page: number; count: number; onTurn: (page: number) => void }) {
   const [editing, setEditing] = useState(false)
+  const [invalid, setInvalid] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const restore = useRef(false)
@@ -67,18 +69,19 @@ function PageJump({ page, count, onTurn }: { page: number; count: number; onTurn
     setEditing(false)
   }
   useLayoutEffect(() => {
-    if (editing && input.current) {
-      input.current.value = String(page)
-      input.current.focus({ preventScroll: true })
-      input.current.select()
+    setInvalid(false)
+    if (editing) {
+      input.current?.focus({ preventScroll: true })
+      input.current?.select()
     } else if (restore.current) {
       restore.current = false
       trigger.current?.focus({ preventScroll: true })
     }
   }, [editing, page])
 
-  return <form className="eu-show-count" aria-label="跳转页码"
+  return <form className="eu-show-count" aria-label="跳转页码" noValidate
     onBlur={event => { if (editing && !event.currentTarget.contains(event.relatedTarget)) setEditing(false) }}
+    onInput={() => setInvalid(false)}
     onKeyDown={event => {
       if (editing && event.key === 'Escape' && !event.nativeEvent.isComposing) {
         event.preventDefault()
@@ -89,24 +92,25 @@ function PageJump({ page, count, onTurn }: { page: number; count: number; onTurn
     onSubmit={event => {
       event.preventDefault()
       if (!input.current) return
-      const next = input.current.valueAsNumber
+      const value = input.current.value.trim()
+      const next = Number(value)
+      if (!/^\d+$/.test(value) || next < 1 || next > count) {
+        setInvalid(true)
+        input.current.select()
+        return
+      }
       if (next !== page) onTurn(next)
       close()
     }}>
-    <span aria-hidden="true">第</span>
-    {editing ? <label className="eu-show-edit">
-      <input ref={input} type="number" inputMode="numeric" enterKeyHint="go" required
-        aria-label={`页码，1 至 ${count}`} min={1} max={count} step={1} defaultValue={page} />
-    </label>
-      : <button type="button" className="eu-show-jump" ref={trigger}
-        aria-label={`跳转页码，当前第 ${page} 页，共 ${count} 页`} title="输入页码跳转" onClick={() => setEditing(true)}>
-        <b key={page}>{page}</b>
-      </button>}
-    <span aria-hidden="true">/ {count} 张</span>
-    <div className="eu-show-jump-actions" inert={!editing}>
-      <button type="submit" aria-label="确认跳转" onMouseDown={event => event.preventDefault()}><Check size={16} /></button>
-      <button type="button" aria-label="取消跳转" onMouseDown={event => event.preventDefault()} onClick={close}><X size={16} /></button>
-    </div>
+    {editing ? <ShellField key={page} ref={input} inputMode="numeric" enterKeyHint="go"
+      label={`页码，1 至 ${count}`} defaultValue={String(page)} error={invalid ? `请输入 1–${count}` : undefined} />
+      : <ShellTooltip label="输入页码跳转">
+        <ShellButton type="button" className="eu-show-jump" ref={trigger}
+          aria-label={`跳转页码，当前第 ${page} 页，共 ${count} 页`} onPress={() => setEditing(true)}>
+          <b key={page}>{page}</b>
+        </ShellButton>
+      </ShellTooltip>}
+    <span aria-hidden="true">/ {count}</span>
   </form>
 }
 

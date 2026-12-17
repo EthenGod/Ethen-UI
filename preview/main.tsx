@@ -2,6 +2,7 @@ import { hasLocalFonts } from './local-fonts.js'
 import { StrictMode, Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { headerPairs } from './shell/glass-gesture-policy.json'
 import { createRoot } from 'react-dom/client'
+import { Link } from 'react-aria-components/Link'
 import { ConfirmationGlyph } from '../src/components/confirmation-glyph.js'
 import { ArrowRight, BookOpen, Download, Droplets, Layers2, Moon, Sun } from 'lucide-react'
 import { name as packageName, version as packageVersion } from '../package.json'
@@ -14,7 +15,7 @@ import { repositoryIcon } from './gallery/component-icons.js'
 import { foundationDemos } from './gallery/foundation.js'
 import { initialReading, loadGlassReadingFields, ReadingStudio } from './gallery/reading.js'
 import { CollectionBrowser, type InspectMode, type LibraryStyle } from './gallery/cards.js'
-import { ShellButton, ShellDialog, ShellDownload, ShellSegmented, ShellSurface, ShellToggle } from './shell/skin.js'
+import { ShellButton, ShellDialog, ShellDownload, ShellSegmented, ShellSurface, ShellToggle, ShellTooltip } from './shell/skin.js'
 import { currentLibrary, initialDisplay, SkinLoadNotice, useLibraryRequest } from './shell/library-request.js'
 import { useResponsiveMotion } from './shell/responsive-motion.js'
 import { usePreviewAppearance } from './shell/appearance.js'
@@ -225,7 +226,9 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       <div className="eu-suite-header-actions">
         <ShellButton variant="secondary" data-gallery-focus="guide" className="eu-suite-doc-button" aria-haspopup="dialog" onPress={() => setGuideOpen(true)}>接入项目<BookOpen size={16} data-eu-icon-action="book" aria-hidden="true" /></ShellButton>
         <ShellButton isIconOnly data-eu-theme-toggle="" className="eu-suite-icon-button" aria-label={target === 'dark' ? '切换浅色模式' : '切换深色模式'} onPress={() => setMode(target === 'dark' ? 'light' : 'dark')}>{target === 'dark' ? <Sun size={18} data-eu-icon-action="day" aria-hidden="true" /> : <Moon size={18} data-eu-icon-action="night" aria-hidden="true" />}</ShellButton>
-        <a href={repository} target="_blank" rel="noreferrer" className="eu-suite-repository" aria-label="打开 GitHub 仓库" title="GitHub 仓库">{repositoryIcon}</a>
+        <ShellTooltip label="GitHub 仓库" placement="bottom">
+          <Link href={repository} target="_blank" rel="noreferrer" className="eu-suite-repository" aria-label="打开 GitHub 仓库">{repositoryIcon}</Link>
+        </ShellTooltip>
       </div>
     </div></header>
     <main className="eu-suite-main" aria-busy={requestedLibrary !== library || undefined}>
@@ -241,10 +244,12 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
         {library === 'glass' && <div className="eu-suite-scenes" role="group" aria-label="玻璃背景">
           <span>背景</span>
           {[{ id: 'ribbon', label: '蓝灰' }, { id: 'blue', label: '海蓝' }, { id: 'neutral', label: '银灰' }].map(item =>
-            <ShellButton isIconOnly variant="secondary" key={item.id} className="eu-suite-scene"
-              aria-label={item.label + '背景'} title={item.label} aria-pressed={scene === item.id} onPress={() => setScene(item.id)}>
-              <span aria-hidden="true" className={'eu-suite-swatch eu-suite-scene-' + item.id}><ConfirmationGlyph size={14} className="eu-swatch-check" strokeWidth={2.5} /></span>
-            </ShellButton>)}
+            <ShellTooltip label={item.label} key={item.id}>
+              <ShellButton isIconOnly variant="secondary" className="eu-suite-scene"
+                aria-label={item.label + '背景'} aria-pressed={scene === item.id} onPress={() => setScene(item.id)}>
+                <span aria-hidden="true" className={'eu-suite-swatch eu-suite-scene-' + item.id}><ConfirmationGlyph size={14} className="eu-swatch-check" strokeWidth={2.5} /></span>
+              </ShellButton>
+            </ShellTooltip>)}
         </div>}
       </section>
       {library === 'default' && loadFailed && <SkinLoadNotice retry={() => choose('glass')} pending={requestedLibrary === 'glass'} freshHref={previewHref('glass', false, { mode, reduced, scene })} />}

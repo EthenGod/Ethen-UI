@@ -334,6 +334,9 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
 /* Both inspector and nested example use this host; later overlays stack above
    earlier ones. The host itself has no transform, filter or stacking context. */
 .eu-suite-overlay-host .eu-glass-overlay { z-index:1100; }
+/* Placement updates left/top while measuring. Keep each label intrinsic
+   at the viewport edge, subject to the skin's existing width limit. */
+.tooltip, .dk-tooltip { width:max-content; }
 .eu-suite-overlay-host .dk-tooltip { z-index:1200; }
 .eu-suite-sr { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important; }
 .eu-suite-skip { position:fixed; top:8px; left:15px; z-index:10001; transform:translateY(-140%); padding:10px 15px; color:var(--suite-ink); background:var(--suite-card); border:1px solid var(--suite-accent); border-radius:8px; }

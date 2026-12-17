@@ -1,0 +1,210 @@
+/* A pressed choice gives up its hover before the selection arrives. */
+:is(.eu-theme,.eu-glass-theme) { --eu-choice-exit: 65ms; }
+:is([data-reduce-motion=true],[data-eu-glass-reduced=true]) { --eu-choice-exit: 0ms; }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  :is(.eu-theme,.eu-glass-theme) { --eu-choice-exit: 0ms; }
+}
+.eu-theme {
+  --eu-nav-text: var(--eu-text);
+  --eu-nav-muted: var(--eu-secondary-text);
+  --eu-nav-hover: var(--eu-hover);
+  --eu-nav-tint: var(--eu-primary);
+  --eu-nav-border: var(--eu-control-border);
+  --eu-nav-key: var(--eu-surface-secondary);
+  --eu-nav-radius: var(--eu-radius-md);
+  --eu-nav-shadow: none;
+}
+.eu-glass-theme {
+  --eu-nav-text: var(--dk-text);
+  --eu-nav-muted: var(--dk-muted);
+  --eu-nav-hover: color-mix(in srgb, var(--dk-hover) 74%, transparent);
+  --eu-nav-tint: var(--dk-accent);
+  --eu-nav-border: var(--dk-control-border);
+  --eu-nav-key: color-mix(in srgb, var(--dk-subtle) 72%, transparent);
+  --eu-nav-radius: 22px;
+  --eu-nav-shadow: inset 0 1px 1px #ffffff45, inset 0 -1px 1px #141d3212;
+}
+.eu-crumbs ol, .eu-crumbs li, .eu-pages {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  color: var(--eu-nav-text);
+  list-style: none;
+  font: 500 var(--eu-type-body)/1.45 var(--eu-font-ui);
+}
+.eu-crumbs ol, .eu-pages { flex-wrap: wrap; }
+.eu-crumbs {
+  --eu-crumb-target: 44px;
+}
+/* A path slot survives changing between a link and the current page. */
+.eu-crumbs li {
+  min-height: var(--eu-crumb-target);
+  overflow-wrap: anywhere;
+  color: var(--eu-nav-muted);
+  transition: color 160ms ease-out;
+}
+.eu-crumbs li[aria-current], .eu-crumbs li:has(:focus-visible) { color: var(--eu-nav-text); }
+.eu-crumbs svg { color: var(--eu-nav-muted); flex: none; }
+:is(.eu-pages,.eu-crumbs) svg { transform: scaleX(var(--eu-inline-sign, 1)); }
+.eu-pages :is(a,button), .eu-crumbs li > :is(a,button,span) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  max-inline-size: 100%;
+}
+.eu-pages :is(a,button) {
+  min-inline-size: min(34px,100%);
+  min-height: 34px;
+  padding: 0 6px;
+  border-radius: var(--eu-nav-radius);
+  color: var(--eu-nav-muted);
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+:is(.eu-pages,.eu-crumbs) :is(a,button) {
+  padding-block: 0;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+/* The real control owns all painted states. Only its hit area extends. */
+.eu-crumbs li > :is(a,button,span) {
+  position: relative;
+  min-height: 32px;
+  min-inline-size: min(var(--eu-crumb-target), 100%);
+  padding-inline: 8px;
+  border-radius: min(var(--eu-nav-radius), 9px);
+  color: inherit;
+  outline: 2px solid transparent;
+  outline-offset: 0;
+  transition: background-color 150ms ease-out, outline-color 120ms ease-out;
+}
+.eu-crumbs :is(a,button)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  block-size: max(100%, var(--eu-crumb-target));
+  margin-block: auto;
+}
+.eu-crumbs :is(a,button):focus-visible,
+.eu-crumbs:focus-visible li[aria-current] > span { outline-color: var(--eu-nav-tint); outline-offset: 0; }
+.eu-pages :is(a,button):focus-visible { outline: 2px solid var(--eu-nav-tint); }
+@media (any-hover: hover) {
+  .eu-crumbs li:has(:is(a,button):hover:not([data-eu-touch] *)) { color: var(--eu-nav-text); }
+  .eu-crumbs :is(a,button):hover:not([data-eu-touch] *,:active) { background-color: var(--eu-nav-hover); }
+  .eu-pages :is(a,button):hover:not(:active:has(.eu-page-number),[aria-disabled],[aria-current],[data-eu-touch] *) {
+    color: var(--eu-nav-text);
+    &:has(> .eu-page-number)::before { opacity: 1; }
+    &:not(:has(> .eu-page-number)) { background-color: var(--eu-nav-hover); }
+  }
+}
+.eu-crumbs :is(a,button):active { background-color: color-mix(in srgb, var(--eu-nav-tint) 16%, transparent); }
+/* 34px face, 44px hit area, 2px between targets even on wrapped rows. */
+.eu-pages { position: relative; justify-content: center; gap: 12px; padding: 5px; box-sizing: border-box; }
+.eu-pages :is(a,button)::after { content: ""; position: absolute; inset: -5px; }
+.eu-glass-theme .eu-pages {
+  --eu-nav-radius: 12px;
+  --eu-nav-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dk-accent) 10%, transparent);
+  --eu-page-fill: var(--dk-glass-selected-fill, var(--dk-selected));
+}
+/* The button survives a window shift. Slide its fading hover with the
+   digit, independently of the marker travelling in the opposite direction. */
+.eu-pages > :has(> .eu-page-number)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--eu-nav-hover);
+  opacity: 0;
+  pointer-events: none;
+}
+.eu-page-marker {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-color: var(--eu-page-fill, color-mix(in srgb, var(--eu-nav-tint) 14%, transparent));
+  box-shadow: var(--eu-nav-shadow);
+}
+.eu-page-number { position: relative; pointer-events: none; }
+.eu-pages [aria-current="page"] {
+  color: color-mix(in srgb, var(--eu-nav-tint) 65%, var(--eu-nav-text));
+  font-weight: 650;
+  cursor: default;
+}
+/* Keep the focus stroke inside the target, clear of its selected neighbour. */
+.eu-pages :is(a,button) { position: relative; }
+.eu-page-stroke { display: none; }
+.eu-pages [aria-disabled] { cursor: default; }
+.eu-pages [aria-disabled] svg { opacity: .42; }
+.eu-pages :is(a,button):focus-visible { outline-offset: -2px; }
+@keyframes eu-page-slide { from { transform: translateX(var(--eu-page-shift)); } }
+@keyframes eu-page-enter { from { opacity: 0; } }
+/* A new number can appear under a stationary pointer. Allow its hover
+   fill only after the 180ms window slide, then fade to the actual state. */
+@keyframes eu-page-arrival { 0%, 60% { opacity: 0; } }
+@keyframes eu-page-focus {
+  from { transform: translateX(var(--eu-page-from, 0)); }
+  to { transform: translateX(0); }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .eu-pages:not([data-reduce-motion=true] *,[data-eu-glass-reduced=true] *) {
+    > :has(> .eu-page-number)::before { transition: opacity 150ms ease-out; }
+    > :is(:active,[aria-current])::before,
+    &:has(> :active) > :is(a,button)::before { transition-duration: var(--eu-choice-exit); }
+    [data-eu-page-motion="slide"],
+    > :has(> .eu-page-number[data-eu-page-motion="slide"])::before {
+      animation: eu-page-slide 180ms cubic-bezier(.2,.75,.25,1);
+    }
+    > :has(> [data-eu-page-motion="enter"])::before { animation: eu-page-arrival 300ms ease-out; }
+    [data-eu-page-motion="enter"] { animation: eu-page-enter 180ms ease-out; }
+  }
+  .eu-pages :is(a,button):focus-visible:not([data-reduce-motion=true] *,[data-eu-glass-reduced=true] *) {
+    outline: none;
+  }
+  .eu-pages :is(a,button):focus-visible:not([data-reduce-motion=true] *,[data-eu-glass-reduced=true] *) > .eu-page-stroke {
+    display: block;
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--eu-nav-tint);
+    border-radius: inherit;
+    pointer-events: none;
+    animation: eu-page-focus 150ms cubic-bezier(.2,.75,.25,1);
+  }
+}
+.eu-kbd {
+  display: inline-block;
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--eu-nav-border);
+  border-radius: 7px;
+  padding: 2px 8px;
+  background: var(--eu-nav-key);
+  box-shadow: inset 0 1px 0 #ffffff19, inset 0 -2px 0 #0001, 0 1px 2px #0001;
+  color: var(--eu-nav-text);
+  font: 550 var(--eu-type-caption)/1.5 var(--eu-font-ui);
+  letter-spacing: .015em;
+  unicode-bidi: isolate;
+}
+:is([data-reduce-motion=true],[data-eu-glass-reduced=true]) :is(.eu-pages,.eu-crumbs) :is(li,a,button,span) { transition: none; }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .eu-pages :is(a,button), .eu-crumbs li, .eu-crumbs li > :is(a,button,span) { transition: none; }
+}
+@media (forced-colors: active) {
+  .eu-crumbs li > :is(a,button,span) { outline-style: none; }
+  .eu-crumbs :is(a,button):focus-visible,
+  .eu-crumbs:focus-visible li[aria-current] > span { outline: 2px solid Highlight; }
+  .eu-pages [aria-current="page"] { border: 2px solid Highlight; }
+  .eu-pages [aria-current="page"]::after { inset: -7px; }
+  .eu-pages [aria-disabled] svg { opacity: 1; color: GrayText; }
+}

@@ -30,6 +30,20 @@
         }
       ],
       "docs": "先在 React 19 项目中安装该次构建的 @ethengod/ui tar 包。传入 initialValues 与真实的异步 save 回调；未包含后端。"
+    },
+    {
+      "name": "ethen-ui-paged-list",
+      "type": "registry:block",
+      "title": "Ethen UI 分页列表",
+      "description": "默认风格的层级导航、本地分页与空状态。",
+      "files": [
+        {
+          "path": "registry/paged-list.tsx",
+          "type": "registry:component",
+          "target": "@components/ethen-paged-list.tsx"
+        }
+      ],
+      "docs": "先安装 @ethengod/ui 接入包。在 Theme 内传入有稳定键的记录、渲染函数和层级路径，筛选变化时用 key 重置页码。服务端分页应直接使用 Pagination。"
     }
   ]
 }

@@ -58,6 +58,7 @@ export function specimens(skin: Skin) {
     ]),
     component(glass ? 'dialog' : 'modal', '模态弹窗', '带标题和确认按钮的弹窗从中心展开。'),
     component(glass ? 'surface' : 'card', '卡片', '只延长标题，保持内容与容器对齐。', false),
+    component('navigation', '分页导航', '当前页保持原位，右箭头指向下一页。'),
     component('skeleton', '骨架加载', '用头像和两行占位表示内容尚未就绪，短行延长一次。'),
   ]
   const actions = [

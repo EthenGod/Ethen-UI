@@ -1,0 +1,197 @@
+.eu-show-navigation, .eu-show-album, .eu-show-shelves {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  color: var(--eu-nav-text);
+}
+.eu-show-photo, .eu-show-shelves button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 6px;
+}
+.eu-show-photo {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: var(--eu-type-caption);
+  color: var(--eu-nav-muted);
+  font-variant-numeric: tabular-nums;
+}
+.eu-show-photo strong { color: var(--eu-nav-text); font-size: var(--eu-type-heading); font-weight: 600; }
+.eu-show-shelves { gap: 4px; }
+.eu-show-shelves button {
+  padding-inline: 10px;
+  border: none;
+  border-radius: var(--eu-nav-radius);
+  background: transparent;
+  color: inherit;
+  font: 500 var(--eu-type-body)/1.45 var(--eu-font-ui);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+.eu-show-shelves button:focus-visible { outline: 2px solid var(--eu-nav-tint); outline-offset: 1px; }
+.eu-show-shelves svg:first-child { color: var(--eu-nav-tint); }
+.eu-show-shelves span { margin-inline-start: auto; color: var(--eu-nav-muted); font-size: var(--eu-type-caption); }
+.eu-show-shelves svg:last-child { color: var(--eu-nav-muted); transform: scaleX(var(--eu-inline-sign, 1)); }
+@media (any-hover: hover) {
+  .eu-show-shelves button:hover:not([data-eu-touch] *) { background-color: var(--eu-nav-hover); }
+}
+.eu-show-shelves button:active { background-color: color-mix(in srgb, var(--eu-nav-tint) 12%, transparent); }
+.eu-show-navigation small {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+  font-size: var(--eu-type-caption);
+  color: var(--eu-nav-muted);
+}
+.eu-show-navigation small span { display: inline-flex; align-items: center; gap: 6px; }
+.eu-show-path { display: flex; align-items: center; }
+/* The current crumb paints the cue when the path receives return focus. */
+.eu-show-path .eu-crumbs:focus-visible { outline: none; }
+.eu-show-tail {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: 4px;
+  font: 500 var(--eu-type-body)/1.45 var(--eu-font-ui);
+}
+.eu-show-tail span { min-inline-size: 44px; text-align: center; }
+.eu-show-tail svg { color: var(--eu-nav-muted); transform: scaleX(var(--eu-inline-sign, 1)); }
+/* Only the photo dissolves. The jump control stays in its own column. */
+.eu-show-frame { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; }
+.eu-show-frame > :is([role="status"],.eu-show-photo) { grid-area: 1 / 1; }
+/* The field owns its border, focus, validation and transitions. The gallery
+   only sizes the number slot. */
+.eu-show-count {
+  grid-area: 1 / 2;
+  display: grid;
+  grid-template-columns: 26px auto;
+  align-items: center;
+  column-gap: 8px;
+  margin: 0;
+  margin-inline-end: 6px;
+  color: var(--eu-nav-muted);
+  font: 500 var(--eu-type-caption)/1.5 var(--eu-font-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.eu-show-count > :is(.eu-field,.dk-field), .eu-show-count button.eu-show-jump {
+  position: relative;
+  width: 26px;
+  min-width: 0;
+  height: 26px;
+  min-height: 0;
+  padding: 0;
+}
+.eu-show-count button.eu-show-jump {
+  overflow: visible;
+  font: inherit;
+  color: var(--eu-nav-tint);
+  background-color: color-mix(in srgb, currentColor 9%, transparent);
+}
+.eu-show-jump b { font-weight: 600; }
+.eu-show-count .eu-show-jump::after, .eu-show-count label {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+}
+.eu-show-count label { opacity: 0; cursor: text; }
+.eu-show-count :is(.eu-field,.dk-field) input {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  min-height: 0;
+  padding: 0;
+  text-align: center;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .eu-show-navigation:not([data-reduce-motion="true"] *,[data-eu-glass-reduced="true"] *) {
+    .eu-show-count :is(.eu-field,.dk-field,.eu-show-jump b) { animation: eu-show-fade-in 150ms ease-out; }
+  }
+}
+.eu-show-navigation [aria-hidden="true"]:is(.eu-show-photo, .eu-show-tail) { pointer-events: none; opacity: 0; }
+
+/* The retained path, live region and pager never move during a page turn. */
+@keyframes eu-show-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes eu-show-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes eu-show-browse {
+  from { translate: calc(var(--eu-browse-offset, 14px) * var(--eu-inline-sign, 1)) 0; }
+  to { translate: 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .eu-show-navigation[data-browse="return"] { --eu-browse-offset: -14px; }
+  .eu-show-navigation[data-browse="enter"] .eu-crumbs :is(svg, li[aria-current]) { animation: eu-show-fade-in 170ms ease-out; }
+  .eu-show-tail { animation: eu-show-fade-out 140ms ease-out; }
+  .eu-show-navigation[data-browse="turn"] [role="status"] .eu-show-photo { animation: eu-show-fade-in 180ms ease-out; }
+  .eu-show-photo[aria-hidden] { animation: eu-show-fade-out 135ms ease-out; }
+  .eu-show-navigation[data-browse="enter"] .eu-show-album,
+  .eu-show-navigation[data-browse="return"] .eu-show-shelves { animation: eu-show-browse 245ms cubic-bezier(.2,.65,.3,1), eu-show-fade-in 245ms cubic-bezier(.2,.65,.3,1); }
+  /* Opacity on a lens ancestor isolates the scene until the final frame.
+     Move the material intact and dissolve only the foreground. */
+  .eu-glass-theme .eu-show-navigation[data-browse="enter"] .eu-show-album,
+  .eu-glass-theme .eu-show-navigation[data-browse="return"] .eu-show-shelves { animation-name: eu-show-browse; }
+  .eu-glass-theme .eu-show-navigation[data-browse="enter"] .eu-show-photo { animation: eu-show-fade-in 180ms ease-out; }
+  .eu-show-shelves button { transition: background-color 140ms ease-out; }
+}
+:is([data-reduce-motion="true"],[data-eu-glass-reduced="true"]) .eu-show-navigation[data-browse] :is(.eu-show-shelves, .eu-show-album, .eu-show-photo, .eu-show-tail, .eu-crumbs svg, .eu-crumbs li[aria-current], button) {
+  animation: none;
+  transition: none;
+}
+
+/* Album controls share the glass pager's corners. Keep the smaller
+   number and its editor on the same outline throughout the swap. */
+.eu-glass-theme .eu-show-navigation {
+  --eu-nav-radius: 12px;
+  --eu-nav-hover: var(--dk-glass-hover-fill, var(--dk-hover));
+}
+.eu-glass-theme .eu-show-count :is(button.eu-show-jump, .dk-field input) {
+  border-radius: 8px;
+}
+@media (forced-colors: none) and (prefers-contrast: no-preference) and (not (prefers-reduced-transparency: reduce)) {
+  .eu-glass-theme .eu-show-navigation {
+    --eu-album-edge: color-mix(in srgb, var(--dk-text) 10%, transparent);
+    --eu-nav-border: var(--eu-album-edge);
+    --eu-nav-key: color-mix(in srgb, var(--dk-surface) 20%, transparent);
+  }
+  .eu-glass-theme .eu-show-navigation :is(.eu-show-shelves button, .eu-show-jump) {
+    box-shadow: inset 0 0 0 1px var(--eu-album-edge), inset 0 1px var(--dk-glass-edge, transparent);
+  }
+  .eu-glass-theme :where(.eu-show-shelves) button {
+    --eu-nav-hover: color-mix(in srgb, var(--dk-text) 10%, transparent);
+    background-color: color-mix(in srgb, var(--dk-surface) 14%, transparent);
+  }
+  .eu-glass-theme .eu-show-count .eu-show-jump:is([data-hovered]:hover, [data-pressed]) {
+    background-color: var(--dk-glass-selected-fill, var(--dk-selected));
+  }
+}
+.eu-glass-theme .eu-show-shelves > .dk-button {
+  justify-content: flex-start;
+  min-height: 48px;
+  padding: 0 10px;
+  border-radius: var(--eu-nav-radius);
+  font-size: var(--eu-type-body);
+}
+
+/* A five-control row needs 228px including the extended hit areas.
+   Give up decorative inset first, keeping both arrow targets intact. */
+.eu-suite-stage:has(> .eu-show-navigation),
+.eu-suite-stage .eu-lg-content:has(> .eu-show-navigation) {
+  padding-inline: clamp(14px, 50% - 116px, 26px);
+}
+.eu-show-navigation { container-type: inline-size; }
+@container (170px <= width < 228px) {
+  .eu-show-navigation .eu-pages:has(> :nth-child(5)) {
+    width: 100%;
+    gap: 10px;
+    > button { min-inline-size: 0; padding-inline: 0; flex: 1 1 0; }
+  }
+}

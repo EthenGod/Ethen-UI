@@ -32,7 +32,7 @@ export async function checkHostTypography(page, origin) {
     await expect((await open('default-card')).locator('.card__description')).toHaveCSS('line-height', '20px')
 
     await expect((await open('list', '32px')).locator('.eu-data-summary')).toHaveCSS('font-size', '24px')
-    await expect((await open('settings', '32px')).locator('.eu-settings-status')).toHaveCSS('font-size', '24px')
+    await expect((await open('settings', '32px')).locator('.eu-settings-badge')).toHaveCSS('font-size', '24px')
     const cover = await open('default-cover-sample', '32px')
     const preview = cover.getByRole('button', { name: '预览封面' })
     const gaps = await preview.evaluate(button => {

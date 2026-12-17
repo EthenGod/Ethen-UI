@@ -1,6 +1,6 @@
 import { memo, useContext, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Code2, Maximize2, SearchX } from 'lucide-react'
-import { GallerySkinContext, ShellButton, ShellSurface } from '../shell/skin.js'
+import { GallerySkinContext, ShellButton, ShellSurface, ShellTooltip } from '../shell/skin.js'
 import { useTheme } from '../../src/theme.js'
 import { useFilterMotion } from './filter-motion.js'
 import type { ShowcaseItem } from './types.js'
@@ -20,10 +20,17 @@ const ComponentCard = memo(function ComponentCard({ item, onInspect, library, ex
     data-eu-glass-host={library === 'glass' ? 'group' : undefined}>
     <header className="eu-suite-card-head">
       <h2 id={'title-' + item.id}>{item.title}</h2>
-      <ShellButton aria-label={'查看 ' + item.name + ' 最小用法'} onPress={event => onInspect(item, 'code', event.target as HTMLButtonElement)}><Code2 size={16} data-eu-icon-action="code" aria-hidden="true" />最小用法</ShellButton>
+      <ShellTooltip label="最小用法">
+        <ShellButton isIconOnly aria-label={'查看 ' + item.name + ' 最小用法'} onPress={event => onInspect(item, 'code', event.target as HTMLButtonElement)}><Code2 size={16} data-eu-icon-action="code" aria-hidden="true" /></ShellButton>
+      </ShellTooltip>
     </header>
     <div className={'eu-show-stage eu-suite-stage ' + (item.stageClassName ?? '')}><Preview /></div>
-    <footer className="eu-suite-card-foot"><code>{item.name}</code><ShellButton aria-label={'放大 ' + item.name + ' 预览'} onPress={event => onInspect(item, 'preview', event.target as HTMLButtonElement)}>展开预览<Maximize2 size={16} data-eu-icon-action="expand" aria-hidden="true" /></ShellButton></footer>
+    <footer className="eu-suite-card-foot">
+      <code>{item.name}</code>
+      <ShellTooltip label="展开预览">
+        <ShellButton isIconOnly aria-label={'放大 ' + item.name + ' 预览'} onPress={event => onInspect(item, 'preview', event.target as HTMLButtonElement)}><Maximize2 size={16} data-eu-icon-action="expand" aria-hidden="true" /></ShellButton>
+      </ShellTooltip>
+    </footer>
   </ShellSurface>
 })
 export interface CollectionControls {

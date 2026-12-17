@@ -1,3 +1,4 @@
+import { gallerySize } from './gallery-inventory.mjs'
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve, join } from 'node:path'
@@ -53,7 +54,7 @@ async function reverseWhileLoading() {
     await gate.requested
     await expect(page.locator('.eu-suite-main')).toHaveAttribute('aria-busy', 'true')
     const cards = page.locator('[data-component]')
-    await expect(cards).toHaveCount(13)
+    await expect(cards).toHaveCount(gallerySize('default'))
     const retainedCards = await cards.count()
     await nav.getByText('默认风格', { exact: true }).click()
     await expect(page.locator('.eu-suite-main')).not.toHaveAttribute('aria-busy', 'true')
@@ -64,7 +65,7 @@ async function reverseWhileLoading() {
     assert.equal(new URL(page.url()).hash, '#default')
     await expect(page.locator('.eu-suite-root')).toHaveAttribute('data-library', 'default')
     await nav.getByText('液态玻璃', { exact: true }).click()
-    await expect(page.locator('[data-component]')).toHaveCount(11)
+    await expect(page.locator('[data-component]')).toHaveCount(gallerySize('glass'))
     await expect(nav.locator('button[aria-pressed=true],button[aria-checked=true]')).toBeFocused()
     evidence.reversal = { retainedCards, reversedTo: 'default', openedAgain: 'glass' }
   } finally { gate.release(); await page.close() }
@@ -77,7 +78,7 @@ async function inspectGallery(library, width, height, preference) {
   try {
     await page.goto(new URL('?' + (preference === 'app' ? 'motion=reduced&' : '') + 'mode=dark#' + library, base).href)
     const cards = page.locator('[data-component]')
-    await expect(cards).toHaveCount(library === 'default' ? 13 : 11)
+    await expect(cards).toHaveCount(gallerySize(library))
     const expand = cards.first().getByRole('button', { name: /放大.*预览/ })
     await expand.click()
     const dialog = page.getByRole('dialog')
@@ -136,7 +137,7 @@ async function inspectGallery(library, width, height, preference) {
     await expect(page.getByText('没有找到组件')).toBeVisible()
     await page.getByRole('button', { name: '清空搜索', exact: true }).click()
     await expect(search).toBeFocused()
-    await expect(cards).toHaveCount(library === 'default' ? 13 : 11)
+    await expect(cards).toHaveCount(gallerySize(library))
     if (width === 1280) {
       const field = page.locator('[data-component="' + (library === 'default' ? 'fields' : 'glass-fields') + '"]')
       await search.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
@@ -172,7 +173,7 @@ async function inspectGallery(library, width, height, preference) {
       await search.fill('输入')
       await expect(cards).toHaveCount(1)
       await search.fill('')
-      await expect(cards).toHaveCount(library === 'default' ? 13 : 11)
+      await expect(cards).toHaveCount(gallerySize(library))
       await search.fill('输入')
       await expect(cards).toHaveCount(1)
       const reversal = await page.evaluate(() => window.filterReversal)
@@ -217,7 +218,7 @@ async function actWhileLoading(openPanel) {
       await expect(page.locator('.eu-suite-root')).toHaveAttribute('data-library', 'default')
       await page.keyboard.press('Escape')
     }
-    await expect(page.locator('[data-component]')).toHaveCount(11)
+    await expect(page.locator('[data-component]')).toHaveCount(gallerySize('glass'))
     if (openPanel) await expect(trigger).toBeFocused()
     else {
       await expect(title).toHaveValue('正在校对一篇文章')

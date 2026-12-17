@@ -1,10 +1,16 @@
 import { useLayoutEffect } from 'react'
+import { observeLocalReflow } from './local-reflow.js'
+import { observeTextReflow } from './text-reflow.js'
 
-type Group = { breaks: number[]; targets: string; collection?: string; defaultOnly?: boolean }
+type Group = { breaks: number[]; targets: string; collection?: string; defaultOnly?: boolean; centered?: boolean }
+const columnBreaks = [600, 1100]
 const gallery: Group[] = [
-  { breaks: [720], targets: '.eu-suite-header-inner > .eu-suite-libraries', defaultOnly: true },
-  { breaks: [700], targets: '.eu-reading-spread > .eu-reading-proof' },
-  { breaks: [600, 1100], targets: '.eu-suite-grid > [data-component]', collection: '.eu-suite-grid' },
+  { breaks: [720], targets: '.eu-suite-header-inner > .eu-suite-libraries', centered: true },
+  { breaks: [700, 720], targets: '.eu-reading-spread > :is(.eu-reading-proof,.eu-reading-controls)' },
+  { breaks: [700, 720], targets: '.eu-suite-components' },
+  { breaks: [600], targets: '.eu-suite-scenes, .eu-reading-spread' },
+  { breaks: [720], targets: '.eu-suite-intro' },
+  { breaks: columnBreaks, targets: '.eu-suite-grid > [data-component]', collection: '.eu-suite-grid' },
 ]
 const album: Group[] = [
   { breaks: [720], targets: '.eu-proof-header-surface > nav', defaultOnly: true },
@@ -12,7 +18,9 @@ const album: Group[] = [
 ]
 const dragged = '[data-dk-glass-contact], [data-dk-glass-dragging], .is-scrubbing'
 const dialog = 'dialog[open], [role=dialog]:not([aria-hidden=true])'
-const neighborhood = 36
+const neighborhood = 52
+const inBuffer = (width: number) => columnBreaks.some(point => Math.abs(width - point) <= 6)
+const columnCount = (width: number) => 1 + columnBreaks.filter(point => width > point).length
 const visible = (rect: DOMRect, y: number, width: number, height: number) =>
   rect.right > 0 && rect.left < width && y + rect.height > 0 && y < height
 
@@ -24,22 +32,42 @@ type Layout = Group & { nodes?: HTMLElement[]; sample?: Snapshot; observer?: Mut
 export function useResponsiveMotion(root: HTMLElement | null, route: 'gallery' | 'album',
   reduced: boolean, skin: string | null) {
   useLayoutEffect(() => {
-    if (!root?.animate || !root.getAnimations || reduced || skin === null) return
+    if (!root || skin === null) return
     const media = matchMedia('(prefers-reduced-motion: reduce)')
-    // The glass segmented track resizes its lens in live layout. Translating the
-    // full sticky nav re-rasterizes that nested optic during the next resize.
+    // The album header still delegates its glass lens to the optical runtime.
     const layouts: Layout[] = (route === 'gallery' ? gallery : album)
       .filter(group => skin === 'default' || !group.defaultOnly).map(group => ({ ...group }))
+    const cards = layouts.find(layout => layout.collection)
+    const grid = cards?.collection ? root.querySelector<HTMLElement>(cards.collection) : null
+    const main = grid?.closest<HTMLElement>('.eu-suite-main')
+    const header = root.querySelector<HTMLElement>('.eu-suite-header')
+    const blocked = () => media.matches || document.hidden || !!document.querySelector(dialog) ||
+      !!root.querySelector(dragged) || getSelection()?.isCollapsed === false
+    const text = !reduced ? observeTextReflow(root, blocked) : undefined
+    const local = !reduced ? observeLocalReflow(root, blocked) : undefined
     const moves = new Map<HTMLElement, Move>()
-    let width = innerWidth, lastHeight = innerHeight, frame = 0
+    let width = innerWidth, frame = 0
     const near = (group: Group, size: number) => group.breaks.some(point => Math.abs(size - point) <= neighborhood)
     const crossed = (group: Group, from: number, to: number) =>
       group.breaks.some(point => (from <= point) !== (to <= point))
     const cancel = (node: HTMLElement) => {
       moves.get(node)?.animation.cancel()
+      node.removeAttribute('data-eu-repacking')
       moves.delete(node)
     }
+    let lastScroll = scrollY
+    let anchor: HTMLElement | undefined
+    let stacked = width <= 700
+    let columns = columnCount(width), releaseFrame = 0
     const invalidate = () => {
+      cancelAnimationFrame(releaseFrame)
+      main?.removeAttribute('data-eu-columns')
+      main?.removeAttribute('data-eu-reading')
+      text?.reset()
+      local?.stop()
+      stacked = innerWidth <= 700
+      columns = columnCount(innerWidth)
+      anchor = undefined
       for (const node of moves.keys()) cancel(node)
       for (const layout of layouts) layout.sample = undefined
     }
@@ -54,6 +82,7 @@ export function useResponsiveMotion(root: HTMLElement | null, route: 'gallery' |
           if (!records.some(record => record.type === 'childList' ? record.target === container
             : (record.target as HTMLElement).parentElement === container)) return
           for (const node of layout.nodes ?? []) if (!container.contains(node) || !node.hasAttribute('data-component')) cancel(node)
+          anchor = undefined
           layout.nodes = undefined
           layout.sample = undefined
         })
@@ -67,15 +96,79 @@ export function useResponsiveMotion(root: HTMLElement | null, route: 'gallery' |
       return move && progress != null ? [move.x * (1 - progress), move.y * (1 - progress)] : [0, 0]
     }
 
-    const review = (initial: boolean) => {
+    // Use the focused card, otherwise the first readable row below the
+    // sticky header. Browser anchoring may have followed a different column.
+    function retainRow(sample: Snapshot) {
+      if (!lastScroll || !header) return
+      // A sticky box can report the scroll correction itself as part of
+      // its bottom edge during WebKit layout. Its height is stable.
+      const edge = header.offsetHeight
+      let first: HTMLElement | undefined
+      let focused: HTMLElement | undefined
+      let retained = false
+      for (const [node, rect] of sample.rects) {
+        const top = rect.top + sample.scroll - lastScroll
+        if (top + rect.height <= edge || top >= sample.height) continue
+        if (node.contains(document.activeElement)) focused = node
+        if (node === anchor) retained = true
+        if (!first && top >= edge - rect.height * .45 && top < edge + 160) first = node
+      }
+      anchor = focused ?? (retained ? anchor : first)
+      if (!anchor) return
+      const old = sample.rects.get(anchor)!
+      const [, dy] = offset(anchor)
+      const shift = anchor.getBoundingClientRect().top - dy - (old.top + sample.scroll - lastScroll)
+      if (Math.abs(shift) >= 2) window.scrollBy({ top: Math.round(shift), behavior: 'instant' })
+    }
+
+    const review = (initial: boolean, settled = false) => {
       const previous = width
       width = innerWidth
-      lastHeight = innerHeight
-      if (!initial && width === previous) return
-      const candidates = layouts.filter(group => near(group, width))
-      if (media.matches || document.hidden) {
+      const animate = !reduced && !media.matches && !!root.animate && !!root.getAnimations
+      const candidates = layouts.filter(group => (animate || group.collection || group.breaks.includes(700)) && near(group, width))
+      if (document.hidden) {
         invalidate()
         return
+      }
+      cancelAnimationFrame(releaseFrame)
+      const beforeStack = stacked
+      const requestedStack = width <= 700
+      // Crossing this line moves the reading proof by a whole form height.
+      // Apply the same reversal buffer as the card grid.
+      const holdReading = main && !settled && Math.abs(width - 700) <= 6 &&
+        Math.abs(previous - 700) <= neighborhood && requestedStack !== stacked
+      if (!holdReading) stacked = requestedStack
+      if (main && Math.abs(width - 700) <= neighborhood) {
+        const flow = stacked ? 'stack' : 'split'
+        if (main.dataset.euReading !== flow) main.dataset.euReading = flow
+      } else main?.removeAttribute('data-eu-reading')
+      const beforeColumns = columns
+      const requested = columnCount(width)
+      const sampled = cards?.sample && cards.sample.width === previous &&
+        Math.abs(previous - width) <= 2 * neighborhood
+      if (!sampled) anchor = undefined
+      // A drag can alternate sides of a breakpoint every frame. Keep
+      // CSS fluid, committing the new count once clear or at rest.
+      if (holdReading || (!settled && sampled && requested !== columns && inBuffer(width))) {
+        // A slow glass frame is not a pause. Require quiet render frames
+        // as well as elapsed time before changing the retained layout.
+        const start = performance.now()
+        let quiet = 0
+        const settle = () => {
+          if (frame || innerWidth !== width) return
+          if (++quiet >= 3 && performance.now() - start >= 96) review(false, true)
+          else releaseFrame = requestAnimationFrame(settle)
+        }
+        releaseFrame = requestAnimationFrame(settle)
+      } else columns = requested
+      if (main && cards && candidates.includes(cards)) {
+        // Never carry the two-column sample across an unsampled jump
+        // from one breakpoint neighbourhood to the other.
+        const sample = width >= columnBreaks[1] - neighborhood ? 'wide-' + columns : String(columns)
+        if (main.dataset.euColumns !== sample) main.dataset.euColumns = sample
+      } else {
+        main?.removeAttribute('data-eu-columns')
+        anchor = undefined
       }
       if (!candidates.length) {
         for (const layout of layouts) {
@@ -89,86 +182,146 @@ export function useResponsiveMotion(root: HTMLElement | null, route: 'gallery' |
         return
       }
 
-      const height = lastHeight, scroll = scrollY
+      const height = innerHeight
       const selection = getSelection()
       const range = selection && !selection.isCollapsed && selection.rangeCount ? selection.getRangeAt(0) : null
+      const snapshot = cards?.sample
+      if (cards && grid && snapshot && sampled && candidates.includes(cards) &&
+          (columns !== beforeColumns || columns !== requested || crossed(cards, previous, width))) {
+        if (!range && !grid.querySelector(dragged + ',:active,[data-filter-exit],[data-filter-reveal]')) retainRow(snapshot)
+      }
+      const scroll = scrollY
       const obsolete = new Set<HTMLElement>()
-      const transfers: { node: HTMLElement; x: number; y: number }[] = []
+      const transfers: { node: HTMLElement; x: number; y: number; fromWidth?: number; toWidth?: number }[] = []
       // Gather geometry before any animation is written back to the DOM.
       for (const layout of layouts) {
         const before = layout.sample
         const adjacent = before?.width === previous && Math.abs(previous - width) <= 2 * neighborhood
-        const crossing = !initial && crossed(layout, previous, width)
+        const crossing = !initial && animate && (layout === cards ? beforeColumns !== columns
+          : layout.breaks.some(point => {
+            if (point === 700) return beforeStack !== stacked
+            if (point === 600) return beforeColumns !== columns
+            return (previous <= point) !== (width <= point)
+          }))
         if (!candidates.includes(layout)) {
           layout.sample = undefined
           if (crossing) for (const node of layout.nodes ?? []) obsolete.add(node)
           continue
         }
+        if (!crossing && layout.collection && grid) {
+          const bounds = grid.getBoundingClientRect()
+          if (bounds.top >= height || bounds.bottom <= 0) {
+            layout.sample = undefined
+            continue
+          }
+        }
         const rects = new Map<HTMLElement, DOMRect>()
         for (const node of targets(layout)) {
           const [dx, dy] = offset(node)
+          const interrupted = layout.centered && crossing && moves.has(node)
+          const liveWidth = interrupted ? node.getBoundingClientRect().width : undefined
+          if (interrupted) cancel(node)
           const rect = node.getBoundingClientRect()
-          const to = new DOMRect(rect.x - dx, rect.y - dy, rect.width, rect.height)
+          const to = interrupted || (!dx && !dy) ? rect : new DOMRect(rect.x - dx, rect.y - dy, rect.width, rect.height)
           rects.set(node, to)
           if (!crossing || !before || !adjacent) {
             if (crossing) obsolete.add(node)
             continue
           }
           const from = before.rects.get(node)
-          const priorY = (from?.top ?? 0) + before.scroll - scroll
+          const priorY = (from?.top ?? 0) + before.scroll - (layout.collection ? lastScroll : scroll)
           obsolete.add(node)
-          if (!from || !visible(from, priorY, before.width, before.height) || !visible(to, to.top, width, height) ||
-              node.matches(':active') || node.closest(dragged) || node.querySelector(dragged) ||
+          if (!from || node.matches(':active') || node.closest(dragged) || node.querySelector(dragged) ||
               range?.intersectsNode(node) || node.getAnimations().some(a => a.id !== 'eu-responsive-reflow' && a.playState === 'running')) continue
-          const x = from.x + dx - to.x, y = priorY + dy - to.y
-          const distance = Math.hypot(x, y)
-          if (distance < 2) continue
-          const limit = Math.min(1, 56 / distance)
-          const horizontal = Math.max(Math.min(0, -to.left), Math.min(x * limit, Math.max(0, width - to.right)))
-          transfers.push({ node, x: horizontal, y: y * limit })
+          const wasVisible = visible(from, priorY + dy, before.width, before.height)
+          const nowVisible = visible(to, to.top, width, height)
+          if (!nowVisible && (!wasVisible || Math.abs(priorY + dy - to.y) > height)) continue
+          // Invert the actual layout change, including the unfinished part
+          // of an interrupted transfer. For a card outside the viewport
+          // only travel to/from the nearest edge, not through hidden rows.
+          // The two header choices spread apart on the second row.
+          // Match their common center and the width, not just the left edge.
+          const x = from.x + dx - to.x + (layout.centered ? (from.width - to.width) / 2 : 0)
+          const origin = wasVisible ? priorY + dy : Math.max(-to.height, Math.min(before.height, priorY + dy))
+          const y = origin - to.y
+          // Keep the surface and its right-aligned controls together. Width
+          // resolves against the live track so subsequent drag ticks remain fluid.
+          const fromWidth = layout.centered ? liveWidth ?? from.width
+            : layout.collection && wasVisible ? (moves.has(node) ? rect.width : from.width) : undefined
+          if (!fromWidth && Math.hypot(x, y) < 1) continue
+          transfers.push({ node, x, y, fromWidth, toWidth: layout.centered ? to.width : undefined })
         }
         layout.sample = { width, height, scroll, rects }
       }
+      lastScroll = scroll
       for (const node of obsolete) cancel(node)
-      for (const { node, x, y } of transfers) {
-        const animation = node.animate({ translate: [`${x}px ${y}px`, '0px 0px'] },
-          { duration: 190, easing: 'cubic-bezier(.2,.7,.24,1)' })
+      for (const { node, x, y, fromWidth, toWidth } of transfers) {
+        const frames: PropertyIndexedKeyframes = { translate: [`${x}px ${y}px`, '0px 0px'] }
+        if (fromWidth) {
+          node.setAttribute('data-eu-repacking', '')
+          frames.width = [fromWidth + 'px', toWidth && width > 720 ? toWidth + 'px' : '100%']
+        }
+        const animation = node.animate(frames,
+          { duration: node.hasAttribute('data-component') ? 245 : 190, easing: 'cubic-bezier(.22,.66,.28,1)' })
         animation.id = 'eu-responsive-reflow'
         moves.set(node, { animation, x, y })
-        animation.onfinish = () => { if (moves.get(node)?.animation === animation) moves.delete(node) }
+        animation.onfinish = () => { if (moves.get(node)?.animation === animation) cancel(node) }
       }
     }
 
     const resize = () => {
       if (frame) return
       const next = innerWidth
-      if (next === width) {
-        const height = innerHeight
-        if (height !== lastHeight) {
-          lastHeight = height
-          for (const layout of layouts) layout.sample = undefined
-        }
-        return
-      }
+      if (next === width) return
       // Outside the sampled neighborhoods, a hard jump goes straight to CSS.
       if (!moves.size && !layouts.some(layout => near(layout, next))) {
+        cancelAnimationFrame(releaseFrame)
+        main?.removeAttribute('data-eu-columns')
+        main?.removeAttribute('data-eu-reading')
+        stacked = next <= 700
+        columns = columnCount(next)
         width = next
-        lastHeight = innerHeight
+        anchor = undefined
         for (const layout of layouts) layout.sample = undefined
         return
       }
-      frame = requestAnimationFrame(() => { frame = 0; review(false) })
+      // WebKit can paint a new grid before an animation frame requested
+      // from resize. Transfer discrete crossings in this resize delivery.
+      if ((main && (next <= 720) !== (width <= 720)) ||
+          (cards?.sample && columnCount(next) !== columns && !inBuffer(next)) ||
+          (main && (next <= 700) !== stacked && Math.abs(next - 700) > 6)) {
+        review(false)
+      } else frame = requestAnimationFrame(() => { frame = 0; review(false) })
     }
     if (layouts.some(layout => near(layout, width))) {
       frame = requestAnimationFrame(() => { frame = 0; review(true) })
     }
+    const rememberScroll = () => {
+      if (frame || width !== innerWidth) return
+      if (Math.abs(lastScroll - scrollY) > 1) anchor = undefined
+      lastScroll = scrollY
+    }
+    const interrupt = (event: Event) => {
+      text?.stop()
+      local?.stop()
+      if (!(event.target instanceof Element)) return
+      for (const node of moves.keys()) if (node.contains(event.target)) cancel(node)
+    }
+    root.addEventListener('pointerdown', interrupt, true)
+    root.addEventListener('keydown', interrupt, true)
+    addEventListener('scroll', rememberScroll, { passive: true })
     addEventListener('resize', resize, { passive: true })
     media.addEventListener('change', invalidate)
     document.addEventListener('visibilitychange', invalidate)
     return () => {
+      root.removeEventListener('pointerdown', interrupt, true)
+      root.removeEventListener('keydown', interrupt, true)
+      removeEventListener('scroll', rememberScroll)
       removeEventListener('resize', resize)
       media.removeEventListener('change', invalidate)
       document.removeEventListener('visibilitychange', invalidate)
+      text?.dispose()
+      local?.dispose()
       cancelAnimationFrame(frame)
       for (const layout of layouts) layout.observer?.disconnect()
       invalidate()

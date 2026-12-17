@@ -74,6 +74,10 @@
     font-weight: 600;
     visibility: hidden;
   }
+  .dk-light-clip[data-covered] {
+    opacity: 0;
+    transition-duration: var(--eu-choice-exit);
+  }
   /* Keep both ends of the lens on the same trajectory when it narrows.
      Ease-out on size alone lets the trailing edge cross the track. */
   [data-dk-selection-ready] > .dk-selection-pane {
@@ -125,6 +129,13 @@
   .dk-button[data-variant='primary'][data-size='default'] { font-size: var(--dk-body); }
   @media (prefers-reduced-motion: no-preference) {
     .dk-button[data-size='icon'][aria-pressed] > svg[fill] { transition: fill var(--dk-fast) ease-out; }
+  }
+  @media (forced-colors: active) {
+    .dk-button { transition: none; }
+  }
+  .dk-button:not(:focus-visible, [data-focus-visible]) {
+    outline: 2px solid transparent;
+    outline-offset: 3px;
   }
   .dk-button[data-focus-visible] {
     outline: 2px solid var(--dk-focus);
@@ -388,5 +399,28 @@
     .dk-switch[data-checked] { background: Highlight; }
     .dk-thumb { background: ButtonText; }
     .dk-switch[data-checked] .dk-thumb { background: HighlightText; }
+  }
+}
+
+/* Share a single optical map across the pagination track, as for segments.
+   The number and selection animations remain independent of its pressure. */
+.eu-glass-theme .eu-pages {
+  width: fit-content;
+  margin-inline: auto;
+  border-radius: 16px;
+  background: var(--dk-subtle);
+  --dk-glass-optics: initial;
+}
+/* Include the 34px faces in the track's intrinsic width. A percentage
+   minimum resolves to zero during fit-content sizing and wraps the last pages. */
+.eu-glass-theme .eu-pages > :is(a,button) { min-inline-size: 34px; }
+@supports (backdrop-filter: blur(1px)) {
+  @media screen and (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
+    .eu-glass-theme .eu-pages {
+      --dk-glass-blur: var(--dk-glass-control-blur);
+      background: color-mix(in srgb, var(--dk-surface) var(--dk-glass-control-tint), transparent);
+      backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-blur))) saturate(145%);
+      box-shadow: var(--dk-glass-control-shadow);
+    }
   }
 }

@@ -182,11 +182,13 @@
     > button:not(
       :disabled,
       [aria-disabled='true'],
+      :active,
       [aria-checked='true'],
       [aria-selected='true']
     ):hover:not(:where([data-eu-touch] *)) {
     color: var(--dk-text);
   }
+  :is(.dk-segments, .dk-tab-list) > button:active { transition: none; }
   :is(.dk-segments, .dk-tab-list) > button:disabled {
     opacity: 0.5;
     cursor: default;
@@ -451,8 +453,17 @@
     border-radius: 999px;
     transition:
       --eu-slider-press-scale 120ms var(--dk-spring, ease-out),
+      outline-color var(--eu-slider-focus-time, 130ms) ease-out,
       box-shadow var(--eu-glass-slider-optical-timing, 200ms ease-in),
       border-color 160ms ease-out;
+  }
+  @media (forced-colors: none) {
+    /* Keep a transition endpoint for Tab exit. A pointer grab clears it immediately. */
+    .dk-slider-thumb {
+      outline: 2px solid transparent;
+      outline-offset: 3px;
+    }
+    .dk-slider-control:has([data-eu-slider-pointer-focus]) .dk-slider-thumb { outline-style: none; }
   }
   .eu-slider-optical-plane { display: none; }
   @media (prefers-reduced-motion: no-preference) {
@@ -574,7 +585,7 @@
           opacity: var(--eu-glass-popup-strength);
           transition: background-color var(--dk-fast) ease-out;
         }
-        select[data-dk-picker] option:enabled:is(:hover:not(:where([data-eu-touch] *)), :focus-visible) {
+        select[data-dk-picker] option:enabled:not(:checked):is(:hover:not(:where([data-eu-touch] *)), :focus-visible) {
           background: var(--dk-glass-hover-fill);
         }
         select[data-dk-picker] option:checked {
@@ -871,6 +882,7 @@
     .dk-slider-control:is(:hover:not(:where([data-eu-touch] *)), .is-scrubbing) .dk-slider-thumb { border-color: var(--dk-accent); }
   }
   @media (forced-colors: active) {
+    .dk-slider-thumb { --eu-slider-focus-time: 0s; }
     .dk-slider-fill-clip {
       forced-color-adjust: none;
       background: Canvas;

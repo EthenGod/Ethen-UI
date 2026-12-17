@@ -1,3 +1,4 @@
+import { gallerySize } from './gallery-inventory.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -380,7 +381,7 @@ try {
   entry.hash = 'default'
   const response = await page.goto(entry.href)
   report.entry = createHash('sha256').update(await response.body()).digest('hex')
-  await expect(page.locator('[data-component]')).toHaveCount(13)
+  await expect(page.locator('[data-component]')).toHaveCount(gallerySize('default'))
   for (const item of cases) await checkOverlay(item)
   for (const width of [1080, 320]) {
     await page.reload()

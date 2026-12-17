@@ -67,6 +67,13 @@
 .eu-theme :where(.tabs__list-container .tabs__list[data-orientation="horizontal"] > .tabs__tab:only-child) {
   --eu-tab-limit: calc(100% - var(--eu-tab-gutter));
 }
+/* The horizontal list ends with a spacer. Do not charge it a second gap. */
+.eu-theme :where(.tabs:not(.tabs--secondary) > .tabs__list-container .tabs__list) {
+  gap: var(--eu-choice-gap);
+}
+.eu-theme :where(.tabs:not(.tabs--secondary) > .tabs__list-container .tabs__list[data-orientation="horizontal"])::after {
+  margin-inline-start: calc(-1 * var(--eu-choice-gap));
+}
 /* A separate icon and count may need their own line. Extra flex items
    would also add gaps when the caller spaces the parts with gap. */
 .eu-theme :where(.tabs__list-container .tabs__list[data-orientation="horizontal"] > .tabs__tab:has(> svg)) {
@@ -78,6 +85,11 @@
   min-width: 0; padding-block: 5px; line-height: 1.15;
 }
 .eu-theme :where(.tabs__panel) { margin-top: 10px; }
+.eu-theme .tabs__panel:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--eu-radius-md);
+}
 /* Shared selection transitions read the previous element's animations.
    A host without that API can still place the indicator immediately. */
 [data-eu-static-selection] :is([data-slot="tabs-indicator"], .tabs__panel) { transition: none; }
@@ -133,7 +145,16 @@
     opacity: 1;
     color: color-mix(in srgb, var(--eu-secondary-text) 60%, var(--eu-text));
   }
+  .eu-theme .tabs:not(.tabs--secondary) > .tabs__list-container .tabs__tab:hover:not(
+    [data-selected], [aria-selected="true"], [data-disabled], [data-pressed], :active, [data-eu-touch] *
+  ) { background-color: color-mix(in srgb, var(--eu-text) 6%, transparent); }
   .eu-theme :where(.tabs__list-container__scroll-prev, .tabs__list-container__scroll-next):hover:not(:where([data-eu-touch] *)) { opacity: 1; color: var(--eu-primary); }
+}
+
+/* Keep the exit shorter than the travelling indicator. */
+.eu-theme .tabs:not(.tabs--secondary) > .tabs__list-container .tabs__tab:is(:active, [data-pressed], [aria-selected="true"]),
+.eu-theme .tabs:not(.tabs--secondary) > .tabs__list-container .tabs__list:has(> .tabs__tab:active) > .tabs__tab {
+  transition: color var(--eu-fast) ease-out, background-color var(--eu-choice-exit) ease-out, outline-color 120ms ease-out;
 }
 
 @media (forced-colors: active) {

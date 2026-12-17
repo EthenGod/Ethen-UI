@@ -239,6 +239,11 @@ export async function checkGallerySearch(browser, base) {
         assert(edges.radius > 0 && edges.mask.includes('linear-gradient'), JSON.stringify(edges))
         const box = await viewport.boundingBox()
         const x = box.x + box.width / 2, y = box.y + box.height * .75
+        if (!narrow) {
+          const sixth = await options.nth(5).boundingBox()
+          const visible = box.y + box.height - sixth.y
+          assert(visible >= sixth.height * .65 && visible < sixth.height, 'Show part of the next suggestion, including its label')
+        }
         const railFrames = narrow ? [] : await checkSecondaryRail(page, viewport, box)
         const cdp = await page.context().newCDPSession(page)
         if (narrow) {

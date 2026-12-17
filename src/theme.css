@@ -66,6 +66,7 @@
   --segment-foreground: var(--eu-text);
   --border: var(--eu-border);
   --separator: var(--eu-border);
+  --eu-choice-gap: 4px;
   --focus: var(--eu-primary);
   --link: var(--eu-primary);
   --backdrop: rgb(16 24 40 / 30%);
@@ -144,7 +145,7 @@
   font-size: var(--eu-control-font-size);
   font-weight: 420;
   letter-spacing: 0;
-  transition: transform var(--eu-enter) var(--eu-spring), background-color var(--eu-fast) ease-out, border-color var(--eu-fast) ease-out, box-shadow var(--eu-fast) ease-out;
+  transition: transform var(--eu-enter) var(--eu-spring), background-color var(--eu-fast) ease-out, border-color var(--eu-fast) ease-out, box-shadow var(--eu-fast) ease-out, outline-color 120ms ease-out;
 }
 .eu-theme :where(.button--primary, .button--danger) { font-weight: 600; }
 .eu-theme :where(.button--sm) { --eu-button-radius: var(--eu-radius-sm); --eu-button-size: 32px; padding-inline: 12px; font-size: var(--eu-type-caption); }
@@ -220,7 +221,29 @@
   .eu-theme :where(.button):is(:active, [data-pressed="true"]) { transition-property: transform; }
 }
 .eu-theme :where(.button):is(:disabled, [aria-disabled="true"]) { box-shadow: none; }
-.eu-theme :where(.button):is([data-focus-visible="true"], :focus-visible) { outline-offset: 3px; }
+/* Keep elevation and keyboard focus independent. An opaque ring spacer
+   paints a dark seam on cards and disappears under a custom box shadow. */
+.eu-theme :is(.button, .accordion__trigger, :where(.tabs:not(.tabs--secondary)) .tabs__tab) {
+  --tw-ring-offset-shadow: 0 0 transparent;
+  --tw-ring-shadow: 0 0 transparent;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+.eu-theme :is(.button, .accordion__trigger, :where(.tabs:not(.tabs--secondary)) .tabs__tab):is(
+  [data-focus-visible="true"], :focus-visible:not([data-focused])
+) { outline-color: var(--focus); }
+.eu-theme .button:is([data-focus-visible="true"], :focus-visible:not([data-focused])) { z-index: 1; }
+.eu-theme .button-group .button:not(.button--primary, .button--danger) { outline-offset: -2px; }
+.eu-theme :is(.accordion__trigger, :where(.tabs:not(.tabs--secondary)) .tabs__tab) {
+  outline-offset: 0;
+  transition: color var(--eu-fast) ease-out, background-color var(--eu-fast) ease-out, outline-color 120ms ease-out;
+}
+@media (forced-colors: active) {
+  .eu-theme :is(.button, .accordion__trigger, :where(.tabs:not(.tabs--secondary)) .tabs__tab) {
+    transition: none;
+    &:is([data-focus-visible="true"], :focus-visible:not([data-focused])) { outline-color: Highlight; }
+  }
+}
 
 /* A host rem grid can shrink the line below the 12px minimum text size. */
 .eu-theme :where(.chip) {
@@ -455,8 +478,9 @@
   .eu-theme .eu-select-field__popover .list-box-item {
     transition: transform var(--eu-enter) var(--eu-ease-out), box-shadow var(--eu-fast) var(--eu-ease-out), background-color var(--eu-fast) var(--eu-ease-out);
   }
-  .eu-theme .eu-select-field__popover :where(.list-box-item[data-selected="true"][data-hovered="true"]:not([data-disabled])) {
-    background-color: var(--accent-soft-hover);
+  .eu-theme .eu-select-field__popover .list-box-item[data-selected="true"] {
+    background-color: var(--accent-soft);
+    transition-property: transform, box-shadow;
   }
 }
 .eu-theme .eu-select-field__popover .list-box-item[data-selected="true"] .label { font-weight: 600; }

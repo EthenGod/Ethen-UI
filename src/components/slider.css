@@ -46,7 +46,22 @@
 .eu-theme :where(.slider[data-orientation="vertical"] .slider__fill) { width: 100%; }
 .eu-theme :where(.slider[data-orientation="vertical"] .slider__marks) { margin-block: var(--eu-slider-edge); }
 
-.eu-theme :where(.slider__thumb) { height: 28px; width: 28px; background: transparent; border-radius: 50%; }
+.eu-theme .slider__thumb { box-shadow: none; height: 28px; width: 28px; background: transparent; border-radius: 50%; }
+/* Draw the cue inside the moving hit box, without a page-colour spacer. */
+.eu-theme .slider__thumb::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border-radius: inherit;
+  border: 2px solid var(--focus);
+  background: var(--eu-surface);
+  pointer-events: none;
+  opacity: 0;
+  scale: .88;
+  transition: opacity 130ms ease-out, scale 130ms ease-out;
+}
+.eu-theme .slider__thumb[data-focus-visible]::before { opacity: 1; scale: 1; }
 .eu-theme :where(.slider__thumb)::after {
   height: 18px;
   width: 18px;
@@ -54,7 +69,14 @@
   background: var(--eu-surface);
   border: 2px solid var(--eu-primary);
   box-shadow: 0 1px 3px #1018281a;
-  transition-property: scale, box-shadow, background-color, border-color;
+  transition: scale 130ms ease-out, box-shadow 130ms ease-out, background-color 130ms ease-out;
+}
+.eu-theme .slider__thumb[data-hovered]:not([data-dragging],[data-focus-visible])::after {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--eu-primary) 18%, transparent);
+}
+.eu-theme .slider__thumb[data-focus-visible]::after {
+  background-color: var(--eu-primary);
+  box-shadow: none;
 }
 .eu-theme :where(.slider__thumb[data-dragging])::after {
   scale: 1.12;
@@ -66,6 +88,7 @@
   .eu-theme :where(.slider__track)::before { outline: 1px solid var(--eu-muted); }
 }
 @media (forced-colors: active) {
+  .eu-theme .slider__thumb::before { display: none; }
   /* Preserve the filled portion and the focus ring when shadows disappear. */
   .eu-theme :where(.slider__track) {
     forced-color-adjust: none;
@@ -79,7 +102,7 @@
   .eu-theme :where(.slider[data-disabled]) { opacity: 1; }
   .eu-theme :where(.slider[data-disabled] .slider__track) { --accent: GrayText; --eu-primary: GrayText; }
   .eu-theme :where(.slider__track)::before { outline-color: var(--eu-primary); }
-  .eu-theme :where(.slider__thumb)::after { box-shadow: none; outline: 1px solid Canvas; }
+  .eu-theme .slider__thumb::after { box-shadow: none; outline: 1px solid Canvas; transition: none; }
   .eu-theme :where(.slider__thumb[data-dragging])::after { background: CanvasText; }
   .eu-theme :where(.slider__thumb[data-focus-visible]) { box-shadow: none; outline: 2px solid Highlight; outline-offset: 1px; }
 }
@@ -88,7 +111,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .eu-theme:not([data-reduce-motion="true"]) .slider__track:not([data-eu-direct]) {
     --eu-slide: 155ms cubic-bezier(.2,.75,.25,1);
-    .slider__thumb { transition: left var(--eu-slide), right var(--eu-slide), bottom var(--eu-slide), top var(--eu-slide), box-shadow 150ms ease-out; }
+    .slider__thumb { transition: left var(--eu-slide), right var(--eu-slide), bottom var(--eu-slide), top var(--eu-slide); }
     .slider__fill { transition: left var(--eu-slide), right var(--eu-slide), bottom var(--eu-slide), top var(--eu-slide), width var(--eu-slide), height var(--eu-slide); }
   }
 }

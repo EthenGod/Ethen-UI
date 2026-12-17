@@ -13,9 +13,30 @@
 | 全局聚焦搜索 | `SpotlightSearch` | `GlassSpotlightSearch` |
 | 下拉 | `SelectField items/value/onValueChange(string \| null)` | `GlassSelect` 内写 `option`，`value/onChange(event)` |
 | 开关 | `ToggleField isSelected/onChange(boolean)` | `GlassSwitch checked/onCheckedChange(boolean)` |
+| 层级路径 | `Breadcrumb` | `GlassBreadcrumb` |
+| 分页导航 | `Pagination` | `GlassPagination` |
+| 按键提示 | `Kbd` | `GlassKbd` |
 | 字段禁用 | `isDisabled` | 原生 `disabled` |
 
 业务代码不依赖 `eu-*` 或 `dk-*` 内部选择器。需要调整布局时传 `className` 或包一层自己的容器。
+
+## 分页导航
+
+在展厅搜索「分页」「面包屑」或「快捷键」，打开「分页导航」试用。点「影集」返回上层，在五张的「山野」和两张的「海岸」之间切换。点右侧当前数字原位输入页码，按 Enter 或手机键盘的前往键跳转，按 Esc 或移开焦点取消。输入和滚轮翻页由展厅示例提供。两套风格分别从对应的组件与样式入口加载，下列属性通用。
+
+- `Breadcrumb` 的 `ancestors` 从根到近列出上级。每项传 `label` 和真实 `href`，仅在应用内切换时改传 `onPress`。当前层用 `current` 独立标记，不重复放入上级。
+- `Pagination` 是受控导航。`page` 从 1 开始，`pageCount` 为总页数。最多显示三个连续页码及前后按钮，零页或单页隐藏。当前页超界时仅修正显示，宿主负责同步数据、筛选重置和请求。用 `onPageChange` 更新本地状态，或传 `hrefForPage` 生成可复制、可新开标签的链接，两者选一。
+- `Kbd` 使用原生键名标记，仅提示已有按键。多个键分开标注，保留读屏可理解的文字。分页与路径均可传 `aria-label` 区分同页多个导航区。
+
+```jsx
+<Breadcrumb ancestors={[{ label: '项目', href: '/projects' }]} current="文件" />
+<Pagination page={page} pageCount={totalPages} onPageChange={setPage} />
+<p role="status">第 {page} 页</p>
+<GlassPagination page={page} pageCount={totalPages} hrefForPage={n => '/files?page=' + n} />
+<GlassKbd>Enter</GlassKbd>
+```
+
+以上两组片段分别放在 `Theme` 和 `GlassTheme` 内。完整的本地列表示例见 [PagedList](registry/paged-list.tsx)。安装包内的 `registry/items/ethen-ui-paged-list.json` 包含同一份源码。按宿主路由设置路径，服务端已分页时不要再次切片。
 
 ## 两种聚焦搜索
 

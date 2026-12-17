@@ -89,6 +89,37 @@ async function exercise(page, id, shot, touch, size, mode) {
     await expect(content.getByRole('status').last()).toHaveText('输入框')
   } else if (id.endsWith('-cover-sample')) {
     await role('textbox').fill('复核影集'); await press(button('预览封面')); await expect(content.locator('output')).toHaveText('复核影集')
+  } else if (id === 'paged-list') {
+    const status = role('status')
+    const next = button('下一页')
+    await next.press('Enter')
+    await expect(content.getByText('记录 11', { exact: true })).toBeVisible()
+    const third = button('第 3 页，共 3 页')
+    await third.press('Enter')
+    await button('显示 20 条').evaluate(el => el.click())
+    await expect(button('第 2 页，共 2 页')).toBeFocused()
+    await expect(status).toHaveText('第 2 / 2 页，共 20 条')
+    await button('显示 25 条').press('Enter')
+    await third.press('Enter')
+    const filter = role('textbox', '筛选记录')
+    await filter.fill('筛选')
+    await expect(filter).toBeFocused()
+    await expect(status).toHaveText('第 2 / 2 页，共 20 条')
+    await filter.clear()
+    for (const total of [6, 0]) {
+      await next.focus()
+      // Simulate a data refresh without moving keyboard focus to the host.
+      await button('显示 ' + total + ' 条').evaluate(el => el.click())
+      await expect(next).toHaveCount(0)
+      await expect(role('link', '目录')).toBeFocused()
+      await expect(status).toHaveText(total ? '第 1 / 1 页，共 6 条' : '暂无内容')
+      await expect(status).toHaveAttribute('aria-atomic', 'true')
+      await button('显示 25 条').press('Enter')
+    }
+    await button('显示 0 条').press('Enter')
+    await expect(button('显示 0 条')).toBeFocused()
+    await expect(content.locator('section')).not.toContainText('没有记录')
+    await expect(status).toHaveText('暂无内容')
   } else if (id.startsWith('readme-') || id === 'starter') {
     await role('textbox', '显示名称').fill('巡检'); await role('switch').press('Space')
     await press(button(id === 'starter' ? '保存设置' : '保存'))
@@ -144,13 +175,22 @@ async function exercise(page, id, shot, touch, size, mode) {
   } else if (id === 'default-resizable' || id === 'manual-layout') {
     await next('separator')
   } else if (id === 'default-tabs') {
-    await role('tab', '浏览').click(); await expect(role('tab', '浏览')).toHaveAttribute('aria-selected', 'true')
+    await role('tab', '最近').press('ArrowRight')
+    await expect(role('tab', '浏览')).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('Tab')
+    await expect(role('tabpanel')).toBeFocused()
+    await expect(role('tabpanel')).toHaveCSS('outline-style', 'solid')
   } else if (id === 'glass-glass-segmented') {
     await role('radio').last().click(); await expect(role('radio').last()).toHaveAttribute('aria-checked', 'true')
   } else if (id === 'glass-glass-tooltip') {
     await page.keyboard.press('Tab'); await button('组件信息').focus(); await expect(page.getByRole('tooltip')).toBeVisible()
   } else if (id === 'glass-glass-surface') {
     await expect(content.getByText('灵感随时可得')).toBeVisible()
+  } else if (id.endsWith('-navigation')) {
+    await expect(role('link', '影集')).toHaveAttribute('href', '/albums')
+    await button('下一页').press('Enter')
+    await expect(role('status')).toHaveText('雪线')
+    await expect(content.locator('kbd')).toHaveCount(2)
   } else if (id === 'default-skeleton' || id === 'glass-glass-skeleton') {
     const region = role('region', '封面')
     await expect(region).toHaveAttribute('aria-busy', 'true')
@@ -200,7 +240,10 @@ async function exercise(page, id, shot, touch, size, mode) {
     await expect(role('alert')).toContainText('请填写名称')
     if (phase === 'after') await expect(content.locator('.eu-page-header')).toContainText('保存失败')
     await shoot(page, shot + '-error'); await field.fill('沿岸校样'); await press(button('保存设置'))
-    await expect(content.getByText('所有更改已保存')).toBeVisible()
+    if (phase === 'after') {
+      await expect(content.locator('.eu-settings-badge')).toHaveText('已同步')
+      await expect(content.locator('.eu-settings-footer [role=status]')).toHaveCount(0)
+    } else await expect(content.getByText('所有更改已保存')).toBeVisible()
   } else if (id === 'list') {
     const row = await content.locator('.eu-data-row').last().evaluate(el => ({ client:el.clientWidth, scroll:el.scrollWidth }))
     report.geometry.push({ shot, row })
@@ -229,8 +272,17 @@ async function exercise(page, id, shot, touch, size, mode) {
     for (const value of ['loading','empty','error']) {
       await state.selectOption(value); await shoot(page, shot + '-' + value)
     }
-    await press(button(/重试/)); await expect(trigger).toBeVisible()
-    const search = content.locator('input[type="search"]'); await search.fill('无匹配'); await press(button('清除筛选')); await expect(trigger).toBeVisible()
+    const search = content.locator('input[type="search"]')
+    const recover = async action => {
+      if (touch) await action.tap()
+      else await action.press('Enter')
+      await expect(trigger).toBeVisible()
+      if (touch) await expect(search).not.toBeFocused()
+      else await expect(search).toBeFocused()
+    }
+    await recover(button(/重试/))
+    await search.fill('无匹配')
+    await recover(button('清除筛选'))
   } else throw new Error('Map the new review case: ' + id)
 }
 try {

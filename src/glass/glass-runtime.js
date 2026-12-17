@@ -87,8 +87,10 @@ export function mountGlass(root, animate = true) {
   const contrast = matchMedia('(prefers-contrast:more)')
   const forced = matchMedia('(forced-colors:active)')
   const opaque = matchMedia('(prefers-reduced-transparency:reduce)')
+  const pageControl = '.eu-pages > :is(button,a[href])'
+  const navigationControl = pageControl + ',.eu-crumbs li > :is(button,a[href])'
   const glassSelector =
-    '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-button:not([data-variant=ghost]),.dk-dialog,.dk-tooltip,.eu-slider-optical-plane,.dk-switch .dk-thumb,.dk-field select'
+    '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-button:not([data-variant=ghost]),.dk-dialog,.dk-tooltip,.eu-slider-optical-plane,.dk-switch .dk-thumb,.dk-field select,.eu-pages'
   // A cached curved surface refracts only the backdrop; foreground content stays exact.
   // It is rebuilt only after a real size change, never on pointer motion or scrolling.
   // The material stylesheet chooses an opaque surface when the browser cannot
@@ -655,7 +657,7 @@ export function mountGlass(root, animate = true) {
   const groupSelector = '[data-eu-glass-host="group"]'
   const contentSurface = '[data-eu-glass-host="surface"]'
   const controlSelector =
-    '.dk-segments>button,.dk-tab-list>button,.dk-button,.dk-field select,.dk-field input,.eu-glass-switch'
+    '.dk-segments>button,.dk-tab-list>button,.dk-button,.dk-field select,.dk-field input,.eu-glass-switch,' + navigationControl
   const interactiveSelector = 'button,a[href],input,select,textarea,label,[contenteditable]:not([contenteditable=false]),[role=option],[role=button],[role=tab],[role=switch],[role=radio],[role=slider],[role=checkbox],summary'
   const surfaceSelector = panelSelector + ',' + hostSelector
   const targetSelector = controlSelector + ',' + interactiveSelector + ',' + surfaceSelector
@@ -907,7 +909,7 @@ export function mountGlass(root, animate = true) {
   // movement into the return spring. Fade the boost to zero by half travel
   // and never slow a press already moving under its own momentum.
   function finishButtonTap({ el, pose, peak, velocity }, g, event) {
-    if (!el.matches('.dk-button:not(:disabled,[aria-disabled="true"],[data-pending])')) return
+    if (!el.matches(':is(.dk-button,' + navigationControl + '):not(:disabled,[aria-disabled="true"],[data-pending])')) return
     const overButton = g.type === 'keyboard'
       ? el.matches(':focus')
       : event?.target instanceof window.Node && el.contains(event.target)
@@ -1315,7 +1317,7 @@ export function mountGlass(root, animate = true) {
     }
     modal = next
   }
-  function placeGlass(target, x, y) {
+  function placeGlass(target, x, y, pressed = false) {
     if (!target?.isConnected) {
       glass.removeAttribute('data-on')
       return
@@ -1328,6 +1330,12 @@ export function mountGlass(root, animate = true) {
       borderRadius: getComputedStyle(target).borderRadius,
     })
     sheen.style.translate = (x - r.left) + 'px ' + (y - r.top) + 'px'
+    // The shared selection pane owns the highlight from press through
+    // selection. Keep the lens physics and ambient light independent.
+    const choice = target.matches('.dk-segments > button,.dk-tab-list > button,[role=group] > .dk-button[aria-pressed]')
+      || (target.matches(pageControl) && target.querySelector('.eu-page-number') !== null)
+    const covered = choice && (pressed || target.matches('[aria-selected=true],[aria-checked=true],[aria-pressed=true],[aria-current=page]'))
+    glass.toggleAttribute('data-covered', covered)
     glass.setAttribute('data-on', '')
     return r
   }
@@ -1335,13 +1343,15 @@ export function mountGlass(root, animate = true) {
     spread.style.translate = (x - r.left) + 'px ' + (y - r.top) + 'px'
   }
   function opticalPlane(surface) {
+    // One track refracts the backdrop. Each page keeps its own spring.
+    if (surface?.matches(pageControl)) return surface.parentElement
     return surface?.matches('.dk-slider-thumb') ? surface.firstElementChild : surface
   }
   function lightSurface(target) {
     const front = interactionTarget(target)
     if (!front || target.closest('option, optgroup, .eu-glass-switch')) return null
     if (front.matches('.dk-slider-input')) return front.parentElement.querySelector('.dk-slider-thumb')
-    if (front.matches(glassSelector + ',.dk-button,.dk-segments>button,.dk-tab-list>button,.dk-field input')) return front
+    if (front.matches(glassSelector + ',.dk-button,.dk-segments>button,.dk-tab-list>button,.dk-field input,' + navigationControl)) return front
     if (!front.matches(hostSelector)) return null
     return front.querySelector(':scope > [data-eu-glass-layer], :scope > [data-eu-glass-decoration] > [data-eu-glass-layer]')
   }
@@ -1376,7 +1386,7 @@ export function mountGlass(root, animate = true) {
     }
     material = next
     if (material) {
-      const bounds = placeGlass(material, pos.x, pos.y)
+      const bounds = placeGlass(material, pos.x, pos.y, !!contact)
       if (contact && bounds) locateSpread(bounds, pos.x, pos.y)
     } else glass.removeAttribute('data-on')
   }
@@ -1412,7 +1422,7 @@ export function mountGlass(root, animate = true) {
     }
     buildTextures()
     lift(target)
-    const bounds = placeGlass(surface, x, y)
+    const bounds = placeGlass(surface, x, y, true)
     if (!bounds) return null
     locateSpread(bounds, x, y)
     pulseTarget = surface

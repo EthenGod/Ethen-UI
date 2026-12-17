@@ -46,7 +46,7 @@ function Print({ title, format, ref }: { title: string; format: string; ref?: (n
     <img src={coast} alt="从国际空间站俯瞰小巴哈马浅滩的沙脊、岛屿与珊瑚礁" width="1280" height="851" draggable={false} />
     <div className="eu-proof-titles">
       <span lang="en">Little Bahama Bank</span>
-      <strong dir="auto" data-long={Array.from(title.trim()).length > 17 || undefined}>{title.trim() || '未命名'}</strong>
+      <strong dir="auto" data-long={Array.from(title.trim()).length > 17 || undefined}><bdi className="eu-reflow-text">{title.trim() || '未命名'}</bdi></strong>
     </div>
   </div>
 }

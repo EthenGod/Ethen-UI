@@ -1,3 +1,4 @@
+import { gallerySize } from './gallery-inventory.mjs'
 // Pass the gallery and review:icons roots, followed by an evidence directory.
 // --baseline also records older builds which do not use the shared stacks yet.
 import assert from 'node:assert/strict'
@@ -81,7 +82,7 @@ try {
     if (mode === '--blocked') await page.route(/MiSansVF.*\.ttf$/, route => route.abort())
     await page.goto(gallery + '#' + skin)
     await expect(page.locator('.eu-suite-root')).toHaveAttribute('data-library', skin)
-    await expect(page.locator('[data-component]')).toHaveCount(skin === 'glass' ? 11 : 13)
+    await expect(page.locator('[data-component]')).toHaveCount(gallerySize(skin))
     await inspect(page, skin, [
       ['brand', 'ui', '.eu-suite-brand'], ['heading', 'ui', 'h1'],
       ['title', 'reading', '.eu-reading-text h3'], ['text', 'ui', '.eu-reading-text p'],

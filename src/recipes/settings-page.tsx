@@ -2,7 +2,6 @@
 
 import { useId, type FormEvent, type ReactNode } from 'react'
 import { Save } from 'lucide-react'
-import { ConfirmationGlyph } from '../components/confirmation-glyph.js'
 import { Button, Notice, PageHeader, Spinner, StatusBadge } from '../components/index.js'
 import { cn } from '../lib/cn.js'
 
@@ -26,7 +25,6 @@ export function SettingsPage({ title, description, children, dirty, pending, onS
   const state = pending ? 'pending' : saveError ? 'error' : dirty ? 'dirty' : 'saved'
   const status = { pending: ['info', '正在保存'], error: ['danger', '保存失败'], dirty: ['warning', '有未保存更改'], saved: ['success', '已同步'] } as const
   const [tone, label] = status[state]
-  const retry = '请检查更改后重试'
   const saving = '保存中…'
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -36,16 +34,13 @@ export function SettingsPage({ title, description, children, dirty, pending, onS
   return (
     <section className={cn('eu-settings-page', className)}>
       <PageHeader title={title} description={description} actions={
-        <span className="eu-settings-badge" data-eu-reserve={status.dirty[1]}>
+        <span id={statusId} role="status" className="eu-settings-badge" data-eu-reserve={status.dirty[1]}>
           <StatusBadge tone={tone}>{label}</StatusBadge>
         </span>
       } />
       <form className="eu-settings-form" onSubmit={submit} aria-busy={pending} aria-describedby={statusId}>
         <div className="eu-settings-sections">{children}</div>
         <footer className="eu-settings-footer">
-          <p id={statusId} className="eu-settings-status" role="status" data-eu-reserve={retry}>
-            <span>{pending ? '正在保存更改…' : saveError ? retry : dirty ? '更改后记得保存' : <><ConfirmationGlyph size={15} />所有更改已保存</>}</span>
-          </p>
           <div className="eu-settings-actions">
             <Button type="button" variant="tertiary" isDisabled={!dirty || pending} onPress={onReset}>重置</Button>
             <Button type="submit" className="eu-settings-save" data-eu-reserve={pending ? saveLabel : saving}

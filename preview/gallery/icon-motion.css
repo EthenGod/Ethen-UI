@@ -17,6 +17,7 @@
 
 /* Search previews. The list owns selection and reduced-motion handling. */
 .eu-spot-item-icon {
+  [data-eu-icon-action="pages"] > :last-child { translate: calc(1.5px * var(--eu-icon-engaged,0)) 0; }
   [data-eu-icon-action="point"] > :last-child { translate: calc(-1.5px * var(--eu-icon-engaged,0)) calc(-1.5px * var(--eu-icon-engaged,0)); }
   [data-eu-icon-action="caret"] > path { translate: calc(3px * var(--eu-icon-engaged,0)) 0; }
   [data-eu-icon-action="toggle"] > circle { translate: calc(7px * var(--eu-icon-engaged,0)) 0; }

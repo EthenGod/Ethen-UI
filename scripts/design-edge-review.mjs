@@ -1,3 +1,4 @@
+import { gallerySize } from './gallery-inventory.mjs'
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -94,7 +95,7 @@ async function enter(page,lib,mode) {
   const skeleton = page.locator('[data-component$="skeleton"]')
   const legacy = phase === 'before' && !await skeleton.count()
   if (!legacy) await expect(skeleton).toHaveCount(1)
-  const count = lib === 'glass' ? 11 : 13
+  const count = gallerySize(lib)
   await expect(page.locator('[data-component]')).toHaveCount(legacy ? count - 1 : count)
   await expect(page.locator('.eu-suite-root')).toHaveAttribute('data-eu-mode',mode)
 }
@@ -281,10 +282,10 @@ async function glassForms(page) {
 async function glassCaptions(page) {
   const narrow = page.viewportSize()
   const parts = {
-    segmented: { '.eu-glass-segment-label > span': 3, '.eu-lg-state': 1 },
+    segmented: { '.eu-glass-segment-label > span': 3 },
     slider: { '.dk-range output > span': 1 },
     select: { '.dk-muted': 1 },
-    buttons: { '.dk-button[data-variant="ghost"]': 1, '.eu-lg-state': 1 },
+    buttons: { '.dk-button[data-variant="ghost"]': 1 },
   }
   try {
     for (const mode of ['light','dark']) {

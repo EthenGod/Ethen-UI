@@ -1,4 +1,5 @@
 import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { NavigationPreview } from './navigation.js'
 import { LevelIcon } from './level-icon.js'
 import { SuccessIcon } from './success-icon.js'
 import { UNSAFE_PortalProvider } from 'react-aria'
@@ -42,7 +43,6 @@ function FavoriteButton({ label, selected, onPress }: { label: string; selected:
 }
 
 function Buttons() {
-  const { reducedMotion } = useTheme()
   const [added, setAdded] = useState(false)
   const [saved, setSaved] = useState(false)
   const [favorite, setFavorite] = useState(false)
@@ -86,7 +86,7 @@ function Buttons() {
     </div>
     <div>
       <GlassButton size="small" isDisabled><Lock data-eu-icon-passive="locked" aria-hidden="true" size={13} />不可用</GlassButton>
-      <span className="eu-lg-state" role="status">{message || (reducedMotion ? '等待操作' : '按下并轻轻拖动')}</span>
+      <span className="eu-suite-sr" role="status">{message}</span>
     </div>
   </div></GlassScene>
 }
@@ -119,14 +119,12 @@ function Range() {
 }
 function Segmented() {
   const [value,setValue] = useState('week')
-  const labels = { day:'今天', week:'这一周', month:'这个月' }
-  return <GlassScene><div className="eu-lg-segmented-demo"><div className="eu-lg-bars" aria-hidden="true">{[.38,.7,.53,.95,.66,.86,.5].map((height,index) => <span key={index} style={{height:(value === 'day' ? .65 : value === 'month' ? 1.12 : 1) * height * 72 + 'px'}} />)}</div><GlassSegmented label="时间范围" value={value} onChange={setValue} options={[{value:'day',label:'日'},{value:'week',label:'周'},{value:'month',label:'月'}]} /><span className="eu-lg-state" role="status">{labels[value as keyof typeof labels]}</span></div></GlassScene>
+  return <GlassScene><div className="eu-lg-segmented-demo"><div className="eu-lg-bars" aria-hidden="true">{[.38,.7,.53,.95,.66,.86,.5].map((height,index) => <span key={index} style={{height:(value === 'day' ? .65 : value === 'month' ? 1.12 : 1) * height * 72 + 'px'}} />)}</div><GlassSegmented label="时间范围" value={value} onChange={setValue} options={[{value:'day',label:'日'},{value:'week',label:'周'},{value:'month',label:'月'}]} /></div></GlassScene>
 }
 function Surface() {
   const [saved, setSaved] = useState(false)
   return <GlassScene><GlassSurface className="eu-lg-surface-demo">
-    <div className="eu-lg-surface-top"><span className="eu-lg-monogram">E</span></div>
-    <div><strong>Ethen UI</strong><span>灵感随时可得</span></div>
+    <div className="eu-lg-surface-top"><span className="eu-lg-monogram" aria-hidden="true">E</span><strong>Ethen UI</strong></div>
     <div className="eu-lg-surface-bottom">
       <span><i />可协作</span>
       <FavoriteButton label="收藏 Ethen UI" selected={saved} onPress={() => setSaved(value => !value)} />
@@ -135,16 +133,16 @@ function Surface() {
 }
 function ModalDemo() {
   const [name,setName] = useState('新的灵感')
-  return <GlassScene><GlassDialog trigger={<><Plus data-eu-icon-action="add" size={16} aria-hidden="true" />新建项目</>} title="新建项目" description="从一个简单的想法开始。" closeLabel="完成" closeButtonLabel="关闭新建项目"><div className="eu-lg-dialog-form"><GlassField label="项目名称" value={name} onChange={event=>setName(event.target.value)} /><GlassSelect label="可见范围" defaultValue="private"><option value="private">仅自己可见</option><option value="team">团队可见</option></GlassSelect></div></GlassDialog></GlassScene>
+  return <GlassScene><GlassDialog trigger={<><Plus data-eu-icon-action="add" size={16} aria-hidden="true" />新建项目</>} title="新建项目" closeLabel="完成" closeButtonLabel="关闭新建项目"><div className="eu-lg-dialog-form"><GlassField label="项目名称" value={name} onChange={event=>setName(event.target.value)} /><GlassSelect label="可见范围" defaultValue="private"><option value="private">仅自己可见</option><option value="team">团队可见</option></GlassSelect></div></GlassDialog></GlassScene>
 }
 function SheetDemo() {
   const switchId = useId()
   const [sync,setSync]=useState(true)
   const [value,setValue]=useState(72)
-  return <GlassScene><GlassDialog variant="sheet" trigger={<><PanelRightOpen size={16} data-eu-icon-action="reveal" aria-hidden="true" />打开侧边面板</>} title="外观与偏好" description="浮动面板，四边保留呼吸空间。"><div className="eu-lg-dialog-form"><GlassSelect label="语言" defaultValue="zh"><option value="zh">简体中文</option><option value="en">English</option></GlassSelect><div className="eu-lg-settings"><div><label htmlFor={switchId}>自动同步</label><GlassSwitch id={switchId} label="面板自动同步" checked={sync} onCheckedChange={setSync}/></div></div><GlassSlider label="强度" value={value} onValueChange={setValue} unit="%" /></div></GlassDialog></GlassScene>
+  return <GlassScene><GlassDialog variant="sheet" trigger={<><PanelRightOpen size={16} data-eu-icon-action="reveal" aria-hidden="true" />打开侧边面板</>} title="外观与偏好"><div className="eu-lg-dialog-form"><GlassSelect label="语言" defaultValue="zh"><option value="zh">简体中文</option><option value="en">English</option></GlassSelect><div className="eu-lg-settings"><div><label htmlFor={switchId}>自动同步</label><GlassSwitch id={switchId} label="面板自动同步" checked={sync} onCheckedChange={setSync}/></div></div><GlassSlider label="强度" value={value} onValueChange={setValue} unit="%" /></div></GlassDialog></GlassScene>
 }
 function TooltipDemo() {
-  const [message,setMessage]=useState('悬停或使用 Tab 聚焦')
+  const [message,setMessage]=useState('')
   const snippet=codeFor('GlassTooltip, GlassButton','<GlassTooltip label="查看组件信息">\n  <GlassButton aria-label="组件信息">信息</GlassButton>\n</GlassTooltip>')
   async function copy() {
     try { await navigator.clipboard.writeText(snippet); setMessage('示例代码已复制') }
@@ -197,6 +195,22 @@ export const glassDemos: ShowcaseItem[] = [
   { id:'glass-skeleton', title:'骨架加载', name:'GlassSkeleton', description:'低对比度软扫光，静态模式保留玻璃色的占位形状。',
     source:'Ethen UI', tags:['骨架','加载','占位','skeleton'], Preview:LoadingPreview,
     code:codeFor('GlassSkeleton','<section aria-label="封面" aria-busy="true">\n  <GlassSkeleton style={{ width: 68, height: 68, borderRadius: 9 }} />\n</section>') },
+  { id: 'glass-navigation', name: 'GlassPagination', title: '分页导航', description: '返回上级影集，按页浏览照片，用键帽提示键盘操作。',
+    source: 'Ethen UI', tags: ['面包屑', '路径', '导航', '快捷键', '键帽', 'GlassBreadcrumb', 'GlassKbd', 'pagination'], Preview: () => <GlassScene><NavigationPreview glass /></GlassScene>,
+    code: `import { useState } from 'react'
+import { GlassTheme, type GlassThemeProps, GlassBreadcrumb, GlassPagination, GlassKbd } from '@ethengod/ui/glass'
+import '@ethengod/ui/glass.css'
+
+export function Album({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
+  const [page, setPage] = useState(1)
+  const photos = ['云海', '雪线', '林间', '薄雾']
+  return <GlassTheme mode={mode}>
+    <GlassBreadcrumb ancestors={[{ label: '影集', href: '/albums' }]} current="山野" />
+    <p role="status">{photos[page - 1]}</p>
+    <GlassPagination page={page} pageCount={photos.length} onPageChange={setPage} />
+    <p><GlassKbd>Tab</GlassKbd> 移动焦点 <GlassKbd>Enter</GlassKbd> 确认</p>
+  </GlassTheme>
+}` },
 ]
 export default function GlassCollection(props: CollectionControls) {
   return <CollectionBrowser {...props} library="glass" items={glassDemos} />

@@ -2,6 +2,7 @@ import { hasLocalFonts } from './local-fonts.js'
 import { StrictMode, Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { headerPairs } from './shell/glass-gesture-policy.json'
 import { createRoot } from 'react-dom/client'
+import { Link } from 'react-aria-components/Link'
 import { ConfirmationGlyph } from '../src/components/confirmation-glyph.js'
 import { ArrowRight, BookOpen, Download, Droplets, Layers2, Moon, Sun } from 'lucide-react'
 import { name as packageName, version as packageVersion } from '../package.json'
@@ -14,8 +15,9 @@ import { repositoryIcon } from './gallery/component-icons.js'
 import { foundationDemos } from './gallery/foundation.js'
 import { initialReading, loadGlassReadingFields, ReadingStudio } from './gallery/reading.js'
 import { CollectionBrowser, type InspectMode, type LibraryStyle } from './gallery/cards.js'
-import { ShellButton, ShellDialog, ShellDownload, ShellSegmented, ShellSurface, ShellToggle } from './shell/skin.js'
+import { ShellButton, ShellDialog, ShellDownload, ShellSegmented, ShellSurface, ShellToggle, ShellTooltip } from './shell/skin.js'
 import { currentLibrary, initialDisplay, SkinLoadNotice, useLibraryRequest } from './shell/library-request.js'
+import { ReflowCopy } from './shell/reflow-copy.js'
 import { useResponsiveMotion } from './shell/responsive-motion.js'
 import { usePreviewAppearance } from './shell/appearance.js'
 import { initialPreferences, previewHref, usePreviewScene } from './shell/preferences.js'
@@ -33,8 +35,6 @@ const GlassSkin = lazy(loadGlassSkin)
 const loading = <p className="eu-preview-loading" role="status">正在加载预览…</p>
 const repository = 'https://github.com/EthenGod/Ethen-UI'
 const archiveName = `${packageName.replace(/^@/, '').replace('/', '-')}-${packageVersion}.tgz`
-const order = ['buttons', 'fields', 'selection', 'select', 'tabs', 'slider', 'card', 'popover', 'modal', 'feedback', 'accordion', 'resizable', 'skeleton']
-const defaultItems = order.flatMap(id => foundationDemos.filter(item => item.id === id))
 const libraryNames = { default: '默认风格组件库', glass: '液态玻璃组件库' } as const
 const collectionOptions = [{ value: 'default', label: '默认风格', icon: <Layers2 data-eu-icon-action="layers" size={16} aria-hidden="true" /> }, { value: 'glass', label: '液态玻璃', icon: <Droplets data-eu-icon-action="drops" size={16} aria-hidden="true" /> }]
 const viewOptions = [{ value: 'preview', label: '效果预览' }, { value: 'code', label: '最小用法' }]
@@ -69,7 +69,7 @@ function Inspector({ item, open, tab, onTab, onOpenChange }: { item: ShowcaseIte
     {tab === 'preview' && Preview
       ? <div className={'eu-show-stage eu-suite-enlarged ' + (item?.stageClassName ?? '')}><Preview /></div>
       : <ScrollArea label={(item?.name ?? '') + ' 最小用法'} className="eu-scroll-code" viewport={<pre className="eu-suite-code" onDragStart={event => event.preventDefault()} />} content={<code />}>{item?.code}</ScrollArea>}
-    {tab === 'preview' && <p className="eu-suite-inspector-note">{item?.description}</p>}
+    {tab === 'preview' && <p className="eu-suite-inspector-note"><ReflowCopy>{item?.description ?? ''}</ReflowCopy></p>}
   </ShellDialog>
 }
 function UsageGuide({ library, open, onOpenChange }: { library: LibraryStyle; open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -81,13 +81,13 @@ function UsageGuide({ library, open, onOpenChange }: { library: LibraryStyle; op
   return <ShellDialog open={open} onOpenChange={onOpenChange} title={libraryNames[library]} description="接入项目" closeLabel="关闭使用指南">
     <div className="eu-suite-guide">
       <section className="eu-suite-install">
-        <div className="eu-suite-guide-heading" data-eu-glass-static=""><h3>安装</h3><p>目标项目使用 React 19、React DOM 19 和 Node.js 22.12 以上版本。</p>
-          <p>{import.meta.env.DEV ? '在组件库源码目录运行 npm pack，将生成的安装包放入目标项目的 vendor/。' : '将下载的安装包放入目标项目的 vendor/，在项目根目录运行：'}</p></div>
+        <div className="eu-suite-guide-heading" data-eu-glass-static=""><h3>安装</h3><p><ReflowCopy>目标项目使用 React 19、React DOM 19 和 Node.js 22.12 以上版本。</ReflowCopy></p>
+          <p><ReflowCopy>{import.meta.env.DEV ? '在组件库源码目录运行 npm pack，将生成的安装包放入目标项目的 vendor/。' : '将下载的安装包放入目标项目的 vendor/，在项目根目录运行：'}</ReflowCopy></p></div>
         {!import.meta.env.DEV && <ShellDownload href={`./downloads/${archiveName}`}>
           <Download size={16} data-eu-icon-action="download" aria-hidden="true" /><span>下载组件库<small>v{packageVersion} · 含源码与规范</small></span>
         </ShellDownload>}
         <pre className="eu-suite-install-command" onDragStart={event => event.preventDefault()}><code>npm install ./vendor/{archiveName}</code></pre>
-        <p data-eu-glass-static="">{hasLocalFonts && "本软件使用了 MiSans 字体。"}接入时从小米官网下载 MiSans，按使用文档在项目内构建字体。</p>
+        <p data-eu-glass-static=""><ReflowCopy>{(hasLocalFonts ? '本软件使用了 MiSans 字体。' : '') + '接入时从小米官网下载 MiSans，按使用文档在项目内构建字体。'}</ReflowCopy></p>
       </section>
       <section className="eu-suite-guide-example">
         <div className="eu-suite-guide-code-title"><h3>最小用法</h3><CopyCode code={code} /></div>
@@ -159,6 +159,23 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
     if (library === requestedLibrary) return
     let stale = false
     let observer: MutationObserver | undefined
+    let finishCapture: (() => void) | undefined
+    const animate = library && !reduced && !document.hidden &&
+      !matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)').matches
+    async function settleSelector() {
+      if (!animate) return
+      // The glass pane measures the checked button in a mutation observer.
+      // Let it update before reading the outgoing selector's transitions.
+      await Promise.resolve()
+      const selector = shell.current?.querySelector('.eu-suite-libraries')
+      const selection = selector?.getAnimations?.({ subtree: true }).filter(animation => {
+        if (animation.playState !== 'running' || !('transitionProperty' in animation)) return false
+        if (animation.transitionProperty === 'background-color' || animation.transitionProperty === 'opacity') return true
+        const layer = (animation.effect as KeyframeEffect | null)?.target
+        return animation.transitionProperty === 'transform' && layer?.matches('.eu-suite-segmented,.dk-selection-pane')
+      })
+      if (selection) await Promise.allSettled(selection.map(animation => animation.finished))
+    }
     function applyWhenClosed() {
       if (stale || currentLibrary() !== requestedLibrary) return
       const root = shell.current?.closest('.eu-suite-root')
@@ -181,16 +198,31 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       } else if (origin) {
         restore.current = { selector: '.eu-suite-libraries button:is([aria-pressed="true"],[aria-checked="true"])' }
       }
-      startTransition(() => { setLibrary(requestedLibrary); setQuery('') })
+      const commit = () => startTransition(() => { setLibrary(requestedLibrary); setQuery('') })
+      if (!animate || !document.startViewTransition || document.hidden) return commit()
+      // Wait for the actual skin commit, including lazy children. Fading the
+      // live shell itself would isolate every glass backdrop for a frame.
+      const swap = document.startViewTransition(() => {
+        if (stale || currentLibrary() !== requestedLibrary) return
+        return new Promise<void>(resolve => {
+          finishCapture = resolve
+          commit()
+        })
+      })
+      void swap.ready.catch(() => {}) // A reversal may skip the snapshot.
     }
-    if (requestedLibrary === 'glass') void loadGlassSkin().then(applyWhenClosed, () => {
+    const loaded = requestedLibrary === 'glass' ? loadGlassSkin() : undefined
+    void Promise.all([loaded, settleSelector()]).then(applyWhenClosed, () => {
       if (stale || currentLibrary() !== 'glass') return
       returnToDefault()
       setLibrary('default')
     })
-    else applyWhenClosed()
-    return () => { stale = true; observer?.disconnect() }
-  }, [library, requestedLibrary, returnToDefault, setLibrary])
+    return () => {
+      stale = true
+      observer?.disconnect()
+      finishCapture?.()
+    }
+  }, [library, requestedLibrary, returnToDefault, setLibrary, reduced])
   function choose(next: LibraryStyle) {
     if (next === requestedLibrary) return
     focusOrigin.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -227,7 +259,9 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       <div className="eu-suite-header-actions">
         <ShellButton variant="secondary" data-gallery-focus="guide" className="eu-suite-doc-button" aria-haspopup="dialog" onPress={() => setGuideOpen(true)}>接入项目<BookOpen size={16} data-eu-icon-action="book" aria-hidden="true" /></ShellButton>
         <ShellButton isIconOnly data-eu-theme-toggle="" className="eu-suite-icon-button" aria-label={target === 'dark' ? '切换浅色模式' : '切换深色模式'} onPress={() => setMode(target === 'dark' ? 'light' : 'dark')}>{target === 'dark' ? <Sun size={18} data-eu-icon-action="day" aria-hidden="true" /> : <Moon size={18} data-eu-icon-action="night" aria-hidden="true" />}</ShellButton>
-        <a href={repository} target="_blank" rel="noreferrer" className="eu-suite-repository" aria-label="打开 GitHub 仓库" title="GitHub 仓库">{repositoryIcon}</a>
+        <ShellTooltip label="GitHub 仓库" placement="bottom">
+          <Link href={repository} target="_blank" rel="noreferrer" className="eu-suite-repository" aria-label="打开 GitHub 仓库">{repositoryIcon}</Link>
+        </ShellTooltip>
       </div>
     </div></header>
     <main className="eu-suite-main" aria-busy={requestedLibrary !== library || undefined}>
@@ -237,16 +271,18 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
             <a className="eu-suite-sample-link" href={previewHref(library, true, { mode, reduced, scene })}><ArrowRight size={16} aria-hidden="true" data-eu-icon-direction="forward" />交互样板</a>
             {library === 'glass'
               ? <GlassGallerySearch onSelect={openSearchResult} defaultOpen={searchOnArrival} />
-              : <GallerySearch items={defaultItems} onSelect={openSearchResult} defaultOpen={searchOnArrival} />}
+              : <GallerySearch items={foundationDemos} onSelect={openSearchResult} defaultOpen={searchOnArrival} />}
           </div>
         </div>
         {library === 'glass' && <div className="eu-suite-scenes" role="group" aria-label="玻璃背景">
           <span>背景</span>
           {[{ id: 'ribbon', label: '蓝灰' }, { id: 'blue', label: '海蓝' }, { id: 'neutral', label: '银灰' }].map(item =>
-            <ShellButton isIconOnly variant="secondary" key={item.id} className="eu-suite-scene"
-              aria-label={item.label + '背景'} title={item.label} aria-pressed={scene === item.id} onPress={() => setScene(item.id)}>
-              <span aria-hidden="true" className={'eu-suite-swatch eu-suite-scene-' + item.id}><ConfirmationGlyph size={14} className="eu-swatch-check" strokeWidth={2.5} /></span>
-            </ShellButton>)}
+            <ShellTooltip label={item.label} key={item.id}>
+              <ShellButton isIconOnly variant="secondary" className="eu-suite-scene"
+                aria-label={item.label + '背景'} aria-pressed={scene === item.id} onPress={() => setScene(item.id)}>
+                <span aria-hidden="true" className={'eu-suite-swatch eu-suite-scene-' + item.id}><ConfirmationGlyph size={14} className="eu-swatch-check" strokeWidth={2.5} /></span>
+              </ShellButton>
+            </ShellTooltip>)}
         </div>}
       </section>
       {library === 'default' && loadFailed && <SkinLoadNotice retry={() => choose('glass')} pending={requestedLibrary === 'glass'} freshHref={previewHref('glass', false, { mode, reduced, scene })} />}
@@ -254,9 +290,9 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       <section id="components" className="eu-suite-components" data-filtering={query.trim() ? '' : undefined} tabIndex={-1} aria-label={libraryNames[library]}>
         {library === 'glass'
           ? <GlassCollection query={query} onQueryChange={setQuery} onInspect={inspect} />
-          : <CollectionBrowser library="default" items={defaultItems} query={query} onQueryChange={setQuery} onInspect={inspect} />}
+          : <CollectionBrowser library="default" items={foundationDemos} query={query} onQueryChange={setQuery} onInspect={inspect} />}
       </section>
-      <footer className="eu-suite-footer"><span>Ethen UI <span>/</span> {library === 'default' ? '默认风格' : '液态玻璃'}</span><div><ShellToggle label="减少动态效果" checked={reduced} onChange={setReduced} /><ShellButton aria-pressed={mode === 'system'} onPress={() => setMode('system')}>跟随系统主题</ShellButton></div></footer>
+      <footer className="eu-suite-footer"><span>Ethen UI <span>/</span> {library === 'default' ? '默认风格' : '液态玻璃'}</span><div><ShellToggle label="减少动态效果" checked={reduced} onChange={setReduced} /></div></footer>
     </main>
     <Inspector item={inspected} open={inspectorOpen} tab={inspectorTab} onTab={setInspectorTab} onOpenChange={setInspectorOpen} />
     <UsageGuide library={library} open={guideOpen} onOpenChange={setGuideOpen} />

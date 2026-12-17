@@ -1,3 +1,4 @@
+import { gallerySize } from './gallery-inventory.mjs'
 // Photograph the actual production entry, inspectors and samples. Full-size JPEGs
 // stay outside the package. Run once per revision with the same viewport matrix.
 import assert from 'node:assert/strict'
@@ -58,7 +59,7 @@ async function gallery(page, library, size, mode, touch) {
   const cards = page.locator('[data-component]')
   // The glass route mounts from a separate chunk after document load.
   await cards.first().waitFor({ state: 'attached' })
-  await expect(cards).toHaveCount(library === 'glass' ? 11 : 13)
+  await expect(cards).toHaveCount(gallerySize(library))
   if (mode === 'dark') await page.getByRole('button', { name: '切换深色模式' }).click()
   await page.locator('.eu-reading-proof img').evaluate(img => img.decode())
   await photograph(page, prefix + '-gallery')

@@ -1,3 +1,4 @@
+import { collections, gallerySize } from './gallery-inventory.mjs'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
@@ -12,13 +13,15 @@ import { checkSpotlightInput } from './check-spotlight-input.mjs'
 import { checkFocusSearch } from './check-focus-search.mjs'
 import { checkSpotlightPresence } from './check-spotlight-presence.mjs'
 import { checkGallerySearch } from './check-gallery-search.mjs'
+import { checkNavigationFeedback } from './check-navigation-feedback.mjs'
+import { checkChoiceFeedback } from './check-choice-feedback.mjs'
 import { checkOverlayInput } from './check-overlay-input.mjs'
 import { checkSampleMotion } from './check-sample-motion.mjs'
 import { checkMotionFallbacks, checkObserverFallbacks } from './check-motion-fallbacks.mjs'
 import { checkGallerySkeleton } from './check-gallery-skeleton.mjs'
 import { checkInlineDirection } from './check-inline-direction.mjs'
-import { checkInputCapabilities } from './check-input-capabilities.mjs'
-import { checkResponsiveGallery } from './check-responsive-gallery.mjs'
+import { checkCompactTargets, checkInputCapabilities } from './check-input-capabilities.mjs'
+import { checkCompactGallery, checkResponsiveGallery } from './check-responsive-gallery.mjs'
 import { checkGalleryIconStates } from './check-gallery-icon-states.mjs'
 import { checkGalleryIcons } from './check-gallery-icons.mjs'
 import { checkGlassContentPose } from './check-glass-content-pose.mjs'
@@ -128,10 +131,6 @@ async function fresh(width = 1440, height = 1000, url = baseUrl) {
   await expect(cards()).toHaveCount(collections[library].ids.length)
   await fontsReady()
   await frames()
-}
-const collections = {
-  default: { label: '默认风格', title: '默认风格组件库', ids: ['buttons', 'fields', 'selection', 'select', 'tabs', 'slider', 'card', 'popover', 'modal', 'feedback', 'accordion', 'resizable', 'skeleton'] },
-  glass: { label: '液态玻璃', title: '液态玻璃组件库', ids: ['glass-buttons', 'glass-fields', 'glass-select', 'glass-switch', 'glass-slider', 'glass-segmented', 'glass-surface', 'glass-dialog', 'glass-sheet', 'glass-tooltip', 'glass-skeleton'] },
 }
 const networkRequests = []
 const card = id => page.locator(`[role="article"][data-component="${id}"]`)
@@ -538,7 +537,7 @@ try {
       }).map(element => element.parentElement.getAttribute('data-component')),
       globalAppShells: [...document.querySelectorAll('.eu-app-shell, .eu-app-sidebar')].filter(element => !element.closest('[role="article"][data-component]')).length,
     }))
-    assert.equal(layout.totalCards, 13)
+    assert.equal(layout.totalCards, gallerySize('default'))
     assert(layout.visibleStages.length >= 3, `Three live previews must be visible on the first desktop screen: ${JSON.stringify(layout)}`)
     assert.equal(layout.globalAppShells, 0, 'The site must remain a component gallery')
     for (const id of collections.default.ids) await expect(card(id)).toBeAttached()
@@ -552,7 +551,7 @@ try {
     await expect(card('glass-switch').locator('.eu-lg-settings > div').first()).toHaveCSS('border-bottom-width', '1px')
     await noOverflow('desktop glass collection')
     await screenshot('gallery-glass-light.png')
-    return { ...layout, glassCards: 11 }
+    return { ...layout, glassCards: gallerySize('glass') }
   })
 
   await check('catalog-suggestions-composition-and-dismissal', () => checkGallerySearch(browser, baseUrl))
@@ -561,9 +560,88 @@ try {
   await check('inline-mask-and-gallery-spotlight', () => checkFocusSearch(browser, baseUrl))
   await check('search-and-theme-without-web-animations', () => checkMotionFallbacks(browser, baseUrl))
   await check('controls-without-layout-observers', () => checkObserverFallbacks(browser, baseUrl))
+  await check('choice-hover-yields-to-selection', () => checkChoiceFeedback(browser, baseUrl))
+  await check('navigation-focus-wheel-and-hierarchy', () => checkNavigationFeedback(browser, baseUrl))
+  await check('navigation-path-pagination-and-keyboard-hints', async () => {
+    for (const skin of ['default', 'glass']) {
+      await fresh(320, 720, baseUrl + '#' + skin)
+      const demo = card(skin === 'glass' ? 'glass-navigation' : 'navigation')
+      const button = name => demo.getByRole('button', { name, exact: true })
+      if (skin === 'glass') {
+        const radius = await card('glass-segmented').getByRole('radio', { checked: true }).evaluate(el => getComputedStyle(el).borderRadius)
+        await expect(demo.locator('.eu-pages [aria-current]')).toHaveCSS('border-radius', radius)
+      }
+      await search().fill('Kbd')
+      await expect(cards()).toHaveCount(1)
+      await search().press('Escape')
+      await expect(demo.locator('kbd')).toHaveText(['Tab', 'Enter'])
+      const next = button('下一页')
+      const hint = demo.locator('small')
+      const hintTop = () => hint.evaluate(el => el.offsetTop)
+      const initialTop = await hintTop()
+      const rootPosition = () => demo.locator('.eu-crumbs li:first-child > :first-child').evaluate(el => {
+        const text = document.createRange()
+        text.selectNodeContents(el)
+        const box = text.getBoundingClientRect(), card = el.closest('[data-component]').getBoundingClientRect()
+        return [Math.round(box.left - card.left), Math.round(box.top - card.top)]
+      })
+      const initialPath = await rootPosition()
+      async function checkPager(count) {
+        const pager = demo.locator('.eu-pages')
+        await pager.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+        const targets = pager.locator('button')
+        const rows = await targets.evaluateAll(nodes => nodes.map(node => node.offsetTop))
+        assert.equal(rows.length, count)
+        assert.equal(new Set(rows).size, 1)
+        // Measure the resting face after the key-release spring settles.
+        await expect(pager.locator('[data-dk-glass-motion]')).toHaveCount(0)
+        await checkCompactTargets(targets, 34)
+      }
+      await checkPager(5)
+      const third = button('第 3 页，共 5 页')
+      await button('第 2 页，共 5 页').focus()
+      await page.keyboard.press('Tab')
+      await expect(third).toBeFocused()
+      await expect(third).not.toHaveAttribute('aria-current')
+      await expect(third.locator('.eu-page-stroke')).toHaveCSS('animation-name', 'eu-page-focus')
+      await page.keyboard.press('Enter')
+      await expect(third).toBeFocused()
+      await expect(third).toHaveAttribute('aria-current', 'page')
+      await expect(demo.getByRole('status')).toHaveText('风口第 3 / 5 张')
+      await expect(demo.getByRole('status').locator('.eu-show-photo')).toHaveCSS('translate', 'none')
+      for (let index = 0; index < 3; index++) await next.press('Enter')
+      await expect(next).toBeFocused()
+      await expect(next).toBeDisabled()
+      await expect(demo.getByRole('status')).toContainText('云海')
+      await button('影集').click()
+      await expect(button('海岸')).toBeVisible()
+      assert.deepEqual(await rootPosition(), initialPath)
+      assert.equal(await hintTop(), initialTop, 'Opening the album list must not shift keyboard hints')
+      await button('海岸').click()
+      await expect(demo.getByRole('navigation', { name: '面包屑' })).toBeFocused()
+      await expect(demo.getByRole('status')).toContainText('潮汐')
+      await expect(button('上一页')).toBeDisabled()
+      await checkPager(4)
+      assert.deepEqual(await rootPosition(), initialPath)
+      await next.press('Space')
+      await expect(demo.getByRole('status')).toContainText('灯塔')
+      await expect(next).toBeDisabled()
+      await checkPager(4)
+      // A host may switch direction without changing the document language.
+      const arrows = demo.locator('.eu-pages svg, .eu-crumbs svg')
+      await expect(arrows).toHaveCount(3)
+      for (const dir of ['rtl', 'ltr']) {
+        await demo.evaluate((el, dir) => { el.dir = dir }, dir)
+        const signs = await arrows.evaluateAll(nodes => nodes.map(svg =>
+          new DOMMatrixReadOnly(getComputedStyle(svg).transform).a))
+        assert.deepEqual(signs, Array(3).fill(dir === 'rtl' ? -1 : 1))
+      }
+    }
+  })
   await check('both-gallery-skeletons-loading-geometry-and-retry', () => checkGallerySkeleton(browser, baseUrl))
   await check('switch-and-segment-direction', () => checkInlineDirection(browser, baseUrl))
   await check('mouse-touch-and-mixed-input', () => checkInputCapabilities(browser, baseUrl))
+  await check('compact-gallery-layout-and-skin-transition', () => checkCompactGallery(browser, baseUrl))
   await check('responsive-gallery-breakpoints-and-native-code', () => checkResponsiveGallery(browser, baseUrl))
   await check('gallery-icons-favorite-and-expand-states', () => checkGalleryIconStates(browser, baseUrl))
   await checkGalleryIcons({ browser, baseUrl, check })
@@ -602,8 +680,8 @@ try {
     await page.getByRole('button', { name: '清空搜索', exact: true }).click()
     await expect(search()).toBeFocused()
     await expect(search()).toHaveValue('')
-    await expect(cards()).toHaveCount(13)
-    await expect(count).toHaveText('13 个组件')
+    await expect(cards()).toHaveCount(gallerySize('default'))
+    await expect(count).toHaveText(gallerySize('default') + ' 个组件')
     await search().fill('Field')
     await chooseLibrary('glass')
     await search().fill('滑块')
@@ -617,24 +695,24 @@ try {
     await page.getByRole('button', { name: '清空搜索', exact: true }).click()
     await expect(search()).toHaveValue('')
     await expect(search()).toBeFocused()
-    await expect(count).toHaveText('11 个组件')
+    await expect(count).toHaveText(gallerySize('glass') + ' 个组件')
     await search().fill('按钮')
     await page.getByRole('button', { name: '清空组件搜索', exact: true }).click()
     await expect(search()).toBeFocused()
-    await expect(cards()).toHaveCount(11)
+    await expect(cards()).toHaveCount(gallerySize('glass'))
     await fresh(1440, 1000, baseUrl + '#glass')
     await expectSelected(libraryChoice('glass'))
     await page.evaluate(() => { location.hash = 'default' })
     await expect(root()).toHaveAttribute('data-library', 'default')
-    await expect(cards()).toHaveCount(13)
+    await expect(cards()).toHaveCount(gallerySize('default'))
     await expect(page).toHaveTitle('默认风格组件库 — Ethen UI')
-    return { collections: 2, counts: { default: 13, glass: 11 }, hashEntry: '#glass' }
+    return { collections: 2, counts: { default: gallerySize('default'), glass: gallerySize('glass') }, hashEntry: '#glass' }
   })
 
   await check('default-buttons-fields-and-selection', async () => {
     await fresh()
     const status = card('buttons').getByRole('status')
-    await expect(status).toHaveText('等待操作')
+    await expect(status).toBeEmpty()
     await card('buttons').getByRole('button', { name: '试试点击', exact: true }).click()
     await expect(card('buttons').getByRole('button', { name: '处理中', exact: true })).toBeVisible()
     await expect(status).toHaveText('正在处理')
@@ -797,7 +875,7 @@ try {
         const item = card(id)
         const name = await item.locator('footer code').innerText()
         const trigger = item.getByRole('button', { name: `查看 ${name} 最小用法`, exact: true })
-        await expect(trigger).toHaveText('最小用法')
+        await expect(trigger.locator('svg[data-eu-icon-action="code"]')).toBeVisible()
         await trigger.click()
         const dialog = inspector()
         await assertDialogFits(dialog)
@@ -1119,10 +1197,10 @@ try {
     const month = group.getByRole('radio', { name: '月', exact: true })
     await expect(month).toBeFocused()
     await expect(month).toBeChecked()
-    await expect(card('glass-segmented').getByRole('status')).toHaveText('这个月')
+    await expect(card('glass-segmented').getByRole('status')).toHaveCount(0)
     await month.press('Home')
     await expect(group.getByRole('radio', { name: '日', exact: true })).toBeFocused()
-    await expect(card('glass-segmented').getByRole('status')).toHaveText('今天')
+    await expect(group.getByRole('radio', { name: '日', exact: true })).toBeChecked()
     await page.keyboard.press('End')
     await expect(month).toBeChecked()
     await expect(card('glass-segmented').locator('.dk-selection-pane')).toHaveCount(1)
@@ -1402,9 +1480,8 @@ try {
   })
 
   await check('system-theme-propagates-to-both-collections', async () => {
-    await fresh()
-    await page.getByRole('button', { name: '跟随系统主题', exact: true }).click()
-    await expect(page.getByRole('button', { name: '跟随系统主题', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await fresh(1440, 1000, baseUrl + '?mode=system')
+    await expect(page.getByRole('button', { name: '跟随系统主题', exact: true })).toHaveCount(0)
     await page.emulateMedia({ colorScheme: 'dark' })
     await expect(root()).toHaveAttribute('data-eu-mode', 'dark')
     await chooseLibrary('glass')
@@ -1413,7 +1490,7 @@ try {
     await expect(root()).toHaveAttribute('data-eu-mode', 'light')
     await expectGlassThemeState('data-dk-mode', 'light')
     await page.getByRole('button', { name: '切换深色模式', exact: true }).click()
-    await expect(page.getByRole('button', { name: '跟随系统主题', exact: true })).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.getByRole('button', { name: '跟随系统主题', exact: true })).toHaveCount(0)
     await expect(root()).toHaveAttribute('data-eu-mode', 'dark')
     await chooseLibrary('default')
     await expect(root()).toHaveAttribute('data-eu-mode', 'dark')
@@ -1491,7 +1568,7 @@ try {
       await expect(page.getByRole('heading', { name: '没有找到组件', exact: true })).toBeVisible()
       await page.getByRole('button', { name: '清空组件搜索', exact: true }).click()
       await expect(search()).toBeFocused()
-      await expect(cards()).toHaveCount(11)
+      await expect(cards()).toHaveCount(gallerySize('glass'))
       await noOverflow(`${width} recovered search`)
       return { measurements, dialog: dimensions, sheetGaps }
     })

@@ -840,6 +840,63 @@
       "example": "<FieldGroup legend=\"基本资料\"><Field label=\"名称\" name=\"name\" /></FieldGroup>"
     },
     {
+      "name": "Breadcrumb",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "层级路径与上级导航 面包屑 breadcrumb",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/navigation/index.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<Breadcrumb ancestors={[{label:\"影集\", href:\"/albums\"}]} current=\"山野\" />"
+    },
+    {
+      "name": "Pagination",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "按页查看记录 分页 pagination",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/navigation/index.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<Pagination page={page} pageCount={pages} onPageChange={setPage} />"
+    },
+    {
+      "name": "Kbd",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "展示键盘按键与快捷键提示 键帽 keyboard kbd",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/navigation/index.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<Kbd>Enter</Kbd>"
+    },
+    {
       "name": "DialogPanel",
       "library": "default",
       "category": "composition",
@@ -1706,6 +1763,75 @@
       "sourcePath": "src/glass/search.tsx",
       "docs": "COMPONENTS.md",
       "example": "<GlassSpotlightSearch items={items} onSelect={openItem} />",
+      "constraints": [
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassBreadcrumb",
+      "library": "glass",
+      "category": "glass",
+      "status": "available",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "层级路径与上级导航 面包屑 breadcrumb",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/navigation/index.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassBreadcrumb ancestors={[{label:\"影集\", href:\"/albums\"}]} current=\"山野\" />",
+      "constraints": [
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassPagination",
+      "library": "glass",
+      "category": "glass",
+      "status": "available",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "按页查看记录 分页 pagination",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/navigation/index.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassPagination page={page} pageCount={pages} onPageChange={setPage} />",
+      "constraints": [
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassKbd",
+      "library": "glass",
+      "category": "glass",
+      "status": "available",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "展示键盘按键与快捷键提示 键帽 keyboard kbd",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/navigation/index.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassKbd>Enter</GlassKbd>",
       "constraints": [
         "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
         "GlassTheme effects=false 或减少动画时关闭可选运行时。"

@@ -20,7 +20,7 @@ import { checkSampleMotion } from './check-sample-motion.mjs'
 import { checkMotionFallbacks, checkObserverFallbacks } from './check-motion-fallbacks.mjs'
 import { checkGallerySkeleton } from './check-gallery-skeleton.mjs'
 import { checkInlineDirection } from './check-inline-direction.mjs'
-import { checkInputCapabilities } from './check-input-capabilities.mjs'
+import { checkCompactTargets, checkInputCapabilities } from './check-input-capabilities.mjs'
 import { checkResponsiveGallery } from './check-responsive-gallery.mjs'
 import { checkGalleryIconStates } from './check-gallery-icon-states.mjs'
 import { checkGalleryIcons } from './check-gallery-icons.mjs'
@@ -587,10 +587,13 @@ try {
       })
       const initialPath = await rootPosition()
       async function checkPager(count) {
-        const sizes = await demo.locator('.eu-pages button').evaluateAll(nodes =>
-          nodes.map(node => [node.offsetTop, node.offsetWidth, node.offsetHeight]))
-        assert.equal(sizes.length, count)
-        assert(sizes.every(([y, w, h]) => y === sizes[0][0] && w >= 44 && h >= 44))
+        const pager = demo.locator('.eu-pages')
+        await pager.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+        const targets = pager.locator('button')
+        const rows = await targets.evaluateAll(nodes => nodes.map(node => node.offsetTop))
+        assert.equal(rows.length, count)
+        assert.equal(new Set(rows).size, 1)
+        await checkCompactTargets(targets, 34)
       }
       await checkPager(5)
       const third = button('第 3 页，共 5 页')

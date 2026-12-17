@@ -64,56 +64,77 @@
 /* Only the photo dissolves. The jump control stays in its own column. */
 .eu-show-frame { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; }
 .eu-show-frame > :is([role="status"],.eu-show-photo) { grid-area: 1 / 1; }
-.eu-show-jump, .eu-show-edit {
+/* Only the numeral changes roles. Actions occupy the free space before 第. */
+.eu-show-count {
   grid-area: 1 / 2;
-  display: flex;
+  display: grid;
+  position: relative;
+  grid-template-columns: auto 26px auto;
   align-items: center;
-  gap: 4px;
-  min-height: 44px;
+  column-gap: 4px;
   margin: 0;
+  margin-inline-end: 6px;
   color: var(--eu-nav-muted);
-  font: 500 var(--eu-type-caption)/1.4 var(--eu-font-ui);
+  font: 500 var(--eu-type-caption)/1.5 var(--eu-font-ui);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.eu-show-jump, .eu-show-edit button {
-  border: none;
-  background: transparent;
-  border-radius: 10px;
-  padding: 0 8px;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-.eu-show-jump b { color: var(--eu-nav-text); font-weight: 600; text-decoration: underline dotted; text-underline-offset: 3px; }
-.eu-show-edit :is(input,button) {
+.eu-show-edit { position: relative; }
+.eu-show-count :is(input,button) {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 44px;
-  min-height: 44px;
+  box-sizing: border-box;
+  min-width: 0;
+  width: 26px;
+  height: 26px;
+  border: none;
+  background: transparent;
+  border-radius: 7px;
+  padding: 0;
   color: var(--eu-nav-text);
   font: inherit;
-}
-.eu-show-edit input {
-  appearance: textfield;
-  border: 1px solid var(--eu-nav-border);
-  border-radius: 10px;
-  background: var(--eu-nav-key);
-  padding: 0;
   text-align: center;
+  touch-action: manipulation;
+}
+.eu-show-count button { cursor: pointer; }
+.eu-show-count button::after, .eu-show-edit::before {
+  content: ""; position: absolute; inset: -9px;
+}
+.eu-show-count .eu-show-jump {
+  color: var(--eu-nav-tint);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.eu-show-jump b { font-weight: 600; }
+.eu-show-count input {
+  appearance: textfield;
+  background: var(--eu-nav-key);
   font-size: 16px;
 }
 .eu-show-edit input::-webkit-inner-spin-button,
 .eu-show-edit input::-webkit-outer-spin-button { appearance: none; margin: 0; }
-.eu-show-edit button[type="submit"] { color: var(--eu-nav-tint); }
-.eu-show-jump:focus-visible, .eu-show-edit :is(input:focus,button:focus-visible) {
-  outline: 2px solid var(--eu-nav-tint); outline-offset: -2px;
+.eu-show-jump-actions {
+  position: absolute;
+  inset-inline-end: calc(100% + 4px);
+  display: flex;
+  gap: 18px;
+  padding-inline: 9px;
+}
+.eu-show-jump-actions[inert] { visibility: hidden; opacity: 0; }
+.eu-show-jump-actions button[type="submit"] { color: var(--eu-nav-tint); }
+.eu-show-count :is(input:focus,button:focus-visible) {
+  outline: 2px solid var(--eu-nav-tint); outline-offset: 0;
 }
 @media (any-hover: hover) {
-  :is(.eu-show-jump,.eu-show-edit button):hover:not([data-eu-touch] *) { background-color: var(--eu-nav-hover); }
+  .eu-show-count button:hover:not([data-eu-touch] *) { background-color: var(--eu-nav-hover); }
+  .eu-show-count .eu-show-jump:hover:not([data-eu-touch] *) { background-color: color-mix(in srgb, currentColor 18%, transparent); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .eu-show-navigation:not([data-reduce-motion="true"] *,[data-eu-glass-reduced="true"] *) {
-    :is(.eu-show-edit,.eu-show-jump > span) { animation: eu-show-fade-in 150ms ease-out; }
-    :is(.eu-show-jump,.eu-show-edit button) { transition: background-color 140ms ease-out; }
+    .eu-show-jump-actions { transition: opacity 140ms ease-out; }
+    .eu-show-jump-actions[inert] { transition: opacity 140ms ease-out, visibility 0s 140ms; }
+    :is(.eu-show-edit,.eu-show-jump b) { animation: eu-show-fade-in 150ms ease-out; }
+    .eu-show-count button { transition: background-color 140ms ease-out; }
   }
 }
 .eu-show-navigation [aria-hidden="true"]:is(.eu-show-photo, .eu-show-tail) { pointer-events: none; opacity: 0; }

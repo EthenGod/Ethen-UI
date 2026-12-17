@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { checkCompactTargets } from './check-input-capabilities.mjs'
 import { expect } from '@playwright/test'
 
 export async function checkNavigationFeedback(browser, baseUrl) {
@@ -142,9 +143,14 @@ export async function checkNavigationFeedback(browser, baseUrl) {
       const jump = card.getByRole('button', { name: /^跳转页码/ })
       const input = card.getByRole('spinbutton')
       const position = () => nav.evaluate(el => el.offsetTop)
+      await card.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
       const start = await position()
+      await checkCompactTargets(jump, 26)
+      const digit = await jump.boundingBox()
       await jump.press('Enter')
       await expect(input).toBeFocused()
+      assert.deepEqual(await input.boundingBox(), digit)
+      await checkCompactTargets(card.locator('.eu-show-count :is(input,button)'), 26)
       assert.equal(await position(), start)
       for (const value of ['0', '6', '2.5', '']) {
         await input.fill(value)
@@ -156,7 +162,7 @@ export async function checkNavigationFeedback(browser, baseUrl) {
       await expect(jump).toBeFocused()
       for (const n of [2, 4, 2, 1, 5, 1]) {
         await jump.press('Enter')
-        await expect(card.locator('.eu-show-frame > .eu-show-edit')).toHaveCount(1)
+        await expect(card.locator('.eu-show-frame > .eu-show-count .eu-show-edit')).toHaveCount(1)
         await input.fill(String(n))
         await input.press('Enter')
         await expect(jump).toBeFocused()

@@ -52,8 +52,8 @@
   max-inline-size: 100%;
 }
 .eu-pages :is(a,button) {
-  min-inline-size: min(44px,100%);
-  min-height: 44px;
+  min-inline-size: min(34px,100%);
+  min-height: 34px;
   padding: 0 6px;
   border-radius: var(--eu-nav-radius);
   color: var(--eu-nav-muted);
@@ -101,7 +101,9 @@
   }
 }
 .eu-crumbs :is(a,button):active { background-color: color-mix(in srgb, var(--eu-nav-tint) 16%, transparent); }
-.eu-pages { position: relative; justify-content: center; gap: 2px; }
+/* 34px face, 44px hit area, 2px between targets even on wrapped rows. */
+.eu-pages { position: relative; justify-content: center; gap: 12px; padding: 5px; box-sizing: border-box; }
+.eu-pages :is(a,button)::after { content: ""; position: absolute; inset: -5px; }
 .eu-glass-theme .eu-pages {
   --eu-nav-radius: 12px;
   --eu-nav-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dk-accent) 10%, transparent);
@@ -182,5 +184,6 @@
   .eu-crumbs :is(a,button):focus-visible,
   .eu-crumbs:focus-visible li[aria-current] > span { outline: 2px solid Highlight; }
   .eu-pages [aria-current="page"] { border: 2px solid Highlight; }
+  .eu-pages [aria-current="page"]::after { inset: -7px; }
   .eu-pages [aria-disabled] svg { opacity: 1; color: GrayText; }
 }

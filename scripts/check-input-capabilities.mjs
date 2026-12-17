@@ -71,6 +71,19 @@ async function checkTargets(page, selectors) {
   }
 }
 
+// A compact surface must respond up to both edges of its 44px target.
+export async function checkCompactTargets(locator, maxHeight) {
+  const boxes = await locator.evaluateAll(nodes => nodes.filter(el => el.getClientRects().length).map(el => {
+    const r = el.getBoundingClientRect()
+    const hits = [[21, 0], [-21, 0], [0, 21], [0, -21]].every(([dx, dy]) => {
+      const hit = document.elementFromPoint(r.x + r.width / 2 + dx, r.y + r.height / 2 + dy)
+      return el.contains(hit) || hit?.control === el
+    })
+    return { name: el.ariaLabel || el.textContent, height: r.height, hits }
+  }))
+  assert(boxes.length && boxes.every(b => b.height <= maxHeight && b.hits), JSON.stringify(boxes))
+}
+
 async function checkCardActions(page) {
   const actions = page.locator('.eu-suite-card :is(.eu-suite-card-head,.eu-suite-card-foot) > button')
   const boxes = await actions.evaluateAll(nodes => nodes.map(el => {
@@ -83,12 +96,7 @@ async function checkCardActions(page) {
     JSON.stringify(boxes))
   const card = page.locator('[data-component$="navigation"]')
   await card.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
-  for (const action of await card.locator(':is(header,footer) > button').all()) {
-    assert(await action.evaluate(el => {
-      const box = el.getBoundingClientRect()
-      return [-21, 21].every(dy => document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2 + dy) === el)
-    }), 'Card actions must accept input throughout the extended hit area')
-  }
+  await checkCompactTargets(card.locator(':is(header,footer) > button'), 28)
 }
 
 export async function checkInputCapabilities(browser, base) {
@@ -116,9 +124,15 @@ export async function checkInputCapabilities(browser, base) {
           assert.deepEqual(rows.map(([, h]) => h), Array(5).fill(step))
           assert.deepEqual(rows.slice(1).map(([y], i) => y - rows[i][0]), [step, step + 17, step, step])
         }
-        await checkTargets(page, ['.eu-suite-header-actions > :is(button,a)', '.eu-suite-libraries button',
-          '.eu-suite-footer :is(.eu-toggle-field,.eu-glass-switch)',
-          ...(skin === 'glass' ? ['.eu-suite-scenes button'] : [])])
+        await checkTargets(page, ['.eu-suite-footer :is(.eu-toggle-field,.eu-glass-switch)'])
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+        await checkCompactTargets(page.locator('.eu-suite-header-actions > :is(button,a), .eu-suite-libraries button'), 34)
+        if (skin === 'glass') await checkCompactTargets(page.locator('.eu-suite-scenes button'), 34)
+        const gaps = await page.locator('.eu-suite-libraries :is(.toggle-button-group,.dk-segments)').evaluate(group => {
+          const css = getComputedStyle(group)
+          return [css.paddingLeft, css.paddingTop, css.columnGap]
+        })
+        assert.deepEqual(gaps, ['2px', '2px', '2px'])
         await checkCardActions(page)
         if (mouse) {
           const repository = page.locator('.eu-suite-repository')

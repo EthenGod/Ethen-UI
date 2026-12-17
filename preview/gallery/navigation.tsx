@@ -77,14 +77,10 @@ function PageJump({ page, count, onTurn }: { page: number; count: number; onTurn
     }
   }, [editing, page])
 
-  if (!editing) return <button type="button" className="eu-show-jump" ref={trigger}
-    aria-label={`跳转页码，当前第 ${page} 页，共 ${count} 页`} onClick={() => setEditing(true)}>
-    <span key={page}>第 <b>{page}</b> / {count} 张</span>
-  </button>
-  return <form className="eu-show-edit" aria-label="跳转页码"
-    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setEditing(false) }}
+  return <form className="eu-show-count" aria-label="跳转页码"
+    onBlur={event => { if (editing && !event.currentTarget.contains(event.relatedTarget)) setEditing(false) }}
     onKeyDown={event => {
-      if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+      if (editing && event.key === 'Escape' && !event.nativeEvent.isComposing) {
         event.preventDefault()
         event.stopPropagation()
         close()
@@ -92,15 +88,25 @@ function PageJump({ page, count, onTurn }: { page: number; count: number; onTurn
     }}
     onSubmit={event => {
       event.preventDefault()
-      const next = input.current!.valueAsNumber
+      if (!input.current) return
+      const next = input.current.valueAsNumber
       if (next !== page) onTurn(next)
       close()
     }}>
-    <input ref={input} type="number" inputMode="numeric" enterKeyHint="go" required
-      aria-label={`页码，1 至 ${count}`} min={1} max={count} step={1} defaultValue={page} />
-    <span aria-hidden="true">/ {count}</span>
-    <button type="submit" aria-label="确认跳转" onMouseDown={event => event.preventDefault()}><Check size={16} /></button>
-    <button type="button" aria-label="取消跳转" onMouseDown={event => event.preventDefault()} onClick={close}><X size={16} /></button>
+    <span aria-hidden="true">第</span>
+    {editing ? <label className="eu-show-edit">
+      <input ref={input} type="number" inputMode="numeric" enterKeyHint="go" required
+        aria-label={`页码，1 至 ${count}`} min={1} max={count} step={1} defaultValue={page} />
+    </label>
+      : <button type="button" className="eu-show-jump" ref={trigger}
+        aria-label={`跳转页码，当前第 ${page} 页，共 ${count} 页`} title="输入页码跳转" onClick={() => setEditing(true)}>
+        <b key={page}>{page}</b>
+      </button>}
+    <span aria-hidden="true">/ {count} 张</span>
+    <div className="eu-show-jump-actions" inert={!editing}>
+      <button type="submit" aria-label="确认跳转" onMouseDown={event => event.preventDefault()}><Check size={16} /></button>
+      <button type="button" aria-label="取消跳转" onMouseDown={event => event.preventDefault()} onClick={close}><X size={16} /></button>
+    </div>
   </form>
 }
 

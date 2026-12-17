@@ -1,6 +1,12 @@
 @import './gallery/foundation.css';
 @import './shell/document-scrollbar.css';
 
+/* The transient line image is inert and never part of selectable copy. */
+.eu-reading-spread .eu-reading-text :is(h3, p), .eu-proof-figure .eu-proof-titles strong { position:relative; }
+.eu-reflow-text { display:block; }
+.eu-reflow-out { position:absolute; inset:0 auto auto 0; pointer-events:none; user-select:none; }
+.eu-reflow-out::before { content:attr(data-copy); }
+
 .eu-preview-load-notice { margin-block-end:16px; }
 .eu-preview-load-notice a { color:inherit; text-decoration:underline; text-underline-offset:.15em; }
 
@@ -87,7 +93,8 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
 }
 .eu-suite-wallpaper { position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; background:var(--lg-b); }
 .eu-suite-wallpaper svg { display:block; width:100%; height:100%; }
-.eu-suite-shell { position:relative; min-height:100dvh; }
+/* A card can still occupy its previous lane while the viewport narrows. */
+.eu-suite-shell { position:relative; min-height:100dvh; overflow-x:clip; }
 .eu-suite-glass > .eu-suite-shell {
   --island-gutter:clamp(8px,2vw,24px);
   padding-block-start:var(--eu-gallery-header-top); z-index:1;

@@ -50,6 +50,82 @@ async function checkReadingPosition(page, grid) {
   return results
 }
 
+// Exercise wrapping away from the grid breakpoints as well as real column
+// changes. A translate of a few pixels at the destination is not a transfer.
+async function checkReflowPaths(page, skin) {
+  const resize = async width => {
+    await page.setViewportSize({ width, height: 1050 })
+    await frame(page)
+  }
+  const waitForRest = () => page.waitForFunction(() =>
+    !document.getAnimations().some(a => a.id.startsWith('eu-responsive-')) && !document.querySelector('.eu-reflow-out'))
+  await resize(970)
+  await page.evaluate(() => document.fonts.ready)
+  await waitForRest()
+  await page.evaluate(() => {
+    const seen = new WeakSet()
+    const records = []
+    let frame
+    function record() {
+      for (const animation of document.getAnimations()) {
+        if (!animation.id.startsWith('eu-responsive-') || seen.has(animation)) continue
+        seen.add(animation)
+        const el = animation.effect.target
+        const first = animation.effect.getKeyframes()[0]
+        records.push({ id: animation.id, translate: first.translate, end: animation.effect.getKeyframes().at(-1).translate, width: first.width,
+          card: el.matches('.eu-suite-grid > [data-component]:nth-child(2)'),
+          button: el.matches('.eu-show-button-line > button, .eu-reading-actions > button') })
+      }
+      frame = requestAnimationFrame(record)
+    }
+    record()
+    window.takeTransfers = (done = false) => {
+      if (done) cancelAnimationFrame(frame)
+      return records.splice(0)
+    }
+  })
+  const take = () => page.evaluate(() => window.takeTransfers())
+  const paragraph = page.locator('.eu-reading-spread .eu-reading-text p')
+  const source = await paragraph.textContent()
+  for (const [width, sign] of [[935, -1], [970, 1]]) {
+    await resize(width)
+    await waitForRest()
+    const paths = await take()
+    const incoming = paths.find(item => item.id === 'eu-responsive-text-in')
+    const outgoing = paths.find(item => item.id === 'eu-responsive-text-out')
+    assert(sign * parseFloat(incoming?.translate) < 0 && sign * parseFloat(outgoing?.end) > 0, skin + ' text direction ' + width)
+    assert.equal(await paragraph.textContent(), source)
+  }
+  await resize(710)
+  await waitForRest()
+  await take()
+  await resize(688)
+  await waitForRest()
+  const reading = await take()
+  assert(reading.some(item => item.button), skin + ' reading actions must follow their own row')
+  const card = page.locator('.eu-suite-grid > [data-component]').nth(1)
+  await resize(1112)
+  await card.evaluate(el => scrollBy({ top: el.getBoundingClientRect().top - 164, behavior: 'instant' }))
+  await frame(page)
+  await waitForRest()
+  await take()
+  const before = await card.boundingBox()
+  await resize(1088)
+  await waitForRest()
+  const after = await card.boundingBox()
+  const lane = (await take()).find(item => item.card)
+  assert(lane && Math.abs(before.x - after.x - parseFloat(lane.translate)) < 2, skin + ' preserve old column position')
+  assert(Math.abs(before.width - parseFloat(lane.width)) < 2, skin + ' preserve old width')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await resize(1112)
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+  await resize(970)
+  await resize(935)
+  assert.deepEqual(await page.evaluate(() => window.takeTransfers(true)), [])
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  return { from: before.x, to: after.x, translate: lane.translate }
+}
+
 export async function checkResponsiveGallery(browser, base) {
   const results = []
   for (const skin of ['default', 'glass']) {
@@ -59,6 +135,8 @@ export async function checkResponsiveGallery(browser, base) {
       const grid = page.locator('.eu-suite-grid')
       const card = grid.getByRole('article').first()
       const usage = card.getByRole('button', { name:/最小用法/ })
+      await grid.waitFor()
+      const transfer = await checkReflowPaths(page, skin)
       await card.evaluate(node => node.scrollIntoView({ block:'center' }))
       await usage.focus()
       await frame(page)
@@ -119,7 +197,7 @@ export async function checkResponsiveGallery(browser, base) {
       await page.setViewportSize({ width:1226, height:700 })
       await frame(page)
       assert.equal(await moves(page), 0)
-      results.push({ skin, widths, readingPosition, dragCanceledWithoutClearingSelection:canceled })
+      results.push({ skin, transfer, widths, readingPosition, dragCanceledWithoutClearingSelection:canceled })
     } finally { await page.close() }
   }
   return results

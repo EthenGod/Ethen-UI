@@ -4,6 +4,52 @@ import { expect } from '@playwright/test'
 const frame = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
 const moves = page => page.evaluate(() => document.getAnimations().filter(a => a.id === 'eu-responsive-reflow').length)
 
+// Repeat reversals with the reader part-way through the catalog. A test
+// at scrollY=0 cannot tell which card the browser anchored after a reflow.
+async function checkReadingPosition(page, grid) {
+  const card = grid.getByRole('article').nth(6)
+  const usage = card.getByRole('button', { name: /最小用法/ })
+  const resize = async width => {
+    await page.setViewportSize({ width, height: 1050 })
+    await frame(page)
+  }
+  const top = () => card.evaluate(el => el.getBoundingClientRect().top)
+  const columns = () => grid.evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length)
+  const results = []
+  for (const [point, wide] of [[600, 2], [1100, 3]]) {
+    await resize(point + 16)
+    await expect.poll(columns).toBe(wide)
+    await usage.focus()
+    await card.evaluate(el => scrollBy({ top: el.getBoundingClientRect().top - 164, behavior: 'instant' }))
+    await resize(point + 8)
+    const before = await top()
+    await card.evaluate(el => {
+      const paints = []
+      const observer = new ResizeObserver(() => paints.push(el.getBoundingClientRect().top))
+      observer.observe(el)
+      window.endReflowProbe = () => { observer.disconnect(); return paints }
+    })
+    const drift = []
+    for (const delta of [1, -1, 2, -2, -10, -3, 1, -1, 3]) {
+      await resize(point + delta)
+      await expect(usage).toBeFocused()
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
+      drift.push(Math.abs(await top() - before))
+      if (delta === -10) assert.equal(await columns(), wide - 1)
+    }
+    // A stop inside the reversal band must not strand the old column count.
+    await expect.poll(columns).toBe(wide)
+    await expect.poll(() => moves(page)).toBe(0)
+    drift.push(Math.abs(await top() - before))
+    const paints = await page.evaluate(() => window.endReflowProbe())
+    assert(paints.length > 1)
+    drift.push(...paints.map(y => Math.abs(y - before)))
+    assert(Math.max(...drift) < 32, 'Lost reading position at ' + point + 'px: ' + drift.join(', '))
+    results.push({ point, maxDrift: Math.max(...drift) })
+  }
+  return results
+}
+
 export async function checkResponsiveGallery(browser, base) {
   const results = []
   for (const skin of ['default', 'glass']) {
@@ -21,6 +67,12 @@ export async function checkResponsiveGallery(browser, base) {
         await page.setViewportSize({ width, height:width < 600 ? 800 : 1200 })
         await frame(page)
         await expect(usage).toBeFocused()
+        // A reversal inside the narrow buffer commits after 96ms at rest.
+        // Read the first frame with the requested count, including its motion.
+        await page.waitForFunction(expected => {
+          const grid = document.querySelector('.eu-suite-grid')
+          return getComputedStyle(grid).gridTemplateColumns.split(' ').length === expected
+        }, width <= 600 ? 1 : width <= 1100 ? 2 : 3, { timeout: 1500 })
         const { columns, overflow } = await grid.evaluate(node => ({
           columns: getComputedStyle(node).gridTemplateColumns.split(' ').length,
           overflow: document.documentElement.scrollWidth - innerWidth,
@@ -62,11 +114,12 @@ export async function checkResponsiveGallery(browser, base) {
       assert(canceled)
       await page.keyboard.press('Escape')
       await expect(dialog).not.toBeVisible()
+      const readingPosition = await checkReadingPosition(page, grid)
       await page.emulateMedia({ reducedMotion:'reduce' })
       await page.setViewportSize({ width:1226, height:700 })
       await frame(page)
       assert.equal(await moves(page), 0)
-      results.push({ skin, widths, dragCanceledWithoutClearingSelection:canceled })
+      results.push({ skin, widths, readingPosition, dragCanceledWithoutClearingSelection:canceled })
     } finally { await page.close() }
   }
   return results

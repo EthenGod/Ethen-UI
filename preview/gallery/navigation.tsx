@@ -13,15 +13,16 @@ const shelves = [
 // Wheel paging belongs to the gallery. Ordinary pagination never captures
 // wheel input, and a page boundary must still scroll its containing document.
 function useAlbumWheel(page: number, count: number, turn: (page: number) => void) {
-  const pager = useRef<HTMLElement>(null)
+  const album = useRef<HTMLDivElement>(null)
   const gesture = useRef({ distance: 0, last: -Infinity, turned: false, direction: 0, step: 0 })
   useLayoutEffect(() => {
-    const node = pager.current
+    const node = album.current
     if (!node) {
       gesture.current.direction = 0
       return
     }
     function wheel(event: WheelEvent) {
+      if (!(event.target instanceof Element) || !event.target.closest('.eu-pages, .eu-show-jump')) return
       if (!event.cancelable || event.defaultPrevented || event.ctrlKey || event.metaKey ||
         event.altKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return
       const sign = Math.sign(event.deltaY)
@@ -55,7 +56,7 @@ function useAlbumWheel(page: number, count: number, turn: (page: number) => void
     node.addEventListener('wheel', wheel, { passive: false })
     return () => node.removeEventListener('wheel', wheel)
   }, [page, count, turn])
-  return pager
+  return album
 }
 
 function PageJump({ page, count, onTurn }: { page: number; count: number; onTurn: (page: number) => void }) {
@@ -85,11 +86,8 @@ function PageJump({ page, count, onTurn }: { page: number; count: number; onTurn
       const field = input.current
       if (!field) return
       // Allow clearing the field to replace the number. Reject partial parses.
-      if (!field.value) draft.current = ''
-      else if (/^-?\d+$/.test(field.value)) {
-        draft.current = String(Math.max(1, Math.min(count, Number(field.value))))
-      }
-      if (field.value !== draft.current) field.value = draft.current
+      if (!field.value || /^-?\d+$/.test(field.value)) draft.current = field.value
+      else field.value = draft.current
     }}
     onKeyDown={event => {
       if (editing && event.key === 'Escape' && !event.nativeEvent.isComposing) {
@@ -100,7 +98,7 @@ function PageJump({ page, count, onTurn }: { page: number; count: number; onTurn
     }}
     onSubmit={event => {
       event.preventDefault()
-      const next = draft.current ? Number(draft.current) : page
+      const next = draft.current ? Math.max(1, Math.min(count, Number(draft.current))) : page
       if (next !== page) onTurn(next)
       close()
     }}>
@@ -135,7 +133,7 @@ export function NavigationPreview() {
     setLeaving(reducedMotion ? undefined : page)
     setPage(next)
   }, [page, reducedMotion])
-  const pager = useAlbumWheel(page, shelf?.files.length ?? 0, turn)
+  const album = useAlbumWheel(page, shelf?.files.length ?? 0, turn)
   function photo(index: number) {
     return <><strong>{shelf?.files[index - 1]}</strong><span className="eu-suite-sr">第 {index} / {shelf?.files.length} 张</span></>
   }
@@ -148,7 +146,7 @@ export function NavigationPreview() {
           <ChevronRight size={14} /><span>{leaving}</span>
         </span>}
     </div>
-    {shelf ? <div key="album" className="eu-show-album">
+    {shelf ? <div key="album" ref={album} className="eu-show-album">
       <div className="eu-show-frame">
         <div role="status" aria-atomic="true">
           <div key={page} className="eu-show-photo">{photo(page)}</div>
@@ -159,7 +157,7 @@ export function NavigationPreview() {
           </div>}
         <PageJump page={page} count={shelf.files.length} onTurn={turn} />
       </div>
-      <Pagination ref={pager} page={page} pageCount={shelf.files.length} onPageChange={turn} />
+      <Pagination page={page} pageCount={shelf.files.length} onPageChange={turn} />
     </div> : <div key="shelves" className="eu-show-shelves">{shelves.map(item =>
       <button type="button" key={item.title} onClick={() => open(item)}>
         <item.Icon size={18} aria-hidden="true" />{item.title}

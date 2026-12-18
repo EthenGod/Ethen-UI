@@ -66,6 +66,7 @@ function Month() {
   const previous = useRef(view)
   const header = useRef<HTMLElement>(null)
   const choices = useRef<HTMLDivElement>(null)
+  const focusMonth = useRef(false)
   const choosing = !!year
   const formatter = useMemo(() => new Intl.DateTimeFormat(locale, {
     year: 'numeric', month: choosing ? undefined : 'long', timeZone: 'UTC',
@@ -103,10 +104,10 @@ function Month() {
   }, [view])
   // Entering the month level by keyboard keeps the next key on the displayed month.
   useLayoutEffect(() => {
-    if (choosing && titleButton.current?.matches(':focus-visible')) {
+    if (choosing && focusMonth.current) {
       choices.current?.querySelector<HTMLButtonElement>('button[aria-pressed=true]')?.focus({ preventScroll: true })
     }
-  }, [choosing, titleButton])
+  }, [choosing])
   function navigate(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape') return cancel(event)
     const buttons = Array.from(choices.current!.querySelectorAll('button'))
@@ -129,7 +130,12 @@ function Month() {
         <ChevronLeft aria-hidden="true" size={16} />
       </button> : <Button slot="previous"><ChevronLeft aria-hidden="true" size={16} /></Button>}
       <button type="button" ref={titleButton} className="eu-month-title" aria-expanded={choosing} disabled={state.isDisabled}
-        onClick={() => year ? back() : setYear(start)}>
+        onClick={event => {
+          if (year) return back()
+          // Keyboard and assistive activations have no pointer click count.
+          focusMonth.current = event.detail === 0
+          setYear(start)
+        }}>
         <span key={title}>{title}</span><ChevronDown aria-hidden="true" size={14} />
       </button>
       {year ? <button type="button" disabled={!next} aria-label={zh ? '下一年' : 'Next year'} onClick={next ?? undefined}>

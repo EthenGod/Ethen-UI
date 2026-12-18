@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Ellipsis, Star, Pin, PinOff, StarOff, Image as Photo } from 'lucide-react'
+import { Star, Pin, PinOff, StarOff, Image as Photo } from 'lucide-react'
 import { ShellButton } from '../shell/skin.js'
 import { ActionMenu, ContextMenu } from '../../src/collections/menu.js'
 import { DataTable, type DataColumn } from '../../src/collections/table.js'
@@ -8,6 +8,7 @@ import coast from '../samples/little-bahama-bank.jpg'
 import './collections.css'
 
 export function MenuPreview() {
+  const [resting, setResting] = useState(false)
   const [favorite, setFavorite] = useState(false)
   const [pinned, setPinned] = useState(false)
   const actions = {
@@ -24,8 +25,15 @@ export function MenuPreview() {
     <div><Photo size={16} aria-hidden="true" /><span>浅滩</span>
       <span role="status">{favorite && <Star aria-label="已收藏" size={15} fill="currentColor" />}
         {pinned && <Pin aria-label="已置顶" size={15} />}</span>
-      <ActionMenu {...actions} label="更多照片操作"
-        trigger={<ShellButton isIconOnly aria-label="更多照片操作"><Ellipsis size={18} aria-hidden="true" /></ShellButton>} />
+      <ActionMenu {...actions} label="更多照片操作" onOpenChange={open => setResting(!open)}
+        trigger={<ShellButton isIconOnly className="eu-photo-more" aria-label="更多照片操作"
+          data-resting={resting || undefined}
+          onPointerMove={event => {
+            // Dismissing the overlay can send hover to a stationary pointer.
+            if (resting && event.pointerType === 'mouse' && (event.movementX || event.movementY)) setResting(false)
+          }}>
+          <span className="eu-photo-more-face" aria-hidden="true"><i /><i /><i /></span>
+        </ShellButton>} />
     </div>
   </div>
 }

@@ -94,6 +94,8 @@ function Month() {
   }
   const titleButton = useWheelStep<HTMLButtonElement>(page)
   function back() {
+    const active = choices.current?.querySelectorAll('button')[start.month - 1]
+    if (active) reveal(active)
     setYear(null)
     titleButton.current?.focus({ preventScroll: true })
   }
@@ -140,6 +142,7 @@ function Month() {
           if (year) return back()
           // Keyboard and assistive activations have no pointer click count.
           focusMonth.current = event.detail === 0
+          reveal()
           setYear(start)
         }}>
         <span key={title}>{parts.map(({ type, value }, i) => {
@@ -153,7 +156,7 @@ function Month() {
         <ChevronRight aria-hidden="true" size={16} />
       </button> : <Button slot="next"><ChevronRight aria-hidden="true" size={16} /></Button>}
     </header>
-    {year ? <div className="eu-month-options" role="group" aria-label={title} ref={choices} onKeyDown={navigate}>
+    {year && <div className="eu-month-options" role="group" aria-label={title} ref={choices} onKeyDown={navigate}>
       {Array.from({ length: year.calendar.getMonthsInYear(year) }, (_, i) => {
         const month = year.set({ month: i + 1, day: 1 })
         return <button type="button" key={i} disabled={outside(month, endOfMonth(month))}
@@ -166,11 +169,14 @@ function Month() {
           <span key={month.toString()}>{monthName.format(month.toDate('UTC'))}</span>
         </button>
       })}
-    </div> : <CalendarGrid className="eu-month-grid" weekdayStyle="narrow">
-      {date => <CalendarCell className="eu-day" date={date}>
-        {({ formattedDate }) => <span key={date.toString()}>{formattedDate}</span>}
-      </CalendarCell>}
-    </CalendarGrid>}
+    </div>}
+    <div className="eu-day-view" inert={choosing}>
+      <CalendarGrid className="eu-month-grid" weekdayStyle="narrow">
+        {date => <CalendarCell className="eu-day" date={date}>
+          {({ formattedDate }) => <span key={date.toString()}>{formattedDate}</span>}
+        </CalendarCell>}
+      </CalendarGrid>
+    </div>
   </>
 }
 

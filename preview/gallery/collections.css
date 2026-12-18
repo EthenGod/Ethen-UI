@@ -7,7 +7,31 @@
 .eu-example-asset img { height:142px; object-fit:cover; object-position:50% 55%; }
 .eu-example-asset > div:last-child { display:flex; align-items:center; gap:8px; min-height:44px; width:100%; }
 .eu-example-asset [role=status] { display:flex; align-items:center; gap:6px; color:var(--eu-nav-tint); margin-inline-start:auto; }
-.eu-example-asset > div:last-child > button { min-width:44px; min-height:44px; }
+.eu-example-asset button.eu-photo-more {
+  --dk-button-hover:transparent;
+  min-width:44px; min-height:44px; padding:0;
+  background:transparent; box-shadow:none; outline:none;
+}
+.eu-photo-more-face {
+  display:grid; place-items:center; width:32px; height:32px; border-radius:10px;
+  color:var(--eu-nav-muted); pointer-events:none;
+}
+.eu-photo-more-face i { grid-area:1/1; width:3px; height:3px; border-radius:2px; background:currentColor; }
+.eu-photo-more-face i:first-child { translate:-5px 0; }
+.eu-photo-more-face i:last-child { translate:5px 0; }
+.eu-photo-more[aria-expanded=true] .eu-photo-more-face { color:var(--eu-nav-tint); background:color-mix(in srgb,var(--eu-nav-tint) 13%,transparent); }
+.eu-photo-more[aria-expanded=true] i { width:13px; height:2px; }
+.eu-photo-more[aria-expanded=true] i:first-child { translate:0 -5px; }
+.eu-photo-more[aria-expanded=true] i:last-child { translate:0 5px; }
+.eu-photo-more[data-focus-visible] .eu-photo-more-face { outline:2px solid var(--eu-nav-muted); outline-offset:-2px; }
+@media (any-hover:hover) {
+  .eu-photo-more[data-hovered]:not([aria-expanded=true],[data-resting],[data-eu-touch] *) .eu-photo-more-face {
+    background:var(--eu-nav-hover); color:var(--eu-nav-text);
+  }
+}
+@media (forced-colors:active) {
+  .eu-photo-more-face i { background:ButtonText; }
+}
 .eu-example-tearoff {
   display:grid; text-align:center; width:76px; border:1px solid var(--eu-nav-border);
   border-radius:16px; overflow:hidden; background:var(--eu-nav-key); box-shadow:var(--eu-nav-shadow);
@@ -26,6 +50,12 @@
 .eu-tearoff-digit > span { display:grid; }
 @keyframes eu-digit-fade { from { opacity:0; } to { opacity:1; } }
 @media (prefers-reduced-motion:no-preference) {
+  .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more-face {
+    transition:color 135ms ease, background-color 135ms ease;
+  }
+  .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more-face i {
+    transition:width 175ms ease, height 175ms ease, translate 175ms ease;
+  }
   .eu-suite-root:not([data-reduce-motion=true]) .eu-example-asset [role=status] svg { animation:eu-collection-in 155ms ease-out; }
   .eu-suite-root:not([data-reduce-motion=true]) .eu-tearoff-digit { transition:width 170ms ease; }
   .eu-suite-root:not([data-reduce-motion=true]) .eu-tearoff-digit [data-previous] {

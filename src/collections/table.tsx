@@ -1,7 +1,6 @@
 'use client'
 
 import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Check } from 'lucide-react'
 import { ThemeMotionContext } from '../lib/theme-motion.js'
 
 export interface DataColumn<Row> {
@@ -44,7 +43,12 @@ function Selection({ label, checked, disabled, onChange }: {
   return <label className="eu-row-check">
     <input type="checkbox" aria-label={label} checked={checked === true} disabled={disabled}
       ref={el => { if (el) el.indeterminate = checked === 'mixed' }} onChange={onChange} />
-    <span aria-hidden="true"><Check size={13} /></span>
+    <span aria-hidden="true">
+      <svg viewBox="0 0 14 14" width="12" height="12" fill="none" stroke="currentColor"
+        strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M2 7 5.25 10.25 12 3.5" pathLength="1" />
+      </svg>
+    </span>
   </label>
 }
 
@@ -206,8 +210,9 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
             {column.compare ? <button type="button" className="eu-column-sort" onClick={() => reorder(column)}>
               {column.label}<span aria-hidden="true">{active && <svg width="16" height="16" viewBox="0 0 16 16"
                 fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M2 4h6" /><path d="M2 8h4" /><path d="M2 12h2" />
-                <path d="M11.5 3v10m-3-3 3 3 3-3" />
+                <path pathLength="1" d="M2 4h6" /><path d="M2 8h4" /><path pathLength="1" d="M2 12h6" />
+                <path d="M11.5 3.5v9" />
+                <g><path d="M11.5 12.5 9 10" /><path d="M11.5 12.5 14 10" /></g>
               </svg>}</span>
             </button> : column.label}
           </th>

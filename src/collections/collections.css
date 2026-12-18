@@ -77,7 +77,7 @@
   background:color-mix(in srgb,var(--eu-nav-text) 12%,transparent); box-shadow:var(--eu-nav-shadow);
 }
 .eu-command[data-focus-visible]::before { outline:2px solid var(--eu-nav-muted); outline-offset:-2px; }
-.eu-commands .eu-command[data-pressed]:not([data-disabled])::before { background:var(--eu-wash); scale:.975; }
+.eu-commands .eu-command[data-pressed]:not([data-disabled])::before { scale:.975; }
 .eu-context-area:focus-visible,
 .eu-month-header button[data-focus-visible], .eu-row-check input:focus-visible + span,
 .eu-date-open[data-focus-visible] > span {
@@ -117,24 +117,28 @@
 .eu-data-table th[aria-sort] { color:var(--eu-selected-text); }
 .eu-data-table tr[data-selectable] { cursor:pointer; }
 .eu-data-table tr[data-selectable] :is(input,textarea,[contenteditable]) { cursor:auto; }
-.eu-column-sort path { transform-origin:2px 8px; }
-.eu-column-sort path:last-child { transform-origin:11.5px 8px; }
-.eu-data-table th[aria-sort=ascending] path:first-child { transform:scaleX(.3333); }
-.eu-data-table th[aria-sort=ascending] path:nth-child(3) { transform:scaleX(3); }
-.eu-data-table th[aria-sort=ascending] path:last-child { transform:rotate(180deg); }
+/* Keep the shaft, stroke weight and rounded ends fixed as direction changes. */
+.eu-column-sort svg > path[pathLength] { stroke-dasharray:1; stroke-dashoffset:0; }
+.eu-column-sort svg > path:nth-child(3) { stroke-dashoffset:.6667; }
+.eu-column-sort g path { transform-origin:11.5px 12.5px; }
+[aria-sort=ascending] .eu-column-sort svg > path:first-child { stroke-dashoffset:.6667; }
+[aria-sort=ascending] .eu-column-sort svg > path:nth-child(3) { stroke-dashoffset:0; }
+[aria-sort=ascending] .eu-column-sort g { transform:translateY(-9px); }
+[aria-sort=ascending] .eu-column-sort g path:first-child { transform:rotate(-90deg); }
+[aria-sort=ascending] .eu-column-sort g path:last-child { transform:rotate(90deg); }
 .eu-data-table th[aria-sort=ascending] .eu-column-sort { --eu-sort-enter:3px; }
 .eu-data-table tbody tr[data-selected] { background:var(--eu-wash); }
 .eu-row-check { position:relative; width:44px; height:44px; display:grid; place-items:center; cursor:pointer; }
 .eu-row-check input { position:absolute; inset:0; margin:0; width:100%; height:100%; opacity:0; cursor:inherit; }
 .eu-row-check span {
-  display:grid; place-items:center; width:17px; height:17px; box-sizing:border-box; pointer-events:none;
-  color:transparent; border:1px solid var(--eu-nav-muted); border-radius:5px;
+  display:grid; place-items:center; width:18px; height:18px; box-sizing:border-box; pointer-events:none;
+  color:var(--accent-foreground,var(--eu-collection-paper)); border:1px solid var(--eu-nav-muted); border-radius:5px;
 }
 .eu-row-check :checked + span {
-  color:var(--eu-collection-paper); background:var(--eu-nav-tint); border-color:var(--eu-nav-tint);
+  background:var(--eu-nav-tint); border-color:var(--eu-nav-tint);
 }
-.eu-row-check svg { stroke-width:3; }
-.eu-row-check input:not(:checked) + span svg { scale:.65; }
+.eu-row-check path { stroke-dasharray:1.15; stroke-dashoffset:1.15; }
+.eu-row-check :checked + span path { stroke-dashoffset:0; }
 @media (any-hover:hover) {
   .eu-data-table tbody tr[data-selectable]:hover:not([data-selected],[data-eu-touch] *) { background:var(--eu-nav-hover); }
   .eu-data-table .eu-column-sort:hover:not([data-eu-touch] *)::after { background-color:var(--eu-nav-hover); }
@@ -204,6 +208,10 @@
 .eu-calendar:dir(rtl) { --eu-month-direction:-1; }
 .eu-month-grid:has(tbody > tr:nth-child(6)) { --eu-week-count:6; }
 .eu-month-grid:has(tbody > tr:last-child:nth-child(4)) { --eu-week-count:4; }
+.eu-day-view[inert] { position:absolute; inset:44px 0 0; visibility:hidden; pointer-events:none; }
+.eu-calendar[data-folding] .eu-day-view { visibility:visible; }
+.eu-calendar[data-folding] .eu-month-options { position:relative; z-index:1; }
+.eu-calendar[data-folding] .eu-month-options button { background-color:transparent; transition:none; }
 .eu-month-departure {
   position:absolute; inset:0; pointer-events:none; display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:1fr;
@@ -320,7 +328,8 @@
 @keyframes eu-sort-in { from { opacity:0; translate:0 var(--eu-sort-enter,-3px); } }
 @keyframes eu-command-open { from { opacity:0; clip-path:inset(var(--eu-command-clip,0 0 16% 0) round 16px); }
   to { opacity:1; clip-path:inset(0 round 16px); } }
-@keyframes eu-command-out { to { opacity:0; } }
+@keyframes eu-command-out { from { opacity:1; clip-path:inset(0 round 16px); }
+  to { opacity:0; clip-path:inset(var(--eu-command-clip,0 0 16% 0) round 16px); } }
 @keyframes eu-collection-in { from { opacity:0; scale:.975; } }
 @keyframes eu-collection-out { to { opacity:0; scale:.985; } }
 @media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
@@ -336,19 +345,26 @@
   .eu-collection-popup[data-entering] { animation:eu-collection-in 155ms ease-out; }
   .eu-column-sort::after { transition:background-color 130ms ease; }
   .eu-column-sort svg { animation:eu-sort-in 165ms ease-out; }
-  .eu-column-sort path { transition:transform 210ms cubic-bezier(.28,.65,.22,1); }
+  .eu-column-sort :is(path,g) {
+    transition:transform 190ms cubic-bezier(.28,.65,.22,1), stroke-dashoffset 190ms cubic-bezier(.28,.65,.22,1);
+  }
+  .eu-row-check span {
+    transition:background-color 200ms cubic-bezier(0,0,.2,1), border-color 200ms cubic-bezier(0,0,.2,1);
+  }
+  .eu-row-check path { transition:stroke-dashoffset 200ms cubic-bezier(.4,0,.2,1); }
+  .eu-row-check :where(:checked) + span path { transition:stroke-dashoffset 150ms linear 15ms; }
   .eu-collection-popup:has(.eu-commands)[data-placement=top] { --eu-command-clip:16% 0 0 0; }
-  .eu-collection-popup:where(:has(.eu-commands))[data-entering] { animation:eu-command-open 170ms cubic-bezier(.2,.7,.3,1); }
-  .eu-collection-popup[data-exiting]:where(:has(.eu-commands)) { animation:eu-command-out 100ms ease-in both; }
+  .eu-collection-popup:where(:has(.eu-commands))[data-entering] { animation:eu-command-open 185ms cubic-bezier(.2,.7,.3,1) both; }
+  .eu-collection-popup[data-exiting]:where(:has(.eu-commands)) { animation:eu-command-out 135ms cubic-bezier(.45,0,.8,.45) both; }
   .eu-command::before { transition:scale 130ms ease; }
   .eu-command:where([data-focused])::before { animation:eu-command-follow 145ms cubic-bezier(.2,.7,.3,1); }
   .eu-collection-popup[data-exiting]:where(:not(:has([data-day-slide],.eu-commands))) { animation:eu-collection-out 105ms ease-in both; }
-  .eu-day > span::before, .eu-date-part::before, :is(.eu-command,.eu-command > span,.eu-data-table tbody tr,.eu-row-check span,.eu-row-check svg,.eu-date-control,.eu-date-open > span,.eu-date-part,.eu-column-sort,.eu-column-sort svg,.eu-month-header button,.eu-month-options button) {
+  .eu-day > span::before, .eu-date-part::before, :is(.eu-command,.eu-command > span,.eu-data-table tbody tr,.eu-date-control,.eu-date-open > span,.eu-date-part,.eu-column-sort,.eu-column-sort svg,.eu-month-header button,.eu-month-options button) {
     transition:background-color 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, rotate 180ms ease, scale 140ms ease;
   }
 }
 :is([data-reduce-motion=true],[data-eu-glass-reduced=true]) .eu-column-sort::after,
-:is([data-reduce-motion=true],[data-eu-glass-reduced=true]) :is(.eu-day > span,.eu-month-title > span,.eu-month-options span,.eu-collection-popup,.eu-command,.eu-command > span,.eu-data-table tbody tr,.eu-row-check span,.eu-row-check svg,.eu-date-control,.eu-date-open > span,.eu-date-part,.eu-column-sort,.eu-column-sort svg,.eu-column-sort path,.eu-month-header button,.eu-month-options button),
+:is([data-reduce-motion=true],[data-eu-glass-reduced=true]) :is(.eu-day > span,.eu-month-title > span,.eu-month-options span,.eu-collection-popup,.eu-command,.eu-command > span,.eu-data-table tbody tr,.eu-date-control,.eu-date-open > span,.eu-date-part,.eu-column-sort,.eu-column-sort svg,.eu-column-sort path,.eu-column-sort g,.eu-row-check span,.eu-row-check path,.eu-month-header button,.eu-month-options button),
 :is([data-reduce-motion=true],[data-eu-glass-reduced=true]) :is(.eu-day > span,.eu-date-part,.eu-command)::before { animation:none; transition:none; }
 @media (forced-colors:active) {
   .eu-date-control:focus-within,.eu-date-picker[data-open] .eu-date-control { outline:2px solid Highlight; }

@@ -64,6 +64,20 @@ export async function checkCollections(browser, base, skin, touch = false) {
     await expect(card('menu').getByLabel('已收藏')).toHaveCount(1)
     if (!touch) {
       await expect(more).toBeFocused()
+      const face = more.locator('.eu-photo-more-face')
+      await more.hover()
+      await expect(face).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      const target = await more.boundingBox()
+      assert(target && target.width >= 44 && target.height >= 44)
+      assert.equal(await face.evaluate(el => el.offsetWidth), 32)
+      await more.click()
+      await contained()
+      // The overlay receives this outside click. The trigger under it must
+      // not light up again simply because the overlay leaves the hit test.
+      await page.mouse.click(target.x + target.width / 2, target.y + target.height / 2)
+      await expect(popup).toHaveCount(0)
+      await expect(more).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      await expect(face).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
       await area.click({ button: 'right', position: { x: 8, y: 18 } })
       await contained()
       await expect(page.getByRole('menuitem', { name: '取消收藏' })).toBeFocused()
@@ -126,8 +140,31 @@ export async function checkCollections(browser, base, skin, touch = false) {
     await expect(table.locator('th[aria-sort=descending] .eu-column-sort svg')).toHaveCount(1)
     await expect(table.locator('th:not([aria-sort]) .eu-column-sort svg')).toHaveCount(0)
     await expect(table.getByLabel('选择海岸')).toBeChecked()
+    await table.evaluate(node => {
+      const ticks = Array.from(node.querySelectorAll('input:not(:checked) + span path'))
+      const offset = el => parseFloat(getComputedStyle(el).strokeDashoffset)
+      node.strokes = ticks.map(offset)
+      const observer = new MutationObserver(() => {
+        observer.disconnect()
+        node.drawing = ticks.map(tick => {
+          const draw = tick.getAnimations().find(move => move.transitionProperty === 'stroke-dashoffset')
+          if (!draw) return null
+          draw.currentTime = 85
+          const middle = offset(tick)
+          draw.finish()
+          return middle
+        })
+      })
+      observer.observe(node, { subtree: true, attributes: true, attributeFilter: ['data-selected'] })
+    })
     await click(all)
     await expect(table.locator('tbody input:checked')).toHaveCount(4)
+    const { strokes, drawing } = await table.evaluate(({ strokes, drawing }) => ({ strokes, drawing }))
+    assert.equal(strokes.length, 4)
+    for (const [i, middle] of drawing.entries()) {
+      if (touch) assert.equal(middle, null)
+      else assert(middle > 0 && middle < strokes[i], JSON.stringify(drawing))
+    }
     await click(all)
     await expect(table.locator('tbody input:checked')).toHaveCount(0)
     await click(first.locator('td').nth(1))
@@ -194,39 +231,45 @@ export async function checkCollections(browser, base, skin, touch = false) {
       await expect(heading).toBeFocused()
       await expect(selected).toHaveText('18')
     }
-    await click(heading)
-    await expect(options).toHaveCount(12)
-    assert(Math.abs(heightBefore - await popup.evaluate(el => el.offsetHeight)) <= 1)
-    // Choosing the highlighted month does not change the date. Inspect the
-    // painted transition itself while it's mounted, even on a slow renderer.
-    await popup.evaluate(el => {
-      const observer = new MutationObserver(() => {
-        const grid = el.querySelector('.eu-month-grid')
-        if (!grid) return
-        observer.disconnect()
-        const edge = el.querySelector('.eu-month-edge')
-        if (!edge) { el.reveal = 'instant'; return }
-        const label = el.querySelector('[data-part=month]')
-        const moves = el.getAnimations({ subtree: true })
-        el.reveal = [0, 150, 340].map(ms => {
-          for (const animation of moves) animation.currentTime = ms
-          return [edge.getBoundingClientRect().width, label.getBoundingClientRect().top, Number(getComputedStyle(grid).opacity)]
+    // Capture each direction from rest. The inert day grid stays mounted while
+    // the year is open, so wait for the actual view change before seeking.
+    async function changeView(trigger, folding) {
+      await expect(popup.locator('.eu-month-edge')).toHaveCount(0)
+      await popup.evaluate((el, folding) => {
+        el.reveal = null
+        const observer = new MutationObserver(() => {
+          const grid = el.querySelector('.eu-month-grid')
+          if (!grid || !!grid.closest('[inert]') !== folding) return
+          observer.disconnect()
+          const edge = el.querySelector('.eu-month-edge')
+          if (!edge) { el.reveal = 'instant'; return }
+          const label = el.querySelector(folding ? '.eu-month-options [aria-pressed=true] span' : '[data-part=month]')
+          const moves = el.getAnimations({ subtree: true })
+          el.reveal = [0, 150, 340].map(ms => {
+            for (const animation of moves) animation.currentTime = ms
+            return [edge.getBoundingClientRect().width, label.getBoundingClientRect().top, Number(getComputedStyle(grid).opacity)]
+          })
+          for (const animation of moves) animation.finish()
         })
-        for (const animation of moves) animation.finish()
-      })
-      observer.observe(el, { childList: true, subtree: true })
-    })
-    await click(options.last())
-    await expect(heading).toHaveText('2026年12月')
-    const frames = await popup.evaluate(el => el.reveal)
-    if (touch) assert.equal(frames, 'instant')
-    else {
-      assert(Array.isArray(frames), 'missing current-month reveal')
+        observer.observe(el, { childList: true, subtree: true })
+      }, folding)
+      await click(trigger)
+      await expect(heading).toHaveText(folding ? '2026年' : '2026年12月')
+      const frames = await popup.evaluate(el => el.reveal)
+      if (touch) return assert.equal(frames, 'instant')
+      assert(Array.isArray(frames), 'missing title or current-month transition')
+      if (folding) frames.reverse()
       for (let i = 1; i < frames.length; i++) {
         const [width, y, opacity] = frames[i]
         assert(width > frames[i - 1][0] && y < frames[i - 1][1] && opacity > frames[i - 1][2], JSON.stringify(frames))
       }
     }
+    await changeView(heading, true)
+    await expect(options).toHaveCount(12)
+    assert(Math.abs(heightBefore - await popup.evaluate(el => el.offsetHeight)) <= 1)
+    await changeView(heading, false)
+    await changeView(heading, true)
+    await changeView(options.last(), false)
     await click(heading)
     await click(popup.locator('.eu-month-header button').last())
     await expect(heading).toHaveText('2027年')

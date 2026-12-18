@@ -76,15 +76,24 @@
 .eu-glass-theme .eu-command[data-focused]:where(:hover,[data-focus-visible],[data-pressed]):not([data-disabled])::before {
   background:color-mix(in srgb,var(--eu-nav-text) 12%,transparent); box-shadow:var(--eu-nav-shadow);
 }
-.eu-command[data-focused][data-focus-visible]::before { outline:2px solid var(--eu-nav-muted); outline-offset:-2px; }
 .eu-commands .eu-command[data-pressed]:not([data-disabled])::before { scale:.975; }
-.eu-context-area:focus-visible,
-.eu-month-header button[data-focus-visible], .eu-row-check input:focus-visible + span,
-.eu-date-open[data-focus-visible] > span {
-  outline:2px solid var(--eu-nav-tint);
-  outline-offset:-2px;
+
+/* Keep a transparent ring on the painted surface so both focus edges ease,
+   including the return from a menu or the date dialog. */
+.eu-context-area,.eu-command::before,.eu-column-sort::after,.eu-row-check span,
+.eu-date-open > span,.eu-month-header button,
+.eu-month-options button,.eu-day > span::before {
+  outline:2px solid transparent; outline-offset:-2px;
 }
-.eu-context-area:focus-visible,.eu-row-check input:focus-visible + span { outline-offset:2px; }
+.eu-context-area,.eu-row-check span { outline-offset:2px; }
+.eu-month-options button { outline-offset:-4px; }
+.eu-month-header button,.eu-date-open > span { outline-offset:-5px; }
+.eu-day > span::before { outline-offset:0; }
+.eu-context-area:focus-visible,.eu-command[data-focused][data-focus-visible]::before,
+.eu-row-check input:focus-visible + span,.eu-column-sort:focus-visible::after,
+.eu-date-open[data-focus-visible] > span,
+.eu-month-header button:is(:focus-visible,[data-focus-visible]),.eu-month-options button:focus-visible,
+.eu-day[data-focus-visible] > span::before { outline-color:var(--eu-nav-muted); }
 .eu-command[data-disabled], .eu-month-header button[data-disabled], .eu-date-picker[data-disabled],
 .eu-row-check:has(:disabled) { opacity:.5; cursor:default; }
 
@@ -112,7 +121,6 @@
 .eu-column-sort::after {
   content:""; position:absolute; inset:6px 0; border-radius:9px; z-index:-1; pointer-events:none;
 }
-.eu-column-sort:focus-visible::after { outline:2px solid var(--eu-nav-muted); outline-offset:-2px; }
 .eu-data-table [data-align=center] .eu-column-sort { justify-content:center; }
 .eu-column-sort > span { display:inline-flex; flex:none; width:16px; }
 .eu-data-table [data-align=end] .eu-column-sort { flex-direction:row-reverse; }
@@ -154,6 +162,7 @@
 .eu-date-picker .react-aria-FieldError { color:var(--eu-collection-error); }
 .eu-date-control {
   display:flex; align-items:center; justify-content:space-between; padding-inline-start:8px;
+  position:relative; isolation:isolate;
   border:1px solid var(--eu-nav-border); border-radius:var(--eu-date-radius);
   background:var(--eu-collection-paper);
 }
@@ -167,21 +176,25 @@
 /* The unused part of the field opens the picker. The focus and hover
    surface stays on the calendar icon, separate from the editable parts. */
 .eu-date-control .eu-date-open {
-  flex:1 0 44px; display:flex; justify-content:flex-end; outline:none;
+  flex:1 0 44px; display:flex; justify-content:flex-end; align-items:center; outline:none; position:static;
+}
+.eu-date-control .eu-date-open::before {
+  content:""; position:absolute; inset:0; border-radius:var(--eu-date-radius);
 }
 .eu-date-open > span,.eu-month-header button {
   display:grid; place-items:center; width:44px; height:44px; flex:none; border-radius:15px;
   border:6px solid transparent; background-clip:padding-box; box-sizing:border-box;
 }
-.eu-month-header button[data-focus-visible],.eu-date-control .eu-date-open[data-focus-visible] > span { outline-offset:-5px; }
-.eu-date-control .eu-date-open[data-focus-visible] > span { outline-color:var(--eu-nav-muted); }
 .eu-date-picker[data-open] .eu-date-open > span { color:var(--eu-selected-text); background-color:var(--eu-wash); }
-.eu-date-input { display:flex; align-items:center; min-width:0; flex-wrap:wrap; }
+.eu-date-input { pointer-events:none; display:flex; align-items:center; min-width:0; flex-wrap:wrap; }
 .eu-date-part[data-type=literal] { padding-inline:2px; color:var(--eu-nav-muted); }
 .eu-date-part[role=spinbutton] {
-  box-sizing:border-box; min-width:28px; min-height:44px; padding-inline:5px;
-  position:relative; isolation:isolate; padding-block:9px;
+  box-sizing:border-box; min-width:30px; min-height:44px; padding-inline:7px;
+  position:relative; z-index:1; pointer-events:auto; padding-block:9px;
   text-align:center; line-height:26px; cursor:text;
+  /* Keep the 44px line, but route blank space above/below the editing face
+     to the same button as the separators and the rest of the field. */
+  clip-path:inset(9px 0 round 6px);
 }
 .eu-date-part[data-balance=left] { text-indent:-2px; }
 .eu-date-part[data-balance=right] { text-indent:2px; }
@@ -202,6 +215,9 @@
 .eu-glass-theme .eu-date-part:focus::before {
   background-color:color-mix(in srgb,var(--dk-text) 16%,var(--dk-subtle));
   box-shadow:var(--eu-nav-shadow);
+}
+.eu-date-part:focus[data-focus-visible]::before {
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--eu-nav-text) 35%,transparent);
 }
 .eu-date-dialog { padding:8px; outline:none; }
 .eu-calendar {
@@ -256,9 +272,6 @@
 .eu-calendar[data-folding] .eu-month-options span::before { visibility:hidden; }
 .eu-month-options button[aria-pressed=true] { color:var(--eu-selected-text); font-weight:600; }
 .eu-month-header button:disabled,.eu-month-options button:disabled { cursor:default; opacity:.45; }
-.eu-month-header button:focus-visible,.eu-month-header button[data-focus-visible],.eu-month-options button:focus-visible {
-  outline:2px solid var(--eu-nav-muted); outline-offset:-4px;
-}
 @media (any-hover:hover) {
   .eu-month-header button:enabled:not([data-rac]):hover:not([data-eu-touch] *),
   .eu-month-options button:enabled:hover:not([aria-pressed=true],[data-eu-touch] *) { background-color:var(--eu-nav-hover); }
@@ -276,7 +289,6 @@
 .eu-day > span::before {
   content:""; position:absolute; inset:2px; max-height:36px; margin-block:auto; border-radius:9px; z-index:-1;
 }
-.eu-day[data-focus-visible] > span::before { outline:2px solid var(--eu-nav-muted); }
 .eu-day[data-outside-month] { visibility:hidden; }
 .eu-day[data-departing] { display:none; position:absolute; pointer-events:none; z-index:1; }
 .eu-day[data-departing] > span { animation:none; }
@@ -346,10 +358,16 @@
   from { translate:0 var(--eu-command-from,0px); opacity:.4; }
 }
 @keyframes eu-sort-in { from { opacity:0; translate:0 var(--eu-sort-enter,-3px); } }
-@keyframes eu-command-open { from { opacity:0; clip-path:inset(var(--eu-command-clip,0 0 16% 0) round 16px); }
-  to { opacity:1; clip-path:inset(0 round 16px); } }
-@keyframes eu-command-out { from { opacity:1; clip-path:inset(0 round 16px); }
-  to { opacity:0; clip-path:inset(var(--eu-command-clip,0 0 16% 0) round 16px); } }
+/* Reveal from the anchor without moving text, pointer targets or the
+   measured popover. Release the shadow progressively before removing the clip. */
+@keyframes eu-command-open {
+  from { opacity:0; clip-path:inset(var(--eu-command-clip,0 0 28% 0) round 16px); }
+  to { opacity:1; clip-path:inset(-60px round 16px); }
+}
+@keyframes eu-command-out {
+  from { opacity:1; clip-path:inset(-60px round 16px); }
+  to { opacity:0; clip-path:inset(var(--eu-command-clip,0 0 28% 0) round 16px); }
+}
 @keyframes eu-collection-in { from { opacity:0; scale:.975; } }
 @keyframes eu-collection-out { to { opacity:0; scale:.985; } }
 @media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
@@ -365,28 +383,29 @@
   .eu-day > span,.eu-month-title > span { animation:eu-date-arrive 165ms ease-out; }
   .eu-month-options span::before { transition:opacity 170ms ease-out; }
   .eu-collection-popup[data-entering] { animation:eu-collection-in 155ms ease-out; }
-  .eu-column-sort::after { transition:background-color 130ms ease; }
+  .eu-context-area { transition:outline-color 130ms ease; }
+  .eu-column-sort::after { transition:outline-color 130ms ease, background-color 130ms ease; }
   .eu-column-sort svg { animation:eu-sort-in 165ms ease-out; }
   .eu-column-sort :is(path,g) {
     transition:transform 190ms cubic-bezier(.28,.65,.22,1), stroke-dashoffset 190ms cubic-bezier(.28,.65,.22,1);
   }
   .eu-row-check span {
-    transition:background-color 200ms cubic-bezier(0,0,.2,1), border-color 200ms cubic-bezier(0,0,.2,1);
+    transition:outline-color 130ms ease, background-color 200ms cubic-bezier(0,0,.2,1), border-color 200ms cubic-bezier(0,0,.2,1);
   }
   .eu-row-check path { transition:stroke-dashoffset 200ms cubic-bezier(.4,0,.2,1); }
   .eu-row-check :where(:checked) + span path { transition:stroke-dashoffset 150ms linear 15ms; }
-  .eu-collection-popup:has(.eu-commands)[data-placement=top] { --eu-command-clip:16% 0 0 0; }
-  .eu-collection-popup:where(:has(.eu-commands))[data-entering] { animation:eu-command-open 185ms cubic-bezier(.2,.7,.3,1) both; }
-  .eu-collection-popup[data-exiting]:where(:has(.eu-commands)) { animation:eu-command-out 135ms cubic-bezier(.45,0,.8,.45) both; }
-  .eu-command::before { transition:scale 130ms ease; }
+  .eu-collection-popup:has(.eu-commands)[data-placement=top] { --eu-command-clip:28% 0 0 0; }
+  .eu-collection-popup:where(:has(.eu-commands))[data-entering] { animation:eu-command-open 205ms cubic-bezier(.21,.55,.24,1) both; }
+  .eu-collection-popup[data-exiting]:where(:has(.eu-commands)) { animation:eu-command-out 150ms cubic-bezier(.34,0,.66,.5) both; }
+  .eu-command::before { transition:outline-color 130ms ease, scale 130ms ease; }
   .eu-command:where([data-focused]):where(:hover,[data-focus-visible],[data-pressed])::before { animation:eu-command-follow 145ms cubic-bezier(.2,.7,.3,1); }
   .eu-collection-popup[data-exiting]:where(:not(:has([data-day-slide],.eu-commands))) { animation:eu-collection-out 105ms ease-in both; }
   .eu-day > span::before, .eu-date-part::before, :is(.eu-command,.eu-command > span,.eu-data-table tbody tr,.eu-date-control,.eu-date-open > span,.eu-date-part,.eu-column-sort,.eu-column-sort svg,.eu-month-header button,.eu-month-options button) {
-    transition:background-color 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, rotate 180ms ease, scale 140ms ease, text-indent 145ms ease;
+    transition:outline-color 130ms ease, background-color 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, rotate 180ms ease, scale 140ms ease, text-indent 145ms ease;
   }
 }
 :is([data-reduce-motion=true],[data-eu-glass-reduced=true]) .eu-column-sort::after,
-:is([data-reduce-motion=true],[data-eu-glass-reduced=true]) :is(.eu-day > span,.eu-month-title > span,.eu-month-options span,.eu-collection-popup,.eu-command,.eu-command > span,.eu-data-table tbody tr,.eu-date-control,.eu-date-open > span,.eu-date-part,.eu-column-sort,.eu-column-sort svg,.eu-column-sort path,.eu-column-sort g,.eu-row-check span,.eu-row-check path,.eu-month-header button,.eu-month-options button),
+:is([data-reduce-motion=true],[data-eu-glass-reduced=true]) :is(.eu-context-area,.eu-day > span,.eu-month-title > span,.eu-month-options span,.eu-collection-popup,.eu-command,.eu-command > span,.eu-data-table tbody tr,.eu-date-control,.eu-date-open > span,.eu-date-part,.eu-column-sort,.eu-column-sort svg,.eu-column-sort path,.eu-column-sort g,.eu-row-check span,.eu-row-check path,.eu-month-header button,.eu-month-options button),
 :is([data-reduce-motion=true],[data-eu-glass-reduced=true]) :is(.eu-day > span,.eu-date-part,.eu-command,.eu-month-options span)::before { animation:none; transition:none; }
 @media (forced-colors:active) {
   .eu-date-picker:is([data-open],:has(:where(.eu-date-part:focus,.eu-date-open[data-focus-visible]))) .eu-date-control { outline:2px solid Highlight; }

@@ -83,8 +83,23 @@ export async function checkCollections(browser, base, skin, touch = false) {
       const target = await more.boundingBox()
       assert(target && target.width >= 44 && target.height >= 44)
       assert.equal(await face.evaluate(el => el.offsetWidth), 32)
+      // Compare the three centres to the painted face, not to one another
+      // alone. A correctly spaced glyph can still drift as a whole.
+      const centered = open => face.evaluate((el, open) => {
+        const base = el.getBoundingClientRect()
+        const bars = [...el.querySelectorAll('rect')]
+        return bars.length === 3 && bars.every((bar, index) => {
+          const r = bar.getBoundingClientRect()
+          const x = r.left + r.width / 2 - base.left - base.width / 2
+          const y = r.top + r.height / 2 - base.top - base.height / 2
+          const offset = (index - 1) * 5
+          return Math.abs(x - (open ? 0 : offset)) < .1 && Math.abs(y - (open ? offset : 0)) < .1 &&
+            Math.abs(r.width - (open ? 14 : 3)) < .1 && Math.abs(r.height - (open ? 2 : 3)) < .1
+        })
+      }, open)
       await more.click()
       await contained()
+      await expect.poll(() => centered(true)).toBe(true)
       // A hovered command can keep DOM focus in the panel padding.
       // Do not paint a stale pointer highlight or revive it during exit.
       const command = popup.locator('.eu-command').first()
@@ -100,6 +115,7 @@ export async function checkCollections(browser, base, skin, touch = false) {
       await expect(popup).toHaveCount(0)
       await expect(more).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
       await expect(face).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      await expect.poll(() => centered(false)).toBe(true)
       await area.click({ button: 'right', position: { x: 8, y: 18 } })
       await contained()
       await expect(page.getByRole('menuitem', { name: '取消收藏' })).toBeFocused()
@@ -134,6 +150,13 @@ export async function checkCollections(browser, base, skin, touch = false) {
         // A row is 45px tall and its single line of text is about 20px tall.
         node.readable = true
         if (!moves.length) return
+        // Even one-row moves must respond within the first two frames.
+        for (const move of moves) {
+          move.currentTime = 0
+          const start = move.effect.target.getBoundingClientRect().top
+          move.currentTime = 32
+          if (Math.abs(move.effect.target.getBoundingClientRect().top - start) < 1) node.readable = false
+        }
         for (let ms = 0; ms <= 305; ms += 10) {
           for (const move of moves) move.currentTime = ms
           const tops = rows.filter(row => Number(getComputedStyle(row).opacity) > .08)
@@ -213,6 +236,23 @@ export async function checkCollections(browser, base, skin, touch = false) {
       await expect(parts.first()).not.toBeFocused()
     }
     const restingEdge = await field.evaluate(el => getComputedStyle(el).boxShadow)
+    // Blank padding and date separators belong to the calendar trigger.
+    const slash = await field.locator('[data-type=literal]').first().boundingBox()
+    for (const [x, y] of [[box.x + 4, box.y + 22], [slash.x + slash.width / 2, slash.y + slash.height / 2],
+      [box.x + 24, box.y + 4]]) {
+      if (touch) await page.touchscreen.tap(x, y)
+      else await page.mouse.click(x, y)
+      await contained()
+      await page.keyboard.press('Escape')
+      await expect(popup).toHaveCount(0)
+    }
+    await click(parts.last())
+    await expect(parts.last()).toBeFocused()
+    await expect(popup).toHaveCount(0)
+    if (touch) await page.touchscreen.tap(6, 12)
+    else await page.mouse.click(6, 12)
+    await expect(parts.last()).not.toBeFocused()
+    await expect(field).toHaveCSS('box-shadow', restingEdge)
     await click(launch)
     await contained()
     if (touch) await page.touchscreen.tap(6, 12)

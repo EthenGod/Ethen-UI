@@ -78,16 +78,16 @@ function planRowPaths(paths: RowPath[]) {
         occupied.push({ center: top + height / 2, height })
         continue
       }
-      // Longer trips lead shorter ones so a reversal has several crossings,
-      // instead of every row arriving at the exact midpoint together.
-      const delay = Math.max(0, .28 - Math.abs(delta) / 500)
-      const p = Math.max(0, (t - delay) / (1 - delay))
-      const offset = delta * (1 - p * p * (3 - 2 * p))
+      // Start every row together. Long paths lead into the crossing, then
+      // both speed and acceleration go to zero at the destination.
+      const lead = Math.min(1, Math.abs(delta) / (3 * height))
+      const offset = delta * (1 - t) ** 3 * (1 + (3 - lead) * t)
       const center = top + height / 2 + offset
-      let alpha = opacity + (1 - opacity) * Math.min(1, t * 3)
+      let alpha = 1 - (1 - opacity) * (1 - t) ** 4
       for (const other of occupied) {
         const distance = Math.abs(center - other.center) / ((height + other.height) / 2)
-        alpha = Math.min(alpha, Math.max(0, (distance - .5) / .4))
+        const gap = Math.min(1, Math.max(0, (distance - .5) / .45))
+        alpha = Math.min(alpha, gap * gap * (3 - 2 * gap))
       }
       if (frame === 0) alpha = opacity
       occupied.push({ center, height })

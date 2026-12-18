@@ -33,7 +33,9 @@ export function MenuPreview() {
             if (resting && event.pointerType === 'mouse' && (event.movementX || event.movementY)) setResting(false)
           }}>
           <span className="eu-photo-more-face" aria-hidden="true">
-            <i /><i /><i />
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+              {[-1, 0, 1].map(i => <g key={i}><rect x="8.5" y="8.5" width="3" height="3" rx="1.5" /></g>)}
+            </svg>
           </span>
         </ShellButton>} />
     </div>

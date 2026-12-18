@@ -12,27 +12,30 @@
   min-width:44px; min-height:44px; padding:0;
   background:transparent; box-shadow:none; outline:none;
 }
+/* The menu retains data-pressed until dismissal. Only a physical press
+   should displace the button, otherwise the glyph rebounds on close. */
+.eu-example-asset button.eu-photo-more[aria-expanded=true]:not(:active) {
+  transform:none; background:transparent;
+}
 .eu-photo-more-face {
   display:grid; place-items:center; width:32px; height:32px; border-radius:10px;
-  color:var(--eu-nav-muted); pointer-events:none;
+  color:var(--eu-nav-muted); pointer-events:none; outline:2px solid transparent; outline-offset:-2px;
 }
-.eu-photo-more-face i {
-  grid-area:1/1; position:relative; left:0; top:0; display:block; width:3px; height:3px; border-radius:2px; background:currentColor;
-}
-.eu-photo-more-face i:first-child { left:-5px; }
-.eu-photo-more-face i:last-child { left:5px; }
+.eu-example-asset .eu-photo-more-face svg { display:block; width:20px; height:20px; }
+.eu-photo-more-face g:first-child { transform:translateX(-5px); }
+.eu-photo-more-face g:last-child { transform:translateX(5px); }
 .eu-photo-more[aria-expanded=true] .eu-photo-more-face { color:var(--eu-nav-tint); background:color-mix(in srgb,var(--eu-nav-tint) 13%,transparent); }
-.eu-photo-more[aria-expanded=true] i { width:14px; height:2px; }
-.eu-photo-more[aria-expanded=true] i:first-child { left:0; top:-5px; }
-.eu-photo-more[aria-expanded=true] i:last-child { left:0; top:5px; }
-.eu-photo-more[data-focus-visible] .eu-photo-more-face { outline:2px solid var(--eu-nav-muted); outline-offset:-2px; }
+.eu-photo-more[aria-expanded=true] g:first-child { transform:translateY(-5px); }
+.eu-photo-more[aria-expanded=true] g:last-child { transform:translateY(5px); }
+.eu-photo-more[aria-expanded=true] rect { x:3px; y:9px; width:14px; height:2px; rx:1px; }
+.eu-photo-more[data-focus-visible] .eu-photo-more-face { outline-color:var(--eu-nav-muted); }
 @media (any-hover:hover) {
   .eu-photo-more[data-hovered]:not([aria-expanded=true],[data-resting],[data-eu-touch] *) .eu-photo-more-face {
     background:var(--eu-nav-hover); color:var(--eu-nav-text);
   }
 }
 @media (forced-colors:active) {
-  .eu-photo-more-face i { background:ButtonText; }
+  .eu-photo-more-face svg { fill:ButtonText; }
 }
 .eu-example-tearoff {
   display:grid; text-align:center; width:76px; border:1px solid var(--eu-nav-border);
@@ -53,14 +56,22 @@
 @keyframes eu-digit-fade { from { opacity:0; } to { opacity:1; } }
 @media (prefers-reduced-motion:no-preference) {
   .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more-face {
-    transition:color 135ms ease, background-color 135ms ease;
+    transition:outline-color 130ms ease, color 150ms ease, background-color 150ms ease;
   }
-  /* Separate the dots before extending the bars. Collapse them first on return. */
-  .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more-face i {
-    transition:left 125ms ease-in-out 65ms, top 125ms ease-in-out 65ms, width 95ms ease-in, height 95ms ease-in;
+  /* Move around a single SVG centre. Shorten the bars before closing the gap. */
+  .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more-face g {
+    transition:transform 155ms cubic-bezier(.3,0,.25,1) 45ms;
   }
-  .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more[aria-expanded=true] i {
-    transition:left 125ms ease-in-out, top 125ms ease-in-out, width 110ms ease-out 80ms, height 110ms ease-out 80ms;
+  .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more[aria-expanded=true] g {
+    transition-delay:0ms;
+  }
+  .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more-face rect {
+    transition-property:x,y,width,height,rx;
+    transition-duration:130ms;
+    transition-timing-function:cubic-bezier(.35,0,.25,1);
+  }
+  .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more[aria-expanded=true] rect {
+    transition-delay:70ms;
   }
   .eu-suite-root:not([data-reduce-motion=true]) .eu-example-asset [role=status] svg { animation:eu-collection-in 155ms ease-out; }
   .eu-suite-root:not([data-reduce-motion=true]) .eu-tearoff-digit { transition:width 170ms ease; }

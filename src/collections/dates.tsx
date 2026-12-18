@@ -9,6 +9,7 @@ import { DatePicker as AriaPicker, DateInput, DateSegment, FieldError, Group, La
 import { Dialog } from 'react-aria-components/Dialog'
 import { DateFieldStateContext, type DateSegmentProps } from 'react-aria-components/DateField'
 import { useWheelStep } from '../lib/wheel-step.js'
+import { useDayMotion } from './day-motion.js'
 import { useMonthReveal } from './month-reveal.js'
 import { CollectionPopup } from './popup.js'
 
@@ -74,7 +75,9 @@ function Month() {
   }), [locale, choosing])
   const parts = formatter.formatToParts(view.toDate('UTC'))
   const title = parts.map(part => part.value).join('')
-  const reveal = useMonthReveal(header, title)
+  const selected = state.value?.toString()
+  const reveal = useMonthReveal(header, title, selected)
+  useDayMotion(header, selected, title)
   const zh = locale.startsWith('zh')
   const outside = (first: CalendarDate, last: CalendarDate) =>
     !!((state.minValue && last.compare(state.minValue) < 0) || (state.maxValue && first.compare(state.maxValue) > 0))

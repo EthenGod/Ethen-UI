@@ -38,6 +38,7 @@ function Commands({ label, items, onAction, close, exiting }: Actions & { close?
     {commands.map(item => <MenuItem key={item.id} id={item.id} textValue={item.label}
       onFocus={event => {
         // Follow adjacent commands only. Home / End can span a scrolled menu.
+        if (exiting) return
         const row = event.currentTarget
         if (!(row instanceof HTMLElement)) return
         const prior = previous.current
@@ -49,7 +50,7 @@ function Commands({ label, items, onAction, close, exiting }: Actions & { close?
         // A keyboard move can leave the pointer inside the previous item.
         // HoverStart won't fire again until it leaves and re-enters.
         const el = event.currentTarget
-        if (!item.isDisabled && event.pointerType === 'mouse' && el.ownerDocument.activeElement !== el) {
+        if (!exiting && !item.isDisabled && event.pointerType === 'mouse' && el.ownerDocument.activeElement !== el) {
           el.focus({ preventScroll: true })
         }
       }}

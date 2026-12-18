@@ -12,8 +12,8 @@ export function MenuPreview() {
   const [pinned, setPinned] = useState(false)
   const actions = {
     items: [
-      { id: 'star', label: favorite ? '取消收藏' : '收藏照片', icon: favorite ? <StarOff size={17} /> : <Star size={17} /> },
-      { id: 'pin', label: pinned ? '取消置顶' : '置顶照片', icon: pinned ? <PinOff size={17} /> : <Pin size={17} /> },
+      { id: 'star', label: favorite ? '取消收藏' : '收藏照片', icon: favorite ? <StarOff size={18} /> : <Star size={18} /> },
+      { id: 'pin', label: pinned ? '取消置顶' : '置顶照片', icon: pinned ? <PinOff size={18} /> : <Pin size={18} /> },
     ],
     onAction: (key: string) => key === 'star' ? setFavorite(v => !v) : setPinned(v => !v),
   }

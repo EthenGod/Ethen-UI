@@ -48,14 +48,19 @@ export async function checkCollections(browser, base, skin, touch = false) {
     }
     await popup.evaluate(el => {
       const observer = new MutationObserver(() => {
-        if (!el.hasAttribute('data-exiting')) return
+        if (!el.isConnected || !el.hasAttribute('data-exiting')) return
         document.documentElement.dataset.exitingAction = el.querySelector('[role=menuitem]')?.textContent
+        document.documentElement.dataset.exitWash = String(Array.from(el.querySelectorAll('.eu-command'))
+          .some(item => getComputedStyle(item, '::before').content !== 'none'))
       })
       observer.observe(el, { attributes: true, childList: true, subtree: true, characterData: true })
     })
     await click(favorite)
     await expect(popup).toHaveCount(0)
-    if (!touch) assert.equal(await page.locator('html').getAttribute('data-exiting-action'), '收藏照片')
+    if (!touch) {
+      assert.equal(await page.locator('html').getAttribute('data-exiting-action'), '收藏照片')
+      assert.equal(await page.locator('html').getAttribute('data-exit-wash'), 'false')
+    }
     await expect(card('menu').getByLabel('已收藏')).toHaveCount(1)
     if (!touch) {
       await expect(more).toBeFocused()
@@ -93,11 +98,12 @@ export async function checkCollections(browser, base, skin, touch = false) {
         // A row is 45px tall and its single line of text is about 20px tall.
         node.readable = true
         if (!moves.length) return
-        for (const ms of [15, 27, 45, 66, 90, 120, 150]) {
+        for (let ms = 0; ms <= 305; ms += 10) {
           for (const move of moves) move.currentTime = ms
           const tops = rows.filter(row => Number(getComputedStyle(row).opacity) > .08)
             .map(row => row.getBoundingClientRect().top).sort((a, b) => a - b)
-          if (!tops.length || tops.some((top, i) => i && top - tops[i - 1] < 20)) node.readable = false
+          const visible = rows.some(row => Number(getComputedStyle(row).opacity) > .8)
+          if (!visible || tops.some((top, i) => i && top - tops[i - 1] < 20)) node.readable = false
         }
         for (const move of moves) move.currentTime = 0
       })
@@ -191,6 +197,37 @@ export async function checkCollections(browser, base, skin, touch = false) {
     await click(heading)
     await expect(options).toHaveCount(12)
     assert(Math.abs(heightBefore - await popup.evaluate(el => el.offsetHeight)) <= 1)
+    // Choosing the highlighted month does not change the date. Inspect the
+    // painted transition itself while it's mounted, even on a slow renderer.
+    await popup.evaluate(el => {
+      const observer = new MutationObserver(() => {
+        const grid = el.querySelector('.eu-month-grid')
+        if (!grid) return
+        observer.disconnect()
+        const edge = el.querySelector('.eu-month-edge')
+        if (!edge) { el.reveal = 'instant'; return }
+        const label = el.querySelector('[data-part=month]')
+        const moves = el.getAnimations({ subtree: true })
+        el.reveal = [0, 150, 340].map(ms => {
+          for (const animation of moves) animation.currentTime = ms
+          return [edge.getBoundingClientRect().width, label.getBoundingClientRect().top, Number(getComputedStyle(grid).opacity)]
+        })
+        for (const animation of moves) animation.finish()
+      })
+      observer.observe(el, { childList: true, subtree: true })
+    })
+    await click(options.last())
+    await expect(heading).toHaveText('2026年12月')
+    const frames = await popup.evaluate(el => el.reveal)
+    if (touch) assert.equal(frames, 'instant')
+    else {
+      assert(Array.isArray(frames), 'missing current-month reveal')
+      for (let i = 1; i < frames.length; i++) {
+        const [width, y, opacity] = frames[i]
+        assert(width > frames[i - 1][0] && y < frames[i - 1][1] && opacity > frames[i - 1][2], JSON.stringify(frames))
+      }
+    }
+    await click(heading)
     await click(popup.locator('.eu-month-header button').last())
     await expect(heading).toHaveText('2027年')
     await click(options.nth(1))
@@ -210,6 +247,23 @@ export async function checkCollections(browser, base, skin, touch = false) {
     await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2026-12-19')
     await click(launch)
     await expect(popup).toBeVisible()
+    await popup.evaluate(el => {
+      const observer = new MutationObserver(() => {
+        if (!el.isConnected || !el.hasAttribute('data-exiting')) return
+        const day = el.querySelector('[data-day-slide]')
+        if (!day) return
+        observer.disconnect()
+        document.documentElement.dataset.dayTravel = day.style.getPropertyValue('--eu-day-x')
+      })
+      observer.observe(el, { attributes: true, subtree: true })
+    })
+    await click(popup.locator('.eu-day:not([data-outside-month])').filter({ hasText: /^16$/ }))
+    await expect(popup).toHaveCount(0)
+    const distance = await page.locator('html').getAttribute('data-day-travel')
+    if (touch) assert.equal(distance, null)
+    else assert(parseFloat(distance) > 60, 'selection did not travel to the 16th')
+    await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2026-12-16')
+    await click(launch)
     await page.keyboard.press('Escape')
     await expect(popup).toHaveCount(0)
     await expect(launch).toBeFocused()

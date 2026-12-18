@@ -48,20 +48,62 @@ function Selection({ label, checked, disabled, onChange }: {
   </label>
 }
 
+interface RowPath {
+  row: HTMLTableRowElement
+  top: number
+  height: number
+  delta: number
+  opacity: number
+  frames: Keyframe[]
+}
+
+// Plan once, without frame callbacks or layout reads. Give fixed rows and
+// checked records priority at crossings. Fade rows only at crossings.
+function planRowPaths(paths: RowPath[]) {
+  const rank = (path: RowPath) => !path.delta && path.opacity === 1 ? 3 :
+    path.opacity * (path.row.hasAttribute('data-selected') ? 2 : 1)
+  paths.sort((a, b) => rank(b) - rank(a) || Math.abs(b.delta) - Math.abs(a.delta))
+  for (let frame = 0; frame <= 36; frame++) {
+    const t = frame / 36
+    const occupied: { center: number; height: number }[] = []
+    for (const path of paths) {
+      const { top, height, delta, opacity } = path
+      if (!delta && opacity === 1) {
+        occupied.push({ center: top + height / 2, height })
+        continue
+      }
+      // Longer trips lead shorter ones so a reversal has several crossings,
+      // instead of every row arriving at the exact midpoint together.
+      const delay = Math.max(0, .28 - Math.abs(delta) / 500)
+      const p = Math.max(0, (t - delay) / (1 - delay))
+      const offset = delta * (1 - p * p * (3 - 2 * p))
+      const center = top + height / 2 + offset
+      let alpha = opacity + (1 - opacity) * Math.min(1, t * 3)
+      for (const other of occupied) {
+        const distance = Math.abs(center - other.center) / ((height + other.height) / 2)
+        alpha = Math.min(alpha, Math.max(0, (distance - .5) / .4))
+      }
+      if (frame === 0) alpha = opacity
+      occupied.push({ center, height })
+      path.frames.push({ transform: 'translateY(' + offset + 'px)', opacity: alpha })
+    }
+  }
+}
+
 // A sort changes DOM order immediately for AT. Animate only the visual displacement
 // of surviving rows, restoring interrupted moves from the currently painted position.
 function useRowMotion(sort: TableSort | null, data: readonly unknown[]) {
   const body = useRef<HTMLTableSectionElement>(null)
   const reduced = useContext(ThemeMotionContext)
   const previous = useRef(new Map<HTMLTableRowElement, number>())
-  const animations = useRef(new Map<HTMLTableRowElement, { move: Animation; source: number }>())
+  const animations = useRef(new Map<HTMLTableRowElement, Animation>())
   const last = useRef(sort)
   useLayoutEffect(() => {
     const changed = last.current?.column !== sort?.column || last.current?.direction !== sort?.direction
     last.current = sort
     const current = animations.current
     const stop = () => {
-      for (const { move } of current.values()) move.cancel()
+      for (const move of current.values()) move.cancel()
       current.clear()
     }
     if (reduced || window.matchMedia?.('(prefers-reduced-motion: reduce), (forced-colors: active)').matches) {
@@ -78,56 +120,30 @@ function useRowMotion(sort: TableSort | null, data: readonly unknown[]) {
       const first = positions.get(rows[0])!
       const origin = section.getBoundingClientRect().top - first
       const height = window.innerHeight
-      const departures = new Map<number, number>()
-      const moves = rows.map(row => {
-        const before = previous.current.get(row)
+      const paths: RowPath[] = []
+      for (const row of rows) {
         const top = positions.get(row)!
         const y = origin + top
-        if (before == null || y > height + 44 || y + row.offsetHeight < -44) return null
-        const running = current.get(row)
-        const style = running ? getComputedStyle(row) : null
+        if (y > height + 44 || y + row.offsetHeight < -44) continue
+        const style = current.has(row) ? getComputedStyle(row) : null
         const offset = style && style.transform !== 'none' ? new DOMMatrixReadOnly(style.transform).m42 : 0
-        const painted = before + offset
-        // During an interrupted sort, the row may still occupy its source slot
-        // even though the DOM and the accessibility tree already moved.
-        const source = running && Math.abs(painted - running.source) < Math.abs(offset) ? running.source : before
-        const delta = painted - top
-        const opacity = style ? Number(style.opacity) : 1
-        if (Math.abs(delta) < .5 && opacity === 1) return null
-        // Stagger adjacent swaps together. Reverse sorting must not stack all
-        // labels at the midpoint, or fade all the rows out in the same frame.
-        const delay = source === top || opacity === 0 ? 0 : Math.min(60, Math.max(0, Math.min(source, top) - first))
-        departures.set(source, delay)
-        if (Math.abs(delta) > height) return { delta: Math.sign(delta) * 5, opacity: 0, delay, source: top }
-        return { delta, opacity, delay, source }
-      })
+        const delta = (previous.current.get(row) ?? top) + offset - top
+        // Distant arrivals should not sweep across an entire viewport.
+        const near = Math.abs(delta) <= Math.min(300, height)
+        paths.push({ row, top, height: row.offsetHeight,
+          delta: near ? delta : Math.sign(delta) * 10,
+          opacity: near ? Number(style?.opacity ?? 1) : 0,
+          frames: [],
+        })
+      }
       stop()
-      rows.forEach((row, i) => {
-        const motion = moves[i]
-        if (!motion || !row.animate) return
-        const { delta, opacity, delay } = motion
-        // A three-way reorder can have different departure times. Start
-        // revealing the destination only after its old occupant has left.
-        const wait = Math.max(0, (departures.get(positions.get(row)!) ?? 0) - delay)
-        const duration = 165 + delay + wait
-        const translate = (y: number) => 'translateY(' + y + 'px)'
-        const step = Math.sign(delta) * 5
-        const from = { transform: translate(delta), opacity }
-        const to = { transform: 'none', opacity: 1, offset: 1 }
-        const frames: Keyframe[] = [from]
-        if (Math.abs(delta) >= 20) {
-          // Finish revealing a delayed row instead of freezing it mid-fade.
-          if (delay) frames.push({ transform: from.transform, opacity: 1, offset: delay / duration })
-          frames.push(
-            { transform: translate(delta - step), opacity: 0, offset: (63 + delay) / duration },
-            { transform: translate(step), opacity: 0, offset: (69 + delay + wait) / duration, easing: 'ease-out' },
-          )
-        }
-        frames.push(to)
-        const move = row.animate(frames, { duration })
-        current.set(row, { move, source: motion.source })
-        move.onfinish = () => { if (current.get(row)?.move === move) current.delete(row) }
-      })
+      planRowPaths(paths)
+      for (const { row, frames } of paths) {
+        if (!frames.length || !row.animate) continue
+        const move = row.animate(frames, { duration: 305 })
+        current.set(row, move)
+        move.onfinish = () => { if (current.get(row) === move) current.delete(row) }
+      }
     }
     previous.current = positions
   }, [sort?.column, sort?.direction, data, reduced])
@@ -190,7 +206,8 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
             {column.compare ? <button type="button" className="eu-column-sort" onClick={() => reorder(column)}>
               {column.label}<span aria-hidden="true">{active && <svg width="16" height="16" viewBox="0 0 16 16"
                 fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M2 3.5h6M2 7.5h4M2 11.5h2M11.5 3v10m-3-3 3 3 3-3" />
+                <path d="M2 4h6" /><path d="M2 8h4" /><path d="M2 12h2" />
+                <path d="M11.5 3v10m-3-3 3 3 3-3" />
               </svg>}</span>
             </button> : column.label}
           </th>

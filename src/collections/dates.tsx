@@ -10,6 +10,7 @@ import { Dialog } from 'react-aria-components/Dialog'
 import { DateFieldStateContext, type DateSegmentProps } from 'react-aria-components/DateField'
 import { useWheelStep } from '../lib/wheel-step.js'
 import { ThemeMotionContext } from '../lib/theme-motion.js'
+import { useDateDigits } from './date-digits.js'
 import { useDayMotion } from './day-motion.js'
 import { useMonthReveal } from './month-reveal.js'
 import { CollectionPopup } from './popup.js'
@@ -56,7 +57,13 @@ function DatePart({ segment }: Pick<DateSegmentProps, 'segment'>) {
     if (field.isDisabled || field.isReadOnly || !segment.isEditable) return null
     return () => direction < 0 ? field.increment(segment.type) : field.decrement(segment.type)
   })
-  return <DateSegment className="eu-date-part" ref={ref} segment={segment} />
+  const ink = useDateDigits(segment.isPlaceholder ? '' : segment.text)
+  const part = <DateSegment className="eu-date-part" ref={ref} segment={segment} />
+  if (!segment.isEditable) return part
+  return <span className="eu-date-slot">
+    {part}
+    <span className="eu-date-ink" ref={ink} aria-hidden="true" />
+  </span>
 }
 
 function Month() {

@@ -53,7 +53,7 @@ export async function checkCollections(browser, base, skin, touch = false) {
       // Re-entering a still-focused command must not repeat the last
       // row-to-row slide. Check the first frame rather than the resting wash.
       const reentry = await favorite.evaluate(el => {
-        const move = el.getAnimations().find(a => a.animationName === 'eu-command-follow')
+        const move = el.getAnimations({ subtree: true }).find(a => a.animationName === 'eu-command-follow')
         if (move) move.currentTime = 0
         return getComputedStyle(el, '::before').translate
       })
@@ -103,11 +103,21 @@ export async function checkCollections(browser, base, skin, touch = false) {
       // A hovered command can keep DOM focus in the panel padding.
       // Do not paint a stale pointer highlight or revive it during exit.
       const command = popup.locator('.eu-command').first()
+      await command.evaluate(el => {
+        el.dataset.washes = '0'
+        el.addEventListener('transitionrun', event => {
+          if (event.pseudoElement === '::before' && event.propertyName === 'background-color')
+            el.dataset.washes = String(Number(el.dataset.washes) + 1)
+        })
+      })
       await command.hover()
       await expect(command).toBeFocused()
       const wash = () => command.evaluate(el => getComputedStyle(el, '::before').backgroundColor)
       await expect.poll(wash).not.toBe('rgba(0, 0, 0, 0)')
+      await expect(command).toHaveAttribute('data-washes', '1')
+      await command.evaluate(el => Promise.allSettled(el.getAnimations({ subtree: true }).map(a => a.finished)))
       await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2)
+      await expect(command).toHaveAttribute('data-washes', '2')
       await expect.poll(wash).toBe('rgba(0, 0, 0, 0)')
       // The overlay receives this outside click. The trigger under it must
       // not light up again simply because the overlay leaves the hit test.
@@ -232,7 +242,10 @@ export async function checkCollections(browser, base, skin, touch = false) {
     // Numeric values must not resize the editing face or push a separator.
     // Use local coordinates so a glass press moving the field is immaterial.
     const dateSlots = () => field.locator('.eu-date-part').evaluateAll(nodes =>
-      nodes.map(node => [node.offsetLeft, node.offsetWidth]))
+      nodes.map(node => {
+        const slot = node.closest('.eu-date-slot') ?? node
+        return [slot.offsetLeft, slot.offsetWidth]
+      }))
     const slots = await dateSlots()
     await field.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
     const box = await field.boundingBox()
@@ -257,6 +270,42 @@ export async function checkCollections(browser, base, skin, touch = false) {
     await expect(parts.last()).toBeFocused()
     await expect(popup).toHaveCount(0)
     if (!touch) {
+      // Sample a real 10 → 11 at mid-fade before a slow browser can finish it.
+      const dayPart = parts.last()
+      await page.keyboard.type('10')
+      await expect(dayPart).toHaveAttribute('aria-valuenow', '10')
+      const ink = field.locator('.eu-date-ink').last()
+      await expect(ink.locator(':scope > span')).toHaveCount(0)
+      await ink.evaluate(el => {
+        const observer = new MutationObserver(() => {
+          if (!el.childElementCount) return
+          observer.disconnect()
+          const moves = el.getAnimations({ subtree: true })
+          for (const move of moves) {
+            move.pause()
+            move.currentTime = Number(move.effect.getTiming().duration) / 2
+          }
+        })
+        observer.observe(el, { childList: true })
+      })
+      await page.keyboard.press('ArrowUp')
+      await expect(dayPart).toHaveAttribute('aria-valuenow', '11')
+      const sample = await ink.evaluate(el => {
+        const [old, next] = el.children
+        const [fixed, outgoing] = old.children
+        const [kept, incoming] = next.children
+        const alpha = glyph => Number(getComputedStyle(glyph).opacity)
+        const left = glyph => glyph.getBoundingClientRect().left
+        const mid = [alpha(kept), alpha(outgoing), alpha(incoming)]
+        const x = left(kept)
+        const start = left(fixed)
+        for (const move of el.getAnimations({ subtree: true })) move.finish()
+        return { mid, start, x, end: left(kept) }
+      })
+      assert.equal(sample.mid[0], 1)
+      assert(sample.mid.slice(1).every(v => Math.abs(v - .5) < .02), JSON.stringify(sample))
+      if (Math.abs(sample.start - sample.end) > .5)
+        assert((sample.x - sample.start) * (sample.x - sample.end) < 0, JSON.stringify(sample))
       for (const day of ['12', '21', '31', '01', '18']) {
         await page.keyboard.type(day)
         await expect(parts.last()).toHaveAttribute('aria-valuenow', String(Number(day)))

@@ -39,6 +39,7 @@ function Commands({ label, items, onAction, close, exiting }: Actions & { close?
       const from = event.target instanceof Element && event.target.closest<HTMLElement>('.eu-command')
       const to = event.relatedTarget instanceof Element && event.relatedTarget.closest('.eu-command')
       if (!from || from === to) return
+      from.removeAttribute('data-follow')
       from.style.removeProperty('--eu-command-from')
       if (!to || !list?.contains(to) || to.hasAttribute('data-disabled')) previous.current = null
     }
@@ -59,7 +60,9 @@ function Commands({ label, items, onAction, close, exiting }: Actions & { close?
         if (!(row instanceof HTMLElement)) return
         const prior = previous.current
         const offset = prior?.isConnected ? prior.offsetTop - row.offsetTop : 0
-        row.style.setProperty('--eu-command-from', Math.abs(offset) <= row.offsetHeight ? offset + 'px' : '0px')
+        const follow = offset !== 0 && Math.abs(offset) <= row.offsetHeight
+        row.toggleAttribute('data-follow', follow)
+        if (follow) row.style.setProperty('--eu-command-from', offset + 'px')
         previous.current = row
       }}
       onPointerMove={event => {

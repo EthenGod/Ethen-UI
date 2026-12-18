@@ -93,7 +93,7 @@
   color: var(--eu-nav-tint);
   background-color: color-mix(in srgb, currentColor 9%, transparent);
 }
-.eu-show-jump b { font-weight: 600; }
+.eu-show-jump b { font-weight: 600; font-variant-numeric: lining-nums proportional-nums; }
 .eu-show-count .eu-show-jump::after, .eu-show-count label {
   content: "";
   position: absolute;
@@ -111,7 +111,7 @@
   padding: 0;
   text-align: center;
   font-size: 16px;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
 }
 @media (prefers-reduced-motion: no-preference) {
   .eu-show-navigation:not([data-reduce-motion="true"] *,[data-eu-glass-reduced="true"] *) {

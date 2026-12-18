@@ -187,6 +187,16 @@
 .eu-date-input { pointer-events:none; display:flex; align-items:center; min-width:0; flex-wrap:wrap; }
 /* Centre proportional figures within stable slots sized for their capacity.
    The six-pixel gutter mirrors the inset of the calendar face. */
+.eu-date-slot { flex:none; position:relative; }
+.eu-date-slot > .eu-date-part { display:block; }
+.eu-date-ink {
+  position:absolute; inset:0; z-index:2; pointer-events:none; user-select:none;
+  font-weight:500; line-height:28px; font-variant-numeric:lining-nums proportional-nums;
+}
+.eu-date-ink > span { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+.eu-date-ink [data-retained] { visibility:hidden; }
+.eu-date-ink > span > span::before { content:attr(data-digit); }
+.eu-date-slot:has(.eu-date-ink:not(:empty)) .eu-date-part { -webkit-text-fill-color:transparent; }
 .eu-date-part {
   flex:none; box-sizing:border-box; text-align:center; font-variant-numeric:lining-nums proportional-nums;
 }
@@ -284,6 +294,7 @@
   height:calc(var(--eu-month-height) / var(--eu-week-count)); position:relative; display:grid; place-items:center; border-radius:10px; cursor:pointer;
   isolation:isolate; outline:none;
 }
+.eu-day > span,.eu-month-options button { font-variant-numeric:lining-nums proportional-nums; }
 .eu-day > span {
   position:absolute; inset:0; display:grid; place-items:center; isolation:isolate;
 }
@@ -357,7 +368,7 @@
 }
 @property --eu-command-travel { syntax:"<length>"; inherits:false; initial-value:0px; }
 @keyframes eu-command-follow {
-  from { translate:0 var(--eu-command-from,0px); opacity:.4; }
+  from { translate:0 var(--eu-command-from,0px); }
 }
 @keyframes eu-sort-in { from { opacity:0; translate:0 var(--eu-sort-enter,-3px); } }
 @keyframes eu-collection-in { from { opacity:0; scale:.975; } }
@@ -409,8 +420,17 @@
   .eu-collection-popup:where(:has(.eu-commands))[data-exiting][style*="clip-path: inset(50%)"] {
     transition:none;
   }
-  .eu-command::before { transition:outline-color 130ms ease, scale 130ms ease; }
-  .eu-command:where([data-focused]):where(:hover,[data-focus-visible],[data-pressed])::before { animation:eu-command-follow 145ms cubic-bezier(.2,.7,.3,1); }
+  .eu-command::before {
+    transition:background-color 135ms ease-out, box-shadow 135ms ease-out, outline-color 130ms ease, scale 130ms ease;
+  }
+  /* A direct hand-off moves the wash. Leaving the list fades it in place. */
+  .eu-commands:has(.eu-command[data-focused]:is(:hover,[data-focus-visible],[data-pressed])) .eu-command:not([data-focused])::before {
+    transition-property:outline-color,scale;
+  }
+  .eu-command:where([data-focused][data-follow]):where(:hover,[data-focus-visible],[data-pressed])::before {
+    transition-property:outline-color,scale;
+    animation:eu-command-follow 145ms cubic-bezier(.2,.7,.3,1);
+  }
   .eu-collection-popup[data-exiting]:where(:not(:has([data-day-slide],.eu-commands))) { animation:eu-collection-out 105ms ease-in both; }
   .eu-day > span::before, .eu-date-part::before, :is(.eu-command,.eu-command > span,.eu-data-table tbody tr,.eu-date-control,.eu-date-open > span,.eu-date-part,.eu-column-sort,.eu-column-sort svg,.eu-month-header button,.eu-month-options button) {
     transition:outline-color 130ms ease, background-color 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, rotate 180ms ease, scale 140ms ease;

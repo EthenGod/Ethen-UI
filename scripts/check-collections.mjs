@@ -223,6 +223,8 @@ export async function checkCollections(browser, base, skin, touch = false) {
     await expect(table.locator('tbody input:checked')).toHaveCount(0)
     const dates = card('dates')
     const launch = dates.locator('.eu-date-open')
+    // On narrow fields the centre of the full trigger is a date segment.
+    const calendarIcon = launch.locator('svg')
     const parts = dates.locator('.eu-date-part[role=spinbutton]')
     assert.deepEqual(await parts.evaluateAll(nodes => nodes.map(el => el.offsetHeight >= 44 && el.offsetWidth >= 28)),
       [true, true, true])
@@ -253,7 +255,7 @@ export async function checkCollections(browser, base, skin, touch = false) {
     else await page.mouse.click(6, 12)
     await expect(parts.last()).not.toBeFocused()
     await expect(field).toHaveCSS('box-shadow', restingEdge)
-    await click(launch)
+    await click(calendarIcon)
     await contained()
     if (touch) await page.touchscreen.tap(6, 12)
     else await page.mouse.click(6, 12)
@@ -277,7 +279,7 @@ export async function checkCollections(browser, base, skin, touch = false) {
     }
     // The gap after the last segment and the trailing icon share a trigger.
     assert((await launch.boundingBox()).width > 44)
-    await click(launch)
+    await click(calendarIcon)
     await contained()
     const selected = popup.locator('.eu-day[data-selected]')
     await expect(selected).toHaveText('18')
@@ -392,7 +394,7 @@ export async function checkCollections(browser, base, skin, touch = false) {
     }
     await expect(popup).toHaveCount(0)
     await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2026-12-19')
-    await click(launch)
+    await click(calendarIcon)
     await expect(popup).toBeVisible()
     await popup.evaluate(el => {
       const observer = new MutationObserver(() => {
@@ -410,7 +412,7 @@ export async function checkCollections(browser, base, skin, touch = false) {
     if (touch) assert.equal(distance, null)
     else assert(parseFloat(distance) > 60, 'selection did not travel to the 16th')
     await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2026-12-16')
-    await click(launch)
+    await click(calendarIcon)
     await page.keyboard.press('Escape')
     await expect(popup).toHaveCount(0)
     await expect(launch).toBeFocused()
@@ -427,7 +429,7 @@ export async function checkCollections(browser, base, skin, touch = false) {
     await expect(month.locator('.eu-month-header')).toContainText('2028年3月')
     await click(month.locator('.eu-day').filter({ hasText: /^12$/ }))
     await expect(modal.locator('input[hidden][name=opening]')).toHaveValue('2028-03-12')
-    await click(modal.locator('.eu-date-open'))
+    await click(modal.locator('.eu-date-open svg'))
     await contained()
     await page.keyboard.press('Escape')
     await expect(popup).toHaveCount(0)
@@ -438,7 +440,7 @@ export async function checkCollections(browser, base, skin, touch = false) {
     if (!touch) {
       await page.setViewportSize({ width: 390, height: 420 })
       await launch.evaluate(node => node.scrollIntoView({ block: 'center' }))
-      await click(launch)
+      await click(calendarIcon)
       await contained()
       const height = () => popup.evaluate(el => el.clientHeight)
       const before = await height()

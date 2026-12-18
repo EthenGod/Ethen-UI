@@ -161,7 +161,7 @@
 .eu-date-picker :is([slot=description],.react-aria-FieldError) { color:var(--eu-nav-muted); font-size:var(--eu-type-caption); }
 .eu-date-picker .react-aria-FieldError { color:var(--eu-collection-error); }
 .eu-date-control {
-  display:flex; align-items:center; justify-content:space-between; padding-inline-start:8px;
+  display:flex; align-items:center; min-height:44px; padding-inline:8px 44px;
   position:relative; isolation:isolate;
   border:1px solid var(--eu-nav-border); border-radius:var(--eu-date-radius);
   background:var(--eu-collection-paper);
@@ -176,10 +176,8 @@
 /* The unused part of the field opens the picker. The focus and hover
    surface stays on the calendar icon, separate from the editable parts. */
 .eu-date-control .eu-date-open {
-  flex:1 0 44px; display:flex; justify-content:flex-end; align-items:center; outline:none; position:static;
-}
-.eu-date-control .eu-date-open::before {
-  content:""; position:absolute; inset:0; border-radius:var(--eu-date-radius);
+  position:absolute; inset:0; width:100%; height:100%; border-radius:inherit;
+  display:flex; justify-content:flex-end; align-items:center; outline:none;
 }
 .eu-date-open > span,.eu-month-header button {
   display:grid; place-items:center; width:44px; height:44px; flex:none; border-radius:15px;

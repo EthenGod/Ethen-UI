@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Ellipsis, Star, Pin, PinOff, StarOff, Image as Photo } from 'lucide-react'
 import { ShellButton } from '../shell/skin.js'
 import { ActionMenu, ContextMenu } from '../../src/collections/menu.js'
@@ -12,8 +12,8 @@ export function MenuPreview() {
   const [pinned, setPinned] = useState(false)
   const actions = {
     items: [
-      { id: 'star', label: favorite ? '取消收藏' : '收藏照片', icon: favorite ? <StarOff size={16} /> : <Star size={16} /> },
-      { id: 'pin', label: pinned ? '取消置顶' : '置顶照片', icon: pinned ? <PinOff size={16} /> : <Pin size={16} /> },
+      { id: 'star', label: favorite ? '取消收藏' : '收藏照片', icon: favorite ? <StarOff size={17} /> : <Star size={17} /> },
+      { id: 'pin', label: pinned ? '取消置顶' : '置顶照片', icon: pinned ? <PinOff size={17} /> : <Pin size={17} /> },
     ],
     onAction: (key: string) => key === 'star' ? setFavorite(v => !v) : setPinned(v => !v),
   }
@@ -38,20 +38,45 @@ const albums = [
 ]
 const columns: DataColumn<typeof albums[number]>[] = [
   { id: 'name', label: '影集', render: row => row.name, compare: (a, b) => a.name.localeCompare(b.name, 'zh-CN') },
-  { id: 'count', label: '张数', render: row => row.count, align: 'end', compare: (a, b) => a.count - b.count },
+  { id: 'count', label: '张数', render: row => row.count, align: 'end', defaultSortDirection: 'descending', compare: (a, b) => a.count - b.count },
 ]
 
 export function TablePreview() {
-  return <DataTable label="影集列表" rows={albums} columns={columns} getRowKey={row => row.id}
+  return <DataTable label="影集列表" defaultSort={{ column: 'name' }} rows={albums} columns={columns} getRowKey={row => row.id}
     getRowLabel={row => row.name} selectOnRowClick defaultSelectedKeys={['shore']} />
+}
+
+// A stable slot per decimal place keeps an unchanged digit completely still.
+function Digit({ value }: { value: string }) {
+  const [frame, setFrame] = useState({ current: value, previous: value })
+  if (value !== frame.current) setFrame({ current: value, previous: frame.current })
+  return <span className="eu-tearoff-digit" data-empty={!value || undefined}>
+    <span key={value} data-previous={frame.previous !== value ? frame.previous : undefined}><span>{value}</span></span>
+  </span>
 }
 
 export function DatesPreview({ enlarged }: { enlarged?: boolean }) {
   const [date, setDate] = useState<string | null>('2026-12-18')
-  return <div className="eu-example-dates">
+  const demo = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    // WebKit can retarget only the synthesized mouse events, after both
+    // pointer events landed on empty stage padding. Keep ordinary scrolling.
+    const stage = demo.current?.closest('.eu-show-stage')
+    if (!(stage instanceof HTMLElement)) return
+    function stopAdjustedTap(event: TouchEvent) {
+      if (!event.cancelable || event.touches.length || event.changedTouches.length !== 1) return
+      if (event.target instanceof Element && event.target.matches('.eu-show-stage,.eu-lg-content,.eu-example-dates')) {
+        event.preventDefault()
+      }
+    }
+    stage.addEventListener('touchend', stopAdjustedTap, { passive: false })
+    return () => stage.removeEventListener('touchend', stopAdjustedTap)
+  }, [])
+  const month = date ? String(Number(date.slice(5, 7))) : ''
+  return <div ref={demo} className="eu-example-dates">
     {!enlarged && <div aria-hidden="true" className="eu-example-tearoff">
-      <span>{date ? Number(date.slice(5, 7)) + ' 月' : '月'}</span>
-      <strong key={date}>{date?.slice(-2) ?? '—'}</strong>
+      <span><Digit value={month.at(-2) ?? ''} /><Digit value={month.at(-1) ?? ''} />月</span>
+      <strong><Digit value={date?.at(-2) ?? ''} /><Digit value={date?.at(-1) ?? '—'} /></strong>
     </div>}
     <DatePicker label="展览日期" value={date} onChange={setDate} name="opening" />
     {enlarged && <Calendar label="展览月历" value={date} onChange={setDate} />}

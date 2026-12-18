@@ -36,6 +36,29 @@ for (const [name, Menu, Trigger, Context, Table, Month, Picker] of [
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
+  it('uses a column’s starting direction on entry, toggles it and respects an explicit table direction', () => {
+    const sortable: DataColumn<RecordRow>[] = [
+      { ...columns[0], compare: (a, b) => a.id.localeCompare(b.id) },
+      { ...columns[1], defaultSortDirection: 'descending' },
+    ]
+    const changed = vi.fn()
+    const { container, rerender } = render(<Table {...props} columns={sortable}
+      defaultSort={{ column: 'count' }} onSortChange={changed} />)
+    const active = () => container.querySelector('th[aria-sort]')
+    const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+    expect(active()).toHaveAttribute('aria-sort', 'descending')
+    click('张数')
+    expect(active()).toHaveAttribute('aria-sort', 'ascending')
+    click('影集')
+    expect(changed).toHaveBeenLastCalledWith({ column: 'key', direction: 'ascending' })
+    click('张数')
+    expect(changed).toHaveBeenLastCalledWith({ column: 'count', direction: 'descending' })
+    rerender(<Table key="explicit" {...props} columns={sortable} defaultSort={{ column: 'count', direction: 'ascending' }} />)
+    expect(active()).toHaveAttribute('aria-sort', 'ascending')
+    rerender(<Table key="explicit" {...props} columns={sortable} sort={null} />)
+    expect(active()).toBeNull()
+  })
+
   it('sorts stably without changing source data or making display columns interactive', () => {
     const { container } = render(<Table {...props} />)
     const order = () => Array.from(container.querySelectorAll('tbody td:first-child'), td => td.textContent)

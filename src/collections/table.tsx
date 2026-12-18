@@ -1,7 +1,7 @@
 'use client'
 
 import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowDown, Check } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { ThemeMotionContext } from '../lib/theme-motion.js'
 
 export interface DataColumn<Row> {
@@ -10,6 +10,8 @@ export interface DataColumn<Row> {
   render: (row: Row) => ReactNode
   /** Omit for columns that must retain their input order. */
   compare?: (a: Row, b: Row) => number
+  /** Direction when activating this column, including after sorting another column. */
+  defaultSortDirection?: TableSort['direction']
   align?: 'start' | 'end' | 'center'
 }
 export interface TableSort {
@@ -22,7 +24,7 @@ export interface DataTableProps<Row> {
   columns: readonly DataColumn<Row>[]
   getRowKey: (row: Row) => string
   sort?: TableSort | null
-  defaultSort?: TableSort
+  defaultSort?: { column: string; direction?: TableSort['direction'] }
   onSortChange?: (sort: TableSort) => void
   /** Provide a readable row name to enable multi-selection. */
   getRowLabel?: (row: Row) => string
@@ -135,7 +137,11 @@ function useRowMotion(sort: TableSort | null, data: readonly unknown[]) {
 export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultSort, onSortChange,
   getRowLabel, selectOnRowClick = false, selectedKeys, defaultSelectedKeys, onSelectionChange, isRowDisabled,
   emptyContent = '暂无数据', className = '' }: DataTableProps<Row>) {
-  const [localSort, setSort] = useState<TableSort | null>(defaultSort ?? null)
+  const [localSort, setSort] = useState<TableSort | null>(() => {
+    if (!defaultSort) return null
+    const { column, direction } = defaultSort
+    return { column, direction: direction ?? columns.find(col => col.id === column)?.defaultSortDirection ?? 'ascending' }
+  })
   const [localKeys, setKeys] = useState<readonly string[]>(defaultSelectedKeys ?? [])
   const order = sort === undefined ? localSort : sort
   const compare = columns.find(col => col.id === order?.column)?.compare
@@ -156,8 +162,10 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
     if (selectedKeys === undefined) setKeys(values)
     onSelectionChange?.(values)
   }
-  function reorder(column: string) {
-    const next: TableSort = { column, direction: order?.column === column && order.direction === 'ascending' ? 'descending' : 'ascending' }
+  function reorder({ id, defaultSortDirection = 'ascending' }: DataColumn<Row>) {
+    const direction = order?.column !== id ? defaultSortDirection :
+      order.direction === 'ascending' ? 'descending' : 'ascending'
+    const next: TableSort = { column: id, direction }
     if (sort === undefined) setSort(next)
     onSortChange?.(next)
   }
@@ -179,8 +187,11 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
         {columns.map(column => {
           const active = column.compare && order?.column === column.id ? order.direction : undefined
           return <th key={column.id} scope="col" aria-sort={active} data-align={column.align}>
-            {column.compare ? <button type="button" className="eu-column-sort" onClick={() => reorder(column.id)}>
-              {column.label}<span aria-hidden="true">{active && <ArrowDown size={14} />}</span>
+            {column.compare ? <button type="button" className="eu-column-sort" onClick={() => reorder(column)}>
+              {column.label}<span aria-hidden="true">{active && <svg width="16" height="16" viewBox="0 0 16 16"
+                fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M2 3.5h6M2 7.5h4M2 11.5h2M11.5 3v10m-3-3 3 3 3-3" />
+              </svg>}</span>
             </button> : column.label}
           </th>
         })}

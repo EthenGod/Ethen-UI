@@ -79,7 +79,8 @@ export async function checkCollections(browser, base, skin, touch = false) {
     const all = table.getByLabel('选择全部可用行')
     await expect(all).toHaveJSProperty('indeterminate', true)
     await expect(all.locator('+ span')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-    await expect(table.locator('th .eu-column-sort svg')).toHaveCount(0)
+    await expect(table.locator('th[aria-sort=ascending]')).toHaveText('影集')
+    await expect(table.locator('th:not([aria-sort]) .eu-column-sort svg')).toHaveCount(0)
     // Sample committed row movement before a slow renderer can finish the transition.
     await table.evaluate(node => {
       const observer = new MutationObserver(() => {
@@ -103,13 +104,16 @@ export async function checkCollections(browser, base, skin, touch = false) {
       observer.observe(node, { subtree: true, attributes: true, attributeFilter: ['aria-sort'] })
     })
     await click(count)
-    await expect(first).toHaveText('海岸7')
+    await expect(first).toHaveText('街景32')
     const movingRows = await table.evaluate(node => node.movingRows)
     if (touch) assert.equal(movingRows, 0)
     else {
       assert(movingRows > 0)
       assert(await table.evaluate(node => node.readable), 'sorting eclipsed or stacked row labels')
     }
+    await expect(table.locator('[aria-sort]')).toHaveAttribute('aria-sort', 'descending')
+    await click(count)
+    await expect(first).toHaveText('海岸7')
     await expect(table.locator('[aria-sort]')).toHaveAttribute('aria-sort', 'ascending')
     await click(count)
     await expect(first).toHaveText('街景32')
@@ -134,8 +138,18 @@ export async function checkCollections(browser, base, skin, touch = false) {
     const parts = dates.locator('.eu-date-part[role=spinbutton]')
     assert.deepEqual(await parts.evaluateAll(nodes => nodes.map(el => el.offsetHeight >= 44 && el.offsetWidth >= 28)),
       [true, true, true])
+    const field = dates.locator('.eu-date-control')
+    await field.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const box = await field.boundingBox()
+    for (const dy of [6, 18]) {
+      const y = box.y + box.height + dy
+      if (touch) await page.touchscreen.tap(box.x + 18, y)
+      else await page.mouse.click(box.x + 18, y)
+      await expect(parts.first()).not.toBeFocused()
+    }
+    await click(parts.first())
+    await expect(parts.first()).toBeFocused()
     if (!touch) {
-      await click(parts.first())
       await page.keyboard.press('Tab')
       await expect(parts.nth(1)).toBeFocused()
       await page.keyboard.press('ArrowDown')
@@ -157,7 +171,8 @@ export async function checkCollections(browser, base, skin, touch = false) {
     const heading = popup.locator('.eu-month-title')
     const options = popup.locator('.eu-month-options button')
     await expect(selected).toHaveAttribute('data-today', 'true')
-    assert.equal(await selected.locator('span').evaluate(el => getComputedStyle(el, '::after').content), 'none')
+    assert.equal(await selected.locator('span').evaluate(el => getComputedStyle(el, '::after').width), '4px')
+    await expect(heading.locator('svg')).toHaveCount(0)
     const heightBefore = await popup.evaluate(el => el.offsetHeight)
     if (!touch) {
       await heading.hover()

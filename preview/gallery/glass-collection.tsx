@@ -224,11 +224,11 @@ export function AlbumsTable({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
   const rows = [{ id: 'a', name: '山野', count: 18 }, { id: 'b', name: '海岸', count: 7 }]
   const [keys, setKeys] = useState<string[]>([])
   return <GlassTheme mode={mode}>
-    <GlassDataTable label="影集" rows={rows} getRowKey={row => row.id}
+    <GlassDataTable label="影集" defaultSort={{ column: 'album' }} rows={rows} getRowKey={row => row.id}
       getRowLabel={row => row.name} selectOnRowClick selectedKeys={keys} onSelectionChange={setKeys}
       columns={[
-        { id: 'album', label: '影集', render: row => row.name },
-        { id: 'size', label: '张数', render: row => row.count, compare: (a, b) => a.count - b.count },
+        { id: 'album', label: '影集', render: row => row.name, compare: (a, b) => a.name.localeCompare(b.name, 'zh-CN') },
+        { id: 'size', label: '张数', align: 'end', defaultSortDirection: 'descending', render: row => row.count, compare: (a, b) => a.count - b.count },
       ]} />
   </GlassTheme>
 }` },

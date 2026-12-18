@@ -80,7 +80,7 @@ const menu = async (scope, page) => {
 }
 const table = async scope => {
   await press(scope, '张数')
-  await expect(scope.locator('tbody tr').first()).toHaveText('海岸7')
+  await expect(scope.locator('tbody tr').first()).toHaveText('街景32')
 }
 const dates = async (scope, page) => {
   await scope.locator('.eu-date-open').press('Enter')

@@ -28,11 +28,23 @@ export interface ActionMenuProps extends Actions {
 function Commands({ label, items, onAction, close, exiting }: Actions & { close?: () => void; exiting: boolean }) {
   // The action may immediately change its own label. Keep the outgoing command
   // visible until the popup closes, without delaying the action itself.
+  const previous = useRef<HTMLElement | null>(null)
   const visible = useRef(items)
   useLayoutEffect(() => { if (!exiting) visible.current = items }, [exiting, items])
+  const commands = exiting ? visible.current : items
+  const hasIcons = commands.some(item => item.icon != null)
   return <Menu aria-label={label} className="eu-commands" autoFocus={close ? 'first' : undefined}
     onClose={close} onAction={key => { close?.(); onAction(String(key)) }}>
-    {(exiting ? visible.current : items).map(item => <MenuItem key={item.id} id={item.id} textValue={item.label}
+    {commands.map(item => <MenuItem key={item.id} id={item.id} textValue={item.label}
+      onFocus={event => {
+        // Follow adjacent commands only. Home / End can span a scrolled menu.
+        const row = event.currentTarget
+        if (!(row instanceof HTMLElement)) return
+        const prior = previous.current
+        const offset = prior?.isConnected ? prior.offsetTop - row.offsetTop : 0
+        row.style.setProperty('--eu-command-from', Math.abs(offset) <= row.offsetHeight ? offset + 'px' : '0px')
+        previous.current = row
+      }}
       onPointerMove={event => {
         // A keyboard move can leave the pointer inside the previous item.
         // HoverStart won't fire again until it leaves and re-enters.
@@ -42,7 +54,7 @@ function Commands({ label, items, onAction, close, exiting }: Actions & { close?
         }
       }}
       className="eu-command" isDisabled={item.isDisabled} data-destructive={item.destructive || undefined}>
-      {item.icon && <span aria-hidden="true">{item.icon}</span>}{item.label}
+      {hasIcons && <span aria-hidden="true">{item.icon}</span>}<span>{item.label}</span>
     </MenuItem>)}
   </Menu>
 }

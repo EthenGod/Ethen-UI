@@ -36,9 +36,10 @@
 
 有明确列、排序与跨行选择时用 `DataTable`。搜索与详情组成的列表页仍用 `DataListPage`。表格需要 `label`、`rows`、`columns` 和返回稳定字符串的 `getRowKey`，不能把排序后的行号当作标识。
 
-- 每个 `DataColumn<Row>` 提供 `id`、`label`、`render(row)`，可选 `align`。提供 `compare(a,b)` 才能点表头按升降序排序。只有当前排序列显示箭头。组件只排序传入的行，不修改原数组。受控时传 `sort` 和 `onSortChange`，初始排序可用 `defaultSort`。格式为 `{ column: 'size', direction: 'ascending' }`，清空传 `null`。
+- 每个 `DataColumn<Row>` 提供 `id`、`label`、`render(row)`，可选 `align`。提供 `compare(a,b)` 才能点表头按升降序排序。只有当前排序列显示箭头。组件只排序传入的行，不修改原数组。每列可设 `defaultSortDirection`，默认 `'ascending'`。切入该列时采用此方向，再次点击反转。
+- 表格用 `defaultSort={{ column: 'size' }}` 指定初始列，沿用该列方向。显式传入 `direction` 只覆盖初始方向。省略 `defaultSort` 保持原顺序。受控时传 `sort` 和 `onSortChange`，格式为 `{ column: 'size', direction: 'descending' }`，清空传 `null`。
 - 传 `getRowLabel` 开启勾选，为每行提供可读名称。可选 `selectOnRowClick` 让普通单元格也能切换勾选，焦点停在该行复选框，Tab 可继续到下一控件。行内交互控件和拖选文字不触发勾选。用 `selectedKeys` 和 `onSelectionChange` 受控，或用 `defaultSelectedKeys` 初始化。部分勾选时表头显示空框，原生复选框保留 `indeterminate` 状态。表头全选仅改变当前传入且未被 `isRowDisabled` 禁用的行，保留其他页的选择。删除记录后由宿主移除失效键。无数据时用 `emptyContent` 定制提示。
-- 展厅「数据表格」先选影集，再按张数排序。窄窗口只允许表格内部横向滚动。
+- 展厅「数据表格」初始按影集名称升序，切到张数时先降序。窄窗口只允许表格内部横向滚动。
 
 ## 日历与日期选择
 

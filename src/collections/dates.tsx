@@ -2,13 +2,14 @@
 
 import { useContext, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { parseDate, endOfMonth, type CalendarDate } from '@internationalized/date'
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { I18nProvider, useLocale } from 'react-aria-components/I18nProvider'
 import { Calendar as AriaCalendar, CalendarStateContext, CalendarCell, CalendarGrid, Button } from 'react-aria-components/Calendar'
 import { DatePicker as AriaPicker, DateInput, DateSegment, FieldError, Group, Label, Text } from 'react-aria-components/DatePicker'
 import { Dialog } from 'react-aria-components/Dialog'
 import { DateFieldStateContext, type DateSegmentProps } from 'react-aria-components/DateField'
 import { useWheelStep } from '../lib/wheel-step.js'
+import { useMonthReveal } from './month-reveal.js'
 import { CollectionPopup } from './popup.js'
 
 export interface CalendarProps {
@@ -71,7 +72,9 @@ function Month() {
   const formatter = useMemo(() => new Intl.DateTimeFormat(locale, {
     year: 'numeric', month: choosing ? undefined : 'long', timeZone: 'UTC',
   }), [locale, choosing])
-  const title = formatter.format(view.toDate('UTC'))
+  const parts = formatter.formatToParts(view.toDate('UTC'))
+  const title = parts.map(part => part.value).join('')
+  const reveal = useMonthReveal(header, title)
   const zh = locale.startsWith('zh')
   const outside = (first: CalendarDate, last: CalendarDate) =>
     !!((state.minValue && last.compare(state.minValue) < 0) || (state.maxValue && first.compare(state.maxValue) > 0))
@@ -136,7 +139,12 @@ function Month() {
           focusMonth.current = event.detail === 0
           setYear(start)
         }}>
-        <span key={title}>{title}</span><ChevronDown aria-hidden="true" size={14} />
+        <span key={title}>{parts.map(({ type, value }, i) => {
+          // Keep the localized month suffix with its number during the lift.
+          if (type === 'literal' && parts[i - 1]?.type === 'month') return null
+          const suffix = type === 'month' && parts[i + 1]?.type === 'literal' ? parts[i + 1].value : ''
+          return <span key={i} data-part={type}>{value}{suffix}</span>
+        })}</span>
       </button>
       {year ? <button type="button" disabled={!next} aria-label={zh ? '下一年' : 'Next year'} onClick={next ?? undefined}>
         <ChevronRight aria-hidden="true" size={16} />
@@ -146,7 +154,8 @@ function Month() {
       {Array.from({ length: year.calendar.getMonthsInYear(year) }, (_, i) => {
         const month = year.set({ month: i + 1, day: 1 })
         return <button type="button" key={i} disabled={outside(month, endOfMonth(month))}
-          aria-pressed={month.compare(start) === 0} onClick={() => {
+          aria-pressed={month.compare(start) === 0} onClick={event => {
+            reveal(event.currentTarget)
             state.setFocusedDate(month.set({ day: state.focusedDate.day }))
             setYear(null)
             state.setFocused(true)
@@ -172,11 +181,29 @@ export function Calendar({ label, locale = 'zh-CN', className = '', ...props }: 
 
 export function DatePicker({ label, locale = 'zh-CN', className = '', name, description, error,
   isRequired, isOpen, onOpenChange, ...props }: DatePickerProps) {
+  const outsideTouch = useRef(false)
   return <I18nProvider locale={locale}>
     <AriaPicker {...dateProps(props)} className={'eu-date-picker ' + className} granularity="day"
       name={name} isRequired={isRequired} isInvalid={error ? true : undefined} isOpen={isOpen} onOpenChange={onOpenChange}>
       <Label>{label}</Label>
-      <Group className="eu-date-control">
+      <Group className="eu-date-control" onPointerDownCapture={event => {
+        // Touch adjustment can retarget a tap outside the border to a segment.
+        // Only pointerdown still has the original contact coordinates.
+        outsideTouch.current = false
+        if (event.pointerType !== 'touch') return
+        const box = event.currentTarget.getBoundingClientRect()
+        const { clientX: x, clientY: y } = event
+        if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) return
+        outsideTouch.current = true
+        event.preventDefault()
+        event.stopPropagation()
+      }} onClickCapture={event => {
+        if (outsideTouch.current && event.detail) {
+          event.preventDefault()
+          event.stopPropagation()
+        }
+        outsideTouch.current = false
+      }}>
         <DateInput className="eu-date-input">{part => <DatePart segment={part} />}</DateInput>
         <Button className="eu-date-open"><span aria-hidden="true"><CalendarDays size={17} /></span></Button>
       </Group>

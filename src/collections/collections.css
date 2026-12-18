@@ -161,7 +161,7 @@
 .eu-date-picker :is([slot=description],.react-aria-FieldError) { color:var(--eu-nav-muted); font-size:var(--eu-type-caption); }
 .eu-date-picker .react-aria-FieldError { color:var(--eu-collection-error); }
 .eu-date-control {
-  display:flex; align-items:center; min-height:44px; padding-inline:8px 44px;
+  display:flex; align-items:center; min-height:44px; padding-inline:6px 44px;
   position:relative; isolation:isolate;
   border:1px solid var(--eu-nav-border); border-radius:var(--eu-date-radius);
   background:var(--eu-collection-paper);
@@ -185,19 +185,22 @@
 }
 .eu-date-picker[data-open] .eu-date-open > span { color:var(--eu-selected-text); background-color:var(--eu-wash); }
 .eu-date-input { pointer-events:none; display:flex; align-items:center; min-width:0; flex-wrap:wrap; }
-.eu-date-part[data-type=literal] { padding-inline:2px; color:var(--eu-nav-muted); }
-.eu-date-part[role=spinbutton] {
-  box-sizing:border-box; min-width:30px; min-height:44px; padding-inline:7px;
-  position:relative; z-index:1; pointer-events:auto; padding-block:9px;
-  text-align:center; line-height:26px; cursor:text;
-  /* Keep the 44px line, but route blank space above/below the editing face
-     to the same button as the separators and the rest of the field. */
-  clip-path:inset(9px 0 round 6px);
+/* Centre proportional figures within stable slots sized for their capacity.
+   The six-pixel gutter mirrors the inset of the calendar face. */
+.eu-date-part {
+  flex:none; box-sizing:border-box; text-align:center; font-variant-numeric:lining-nums proportional-nums;
 }
-.eu-date-part[data-balance=left] { text-indent:-2px; }
-.eu-date-part[data-balance=right] { text-indent:2px; }
+.eu-date-part[data-type=literal] { min-inline-size:12px; color:var(--eu-nav-muted); }
+.eu-date-part[role=spinbutton] {
+  min-inline-size:max(28px,2ch + 12px); min-height:44px; padding-block:8px;
+  position:relative; z-index:1; pointer-events:auto; font-weight:500;
+  line-height:28px; cursor:text;
+  /* Blank space above and below the editing face opens the calendar. */
+  clip-path:inset(8px 0 round 7px);
+}
+.eu-date-part[role=spinbutton][data-type=year] { min-inline-size:max(44px,4ch + 12px); }
 .eu-date-part[role=spinbutton]::before {
-  content:""; position:absolute; inset:9px 0; z-index:-1; border-radius:6px; pointer-events:none;
+  content:""; position:absolute; inset:8px 0; z-index:-1; border-radius:7px; pointer-events:none;
 }
 @media (any-hover:hover) {
   .eu-date-picker:not([data-disabled],[data-readonly]) .eu-date-part[role=spinbutton]:hover:not(:focus,[data-eu-touch] *)::before {
@@ -206,7 +209,7 @@
 }
 .eu-date-picker[data-disabled] :is(.eu-date-part,.eu-date-open) { cursor:default; }
 .eu-date-part[data-placeholder] { color:var(--eu-nav-muted); }
-.eu-date-part:focus { outline:none; color:var(--eu-nav-text); font-weight:600; }
+.eu-date-part:focus { outline:none; color:var(--eu-nav-text); }
 .eu-date-part:focus::before {
   background-color:color-mix(in srgb,var(--eu-nav-text) 18%,transparent);
 }
@@ -352,20 +355,11 @@
 @keyframes eu-date-arrive {
   from { translate:calc(var(--eu-month-step,0) * var(--eu-month-direction) * var(--eu-month-travel,8px)) 0; opacity:.45; }
 }
+@property --eu-command-travel { syntax:"<length>"; inherits:false; initial-value:0px; }
 @keyframes eu-command-follow {
   from { translate:0 var(--eu-command-from,0px); opacity:.4; }
 }
 @keyframes eu-sort-in { from { opacity:0; translate:0 var(--eu-sort-enter,-3px); } }
-/* Reveal from the anchor without moving text, pointer targets or the
-   measured popover. Release the shadow progressively before removing the clip. */
-@keyframes eu-command-open {
-  from { opacity:0; clip-path:inset(var(--eu-command-clip,0 0 28% 0) round 16px); }
-  to { opacity:1; clip-path:inset(-60px round 16px); }
-}
-@keyframes eu-command-out {
-  from { opacity:1; clip-path:inset(-60px round 16px); }
-  to { opacity:0; clip-path:inset(var(--eu-command-clip,0 0 28% 0) round 16px); }
-}
 @keyframes eu-collection-in { from { opacity:0; scale:.975; } }
 @keyframes eu-collection-out { to { opacity:0; scale:.985; } }
 @media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
@@ -380,7 +374,7 @@
   }
   .eu-day > span,.eu-month-title > span { animation:eu-date-arrive 165ms ease-out; }
   .eu-month-options span::before { transition:opacity 170ms ease-out; }
-  .eu-collection-popup[data-entering] { animation:eu-collection-in 155ms ease-out; }
+  .eu-collection-popup[data-entering]:where(:not(:has(.eu-commands))) { animation:eu-collection-in 155ms ease-out; }
   .eu-context-area { transition:outline-color 130ms ease; }
   .eu-column-sort::after { transition:outline-color 130ms ease, background-color 130ms ease; }
   .eu-column-sort svg { animation:eu-sort-in 165ms ease-out; }
@@ -392,14 +386,34 @@
   }
   .eu-row-check path { transition:stroke-dashoffset 200ms cubic-bezier(.4,0,.2,1); }
   .eu-row-check :where(:checked) + span path { transition:stroke-dashoffset 150ms linear 15ms; }
-  .eu-collection-popup:has(.eu-commands)[data-placement=top] { --eu-command-clip:28% 0 0 0; }
-  .eu-collection-popup:where(:has(.eu-commands))[data-entering] { animation:eu-command-open 205ms cubic-bezier(.21,.55,.24,1) both; }
-  .eu-collection-popup[data-exiting]:where(:has(.eu-commands)) { animation:eu-command-out 150ms cubic-bezier(.34,0,.66,.5) both; }
+  /* The final side may be resolved after the first layout. Interpolate
+     the distance only, then apply its sign using the current placement. */
+  .eu-collection-popup:where(:has(.eu-commands)) {
+    --eu-command-travel:0px;
+    translate:0 var(--eu-command-travel);
+    transition-property:opacity,scale,--eu-command-travel;
+    transition-duration:var(--eu-enter,var(--dk-enter,250ms));
+    transition-timing-function:var(--eu-ease-out,cubic-bezier(.2,.8,.2,1));
+  }
+  .eu-collection-popup:where(:has(.eu-commands))[data-placement=top] { translate:0 calc(-1 * var(--eu-command-travel)); }
+  .eu-collection-popup:where(:has(.eu-commands)):is([data-entering],[data-exiting]) {
+    opacity:0; --eu-command-travel:-4px; scale:.96;
+  }
+  @starting-style {
+    .eu-collection-popup:where(:has(.eu-commands)) { opacity:0; --eu-command-travel:-4px; scale:.96; }
+  }
+  .eu-collection-popup:where(:has(.eu-commands))[data-exiting] {
+    transition-duration:var(--eu-exit,var(--dk-exit,200ms));
+    transition-timing-function:var(--eu-ease-in,cubic-bezier(.4,0,1,1));
+  }
+  .eu-collection-popup:where(:has(.eu-commands))[data-exiting][style*="clip-path: inset(50%)"] {
+    transition:none;
+  }
   .eu-command::before { transition:outline-color 130ms ease, scale 130ms ease; }
   .eu-command:where([data-focused]):where(:hover,[data-focus-visible],[data-pressed])::before { animation:eu-command-follow 145ms cubic-bezier(.2,.7,.3,1); }
   .eu-collection-popup[data-exiting]:where(:not(:has([data-day-slide],.eu-commands))) { animation:eu-collection-out 105ms ease-in both; }
   .eu-day > span::before, .eu-date-part::before, :is(.eu-command,.eu-command > span,.eu-data-table tbody tr,.eu-date-control,.eu-date-open > span,.eu-date-part,.eu-column-sort,.eu-column-sort svg,.eu-month-header button,.eu-month-options button) {
-    transition:outline-color 130ms ease, background-color 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, rotate 180ms ease, scale 140ms ease, text-indent 145ms ease;
+    transition:outline-color 130ms ease, background-color 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, rotate 180ms ease, scale 140ms ease;
   }
 }
 :is([data-reduce-motion=true],[data-eu-glass-reduced=true]) .eu-column-sort::after,

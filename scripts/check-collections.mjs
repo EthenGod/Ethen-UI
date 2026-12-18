@@ -229,6 +229,11 @@ export async function checkCollections(browser, base, skin, touch = false) {
     assert.deepEqual(await parts.evaluateAll(nodes => nodes.map(el => el.offsetHeight >= 44 && el.offsetWidth >= 28)),
       [true, true, true])
     const field = dates.locator('.eu-date-control')
+    // Numeric values must not resize the editing face or push a separator.
+    // Use local coordinates so a glass press moving the field is immaterial.
+    const dateSlots = () => field.locator('.eu-date-part').evaluateAll(nodes =>
+      nodes.map(node => [node.offsetLeft, node.offsetWidth]))
+    const slots = await dateSlots()
     await field.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
     const box = await field.boundingBox()
     for (const dy of [6, 18]) {
@@ -251,6 +256,20 @@ export async function checkCollections(browser, base, skin, touch = false) {
     await click(parts.last())
     await expect(parts.last()).toBeFocused()
     await expect(popup).toHaveCount(0)
+    if (!touch) {
+      for (const day of ['12', '21', '31', '01', '18']) {
+        await page.keyboard.type(day)
+        await expect(parts.last()).toHaveAttribute('aria-valuenow', String(Number(day)))
+        assert.deepEqual(await dateSlots(), slots)
+        const shift = await parts.last().evaluate(el => {
+          const text = document.createRange()
+          text.selectNodeContents(el)
+          const box = el.getBoundingClientRect(), ink = text.getBoundingClientRect()
+          return ink.left + ink.width / 2 - (box.left + box.width / 2)
+        })
+        assert(Math.abs(shift) <= .5, 'day text left its slot centre: ' + shift)
+      }
+    }
     if (touch) await page.touchscreen.tap(6, 12)
     else await page.mouse.click(6, 12)
     await expect(parts.last()).not.toBeFocused()
@@ -267,7 +286,9 @@ export async function checkCollections(browser, base, skin, touch = false) {
     if (!touch) {
       await page.keyboard.press('Tab')
       await expect(parts.nth(1)).toBeFocused()
+      assert.deepEqual(await dateSlots(), slots)
       await page.keyboard.press('ArrowDown')
+      assert.deepEqual(await dateSlots(), slots)
       await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2026-11-18')
       await page.keyboard.press('ArrowUp')
       await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2026-12-18')

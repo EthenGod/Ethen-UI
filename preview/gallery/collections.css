@@ -22,12 +22,24 @@
   color:var(--eu-nav-muted); pointer-events:none; outline:2px solid transparent; outline-offset:-2px;
 }
 .eu-example-asset .eu-photo-more-face svg { display:block; width:20px; height:20px; }
-.eu-photo-more-face g:first-child { transform:translateX(-5px); }
-.eu-photo-more-face g:last-child { transform:translateX(5px); }
+/* One progress value keeps the three strokes in phase, even mid-reversal.
+   The end dots sweep apart vertically before their lines grow together. */
+@property --eu-photo-open { syntax:"<number>"; inherits:true; initial-value:0; }
+.eu-photo-more-face svg {
+  --eu-photo-open:0;
+  --eu-photo-line:calc(var(--eu-photo-open) * var(--eu-photo-open));
+  --eu-photo-dx:calc(5px * (1 - var(--eu-photo-line)));
+  --eu-photo-dy:calc(5px * (2 * var(--eu-photo-open) - var(--eu-photo-line)));
+}
+.eu-photo-more-face g:first-child { transform:translate(calc(-1 * var(--eu-photo-dx)),calc(-1 * var(--eu-photo-dy))); }
+.eu-photo-more-face g:last-child { transform:translate(var(--eu-photo-dx),var(--eu-photo-dy)); }
+.eu-photo-more-face rect {
+  width:calc(3px + 11px * var(--eu-photo-line)); x:calc(8.5px - 5.5px * var(--eu-photo-line));
+  height:calc(3px - 1px * var(--eu-photo-line)); y:calc(8.5px + .5px * var(--eu-photo-line));
+  rx:calc(1.5px - .5px * var(--eu-photo-line));
+}
 .eu-photo-more[aria-expanded=true] .eu-photo-more-face { color:var(--eu-nav-tint); background:color-mix(in srgb,var(--eu-nav-tint) 13%,transparent); }
-.eu-photo-more[aria-expanded=true] g:first-child { transform:translateY(-5px); }
-.eu-photo-more[aria-expanded=true] g:last-child { transform:translateY(5px); }
-.eu-photo-more[aria-expanded=true] rect { x:3px; y:9px; width:14px; height:2px; rx:1px; }
+.eu-photo-more[aria-expanded=true] svg { --eu-photo-open:1; }
 .eu-photo-more[data-focus-visible] .eu-photo-more-face { outline-color:var(--eu-nav-muted); }
 @media (any-hover:hover) {
   .eu-photo-more[data-hovered]:not([aria-expanded=true],[data-resting],[data-eu-touch] *) .eu-photo-more-face {
@@ -58,20 +70,8 @@
   .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more-face {
     transition:outline-color 130ms ease, color 150ms ease, background-color 150ms ease;
   }
-  /* Move around a single SVG centre. Shorten the bars before closing the gap. */
-  .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more-face g {
-    transition:transform 155ms cubic-bezier(.3,0,.25,1) 45ms;
-  }
-  .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more[aria-expanded=true] g {
-    transition-delay:0ms;
-  }
-  .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more-face rect {
-    transition-property:x,y,width,height,rx;
-    transition-duration:130ms;
-    transition-timing-function:cubic-bezier(.35,0,.25,1);
-  }
-  .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more[aria-expanded=true] rect {
-    transition-delay:70ms;
+  .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more-face svg {
+    transition:--eu-photo-open 230ms cubic-bezier(.28,.04,.22,1);
   }
   .eu-suite-root:not([data-reduce-motion=true]) .eu-example-asset [role=status] svg { animation:eu-collection-in 155ms ease-out; }
   .eu-suite-root:not([data-reduce-motion=true]) .eu-tearoff-digit { transition:width 170ms ease; }

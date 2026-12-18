@@ -56,10 +56,7 @@ function DatePart({ segment }: Pick<DateSegmentProps, 'segment'>) {
     if (field.isDisabled || field.isReadOnly || !segment.isEditable) return null
     return () => direction < 0 ? field.increment(segment.type) : field.decrement(segment.type)
   })
-  // A lone 1 at one end of a two-digit field carries less ink. Keep the
-  // editable segment and focus surface fixed while balancing the text.
-  const balance = /^1[02-9]$/.test(segment.text) ? 'left' : /^[02-9]1$/.test(segment.text) ? 'right' : undefined
-  return <DateSegment className="eu-date-part" ref={ref} segment={segment} data-balance={balance} />
+  return <DateSegment className="eu-date-part" ref={ref} segment={segment} />
 }
 
 function Month() {

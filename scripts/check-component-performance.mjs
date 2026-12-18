@@ -83,11 +83,14 @@ const table = async scope => {
   await expect(scope.locator('tbody tr').first()).toHaveText('街景32')
 }
 const dates = async (scope, page) => {
+  const field = scope.locator('input[hidden][name=opening]')
+  const tomorrow = new Date(await field.inputValue())
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1)
   await scope.locator('.eu-date-open').press('Enter')
   await expect(page.locator('.eu-day[data-selected]')).toBeFocused()
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Enter')
-  await expect(scope.locator('input[hidden][name=opening]')).toHaveValue('2026-12-19')
+  await expect(field).toHaveValue(tomorrow.toISOString().slice(0, 10))
 }
 const navigation = async scope => {
   await press(scope, '下一页')

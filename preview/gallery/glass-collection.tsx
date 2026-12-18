@@ -239,7 +239,10 @@ import { GlassTheme, type GlassThemeProps, GlassCalendar, GlassDatePicker } from
 import '@ethengod/ui/glass.css'
 
 export function Schedule({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
-  const [date, setDate] = useState<string | null>('2026-12-18')
+  const [date, setDate] = useState<string | null>(() => {
+    const now = new Date()
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
+  })
   return <GlassTheme mode={mode}>
     <GlassDatePicker label="展览日期" name="opening" value={date} onChange={setDate} />
     <GlassCalendar label="展览月历" value={date} onChange={setDate} />

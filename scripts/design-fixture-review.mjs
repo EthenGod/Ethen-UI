@@ -204,8 +204,10 @@ async function exercise(page, id, shot, touch, size, mode) {
     await expect(role('checkbox', '选择海岸')).toBeChecked()
   } else if (id.endsWith('-dates')) {
     const calendar = content.locator('.eu-calendar')
-    await press(calendar.locator('.eu-day').filter({ hasText: /^19$/ }))
-    await expect(content.locator('input[hidden][name=opening]')).toHaveValue('2026-12-19')
+    const field = content.locator('input[hidden][name=opening]')
+    const month = (await field.inputValue()).slice(0, 7)
+    await press(calendar.locator('.eu-day:not([data-outside-month])').filter({ hasText: /^19$/ }))
+    await expect(field).toHaveValue(month + '-19')
     await press(content.locator('.eu-date-open'))
     await expect(page.locator('.eu-collection-popup .eu-day[data-selected]')).toHaveText('19')
     await page.keyboard.press('Escape')

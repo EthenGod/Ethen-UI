@@ -9,6 +9,7 @@ import { DatePicker as AriaPicker, DateInput, DateSegment, FieldError, Group, La
 import { Dialog } from 'react-aria-components/Dialog'
 import { DateFieldStateContext, type DateSegmentProps } from 'react-aria-components/DateField'
 import { useWheelStep } from '../lib/wheel-step.js'
+import { ThemeMotionContext } from '../lib/theme-motion.js'
 import { useDayMotion } from './day-motion.js'
 import { useMonthReveal } from './month-reveal.js'
 import { CollectionPopup } from './popup.js'
@@ -69,6 +70,8 @@ function Month() {
   const [year, setYear] = useState<CalendarDate | null>(null)
   const view = year ?? start
   const previous = useRef(view)
+  const lastYear = useRef(year)
+  const reduced = useContext(ThemeMotionContext)
   const header = useRef<HTMLElement>(null)
   const choices = useRef<HTMLDivElement>(null)
   const focusMonth = useRef(false)
@@ -113,6 +116,23 @@ function Month() {
     previous.current = view
     header.current?.parentElement?.style.setProperty('--eu-month-step', String(sign))
   }, [view])
+  // The same months remain visible across years. Keep their nodes, so
+  // reversing mid-page can continue both position and selection opacity.
+  useLayoutEffect(() => {
+    const prior = lastYear.current
+    lastYear.current = year
+    const grid = choices.current
+    if (!year || !prior || !grid?.animate || reduced ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce), (forced-colors: active)').matches) return
+    const step = Math.sign(year.compare(prior)) * (direction === 'rtl' ? -1 : 1)
+    if (!step) return
+    const labels = grid.querySelectorAll('span')
+    const from = getComputedStyle(labels[0]).translate
+    for (const label of labels) {
+      label.animate([{ translate: from }, { translate: -step * 7 + 'px', offset: .42 }, { translate: '0px' }],
+        { duration: 215, easing: 'ease-in-out' })
+    }
+  }, [year, direction, reduced])
   // Entering the month level by keyboard keeps the next key on the displayed month.
   useLayoutEffect(() => {
     if (choosing && focusMonth.current) {
@@ -169,7 +189,7 @@ function Month() {
             setYear(null)
             state.setFocused(true)
           }}>
-          <span key={month.toString()}>{monthName.format(month.toDate('UTC'))}</span>
+          <span>{monthName.format(month.toDate('UTC'))}</span>
         </button>
       })}
     </div>}
@@ -217,7 +237,7 @@ export function DatePicker({ label, locale = 'zh-CN', className = '', name, desc
         outsideTouch.current = false
       }}>
         <DateInput className="eu-date-input">{part => <DatePart segment={part} />}</DateInput>
-        <Button className="eu-date-open"><span aria-hidden="true"><CalendarDays size={17} /></span></Button>
+        <Button className="eu-date-open"><span aria-hidden="true"><CalendarDays size={18} /></span></Button>
       </Group>
       {description && <Text slot="description">{description}</Text>}
       <FieldError>{error}</FieldError>

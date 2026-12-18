@@ -157,7 +157,9 @@
   border:1px solid var(--eu-nav-border); border-radius:var(--eu-date-radius);
   background:var(--eu-collection-paper);
 }
-.eu-date-picker:is(:focus-within,[data-open]) .eu-date-control {
+/* Popover restores DOM focus after outside dismissal. Only editing,
+   keyboard focus or an open calendar should light the field again. */
+.eu-date-picker:is([data-open],:has(:where(.eu-date-part:focus,.eu-date-open[data-focus-visible]))) .eu-date-control {
   border-color:var(--eu-date-edge); box-shadow:0 0 0 1px var(--eu-date-edge);
 }
 .eu-date-picker[data-invalid] { --eu-date-edge:var(--eu-collection-error); }
@@ -239,11 +241,20 @@
   display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:1fr;
   height:calc(var(--eu-month-height) + 26px);
 }
-.eu-month-options button { border:4px solid transparent; background-clip:padding-box; border-radius:14px; }
-.eu-month-options button[aria-pressed=true] {
-  background-color:var(--eu-wash); color:var(--eu-selected-text); font-weight:600; transition:none;
+.eu-month-options button {
+  position:relative; isolation:isolate; border:4px solid transparent; background-clip:padding-box; border-radius:14px;
 }
-.eu-month-options span { display:block; }
+/* Month ink and fill share a moving layer. The button and hit area stay put. */
+.eu-month-options span {
+  position:absolute; inset:0; display:grid; place-items:center; isolation:isolate; pointer-events:none;
+}
+.eu-month-options span::before {
+  content:""; position:absolute; inset:0; border-radius:10px; z-index:-1;
+  background:var(--eu-wash); opacity:0;
+}
+.eu-month-options button[aria-pressed=true] span::before { opacity:1; }
+.eu-calendar[data-folding] .eu-month-options span::before { visibility:hidden; }
+.eu-month-options button[aria-pressed=true] { color:var(--eu-selected-text); font-weight:600; }
 .eu-month-header button:disabled,.eu-month-options button:disabled { cursor:default; opacity:.45; }
 .eu-month-header button:focus-visible,.eu-month-header button[data-focus-visible],.eu-month-options button:focus-visible {
   outline:2px solid var(--eu-nav-muted); outline-offset:-4px;
@@ -351,7 +362,8 @@
   .eu-collection-popup[data-exiting]:where(:has([data-day-slide])) {
     animation:eu-calendar-out 310ms ease-in both;
   }
-  .eu-day > span,.eu-month-title > span,.eu-month-options span { animation:eu-date-arrive 165ms ease-out; }
+  .eu-day > span,.eu-month-title > span { animation:eu-date-arrive 165ms ease-out; }
+  .eu-month-options span::before { transition:opacity 170ms ease-out; }
   .eu-collection-popup[data-entering] { animation:eu-collection-in 155ms ease-out; }
   .eu-column-sort::after { transition:background-color 130ms ease; }
   .eu-column-sort svg { animation:eu-sort-in 165ms ease-out; }
@@ -375,13 +387,13 @@
 }
 :is([data-reduce-motion=true],[data-eu-glass-reduced=true]) .eu-column-sort::after,
 :is([data-reduce-motion=true],[data-eu-glass-reduced=true]) :is(.eu-day > span,.eu-month-title > span,.eu-month-options span,.eu-collection-popup,.eu-command,.eu-command > span,.eu-data-table tbody tr,.eu-date-control,.eu-date-open > span,.eu-date-part,.eu-column-sort,.eu-column-sort svg,.eu-column-sort path,.eu-column-sort g,.eu-row-check span,.eu-row-check path,.eu-month-header button,.eu-month-options button),
-:is([data-reduce-motion=true],[data-eu-glass-reduced=true]) :is(.eu-day > span,.eu-date-part,.eu-command)::before { animation:none; transition:none; }
+:is([data-reduce-motion=true],[data-eu-glass-reduced=true]) :is(.eu-day > span,.eu-date-part,.eu-command,.eu-month-options span)::before { animation:none; transition:none; }
 @media (forced-colors:active) {
-  .eu-date-control:focus-within,.eu-date-picker[data-open] .eu-date-control { outline:2px solid Highlight; }
+  .eu-date-picker:is([data-open],:has(:where(.eu-date-part:focus,.eu-date-open[data-focus-visible]))) .eu-date-control { outline:2px solid Highlight; }
   .eu-day[data-selected],.eu-month-options button[aria-pressed=true],.eu-command[data-focused]:where(:hover,[data-focus-visible],[data-pressed]),.eu-row-check :checked + span,.eu-date-part:focus,.eu-glass-theme .eu-date-part:focus {
     forced-color-adjust:none; background:Highlight; color:HighlightText;
   }
-  .eu-command::before,.eu-day[data-selected] > span::before,.eu-date-part:focus::before { display:none; }
+  .eu-month-options span::before,.eu-command::before,.eu-day[data-selected] > span::before,.eu-date-part:focus::before { display:none; }
   .eu-data-table tbody tr[data-selected] { outline:1px solid Highlight; outline-offset:-1px; }
   .eu-row-check input:not(:checked) + span svg { visibility:hidden; }
   .eu-day[data-focus-visible] > span::before { outline:none; }

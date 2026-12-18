@@ -492,7 +492,10 @@ import { Theme, type ThemeProps, Calendar, DatePicker } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 
 export function Schedule({ mode }: Pick<ThemeProps, 'mode'> = {}) {
-  const [date, setDate] = useState<string | null>('2026-12-18')
+  const [date, setDate] = useState<string | null>(() => {
+    const now = new Date()
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
+  })
   return <Theme mode={mode}>
     <DatePicker label="展览日期" name="opening" value={date} onChange={setDate} />
     <Calendar label="展览月历" value={date} onChange={setDate} />

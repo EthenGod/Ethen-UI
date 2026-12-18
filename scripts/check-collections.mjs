@@ -18,7 +18,8 @@ export async function checkCollections(browser, base, skin, touch = false) {
     if (touch) assert.equal(await popup.evaluate(el => el.getAnimations().length), 0)
   }
   try {
-    await page.clock.setFixedTime(new Date('2026-12-18T12:00:00Z'))
+    // Local midnight has passed in Shanghai, not UTC.
+    await page.clock.setFixedTime(new Date('2026-12-17T17:00:00Z'))
     await page.goto(base + '?mode=' + (touch ? 'light' : 'dark') + '#' + skin)
     const more = card('menu').getByRole('button', { name: '更多照片操作' })
     await more.waitFor()
@@ -45,6 +46,18 @@ export async function checkCollections(browser, base, skin, touch = false) {
       await expect(pin).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
       await pin.hover({ position: { x: 18, y: 19 } })
       await expect(pin).toBeFocused()
+      await favorite.hover()
+      await expect(favorite).toBeFocused()
+      await popup.hover({ position: { x: 3, y: 20 } })
+      await favorite.hover()
+      // Re-entering a still-focused command must not repeat the last
+      // row-to-row slide. Check the first frame rather than the resting wash.
+      const reentry = await favorite.evaluate(el => {
+        const move = el.getAnimations().find(a => a.animationName === 'eu-command-follow')
+        if (move) move.currentTime = 0
+        return getComputedStyle(el, '::before').translate
+      })
+      assert(['none', '0px', '0px 0px'].includes(reentry), reentry)
     }
     await popup.evaluate(el => {
       const observer = new MutationObserver(() => {
@@ -199,6 +212,14 @@ export async function checkCollections(browser, base, skin, touch = false) {
       else await page.mouse.click(box.x + 18, y)
       await expect(parts.first()).not.toBeFocused()
     }
+    const restingEdge = await field.evaluate(el => getComputedStyle(el).boxShadow)
+    await click(launch)
+    await contained()
+    if (touch) await page.touchscreen.tap(6, 12)
+    else await page.mouse.click(6, 12)
+    await expect(popup).toHaveCount(0)
+    await expect(launch).not.toHaveAttribute('data-focus-visible', 'true')
+    await expect(field).toHaveCSS('box-shadow', restingEdge)
     await click(parts.first())
     await expect(parts.first()).toBeFocused()
     if (!touch) {
@@ -298,8 +319,24 @@ export async function checkCollections(browser, base, skin, touch = false) {
     await changeView(heading, true)
     await changeView(options.last(), false)
     await click(heading)
+    await expect(popup.locator('.eu-month-edge')).toHaveCount(0)
+    await options.last().evaluate(el => {
+      const observer = new MutationObserver(() => {
+        observer.disconnect()
+        const label = el.querySelector('span')
+        const slide = label.getAnimations().find(a => a.effect.getKeyframes().some(k => k.translate))
+        if (!slide) return
+        slide.currentTime = 90
+        el.travel = label.getBoundingClientRect().left - el.getBoundingClientRect().left - el.clientLeft
+        slide.currentTime = 0
+      })
+      observer.observe(el, { attributes: true, attributeFilter: ['aria-pressed'] })
+    })
     await click(popup.locator('.eu-month-header button').last())
     await expect(heading).toHaveText('2027年')
+    const travel = await options.last().evaluate(el => el.travel)
+    if (touch) assert.equal(travel, undefined)
+    else assert(travel < -3, String(travel))
     await click(options.nth(1))
     await expect(heading).toHaveText('2027年2月')
     await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2026-12-18')
@@ -337,14 +374,19 @@ export async function checkCollections(browser, base, skin, touch = false) {
     await page.keyboard.press('Escape')
     await expect(popup).toHaveCount(0)
     await expect(launch).toBeFocused()
+    await expect(launch).toHaveAttribute('data-focus-visible', 'true')
+    // A newly mounted gallery example starts at local today, including a
+    // leap day. The existing field retains the user's own selection.
+    await page.clock.setFixedTime(new Date('2028-02-28T17:00:00Z'))
     await click(dates.locator('footer button'))
     const modal = page.getByRole('dialog', { name: '日历与日期选择', exact: true })
     const month = modal.locator('.eu-calendar')
-    await expect(month.locator('[data-selected]')).toHaveText('18')
+    await expect(month.locator('[data-selected]')).toHaveText('29')
+    await expect(modal.locator('input[hidden][name=opening]')).toHaveValue('2028-02-29')
     await click(month.locator('.eu-month-header button').last())
-    await expect(month.locator('.eu-month-header')).toContainText('2027年1月')
+    await expect(month.locator('.eu-month-header')).toContainText('2028年3月')
     await click(month.locator('.eu-day').filter({ hasText: /^12$/ }))
-    await expect(modal.locator('input[hidden][name=opening]')).toHaveValue('2027-01-12')
+    await expect(modal.locator('input[hidden][name=opening]')).toHaveValue('2028-03-12')
     await click(modal.locator('.eu-date-open'))
     await contained()
     await page.keyboard.press('Escape')
@@ -352,6 +394,7 @@ export async function checkCollections(browser, base, skin, touch = false) {
     await expect(modal).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(modal).toHaveCount(0)
+    await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2026-12-16')
     if (!touch) {
       await page.setViewportSize({ width: 390, height: 420 })
       await launch.evaluate(node => node.scrollIntoView({ block: 'center' }))

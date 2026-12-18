@@ -33,11 +33,7 @@ export function MenuPreview() {
             if (resting && event.pointerType === 'mouse' && (event.movementX || event.movementY)) setResting(false)
           }}>
           <span className="eu-photo-more-face" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor">
-              <circle cx="3" cy="9" r="1.5" /><circle cx="9" cy="9" r="1.5" /><circle cx="15" cy="9" r="1.5" />
-              <path d="M3 11.5 9 6.5 15 11.5" fill="none" stroke="currentColor" strokeWidth="2"
-                strokeLinecap="round" strokeLinejoin="round" pathLength="1" />
-            </svg>
+            <i /><i /><i />
           </span>
         </ShellButton>} />
     </div>
@@ -70,7 +66,10 @@ function Digit({ value }: { value: string }) {
 }
 
 export function DatesPreview({ enlarged }: { enlarged?: boolean }) {
-  const [date, setDate] = useState<string | null>('2026-12-18')
+  const [date, setDate] = useState<string | null>(() => {
+    const now = new Date()
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
+  })
   const demo = useRef<HTMLDivElement>(null)
   useEffect(() => {
     // WebKit can retarget only the synthesized mouse events, after both

@@ -28,12 +28,28 @@ export interface ActionMenuProps extends Actions {
 function Commands({ label, items, onAction, close, exiting }: Actions & { close?: () => void; exiting: boolean }) {
   // The action may immediately change its own label. Keep the outgoing command
   // visible until the popup closes, without delaying the action itself.
+  const menu = useRef<HTMLDivElement>(null)
   const previous = useRef<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    const list = menu.current
+    if (!list) return
+    // Pointer exit need not blur the focused item. A later re-entry must
+    // not replay the translation from an earlier adjacent focus change.
+    function leave(event: PointerEvent) {
+      const from = event.target instanceof Element && event.target.closest<HTMLElement>('.eu-command')
+      const to = event.relatedTarget instanceof Element && event.relatedTarget.closest('.eu-command')
+      if (!from || from === to) return
+      from.style.removeProperty('--eu-command-from')
+      if (!to || !list?.contains(to) || to.hasAttribute('data-disabled')) previous.current = null
+    }
+    list.addEventListener('pointerout', leave)
+    return () => list.removeEventListener('pointerout', leave)
+  }, [])
   const visible = useRef(items)
   useLayoutEffect(() => { if (!exiting) visible.current = items }, [exiting, items])
   const commands = exiting ? visible.current : items
   const hasIcons = commands.some(item => item.icon != null)
-  return <Menu aria-label={label} className="eu-commands" autoFocus={close ? 'first' : undefined}
+  return <Menu ref={menu} aria-label={label} className="eu-commands" autoFocus={close ? 'first' : undefined}
     onClose={close} onAction={key => { close?.(); onAction(String(key)) }}>
     {commands.map(item => <MenuItem key={item.id} id={item.id} textValue={item.label}
       onFocus={event => {

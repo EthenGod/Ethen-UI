@@ -16,13 +16,13 @@
   display:grid; place-items:center; width:32px; height:32px; border-radius:10px;
   color:var(--eu-nav-muted); pointer-events:none;
 }
-.eu-photo-more-face i { grid-area:1/1; width:3px; height:3px; border-radius:2px; background:currentColor; }
-.eu-photo-more-face i:first-child { translate:-5px 0; }
-.eu-photo-more-face i:last-child { translate:5px 0; }
+.eu-photo-more-face svg { width:18px; height:18px; overflow:visible; }
+.eu-photo-more-face circle { transform-box:fill-box; transform-origin:center; }
+.eu-photo-more-face path { opacity:0; stroke-dasharray:1; stroke-dashoffset:1; }
 .eu-photo-more[aria-expanded=true] .eu-photo-more-face { color:var(--eu-nav-tint); background:color-mix(in srgb,var(--eu-nav-tint) 13%,transparent); }
-.eu-photo-more[aria-expanded=true] i { width:13px; height:2px; }
-.eu-photo-more[aria-expanded=true] i:first-child { translate:0 -5px; }
-.eu-photo-more[aria-expanded=true] i:last-child { translate:0 5px; }
+.eu-photo-more[aria-expanded=true] circle { transform:translateY(2.5px) scale(.67); }
+.eu-photo-more[aria-expanded=true] circle:nth-child(2) { transform:translateY(-2.5px) scale(.67); }
+.eu-photo-more[aria-expanded=true] path { stroke-dashoffset:0; opacity:1; }
 .eu-photo-more[data-focus-visible] .eu-photo-more-face { outline:2px solid var(--eu-nav-muted); outline-offset:-2px; }
 @media (any-hover:hover) {
   .eu-photo-more[data-hovered]:not([aria-expanded=true],[data-resting],[data-eu-touch] *) .eu-photo-more-face {
@@ -30,7 +30,7 @@
   }
 }
 @media (forced-colors:active) {
-  .eu-photo-more-face i { background:ButtonText; }
+  .eu-photo-more-face { color:ButtonText; }
 }
 .eu-example-tearoff {
   display:grid; text-align:center; width:76px; border:1px solid var(--eu-nav-border);
@@ -53,8 +53,14 @@
   .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more-face {
     transition:color 135ms ease, background-color 135ms ease;
   }
-  .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more-face i {
-    transition:width 175ms ease, height 175ms ease, translate 175ms ease;
+  .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more-face circle {
+    transition:transform 155ms cubic-bezier(.25,.65,.25,1);
+  }
+  .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more-face path {
+    transition:opacity 90ms ease, stroke-dashoffset 135ms ease;
+  }
+  .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more[aria-expanded=true] path {
+    transition-delay:65ms;
   }
   .eu-suite-root:not([data-reduce-motion=true]) .eu-example-asset [role=status] svg { animation:eu-collection-in 155ms ease-out; }
   .eu-suite-root:not([data-reduce-motion=true]) .eu-tearoff-digit { transition:width 170ms ease; }

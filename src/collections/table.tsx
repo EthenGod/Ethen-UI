@@ -1,6 +1,6 @@
 'use client'
 
-import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ThemeMotionContext } from '../lib/theme-motion.js'
 
 export interface DataColumn<Row> {
@@ -12,6 +12,8 @@ export interface DataColumn<Row> {
   /** Direction when activating this column, including after sorting another column. */
   defaultSortDirection?: TableSort['direction']
   align?: 'start' | 'end' | 'center'
+  /** Maximum line width for the heading and content, excluding cell padding. Numbers are CSS pixels. */
+  maxWidth?: CSSProperties['maxWidth']
 }
 export interface TableSort {
   column: string
@@ -207,14 +209,16 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
         {columns.map(column => {
           const active = column.compare && order?.column === column.id ? order.direction : undefined
           return <th key={column.id} scope="col" aria-sort={active} data-align={column.align}>
-            {column.compare ? <button type="button" className="eu-column-sort" onClick={() => reorder(column)}>
-              {column.label}<span aria-hidden="true">{active && <svg width="16" height="16" viewBox="0 0 16 16"
-                fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <path pathLength="1" d="M2 4h6" /><path d="M2 8h4" /><path pathLength="1" d="M2 12h6" />
-                <path d="M11.5 3.5v9" />
-                <g><path d="M11.5 12.5 9 10" /><path d="M11.5 12.5 14 10" /></g>
-              </svg>}</span>
-            </button> : column.label}
+            <div className="eu-cell-content" style={{ maxWidth: column.maxWidth }}>
+              {column.compare ? <button type="button" className="eu-column-sort" onClick={() => reorder(column)}>
+                {column.label}<span aria-hidden="true">{active && <svg width="16" height="16" viewBox="0 0 16 16"
+                  fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path pathLength="1" d="M2 4h6" /><path d="M2 8h4" /><path pathLength="1" d="M2 12h6" />
+                  <path d="M11.5 3.5v9" />
+                  <g><path d="M11.5 12.5 9 10" /><path d="M11.5 12.5 14 10" /></g>
+                </svg>}</span>
+              </button> : column.label}
+            </div>
           </th>
         })}
       </tr></thead>
@@ -225,7 +229,9 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
           onClick={getRowLabel && selectOnRowClick && !disabled ? event => selectRow(event, key) : undefined}>
           {getRowLabel && <td><Selection label={'选择' + getRowLabel(row)} checked={selected.has(key)}
             disabled={disabled} onChange={() => toggle([key], selected.has(key))} /></td>}
-          {columns.map(column => <td key={column.id} data-align={column.align}>{column.render(row)}</td>)}
+          {columns.map(column => <td key={column.id} data-align={column.align}>
+            <div className="eu-cell-content" style={{ maxWidth: column.maxWidth }}>{column.render(row)}</div>
+          </td>)}
         </tr>)}
         {!data.length && <tr><td className="eu-table-empty" colSpan={columns.length + Number(!!getRowLabel)}>{emptyContent}</td></tr>}
       </tbody>

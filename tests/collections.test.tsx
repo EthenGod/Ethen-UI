@@ -59,6 +59,20 @@ for (const [name, Menu, Trigger, Context, Table, Month, Picker] of [
     expect(active()).toBeNull()
   })
 
+  it('keeps each line limit and alignment on both the heading and its values', () => {
+    const { container } = render(<Table {...props} columns={[
+      { ...columns[0], maxWidth: '18ch', align: 'center' },
+      { ...columns[1], maxWidth: 90, align: 'end' },
+    ]} />)
+    const rows = container.querySelectorAll('tr')
+    expect(rows).toHaveLength(records.length + 1)
+    for (const row of rows) {
+      expect(Array.from(row.cells, cell => [
+        cell.dataset.align, cell.querySelector<HTMLElement>('.eu-cell-content')?.style.maxWidth,
+      ])).toEqual([['center', '18ch'], ['end', '90px']])
+    }
+  })
+
   it('sorts stably without changing source data or making display columns interactive', () => {
     const { container } = render(<Table {...props} />)
     const order = () => Array.from(container.querySelectorAll('tbody td:first-child'), td => td.textContent)

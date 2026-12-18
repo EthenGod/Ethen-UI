@@ -32,7 +32,13 @@ export function MenuPreview() {
             // Dismissing the overlay can send hover to a stationary pointer.
             if (resting && event.pointerType === 'mouse' && (event.movementX || event.movementY)) setResting(false)
           }}>
-          <span className="eu-photo-more-face" aria-hidden="true"><i /><i /><i /></span>
+          <span className="eu-photo-more-face" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor">
+              <circle cx="3" cy="9" r="1.5" /><circle cx="9" cy="9" r="1.5" /><circle cx="15" cy="9" r="1.5" />
+              <path d="M3 11.5 9 6.5 15 11.5" fill="none" stroke="currentColor" strokeWidth="2"
+                strokeLinecap="round" strokeLinejoin="round" pathLength="1" />
+            </svg>
+          </span>
         </ShellButton>} />
     </div>
   </div>
@@ -45,8 +51,8 @@ const albums = [
   { id: 'lake', name: '湖畔', count: 12 },
 ]
 const columns: DataColumn<typeof albums[number]>[] = [
-  { id: 'name', label: '影集', render: row => row.name, compare: (a, b) => a.name.localeCompare(b.name, 'zh-CN') },
-  { id: 'count', label: '张数', render: row => row.count, align: 'end', defaultSortDirection: 'descending', compare: (a, b) => a.count - b.count },
+  { id: 'name', label: '影集', maxWidth: '18em', render: row => row.name, compare: (a, b) => a.name.localeCompare(b.name, 'zh-CN') },
+  { id: 'count', label: '张数', maxWidth: '10ch', render: row => row.count, align: 'end', defaultSortDirection: 'descending', compare: (a, b) => a.count - b.count },
 ]
 
 export function TablePreview() {

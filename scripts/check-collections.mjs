@@ -72,6 +72,15 @@ export async function checkCollections(browser, base, skin, touch = false) {
       assert.equal(await face.evaluate(el => el.offsetWidth), 32)
       await more.click()
       await contained()
+      // A hovered command can keep DOM focus in the panel padding.
+      // Do not paint a stale pointer highlight or revive it during exit.
+      const command = popup.locator('.eu-command').first()
+      await command.hover()
+      await expect(command).toBeFocused()
+      const wash = () => command.evaluate(el => getComputedStyle(el, '::before').backgroundColor)
+      await expect.poll(wash).not.toBe('rgba(0, 0, 0, 0)')
+      await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2)
+      await expect.poll(wash).toBe('rgba(0, 0, 0, 0)')
       // The overlay receives this outside click. The trigger under it must
       // not light up again simply because the overlay leaves the hit test.
       await page.mouse.click(target.x + target.width / 2, target.y + target.height / 2)
@@ -219,8 +228,26 @@ export async function checkCollections(browser, base, skin, touch = false) {
     const heightBefore = await popup.evaluate(el => el.offsetHeight)
     if (!touch) {
       await heading.hover()
+      await popup.evaluate(el => {
+        const original = el.querySelector('.eu-day[data-selected]').getBoundingClientRect()
+        const observer = new MutationObserver(() => {
+          const tile = el.querySelector('[data-departing]')
+          if (!tile) return
+          observer.disconnect()
+          const animation = tile.getAnimations()[0]
+          el.departure = [0, 65].map(ms => {
+            animation.currentTime = ms
+            const rect = tile.getBoundingClientRect()
+            return [rect.left - original.left, rect.top - original.top]
+          })
+          animation.currentTime = 0
+        })
+        observer.observe(el, { subtree: true, childList: true })
+      })
       await page.mouse.wheel(0, 100)
       await expect(heading).toHaveText('2027年1月')
+      const departure = await popup.evaluate(el => el.departure)
+      assert(departure?.every(([, y]) => Math.abs(y) < 1) && departure[1][0] < -1, JSON.stringify(departure))
       await page.mouse.wheel(0, -100)
       await expect(heading).toHaveText('2026年12月')
       await heading.press('Enter')

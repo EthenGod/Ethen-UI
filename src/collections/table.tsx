@@ -1,7 +1,7 @@
 'use client'
 
 import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowUpDown, Check, Minus } from 'lucide-react'
+import { ArrowDown, Check } from 'lucide-react'
 import { ThemeMotionContext } from '../lib/theme-motion.js'
 
 export interface DataColumn<Row> {
@@ -42,7 +42,7 @@ function Selection({ label, checked, disabled, onChange }: {
   return <label className="eu-row-check">
     <input type="checkbox" aria-label={label} checked={checked === true} disabled={disabled}
       ref={el => { if (el) el.indeterminate = checked === 'mixed' }} onChange={onChange} />
-    <span aria-hidden="true">{checked === 'mixed' ? <Minus size={13} /> : <Check size={13} />}</span>
+    <span aria-hidden="true"><Check size={13} /></span>
   </label>
 }
 
@@ -180,7 +180,7 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
           const active = column.compare && order?.column === column.id ? order.direction : undefined
           return <th key={column.id} scope="col" aria-sort={active} data-align={column.align}>
             {column.compare ? <button type="button" className="eu-column-sort" onClick={() => reorder(column.id)}>
-              {column.label}{active ? <ArrowDown size={14} aria-hidden="true" /> : <ArrowUpDown size={14} aria-hidden="true" />}
+              {column.label}<span aria-hidden="true">{active && <ArrowDown size={14} />}</span>
             </button> : column.label}
           </th>
         })}

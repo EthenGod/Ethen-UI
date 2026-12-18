@@ -36,8 +36,8 @@
 
 有明确列、排序与跨行选择时用 `DataTable`。搜索与详情组成的列表页仍用 `DataListPage`。表格需要 `label`、`rows`、`columns` 和返回稳定字符串的 `getRowKey`，不能把排序后的行号当作标识。
 
-- 每个 `DataColumn<Row>` 提供 `id`、`label`、`render(row)`，可选 `align`。提供 `compare(a,b)` 才能点表头按升降序排序。组件只排序传入的行，不修改原数组。受控时传 `sort` 和 `onSortChange`，初始排序可用 `defaultSort`。格式为 `{ column: 'size', direction: 'ascending' }`，清空传 `null`。
-- 传 `getRowLabel` 开启勾选，为每行提供可读名称。可选 `selectOnRowClick` 让普通单元格也能切换勾选，焦点停在该行复选框，Tab 可继续到下一控件。行内交互控件和拖选文字不触发勾选。用 `selectedKeys` 和 `onSelectionChange` 受控，或用 `defaultSelectedKeys` 初始化。表头全选仅改变当前传入且未被 `isRowDisabled` 禁用的行，保留其他页的选择。删除记录后由宿主移除失效键。无数据时用 `emptyContent` 定制提示。
+- 每个 `DataColumn<Row>` 提供 `id`、`label`、`render(row)`，可选 `align`。提供 `compare(a,b)` 才能点表头按升降序排序。只有当前排序列显示箭头。组件只排序传入的行，不修改原数组。受控时传 `sort` 和 `onSortChange`，初始排序可用 `defaultSort`。格式为 `{ column: 'size', direction: 'ascending' }`，清空传 `null`。
+- 传 `getRowLabel` 开启勾选，为每行提供可读名称。可选 `selectOnRowClick` 让普通单元格也能切换勾选，焦点停在该行复选框，Tab 可继续到下一控件。行内交互控件和拖选文字不触发勾选。用 `selectedKeys` 和 `onSelectionChange` 受控，或用 `defaultSelectedKeys` 初始化。部分勾选时表头显示空框，原生复选框保留 `indeterminate` 状态。表头全选仅改变当前传入且未被 `isRowDisabled` 禁用的行，保留其他页的选择。删除记录后由宿主移除失效键。无数据时用 `emptyContent` 定制提示。
 - 展厅「数据表格」先选影集，再按张数排序。窄窗口只允许表格内部横向滚动。
 
 ## 日历与日期选择
@@ -46,6 +46,7 @@
 
 - `minValue`、`maxValue` 包含边界。`isDateUnavailable(date)` 可排除休息日。两者都支持 `isDisabled` 和 `isReadOnly`。
 - 表单用 `DatePicker` 的 `name`、`isRequired`、`description`、`error`，需要受控弹层时传 `isOpen` 与 `onOpenChange`。点击年月日分段直接编辑，点击末段与日历图标之间的空白也可展开。方向键移动或调整日期分段，月历中 Enter 选取、Escape 关闭。
+- 悬停在年、月、日分段上滚动，上滚递增，下滚递减。悬停在月历标题上滚动，上滚看上月，下滚看下月。点击标题可按年浏览各月，用方向键移动、Enter 确认月份，Esc 返回。选择月份只定位日历，点选具体日期才更新字段。
 - 展厅「日历与日期选择」展开预览后可双向核对常驻月历和日期字段。玻璃版导出及相应类型使用 `Glass` 前缀。
 
 ## 分页导航

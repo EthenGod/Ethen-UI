@@ -1,12 +1,14 @@
 'use client'
 
-import { useContext, useLayoutEffect, useRef } from 'react'
-import { parseDate } from '@internationalized/date'
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
-import { I18nProvider } from 'react-aria-components/I18nProvider'
-import { Calendar as AriaCalendar, CalendarStateContext, CalendarCell, CalendarGrid, Heading, Button } from 'react-aria-components/Calendar'
+import { useContext, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { parseDate, endOfMonth, type CalendarDate } from '@internationalized/date'
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { I18nProvider, useLocale } from 'react-aria-components/I18nProvider'
+import { Calendar as AriaCalendar, CalendarStateContext, CalendarCell, CalendarGrid, Button } from 'react-aria-components/Calendar'
 import { DatePicker as AriaPicker, DateInput, DateSegment, FieldError, Group, Label, Text } from 'react-aria-components/DatePicker'
 import { Dialog } from 'react-aria-components/Dialog'
+import { DateFieldStateContext, type DateSegmentProps } from 'react-aria-components/DateField'
+import { useWheelStep } from '../lib/wheel-step.js'
 import { CollectionPopup } from './popup.js'
 
 export interface CalendarProps {
@@ -45,26 +47,112 @@ function dateProps({ value, defaultValue, onChange, minValue, maxValue, isDateUn
   }
 }
 
+function DatePart({ segment }: Pick<DateSegmentProps, 'segment'>) {
+  const field = useContext(DateFieldStateContext)!
+  const ref = useWheelStep<HTMLSpanElement>(direction => {
+    if (field.isDisabled || field.isReadOnly || !segment.isEditable) return null
+    return () => direction < 0 ? field.increment(segment.type) : field.decrement(segment.type)
+  })
+  return <DateSegment className="eu-date-part" ref={ref} segment={segment} />
+}
+
 function Month() {
-  const start = useContext(CalendarStateContext)!.visibleRange.start
-  const previous = useRef(start)
+  const state = useContext(CalendarStateContext)!
+  const { locale, direction } = useLocale()
+  const start = state.visibleRange.start
+  // Browsing years does not change the field or move the day grid until a month is chosen.
+  const [year, setYear] = useState<CalendarDate | null>(null)
+  const view = year ?? start
+  const previous = useRef(view)
   const header = useRef<HTMLElement>(null)
+  const choices = useRef<HTMLDivElement>(null)
+  const choosing = !!year
+  const formatter = useMemo(() => new Intl.DateTimeFormat(locale, {
+    year: 'numeric', month: choosing ? undefined : 'long', timeZone: 'UTC',
+  }), [locale, choosing])
+  const title = formatter.format(view.toDate('UTC'))
+  const zh = locale.startsWith('zh')
+  const outside = (first: CalendarDate, last: CalendarDate) =>
+    !!((state.minValue && last.compare(state.minValue) < 0) || (state.maxValue && first.compare(state.maxValue) > 0))
+  function page(step: number) {
+    if (state.isDisabled) return null
+    if (!year) {
+      if (step < 0 ? state.isPreviousVisibleRangeInvalid() : state.isNextVisibleRangeInvalid()) return null
+      return () => step < 0 ? state.focusPreviousPage() : state.focusNextPage()
+    }
+    const next = year.add({ years: step }).set({ month: 1, day: 1 })
+    if (next.era !== year.era || next.year === year.year ||
+      outside(next, endOfMonth(next.set({ month: next.calendar.getMonthsInYear(next) })))) return null
+    return () => setYear(next)
+  }
+  const titleButton = useWheelStep<HTMLButtonElement>(page)
+  function back() {
+    setYear(null)
+    titleButton.current?.focus({ preventScroll: true })
+  }
+  function cancel(event: KeyboardEvent) {
+    if (!year || event.key !== 'Escape') return
+    event.preventDefault()
+    event.stopPropagation()
+    back()
+  }
   useLayoutEffect(() => {
-    const direction = Math.sign(start.compare(previous.current))
-    previous.current = start
-    if (direction) header.current?.parentElement?.style.setProperty('--eu-month-step', String(direction))
-  }, [start])
+    const sign = Math.sign(view.compare(previous.current))
+    previous.current = view
+    header.current?.parentElement?.style.setProperty('--eu-month-step', String(sign))
+  }, [view])
+  // Entering the month level by keyboard keeps the next key on the displayed month.
+  useLayoutEffect(() => {
+    if (choosing && titleButton.current?.matches(':focus-visible')) {
+      choices.current?.querySelector<HTMLButtonElement>('button[aria-pressed=true]')?.focus({ preventScroll: true })
+    }
+  }, [choosing, titleButton])
+  function navigate(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'Escape') return cancel(event)
+    const buttons = Array.from(choices.current!.querySelectorAll('button'))
+    const index = buttons.indexOf(event.target as HTMLButtonElement)
+    const right = direction === 'rtl' ? -1 : 1
+    const moves: Record<string, number> = { ArrowRight: right, ArrowLeft: -right, ArrowUp: -3, ArrowDown: 3 }
+    const next = event.key === 'Home' ? buttons.find(b => !b.disabled)
+      : event.key === 'End' ? buttons.reverse().find(b => !b.disabled)
+      : buttons[index + moves[event.key]]
+    if (!next && !(event.key in moves)) return
+    event.preventDefault()
+    event.stopPropagation()
+    next?.focus()
+  }
+  const monthName = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }), [locale])
+  const prev = year && page(-1), next = year && page(1)
   return <>
-    <header ref={header} className="eu-month-header">
-      <Button slot="previous"><ChevronLeft aria-hidden="true" size={16} /></Button>
-      <Heading key={start.toString()} />
-      <Button slot="next"><ChevronRight aria-hidden="true" size={16} /></Button>
+    <header ref={header} className="eu-month-header" onKeyDown={cancel}>
+      {year ? <button type="button" disabled={!prev} aria-label={zh ? '上一年' : 'Previous year'} onClick={prev ?? undefined}>
+        <ChevronLeft aria-hidden="true" size={16} />
+      </button> : <Button slot="previous"><ChevronLeft aria-hidden="true" size={16} /></Button>}
+      <button type="button" ref={titleButton} className="eu-month-title" aria-expanded={choosing} disabled={state.isDisabled}
+        onClick={() => year ? back() : setYear(start)}>
+        <span key={title}>{title}</span><ChevronDown aria-hidden="true" size={14} />
+      </button>
+      {year ? <button type="button" disabled={!next} aria-label={zh ? '下一年' : 'Next year'} onClick={next ?? undefined}>
+        <ChevronRight aria-hidden="true" size={16} />
+      </button> : <Button slot="next"><ChevronRight aria-hidden="true" size={16} /></Button>}
     </header>
-    <CalendarGrid className="eu-month-grid" weekdayStyle="narrow">
+    {year ? <div className="eu-month-options" role="group" aria-label={title} ref={choices} onKeyDown={navigate}>
+      {Array.from({ length: year.calendar.getMonthsInYear(year) }, (_, i) => {
+        const month = year.set({ month: i + 1, day: 1 })
+        return <button type="button" key={i} disabled={outside(month, endOfMonth(month))}
+          aria-pressed={month.compare(start) === 0} onClick={() => {
+            state.setFocusedDate(month.set({ day: state.focusedDate.day }))
+            setYear(null)
+            state.setFocused(true)
+          }}>
+          <span key={month.toString()}>{monthName.format(month.toDate('UTC'))}</span>
+        </button>
+      })}
+    </div> : <CalendarGrid className="eu-month-grid" weekdayStyle="narrow">
       {date => <CalendarCell className="eu-day" date={date}>
         {({ formattedDate }) => <span key={date.toString()}>{formattedDate}</span>}
       </CalendarCell>}
-    </CalendarGrid>
+    </CalendarGrid>}
   </>
 }
 
@@ -83,7 +171,7 @@ export function DatePicker({ label, locale = 'zh-CN', className = '', name, desc
       name={name} isRequired={isRequired} isInvalid={error ? true : undefined} isOpen={isOpen} onOpenChange={onOpenChange}>
       <Label>{label}</Label>
       <Group className="eu-date-control">
-        <DateInput className="eu-date-input">{part => <DateSegment className="eu-date-part" segment={part} />}</DateInput>
+        <DateInput className="eu-date-input">{part => <DatePart segment={part} />}</DateInput>
         <Button className="eu-date-open"><span aria-hidden="true"><CalendarDays size={17} /></span></Button>
       </Group>
       {description && <Text slot="description">{description}</Text>}

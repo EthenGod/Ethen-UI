@@ -131,7 +131,8 @@
   transition: border-color var(--dk-fast) ease-out, background-color var(--dk-fast) ease-out,
     box-shadow var(--dk-fast) ease-out;
 }
-.dk-field :is(input, select):enabled:is(:focus, :open) {
+.dk-field :is(input, select):enabled:is(:focus, :open),
+  :scope .eu-date-picker:is(:focus-within,[data-open]) .eu-date-control {
   --dk-field-focus: var(--dk-field-ring, color-mix(in oklab,
     var(--eu-glass-environment, var(--dk-muted)) 54%, var(--dk-text)));
   outline: none;
@@ -141,14 +142,16 @@
     0 0 9px 1px color-mix(in srgb, var(--dk-field-focus) 24%, transparent);
 }
 @media (prefers-contrast: more), (forced-colors: active) {
-  .dk-field :is(input, select):enabled:is(:focus, :open) {
+  .dk-field :is(input, select):enabled:is(:focus, :open),
+  :scope .eu-date-picker:is(:focus-within,[data-open]) .eu-date-control {
     outline: 2px solid var(--dk-field-ring, var(--dk-text));
     outline-offset: -2px;
     box-shadow: none;
   }
 }
 @media (forced-colors: active) {
-  .dk-field :is(input, select):enabled:is(:focus, :open) { outline-color: Highlight; }
+  .dk-field :is(input, select):enabled:is(:focus, :open),
+  :scope .eu-date-picker:is(:focus-within,[data-open]) .eu-date-control { outline-color: Highlight; }
 }
 .dk-field input::placeholder { color: var(--dk-muted); }
 .dk-field input[aria-invalid="true"] { border-color: var(--red-9); }

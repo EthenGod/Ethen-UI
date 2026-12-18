@@ -3,7 +3,7 @@ import { expect } from '@playwright/test'
 
 export async function checkCollections(browser, base, skin, touch = false) {
   const page = await browser.newPage({ viewport: touch ? { width: 320, height: 640 } : { width: 1189, height: 950 },
-    hasTouch: touch, reducedMotion: touch ? 'reduce' : 'no-preference' })
+    timezoneId: 'Asia/Shanghai', hasTouch: touch, reducedMotion: touch ? 'reduce' : 'no-preference' })
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   const card = name => page.locator('[data-component="' + (skin === 'glass' ? 'glass-' : '') + name + '"]')
@@ -18,6 +18,7 @@ export async function checkCollections(browser, base, skin, touch = false) {
     if (touch) assert.equal(await popup.evaluate(el => el.getAnimations().length), 0)
   }
   try {
+    await page.clock.setFixedTime(new Date('2026-12-18T12:00:00Z'))
     await page.goto(base + '?mode=' + (touch ? 'light' : 'dark') + '#' + skin)
     const more = card('menu').getByRole('button', { name: '更多照片操作' })
     await more.waitFor()
@@ -77,6 +78,8 @@ export async function checkCollections(browser, base, skin, touch = false) {
     const first = table.locator('tbody tr').first()
     const all = table.getByLabel('选择全部可用行')
     await expect(all).toHaveJSProperty('indeterminate', true)
+    await expect(all.locator('+ span')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(table.locator('th .eu-column-sort svg')).toHaveCount(0)
     // Sample committed row movement before a slow renderer can finish the transition.
     await table.evaluate(node => {
       const observer = new MutationObserver(() => {
@@ -110,6 +113,8 @@ export async function checkCollections(browser, base, skin, touch = false) {
     await expect(table.locator('[aria-sort]')).toHaveAttribute('aria-sort', 'ascending')
     await click(count)
     await expect(first).toHaveText('街景32')
+    await expect(table.locator('th[aria-sort=descending] .eu-column-sort svg')).toHaveCount(1)
+    await expect(table.locator('th:not([aria-sort]) .eu-column-sort svg')).toHaveCount(0)
     await expect(table.getByLabel('选择海岸')).toBeChecked()
     await click(all)
     await expect(table.locator('tbody input:checked')).toHaveCount(4)
@@ -136,6 +141,12 @@ export async function checkCollections(browser, base, skin, touch = false) {
       await page.keyboard.press('ArrowDown')
       await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2026-11-18')
       await page.keyboard.press('ArrowUp')
+      await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2026-12-18')
+      await parts.nth(1).hover()
+      await page.mouse.wheel(0, 100)
+      await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2026-11-18')
+      await page.mouse.wheel(0, -100)
+      await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2026-12-18')
     }
     // The gap after the last segment and the trailing icon share a trigger.
     assert((await launch.boundingBox()).width > 44)
@@ -143,6 +154,37 @@ export async function checkCollections(browser, base, skin, touch = false) {
     await contained()
     const selected = popup.locator('.eu-day[data-selected]')
     await expect(selected).toHaveText('18')
+    const heading = popup.locator('.eu-month-title')
+    const options = popup.locator('.eu-month-options button')
+    await expect(selected).toHaveAttribute('data-today', 'true')
+    assert.equal(await selected.locator('span').evaluate(el => getComputedStyle(el, '::after').content), 'none')
+    const heightBefore = await popup.evaluate(el => el.offsetHeight)
+    if (!touch) {
+      await heading.hover()
+      await page.mouse.wheel(0, 100)
+      await expect(heading).toHaveText('2027年1月')
+      await page.mouse.wheel(0, -100)
+      await expect(heading).toHaveText('2026年12月')
+      await heading.press('Enter')
+      await expect(options.last()).toBeFocused()
+      await page.keyboard.press('ArrowLeft')
+      await expect(options.nth(10)).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(heading).toBeFocused()
+      await expect(selected).toHaveText('18')
+    }
+    await click(heading)
+    await expect(options).toHaveCount(12)
+    assert(Math.abs(heightBefore - await popup.evaluate(el => el.offsetHeight)) <= 1)
+    await click(popup.locator('.eu-month-header button').last())
+    await expect(heading).toHaveText('2027年')
+    await click(options.nth(1))
+    await expect(heading).toHaveText('2027年2月')
+    await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2026-12-18')
+    await click(heading)
+    await click(popup.locator('.eu-month-header button').first())
+    await click(options.last())
+    await expect(heading).toHaveText('2026年12月')
     if (touch) await click(popup.locator('.eu-day').filter({ hasText: /^19$/ }))
     else {
       await expect(selected).toBeFocused()

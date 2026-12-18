@@ -123,6 +123,24 @@ for (const [name, Menu, Trigger, Context, Table, Month, Picker] of [
     expect(container.querySelector('.eu-month-header button:last-child')).toBeDisabled()
   })
 
+  it('browses months without committing and limits the year view to the available range', async () => {
+    const choose = vi.fn()
+    const user = userEvent.setup()
+    const { container } = render(<Month label="月历" defaultValue="2024-01-31" onChange={choose}
+      minValue="2024-01-10" maxValue="2024-03-15" />)
+    await user.click(screen.getByRole('button', { name: '2024年1月' }))
+    expect(screen.getByRole('button', { name: '上一年' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '下一年' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '3月' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: '4月' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: '2月' }))
+    expect(choose).not.toHaveBeenCalled()
+    const last = container.querySelectorAll<HTMLElement>('.eu-day:not([data-outside-month])')[28]
+    expect(last).toHaveTextContent('29')
+    await user.click(last)
+    expect(choose).toHaveBeenCalledExactlyOnceWith('2024-02-29')
+  })
+
   it('submits civil dates unchanged across locales and clears a controlled date', () => {
     const form = (date: string | null) => <form><Picker label="日期" locale="en-US" value={date} name="opening" isReadOnly /></form>
     const { container, rerender } = render(form('2024-02-29'))

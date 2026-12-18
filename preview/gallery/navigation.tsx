@@ -1,3 +1,4 @@
+import { useWheelStep } from '../../src/lib/wheel-step.js'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronRight, Mountain, Waves } from 'lucide-react'
 import { Breadcrumb, Kbd, Pagination } from '../../src/navigation/index.js'
@@ -13,50 +14,11 @@ const shelves = [
 // Wheel paging belongs to the gallery. Ordinary pagination never captures
 // wheel input, and a page boundary must still scroll its containing document.
 function useAlbumWheel(page: number, count: number, turn: (page: number) => void) {
-  const album = useRef<HTMLDivElement>(null)
-  const gesture = useRef({ distance: 0, last: -Infinity, turned: false, direction: 0, step: 0 })
-  useLayoutEffect(() => {
-    const node = album.current
-    if (!node) {
-      gesture.current.direction = 0
-      return
-    }
-    function wheel(event: WheelEvent) {
-      if (!(event.target instanceof Element) || !event.target.closest('.eu-pages, .eu-show-jump')) return
-      if (!event.cancelable || event.defaultPrevented || event.ctrlKey || event.metaKey ||
-        event.altKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return
-      const sign = Math.sign(event.deltaY)
-      const next = page + sign
-      if (next < 1 || next > count) return
-      const now = event.timeStamp
-      const state = gesture.current
-      const pixels = Math.abs(event.deltaY)
-      // A pixel wheel repeats the same full notch from the first event.
-      // Two equal samples within a variable trackpad stream are still inertia.
-      const fresh = sign !== state.direction || now - state.last > 150
-      const discrete = event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL
-      if (fresh || discrete) {
-        state.step = !discrete && pixels >= 40 && Number.isInteger(pixels) ? pixels : 0
-      } else if (pixels !== state.step) {
-        state.step = 0
-      }
-      if (fresh || discrete || state.step) {
-        state.distance = 0
-        state.turned = false
-      }
-      state.direction = sign
-      state.last = now
-      event.preventDefault()
-      if (state.turned) return
-      state.distance += discrete ? 40 : pixels
-      if (state.distance < 40) return
-      state.turned = true
-      turn(next)
-    }
-    node.addEventListener('wheel', wheel, { passive: false })
-    return () => node.removeEventListener('wheel', wheel)
-  }, [page, count, turn])
-  return album
+  return useWheelStep<HTMLDivElement>((sign, event) => {
+    if (!(event.target instanceof Element) || !event.target.closest('.eu-pages, .eu-show-jump')) return null
+    const next = page + sign
+    return next < 1 || next > count ? null : () => turn(next)
+  })
 }
 
 function PageJump({ glass, page, count, onTurn }: { glass: boolean; page: number; count: number; onTurn: (page: number) => void }) {

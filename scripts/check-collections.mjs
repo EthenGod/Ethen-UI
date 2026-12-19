@@ -170,6 +170,29 @@ export async function checkCollections(browser, base, skin, touch = false) {
       await expect(popup).toHaveCount(0)
       await expect(card('menu').getByLabel('已收藏')).toHaveCount(0)
 
+      // A locally scrolled context can also be partway through a scale
+      // transition. The anchor must stay under the pointer in viewport space.
+      const original = await area.evaluate(el => {
+        const img = el.querySelector('img')
+        const before = [el.style.cssText, img.style.cssText]
+        Object.assign(el.style, { overflow: 'auto', height: '142px', transform: 'scale(.85)', border: '2px solid transparent' })
+        Object.assign(img.style, { width: '200%', maxWidth: 'none', height: '290px' })
+        el.scrollTo({ left: 42, top: 70, behavior: 'instant' })
+        return before
+      })
+      const hit = await area.boundingBox()
+      const x = Math.round(hit.x + 34), y = Math.round(hit.y + 49)
+      await page.mouse.click(x, y, { button: 'right' })
+      await contained()
+      const point = await card('menu').locator('.eu-context-point').boundingBox()
+      assert(Math.abs(point.x - x) <= 1.5 && Math.abs(point.y - y) <= 1.5, JSON.stringify({ x, y, point }))
+      await page.keyboard.press('Escape')
+      await expect(popup).toHaveCount(0)
+      await area.evaluate((el, [box, image]) => {
+        el.style.cssText = box
+        el.querySelector('img').style.cssText = image
+      }, original)
+
       // Press, cross to a sibling, leave the list, re-enter and release.
       // Both themes move the content with its wash while keeping the hit target still.
       await more.click()
@@ -823,6 +846,28 @@ export async function checkCollections(browser, base, skin, touch = false) {
       assert(await popup.evaluate(el => el.scrollHeight <= el.clientHeight + 1))
       await click(popup.locator('.eu-day:not([data-outside-month])').filter({ hasText: /^31$/ }))
       await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2027-05-31')
+      await expect(popup).toHaveCount(0)
+      // Pick again before the first frame of entry. Without an independent
+      // exit, an immediate reversal can unmount the popup in the same commit.
+      await launch.evaluate(button => {
+        const observer = new MutationObserver(() => {
+          const panel = document.querySelector('.eu-collection-popup')
+          if (!panel) return
+          const cells = panel.querySelectorAll('.eu-day:not([data-outside-month])')
+          const day = [...cells].find(cell => cell.textContent === '28')
+          if (!day) return
+          observer.disconnect()
+          panel.addEventListener('animationstart', event => {
+            if (event.animationName === 'eu-day-slide') button.travelled = true
+          })
+          day.click()
+        })
+        observer.observe(document.body, { childList: true, subtree: true })
+      })
+      await click(calendarIcon)
+      await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2027-05-28')
+      await expect(popup).toHaveCount(0)
+      assert(await launch.evaluate(button => button.travelled), 'early pick did not animate')
     }
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
     assert.deepEqual(errors, [])

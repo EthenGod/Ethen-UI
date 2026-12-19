@@ -35,7 +35,9 @@ export function useDayMotion(header: RefObject<HTMLElement | null>, value: strin
     // Only move between dates within the same month. The previous calendar
     // row may have been reused at a different height by the next month.
     if (prior.month !== title) {
-      if (next || !prior.tile) return
+      // The incoming cells behind this tile require Web Animations to
+      // reveal in sync. Without it, use the ordinary month replacement.
+      if (next || !prior.tile || !calendar.animate) return
       const { text, today, ...position } = prior.tile
       const tile = document.createElement('div')
       tile.className = 'eu-day'

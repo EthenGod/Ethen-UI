@@ -124,11 +124,15 @@ export function ContextMenu({ children, className = '', ...actions }: ContextMen
   const anchor = useRef<HTMLSpanElement>(null)
   const [open, setOpen] = useState(false)
   function show(target: HTMLDivElement, x?: number, y?: number) {
-    const box = target.getBoundingClientRect()
     target.focus({ preventScroll: true })
     const point = anchor.current!
-    point.style.left = (x == null ? 0 : x - box.left - target.clientLeft) + 'px'
-    point.style.top = (y == null ? target.clientHeight : y - box.top - target.clientTop) + 'px'
+    const box = target.getBoundingClientRect()
+    // Convert viewport hits to the scrollport's unscaled padding box. Keep
+    // the one-pixel anchor inside it, including for keyboard invocation.
+    const left = x == null || !box.width ? 0 : (x - box.left) * target.offsetWidth / box.width - target.clientLeft
+    const top = y == null || !box.height ? target.clientHeight : (y - box.top) * target.offsetHeight / box.height - target.clientTop
+    point.style.left = (target.scrollLeft + Math.max(0, Math.min(left, target.clientWidth - 1))) + 'px'
+    point.style.top = (target.scrollTop + Math.max(0, Math.min(top, target.clientHeight - 1))) + 'px'
     setOpen(true)
   }
   return <div role="group" aria-label={actions.label} tabIndex={0} aria-haspopup="menu" aria-expanded={open}

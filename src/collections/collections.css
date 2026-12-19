@@ -14,7 +14,7 @@
   --eu-collection-radius:var(--dk-panel-radius);
   --eu-collection-shadow:var(--eu-nav-shadow), 0 12px 38px #11182826;
 }
-:is(.eu-collection-popup,.eu-calendar,.eu-date-picker,.eu-table-frame,.eu-context-area) {
+.eu-collection-popup, .eu-calendar, .eu-date-picker, .eu-table-frame, .eu-context-area {
   --eu-wash:color-mix(in srgb,var(--eu-nav-tint) 13%,transparent);
   --eu-selected-text:color-mix(in srgb,var(--eu-nav-tint) 72%,var(--eu-nav-text));
   box-sizing:border-box;
@@ -106,7 +106,7 @@
   border:1px solid var(--eu-nav-border); border-radius:var(--eu-collection-radius);
 }
 .eu-data-table { width:100%; border-spacing:0; border-collapse:separate; text-align:start; color:inherit; font:inherit; }
-.eu-data-table :is(th,td) { padding:0 12px; height:44px; text-align:start; vertical-align:middle; }
+.eu-data-table th,.eu-data-table td { padding:0 12px; height:44px; text-align:start; vertical-align:middle; }
 .eu-data-table th { font-weight:500; color:var(--eu-nav-muted); background:var(--eu-nav-key); }
 .eu-data-table td { border-top:1px solid color-mix(in srgb,var(--eu-nav-border) 58%,transparent); }
 .eu-cell-content { overflow-wrap:anywhere; }

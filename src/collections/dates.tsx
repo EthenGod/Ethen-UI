@@ -1,6 +1,6 @@
 'use client'
 
-import { useContext, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { memo, useContext, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { parseDate, endOfMonth, type CalendarDate } from '@internationalized/date'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
@@ -52,22 +52,30 @@ function dateProps({ value, defaultValue, onChange, minValue, maxValue, isDateUn
   }
 }
 
-function DatePart({ segment }: Pick<DateSegmentProps, 'segment'>) {
+function EditableDatePart({ segment }: Pick<DateSegmentProps, 'segment'>) {
   const field = useContext(DateFieldStateContext)!
   const ref = useWheelStep<HTMLSpanElement>(direction => {
-    if (field.isDisabled || field.isReadOnly || !segment.isEditable) return null
+    if (field.isDisabled || field.isReadOnly) return null
     // React Aria cycles the rendered segment value. Commit this step before
     // another wheel packet can read the same value in the same frame.
     return () => flushSync(() => direction < 0 ? field.increment(segment.type) : field.decrement(segment.type))
   }, 'continuous')
   const ink = useDateDigits(segment.isPlaceholder ? '' : segment.text)
-  const part = <DateSegment className="eu-date-part" ref={ref} segment={segment} />
-  if (!segment.isEditable) return part
   return <span className="eu-date-slot">
-    {part}
+    <DateSegment className="eu-date-part" ref={ref} segment={segment} />
     <span className="eu-date-ink" ref={ink} aria-hidden="true" />
   </span>
 }
+
+// Year paging changes only the month buttons. Keep the mounted grid for
+// the reveal, and let CalendarGrid subscribe to date and locale changes.
+const Days = memo(function Days() {
+  return <CalendarGrid className="eu-month-grid" weekdayStyle="narrow">
+    {date => <CalendarCell className="eu-day" date={date}>
+      {({ formattedDate }) => <span key={date.toString()}>{formattedDate}</span>}
+    </CalendarCell>}
+  </CalendarGrid>
+})
 
 function Month() {
   const state = useContext(CalendarStateContext)!
@@ -195,7 +203,7 @@ function Month() {
     {year && <div className="eu-month-options" role="group" aria-label={title} ref={choices} onKeyDown={navigate}>
       {Array.from({ length: year.calendar.getMonthsInYear(year) }, (_, i) => {
         const month = year.set({ month: i + 1, day: 1 })
-        return <button type="button" key={i} disabled={outside(month, endOfMonth(month))}
+        return <button type="button" key={i} disabled={state.isDisabled || outside(month, endOfMonth(month))}
           aria-pressed={month.compare(start) === 0} onClick={event => {
             const button = event.currentTarget
             travel.choose(button, () => {
@@ -210,11 +218,7 @@ function Month() {
       })}
     </div>}
     <div className="eu-day-view" inert={choosing}>
-      <CalendarGrid className="eu-month-grid" weekdayStyle="narrow">
-        {date => <CalendarCell className="eu-day" date={date}>
-          {({ formattedDate }) => <span key={date.toString()}>{formattedDate}</span>}
-        </CalendarCell>}
-      </CalendarGrid>
+      <Days />
     </div>
   </>
 }
@@ -252,7 +256,9 @@ export function DatePicker({ label, locale = 'zh-CN', className = '', name, desc
         }
         outsideTouch.current = false
       }}>
-        <DateInput className="eu-date-input">{part => <DatePart segment={part} />}</DateInput>
+        <DateInput className="eu-date-input">{part => part.isEditable
+          ? <EditableDatePart segment={part} />
+          : <DateSegment className="eu-date-part" segment={part} />}</DateInput>
         <Button className="eu-date-open"><span aria-hidden="true"><CalendarDays size={18} /></span></Button>
       </Group>
       {description && <Text slot="description">{description}</Text>}

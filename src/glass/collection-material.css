@@ -2,7 +2,7 @@
    counterparts in adapters.css and material.css. Keep only geometry and
    the mapping from collection states to those materials here. */
 @scope (.eu-glass-theme) to ([data-dk-theme]) {
-  :scope :is(.eu-collection-popup,.eu-calendar,.eu-date-picker,.eu-table-frame) {
+  :scope .eu-collection-popup, :scope .eu-calendar, :scope .eu-date-picker, :scope .eu-table-frame {
     --dk-glass-optics:initial;
     --eu-nav-hover:var(--dk-glass-hover-fill,var(--dk-hover));
     --eu-wash:var(--dk-glass-selected-fill,var(--dk-selected));
@@ -138,9 +138,16 @@
       transition-duration:var(--dk-exit);
       transition-timing-function:ease-in;
     }
-    /* Finish the selected day's travel before dismissing its lens. */
+    /* React Aria waits on the popup itself. A quick selection can precede
+       the first frame of entry, when reversing a transition has zero length.
+       Give the lens its own delayed exit and let any entry finish underneath. */
+    @keyframes eu-glass-day-exit {
+      to { --eu-glass-popup-strength:0; transform:scale(.98); }
+    }
     :scope:not([data-eu-glass-reduced]) .eu-collection-popup[data-exiting]:has([data-day-slide]) {
-      transition-delay:185ms;
+      --eu-glass-popup-strength:1;
+      transform:none;
+      animation:eu-glass-day-exit var(--dk-exit) ease-in 185ms forwards;
     }
     :scope .eu-collection-popup[data-exiting][style*="clip-path: inset(50%)"] { transition:none; }
     :scope .eu-day > span::before, :scope .eu-month-header button, :scope .eu-date-control {

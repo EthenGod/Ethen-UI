@@ -36,6 +36,21 @@ for (const [name, Menu, Trigger, Context, Table, Month, Picker] of [
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
+  it('anchors a context menu to the visible hit within a scrolled and scaled target', () => {
+    const { container } = render(<Context label="操作" items={actions} onAction={vi.fn()}>正文</Context>)
+    const target = screen.getByRole('group', { name: '操作' })
+    // A 200×100 scrollport with a two-pixel border, painted at 1.5×.
+    Object.defineProperties(target, {
+      offsetWidth: { value: 204 }, offsetHeight: { value: 104 },
+      clientWidth: { value: 200 }, clientHeight: { value: 100 },
+      clientLeft: { value: 2 }, clientTop: { value: 2 },
+      scrollLeft: { value: 40 }, scrollTop: { value: 80 },
+    })
+    vi.spyOn(target, 'getBoundingClientRect').mockReturnValue(new DOMRect(12, 18, 306, 156))
+    fireEvent.contextMenu(target, { clientX: 90, clientY: 54 })
+    expect(container.querySelector('.eu-context-point')).toHaveStyle({ left: '90px', top: '102px' })
+  })
+
   it('uses a column’s starting direction on entry, toggles it and respects an explicit table direction', () => {
     const sortable: DataColumn<RecordRow>[] = [
       { ...columns[0], compare: (a, b) => a.id.localeCompare(b.id) },
@@ -102,6 +117,58 @@ for (const [name, Menu, Trigger, Context, Table, Month, Picker] of [
     expect(all).not.toBeChecked()
   })
 
+  it('keeps the mixed header when a controlled selection is declined', () => {
+    const select = vi.fn()
+    render(<Table {...props} selectedKeys={['b']} getRowLabel={props.getRowKey} onSelectionChange={select} />)
+    const all = screen.getByLabelText('选择全部可用行')
+    fireEvent.click(all)
+    expect(select).toHaveBeenCalledExactlyOnceWith(['b', 'a', 'c'])
+    expect(all).toBePartiallyChecked()
+    expect(screen.getByLabelText('选择a')).not.toBeChecked()
+  })
+
+  it('reuses a stable sort and cell content while following the latest selection handler', () => {
+    const compare = vi.fn(columns[1].compare!)
+    const cell = vi.fn(columns[1].render)
+    const stable = { ...props, columns: [columns[0], { ...columns[1], compare, render: cell }],
+      defaultSort: { column: 'count' }, getRowLabel: props.getRowKey, selectOnRowClick: true }
+    const old = vi.fn(), current = vi.fn()
+    const { rerender } = render(<Table {...stable} selectedKeys={[]} onSelectionChange={old} />)
+    expect(compare).toHaveBeenCalled()
+    expect(cell).toHaveBeenCalledTimes(records.length)
+    compare.mockClear()
+    cell.mockClear()
+    const check = screen.getByLabelText('选择b')
+    check.focus()
+    rerender(<Table {...stable} selectedKeys={['b']} onSelectionChange={current} />)
+    expect(check).toHaveFocus()
+    expect(check).toBeChecked()
+    expect(screen.getAllByRole('row')).toHaveLength(records.length + 1)
+    fireEvent.click(screen.getByText('a'))
+    expect(old).not.toHaveBeenCalled()
+    expect(current).toHaveBeenCalledExactlyOnceWith(['b', 'a'])
+    expect(compare).not.toHaveBeenCalled()
+    expect(cell).not.toHaveBeenCalled()
+    rerender(<Table {...stable} rows={[{ id: 'a', n: 0 }, ...records.slice(1)]}
+      selectedKeys={['b']} onSelectionChange={current} isRowDisabled={row => row.id === 'c'} />)
+    expect(compare).toHaveBeenCalled()
+    expect(screen.getByText('0').closest('tr')).toBe(document.querySelector('tbody tr'))
+    expect(screen.getByLabelText('选择c')).toBeDisabled()
+    fireEvent.click(screen.getByLabelText('选择b'))
+    expect(current).toHaveBeenLastCalledWith([])
+  })
+
+  it('updates both order and displayed content when a new array reuses a changed row', () => {
+    const rows = records.map(record => ({ ...record }))
+    const options = { ...props, defaultSort: { column: 'count' } }
+    const { container, rerender } = render(<Table {...options} rows={rows} />)
+    expect(container.querySelector('tbody tr td')).toHaveTextContent('b')
+    rows[0].n = 0
+    rerender(<Table {...options} rows={[...rows]} />)
+    expect(container.querySelector('tbody tr td')).toHaveTextContent('a')
+    expect(container.querySelector('tbody tr td:last-child')).toHaveTextContent('0')
+  })
+
   it('opts into cell clicks without double toggling or capturing embedded controls and selected text', () => {
     const select = vi.fn()
     const options = { ...props, getRowLabel: props.getRowKey, onSelectionChange: select,
@@ -160,6 +227,18 @@ for (const [name, Menu, Trigger, Context, Table, Month, Picker] of [
     expect(container.querySelector('.eu-month-header button:last-child')).toBeDisabled()
   })
 
+  it('keeps the hidden day grid idle while paging years and refreshes it for the chosen month', () => {
+    const unavailable = vi.fn((date: string) => date === '2027-02-03')
+    const { container } = render(<Month label="月历" defaultValue="2026-01-19" isDateUnavailable={unavailable} />)
+    fireEvent.click(screen.getByRole('button', { name: '2026年1月' }))
+    unavailable.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: '下一年' }))
+    expect(unavailable).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: '2月' }))
+    expect(unavailable).toHaveBeenCalledWith('2027-02-03')
+    expect(container.querySelector('.eu-day[data-unavailable]')).toHaveTextContent('3')
+  })
+
   it('browses months without committing and limits the year view to the available range', async () => {
     const choose = vi.fn()
     const user = userEvent.setup()
@@ -176,6 +255,18 @@ for (const [name, Menu, Trigger, Context, Table, Month, Picker] of [
     expect(last).toHaveTextContent('29')
     await user.click(last)
     expect(choose).toHaveBeenCalledExactlyOnceWith('2024-02-29')
+  })
+
+  it('disables the open month grid immediately and honors updated bounds when re-enabled', () => {
+    const month = (disabled: boolean, max = '2026-12-31') =>
+      <Month label="月历" defaultValue="2026-01-12" isDisabled={disabled} maxValue={max} />
+    const { container, rerender } = render(month(false))
+    fireEvent.click(screen.getByRole('button', { name: '2026年1月' }))
+    rerender(month(true))
+    expect(container.querySelectorAll('.eu-month-options button:disabled')).toHaveLength(12)
+    rerender(month(false, '2026-03-19'))
+    expect(screen.getByRole('button', { name: '3月' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: '4月' })).toBeDisabled()
   })
 
   it('submits civil dates unchanged across locales and clears a controlled date', () => {

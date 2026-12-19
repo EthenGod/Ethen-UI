@@ -1,6 +1,6 @@
 'use client'
 
-import { useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { memo, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ThemeMotionContext } from '../lib/theme-motion.js'
 
 export interface DataColumn<Row> {
@@ -44,7 +44,13 @@ function Selection({ label, checked, disabled, onChange }: {
 }) {
   return <label className="eu-row-check">
     <input type="checkbox" aria-label={label} checked={checked === true} disabled={disabled}
-      ref={el => { if (el) el.indeterminate = checked === 'mixed' }} onChange={onChange} />
+      ref={el => { if (el) el.indeterminate = checked === 'mixed' }}
+      onChange={event => {
+        // The browser clears indeterminate before firing change. A controlled
+        // parent may decline this request without committing another render.
+        if (checked === 'mixed') event.currentTarget.indeterminate = true
+        onChange()
+      }} />
     <span aria-hidden="true">
       <svg viewBox="0 0 14 14" width="12" height="12" fill="none" stroke="currentColor"
         strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -158,6 +164,29 @@ function useRowMotion(sort: TableSort | null, data: readonly unknown[]) {
   return body
 }
 
+const DataRow = memo(function DataRow({ cells, rowKey, label, selected, disabled, selectOnRowClick, onToggle }: {
+  cells: ReactNode; rowKey: string; label?: string
+  selected: boolean; disabled: boolean; selectOnRowClick: boolean; onToggle: (key: string) => void
+}) {
+  const clickable = label !== undefined && selectOnRowClick && !disabled
+  function selectRow(event: React.MouseEvent<HTMLTableRowElement>) {
+    const target = event.target as Element
+    const control = target.closest('a,button,label,input,select,textarea,summary,[contenteditable],[tabindex],[role]')
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
+      target.closest('tr') !== event.currentTarget ||
+      (control && event.currentTarget.contains(control)) ||
+      target.ownerDocument.getSelection()?.isCollapsed === false) return
+    event.currentTarget.querySelector<HTMLInputElement>('.eu-row-check input')?.focus({ preventScroll: true })
+    onToggle(rowKey)
+  }
+  return <tr data-selected={selected || undefined} data-selectable={clickable || undefined}
+    onClick={clickable ? selectRow : undefined}>
+    {label !== undefined && <td><Selection label={'选择' + label} checked={selected}
+      disabled={disabled} onChange={() => onToggle(rowKey)} /></td>}
+    {cells}
+  </tr>
+})
+
 export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultSort, onSortChange,
   getRowLabel, selectOnRowClick = false, selectedKeys, defaultSelectedKeys, onSelectionChange, isRowDisabled,
   emptyContent = '暂无数据', className = '' }: DataTableProps<Row>) {
@@ -169,16 +198,19 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
   const [localKeys, setKeys] = useState<readonly string[]>(defaultSelectedKeys ?? [])
   const order = sort === undefined ? localSort : sort
   const compare = columns.find(col => col.id === order?.column)?.compare
-  const body = useRowMotion(compare ? order : null, rows)
-  const data = rows.map(row => ({ row, key: getRowKey(row), disabled: !!isRowDisabled?.(row) }))
-  if (compare && order) {
-    const direction = order.direction === 'ascending' ? 1 : -1
-    data.sort((a, b) => direction * compare(a.row, b.row))
-  }
+  const direction = order?.direction === 'descending' ? -1 : 1
+  // Cache cells for this input array, not by row identity. A refreshed
+  // array can carry updated objects, even when the keys have not changed.
+  const records = useMemo(() => rows.map(row => ({
+    row,
+    cells: columns.map(column => <td key={column.id} data-align={column.align}>
+      <div className="eu-cell-content" data-eu-selectable="" style={{ maxWidth: column.maxWidth }}>{column.render(row)}</div>
+    </td>),
+  })), [rows, columns])
+  const ordered = useMemo(() => compare ? [...records].sort((a, b) => direction * compare(a.row, b.row)) : records,
+    [records, compare, direction])
+  const body = useRowMotion(compare ? order : null, ordered)
   const selected = new Set(selectedKeys ?? localKeys)
-  const eligible = getRowLabel ? data.filter(item => !item.disabled).map(item => item.key) : []
-  const count = eligible.filter(key => selected.has(key)).length
-  const all = count > 0 && count === eligible.length
   function toggle(keys: string[], remove: boolean) {
     const next = new Set(selected)
     for (const key of keys) remove ? next.delete(key) : next.add(key)
@@ -186,22 +218,33 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
     if (selectedKeys === undefined) setKeys(values)
     onSelectionChange?.(values)
   }
+  // Keep row props stable even when a controlled parent replaces its callback.
+  // Events read only the most recently committed selection.
+  const toggleRef = useRef<(key: string) => void>(() => {})
+  useLayoutEffect(() => { toggleRef.current = key => toggle([key], selected.has(key)) })
+  const toggleRow = useCallback((key: string) => toggleRef.current(key), [])
+  // Reuse unchanged row elements across selection changes. Both variants
+  // share the same cells and key, so only one subtree is ever mounted.
+  const data = useMemo(() => ordered.map(({ row, cells }) => {
+    const key = getRowKey(row)
+    const label = getRowLabel?.(row)
+    const disabled = !!isRowDisabled?.(row)
+    const item = (checked: boolean) => <DataRow key={key} rowKey={key} cells={cells}
+      label={label} disabled={disabled} selected={checked}
+      selectOnRowClick={selectOnRowClick} onToggle={toggleRow} />
+    return { key, disabled, normal: item(false), checked: label === undefined ? null : item(true) }
+  }), [ordered, getRowKey, getRowLabel, isRowDisabled, selectOnRowClick, toggleRow])
+  const eligible = useMemo(() => getRowLabel ? data.filter(item => !item.disabled).map(item => item.key) : [],
+    [data, getRowLabel])
+  let count = 0
+  for (const key of eligible) if (selected.has(key)) count++
+  const all = count > 0 && count === eligible.length
   function reorder({ id, defaultSortDirection = 'ascending' }: DataColumn<Row>) {
     const direction = order?.column !== id ? defaultSortDirection :
       order.direction === 'ascending' ? 'descending' : 'ascending'
     const next: TableSort = { column: id, direction }
     if (sort === undefined) setSort(next)
     onSortChange?.(next)
-  }
-  function selectRow(event: React.MouseEvent<HTMLTableRowElement>, key: string) {
-    const target = event.target as Element
-    const control = target.closest('a,button,label,input,select,textarea,summary,[contenteditable],[tabindex],[role]')
-    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
-      target.closest('tr') !== event.currentTarget ||
-      (control && event.currentTarget.contains(control)) ||
-      target.ownerDocument.getSelection()?.isCollapsed === false) return
-    event.currentTarget.querySelector<HTMLInputElement>('.eu-row-check input')?.focus({ preventScroll: true })
-    toggle([key], selected.has(key))
   }
   return <div className={'eu-table-frame ' + className}>
     <table className="eu-data-table" aria-label={label}>
@@ -225,16 +268,7 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
         })}
       </tr></thead>
       <tbody ref={body}>
-        {data.map(({ row, key, disabled }) => <tr key={key}
-          data-selected={!!getRowLabel && selected.has(key) || undefined}
-          data-selectable={!!getRowLabel && selectOnRowClick && !disabled || undefined}
-          onClick={getRowLabel && selectOnRowClick && !disabled ? event => selectRow(event, key) : undefined}>
-          {getRowLabel && <td><Selection label={'选择' + getRowLabel(row)} checked={selected.has(key)}
-            disabled={disabled} onChange={() => toggle([key], selected.has(key))} /></td>}
-          {columns.map(column => <td key={column.id} data-align={column.align}>
-            <div className="eu-cell-content" data-eu-selectable="" style={{ maxWidth: column.maxWidth }}>{column.render(row)}</div>
-          </td>)}
-        </tr>)}
+        {data.map(({ key, normal, checked }) => checked && selected.has(key) ? checked : normal)}
         {!data.length && <tr><td className="eu-table-empty" colSpan={columns.length + Number(!!getRowLabel)}>{emptyContent}</td></tr>}
       </tbody>
     </table>

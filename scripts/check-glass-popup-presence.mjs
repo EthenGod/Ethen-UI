@@ -57,7 +57,22 @@ export async function checkGlassPopupPresence(page) {
     await page.keyboard.press('Escape')
     const hintExit = await opticalFrame(page, bubble)
     await expect(tip).toHaveCount(0)
-    return { enter, exit, reopened, hintExit }
+    const collections = []
+    for (const trigger of [page.locator('.eu-photo-more'), page.locator('.eu-date-open')]) {
+      await session.send('Animation.setPlaybackRate', { playbackRate: 1 })
+      await trigger.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+      await session.send('Animation.setPlaybackRate', { playbackRate: .12 })
+      await trigger.click()
+      const popup = page.locator('.eu-collection-popup')
+      const panel = await popup.elementHandle()
+      const opening = await opticalFrame(page, panel)
+      await expect(popup).toHaveCSS('--eu-glass-popup-strength', '1')
+      await page.keyboard.press('Escape')
+      const closing = await opticalFrame(page, panel)
+      await expect(popup).toHaveCount(0)
+      collections.push({ opening, closing })
+    }
+    return { enter, exit, reopened, hintExit, collections }
   } finally {
     await session.send('Animation.setPlaybackRate', { playbackRate: 1 })
     await session.detach()

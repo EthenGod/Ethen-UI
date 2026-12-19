@@ -118,7 +118,9 @@ export async function checkCollections(browser, base, skin, touch = false) {
       await page.mouse.down()
       await contained()
       // Opening the menu can remove :active before the mouse is released.
-      await expect.poll(() => face.evaluate(el => el.getBoundingClientRect().width)).toBeLessThan(31.9)
+      const faceWidth = () => face.evaluate(el => el.getBoundingClientRect().width)
+      if (skin === 'glass') await expect.poll(faceWidth).toBeCloseTo(32 * 1.018, 1)
+      else await expect.poll(faceWidth).toBeLessThan(31.9)
       await page.mouse.up()
       await expect.poll(() => centered(true)).toBe(true)
       // A hovered command can keep DOM focus in the panel padding.
@@ -143,7 +145,7 @@ export async function checkCollections(browser, base, skin, touch = false) {
       // The overlay receives this outside click. The trigger under it must
       // not light up again simply because the overlay leaves the hit test.
       await page.mouse.down()
-      await expect.poll(() => face.evaluate(el => el.getBoundingClientRect().width)).toBeLessThan(31.9)
+      await expect.poll(faceWidth).toBeLessThan(31.9)
       await page.mouse.move(target.x - 6, target.y)
       await expect(more).not.toHaveAttribute('data-held')
       await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2)
@@ -169,21 +171,25 @@ export async function checkCollections(browser, base, skin, touch = false) {
       await expect(card('menu').getByLabel('已收藏')).toHaveCount(0)
 
       // Press, cross to a sibling, leave the list, re-enter and release.
-      // The hit area stays fixed while the contents and wash shrink together.
+      // A glass picker has one shared spring. Default rows shrink their own face and wash.
       await more.click()
       await contained()
       const rows = popup.getByRole('menuitem')
-      const held = index => rows.evaluateAll((items, active) => items.length === 2 && items.every((row, i) => {
+      const held = index => rows.evaluateAll((items, { active, glass }) => items.length === 2 && items.every((row, i) => {
         const face = row.querySelector('.eu-command-content')
-        const scale = i === active ? .975 : 1
+        if (row.hasAttribute('data-held') !== (i === active)) return false
+        const scale = !glass && i === active ? .975 : 1
         const wash = parseFloat(getComputedStyle(row, '::before').scale) || 1
         const width = row.getBoundingClientRect().width
         return row.offsetHeight >= 44 && Math.abs(wash - scale) < .001 &&
           Math.abs(face.getBoundingClientRect().width / width - scale) < .001
-      }), index)
+      }), { active: index, glass: skin === 'glass' })
       await rows.first().hover()
       await page.mouse.down()
       await expect.poll(() => held(0)).toBe(true)
+      if (skin === 'glass') {
+        await expect.poll(() => popup.evaluate(el => parseFloat(getComputedStyle(el).scale))).toBeCloseTo(1.018, 3)
+      }
       await rows.last().hover()
       await expect.poll(() => held(1)).toBe(true)
       await popup.hover({ position: { x: 3, y: 20 } })
@@ -206,7 +212,7 @@ export async function checkCollections(browser, base, skin, touch = false) {
         // sheen, so check the contact spread as well as its clipping plane.
         await expect.poll(() => popup.evaluate(el => {
           const light = el.closest('[data-dk-theme]').querySelector(':scope > .dk-light-overlay .dk-light-clip[data-on]')
-          return !!light && Math.abs(light.offsetWidth - el.offsetWidth) < 2 &&
+          return !!light && Math.abs(light.offsetWidth - el.getBoundingClientRect().width) < 2 &&
             Number(getComputedStyle(light.querySelector('.dk-light-spread')).opacity) > .5
         })).toBe(true)
       }

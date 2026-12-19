@@ -46,7 +46,7 @@
     background:var(--eu-nav-hover); color:var(--eu-nav-text);
   }
   .eu-glass-theme .eu-photo-more[data-hovered]:not([aria-expanded=true],[data-resting],[data-eu-touch] *) .eu-photo-more-face {
-    background:var(--dk-glass-hover-fill,var(--eu-nav-hover)); box-shadow:var(--eu-nav-shadow);
+    background:var(--dk-glass-hover-fill,var(--eu-nav-hover));
   }
 }
 @media (forced-colors:active) {
@@ -62,7 +62,7 @@
 }
 .eu-glass-theme .eu-photo-more[aria-expanded=true] .eu-photo-more-face {
   background:var(--dk-glass-selected-fill,var(--dk-subtle));
-  box-shadow:var(--eu-nav-shadow),inset 0 0 0 1px var(--dk-glass-selected-edge,var(--dk-control-border));
+  color:var(--dk-glass-selected-text,var(--dk-accent));
 }
 /* Chromium can extend a selection started on stage whitespace into a nearby
    editable segment. Exclude this stage only, keeping the field itself editable. */
@@ -82,13 +82,13 @@
     transition:transform var(--eu-enter,var(--dk-fast)) var(--eu-spring,ease-out),
       outline-color 130ms ease, color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
   }
-  .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more[data-held] .eu-photo-more-face {
+  .eu-suite-root[data-library=default]:not([data-reduce-motion=true]) .eu-photo-more[data-held] .eu-photo-more-face {
     transform:translateY(1px) scale(.985);
     transition-duration:var(--eu-fast,150ms);
     transition-delay:-16ms,0s,0s,0s;
   }
-  .eu-suite-root[data-library=glass]:not([data-reduce-motion=true]) .eu-photo-more[data-held] .eu-photo-more-face {
-    transform:scale(.965);
+  .eu-suite-root[data-library=glass]:not([data-reduce-motion=true]) .eu-photo-more[data-held]:not([data-dk-glass-motion]) .eu-photo-more-face {
+    transform:scale(var(--dk-button-press));
     transition-duration:var(--dk-fast);
     transition-delay:-32ms,0s,0s,0s;
   }

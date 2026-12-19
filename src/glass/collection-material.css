@@ -1,116 +1,105 @@
-/* One refracting surface, with light, non-filtered foreground controls.
-   Never change a travel anchor or the hit area during a press. */
-.eu-glass-theme {
-  --eu-cell-rim: inset 0 1px 1px #ffffff3b, inset 0 0 0 1px var(--dk-glass-selected-edge,var(--dk-accent-border)), 0 2px 5px #13203c0c;
-  --eu-cell-fill: var(--dk-glass-selected-fill,color-mix(in srgb,var(--eu-nav-tint) 18%,var(--dk-surface)));
-}
-.eu-glass-theme :is(.eu-table-frame,.eu-date-control,.eu-calendar:where(:not(.eu-collection-popup *))) {
-  background:var(--dk-surface);
-  box-shadow:var(--eu-nav-shadow);
-}
-.eu-glass-theme .eu-calendar:where(:not(.eu-collection-popup *)) {
-  --eu-calendar-pad:8px;
-  border-radius:var(--eu-collection-radius);
-  padding:var(--eu-calendar-pad);
-}
-.eu-glass-theme .eu-calendar:where(:not(.eu-collection-popup *)) .eu-month-departure { margin:var(--eu-calendar-pad); }
-.eu-glass-theme .eu-calendar:where(:not(.eu-collection-popup *)) .eu-day-view[inert] { margin:var(--eu-calendar-pad); }
-.eu-glass-theme .eu-day:is([data-selected],[data-departing]) { color:var(--eu-nav-text); }
-.eu-glass-theme .eu-day:is([data-selected],[data-departing]) > span::before,
-.eu-glass-theme .eu-month-options span::before,
-.eu-glass-theme :is(.eu-month-cursor,.eu-month-edge) {
-  background:var(--eu-cell-fill);
-  box-shadow:var(--eu-cell-rim);
-}
-/* The fixed 28px editing clip leaves blank space for opening the calendar.
-   Reserve room inside it for the press expansion and lateral pull. */
-.eu-glass-theme .eu-date-part[role=spinbutton]::before { inset:10px 2px; }
-.eu-glass-theme .eu-date-part:focus::before {
-  background-color:color-mix(in srgb,var(--dk-text) 16%,var(--dk-subtle));
-  box-shadow:var(--eu-nav-shadow);
-}
-.eu-glass-theme .eu-command:is([data-held],[data-focused]:where(:hover,[data-focus-visible])):not([data-disabled])::before {
-  background:color-mix(in srgb,var(--eu-nav-text) 12%,transparent);
-  box-shadow:var(--eu-nav-shadow);
-}
-.eu-glass-theme .eu-command[data-held]:not([data-disabled],[data-destructive])::before {
-  background:var(--eu-cell-fill);
-  box-shadow:var(--eu-cell-rim);
-}
+/* The field, track, picker and selection pane paint live with their
+   counterparts in adapters.css and material.css. Keep only geometry and
+   the mapping from collection states to those materials here. */
+@scope (.eu-glass-theme) to ([data-dk-theme]) {
+  :scope :is(.eu-collection-popup,.eu-calendar,.eu-date-picker,.eu-table-frame) {
+    --dk-glass-optics:initial;
+    --eu-nav-hover:var(--dk-glass-hover-fill,var(--dk-hover));
+    --eu-wash:var(--dk-glass-selected-fill,var(--dk-selected));
+    --eu-selected-text:var(--dk-glass-selected-text,var(--dk-accent));
+  }
 
-/* The glass spring writes its pose on the stable semantic control. */
-.eu-glass-theme .eu-row-check > span,
-.eu-glass-theme .eu-day > span::before,
-.eu-glass-theme .eu-month-options span::before,
-.eu-glass-theme .eu-date-part[role=spinbutton]::before {
-  translate:var(--eu-cell-pull,none);
-  scale:var(--eu-cell-scale,none);
-}
-.eu-glass-theme .eu-day[data-dk-glass-contact]:not([data-selected]) > span::before,
-.eu-glass-theme .eu-month-options:not([data-moving]) button[data-dk-glass-contact] span::before {
-  background-color:var(--eu-cell-fill);
-  box-shadow:var(--eu-cell-rim);
-  opacity:1;
-}
-.eu-glass-theme .eu-row-check[data-dk-glass-contact] input:not(:checked) + span {
-  border-color:var(--dk-accent);
-  background:var(--eu-cell-fill);
-}
-@supports (backdrop-filter:blur(1px)) {
-  @media screen and (forced-colors:none) and (not (prefers-contrast:more)) and (not (prefers-reduced-transparency:reduce)) {
-    .eu-glass-theme :is(.eu-table-frame,.eu-date-control,.eu-collection-popup,.eu-calendar:where(:not(.eu-collection-popup *))) {
-      --dk-glass-optics:initial;
-      --dk-glass-blur:var(--dk-glass-control-blur,4px);
-      --eu-pane-tint:var(--dk-glass-control-tint,28%);
-      --eu-nav-hover:var(--dk-glass-hover-fill,color-mix(in srgb,var(--dk-text) 9%,transparent));
-      --eu-wash:var(--eu-cell-fill);
-      border-color:color-mix(in srgb,var(--dk-control-border) 56%,transparent);
-      background:linear-gradient(156deg,#ffffff0f,transparent 54%),
-        color-mix(in srgb,var(--dk-surface) var(--eu-pane-tint),transparent);
-      backdrop-filter:var(--dk-glass-optics,blur(var(--dk-glass-blur))) saturate(145%);
-      box-shadow:var(--eu-nav-shadow),var(--dk-glass-control-shadow);
-    }
-    .eu-glass-theme .eu-collection-popup:has(.eu-commands,.eu-calendar) {
-      /* Popups can cross body text. Frost the scene behind the labels. */
-      --dk-glass-blur:14px;
-      --eu-pane-tint:calc(var(--dk-glass-panel-tint,40%) + 24%);
-      border-color:color-mix(in srgb,var(--dk-control-border) 46%,transparent);
-      box-shadow:var(--eu-nav-shadow),inset 0 0 0 1px var(--dk-glass-edge),0 3px 8px #0000000d,0 14px 32px var(--dk-glass-cast);
-    }
-    .eu-glass-theme .eu-data-table th { background:var(--eu-nav-hover); }
-    .eu-glass-theme .eu-data-table td { border-top-color:color-mix(in srgb,var(--dk-control-border) 40%,transparent); }
-    .eu-glass-theme .eu-data-table tbody tr[data-selected] {
-      box-shadow:inset 0 1px var(--dk-glass-selected-edge),inset 0 -1px var(--dk-glass-selected-edge);
-    }
-    .eu-glass-theme .eu-row-check span {
-      border-radius:6px;
-      box-shadow:var(--eu-nav-shadow);
-      background-image:linear-gradient(155deg,#ffffff26,transparent 58%);
-    }
-    .eu-glass-theme .eu-row-check input:not(:checked) + span {
-      border-color:color-mix(in srgb,var(--dk-muted) 68%,transparent);
-    }
-    .eu-glass-theme .eu-date-control .eu-date-part:focus::before {
-      background-color:var(--eu-cell-fill);
-      box-shadow:var(--eu-cell-rim);
-    }
-    .eu-glass-theme .eu-date-control .eu-date-part:focus[data-focus-visible]::before {
-      box-shadow:var(--eu-cell-rim),inset 0 0 0 1px var(--dk-muted);
-    }
+  .eu-calendar:where(:not(.eu-collection-popup *)) { border-color:var(--dk-border); }
+  :scope .eu-calendar:where(:not(.eu-collection-popup *)) {
+    --eu-calendar-pad:8px;
+    border-width:1px;
+    border-style:solid;
+    border-radius:var(--dk-panel-radius);
+    padding:var(--eu-calendar-pad);
   }
-}
+  .eu-month-departure,.eu-day-view[inert] { margin:var(--eu-calendar-pad,0); }
+  :scope .eu-data-table th { background:transparent; }
+  :scope .eu-data-table td { border-top-color:var(--dk-border); }
+  :scope .eu-row-check span { border-color:var(--dk-control-border); }
+  :scope .eu-row-check :checked + span {
+    color:var(--dk-solid-ink); background:var(--dk-solid); border-color:var(--dk-solid);
+  }
 
-@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
-  .eu-glass-theme:not([data-eu-glass-reduced]) .eu-command-content,
-  .eu-glass-theme:not([data-eu-glass-reduced]) .eu-command::before {
-    transition-timing-function:var(--dk-spring,ease-out);
+  .eu-day:is([data-selected],[data-departing]) > span::before { background:var(--eu-wash); }
+  :scope .eu-day:is([data-selected],[data-departing]) { color:var(--eu-selected-text); }
+  :scope .eu-month-options span::before,
+  :scope .eu-day > span::before, :scope .eu-month-cursor { border-radius:var(--dk-radius); }
+  :scope .eu-month-options button { border-radius:calc(var(--dk-radius) + 4px); }
+  :scope .eu-date-picker[data-invalid] { --dk-field-ring:var(--eu-glass-error,var(--eu-collection-error)); }
+  :scope .eu-date-control .eu-date-part:focus[data-focus-visible]::before {
+    outline:1px solid var(--dk-muted);
+    outline-offset:-1px;
   }
-  .eu-glass-theme:not([data-eu-glass-reduced]) .eu-collection-popup:has(.eu-commands):not([data-exiting]) {
-    transition-timing-function:ease-out,var(--dk-spring,ease-out),var(--dk-spring,ease-out);
+
+  /* These spring poses never move a hit test or a day/month travel anchor. */
+  .eu-row-check > span, .eu-day > span::before, .eu-month-options span::before {
+    translate:var(--eu-cell-pull,none);
+    scale:var(--eu-cell-scale,none);
   }
-  /* Do not double-ease a position already integrated by the spring. */
-  .eu-glass-theme .eu-day > span::before,.eu-glass-theme .eu-date-part::before,
-  .eu-glass-theme .eu-month-header button {
-    transition-property:outline-color,background-color,color,border-color,box-shadow;
+  :scope .eu-day[data-dk-glass-contact]:not([data-selected]) > span::before,
+  :scope .eu-month-options:not([data-moving]) button[data-dk-glass-contact] span::before {
+    background-color:var(--eu-wash);
+    opacity:1;
+  }
+  .eu-row-check[data-dk-glass-contact] input:not(:checked) + span {
+    border-color:var(--dk-accent);
+    background:var(--eu-wash);
+  }
+
+  /* Same option inset, gap, corner and paint as the enhanced select. */
+  :scope .eu-commands { padding:var(--dk-picker-padding); font:var(--dk-menu-item-size)/1.4 var(--dk-font); }
+  :scope .eu-command-content { padding:6px 10px; gap:8px; }
+  :scope .eu-command::before { inset:0; border-radius:var(--dk-radius); }
+  :scope .eu-command[data-held]:not([data-disabled],[data-destructive])::before { background:var(--eu-wash); }
+  :scope .eu-command[data-held]:not([data-disabled],[data-destructive]) { color:var(--eu-selected-text); }
+  /* A pressed picker moves as one surface. Do not shrink each row again. */
+  :scope .eu-command:is([data-held],[data-pressed][data-focus-visible]):not([data-disabled]) {
+    &::before, & > .eu-command-content { scale:none; }
+  }
+
+  /* The native picker fades its paint and foreground independently. Never
+     isolate the lens from its backdrop by fading the entire popup. */
+  :scope .eu-collection-popup {
+    --dk-glass-blur:var(--dk-glass-panel-blur);
+    --eu-glass-popup-strength:1;
+    opacity:var(--eu-glass-popup-strength);
+    border-radius:var(--dk-panel-radius);
+    transform-origin:center top;
+  }
+  :scope .eu-collection-popup[data-placement=top] { transform-origin:center bottom; }
+  @media (max-height:690px) {
+    :scope .eu-collection-popup[data-trigger=DatePicker] { transform-origin:center; }
+  }
+  @media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+    :scope:not([data-eu-glass-reduced]) .eu-collection-popup {
+      transition:transform var(--dk-enter) var(--dk-spring), --eu-glass-popup-strength var(--dk-enter) linear;
+    }
+    :scope:not([data-eu-glass-reduced]) .eu-collection-popup:is([data-entering],[data-exiting]) {
+      --eu-glass-popup-strength:0;
+      transform:scale(.98);
+    }
+    @starting-style {
+      :scope:not([data-eu-glass-reduced]) .eu-collection-popup {
+        --eu-glass-popup-strength:0;
+        transform:scale(.98);
+      }
+    }
+    :scope:not([data-eu-glass-reduced]) .eu-collection-popup[data-exiting] {
+      transition-duration:var(--dk-exit);
+      transition-timing-function:ease-in;
+    }
+    /* Finish the selected day's travel before dismissing its lens. */
+    :scope:not([data-eu-glass-reduced]) .eu-collection-popup[data-exiting]:has([data-day-slide]) {
+      transition-delay:185ms;
+    }
+    :scope .eu-collection-popup[data-exiting][style*="clip-path: inset(50%)"] { transition:none; }
+    :scope .eu-day > span::before, :scope .eu-month-header button, :scope .eu-date-control {
+      transition-property:outline-color,background-color,color,border-color,box-shadow;
+    }
   }
 }

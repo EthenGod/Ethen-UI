@@ -88,12 +88,13 @@ export function mountGlass(root, animate = true) {
   const forced = matchMedia('(forced-colors:active)')
   const opaque = matchMedia('(prefers-reduced-transparency:reduce)')
   const pageControl = '.eu-pages > :is(button,a[href])'
-  const navigationControl = pageControl + ',.eu-crumbs li > :is(button,a[href]),.eu-month-header > button,.eu-date-open,.eu-column-sort'
+  const navigationControl = pageControl + ',.eu-crumbs li > :is(button,a[href]),.eu-month-header > button,.eu-column-sort'
   // One optical plane per scrollport or field. A calendar inside a
   // popover shares its lens, while an inline calendar owns its own.
-  const collectionPlane = '.eu-table-frame,.eu-date-control,.eu-collection-popup,.eu-calendar:not(.eu-collection-popup *)'
-  const cell = '.eu-row-check,.eu-day,.eu-month-options > button,.eu-date-part[role=spinbutton]'
-  const collectionHit = cell + ',.eu-command,.eu-data-table tr[data-selectable]'
+  const collectionPanel = '.eu-table-frame,.eu-calendar:not(.eu-collection-popup *)'
+  const collectionPlane = collectionPanel + ',.eu-date-control,.eu-collection-popup'
+  const cell = '.eu-row-check,.eu-day,.eu-month-options > button'
+  const collectionHit = cell + ',.eu-command,.eu-date-part[role=spinbutton],.eu-data-table tr[data-selectable]'
   const glassSelector =
     '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-button:not([data-variant=ghost]),.dk-dialog,.dk-tooltip,.eu-slider-optical-plane,.dk-switch .dk-thumb,.dk-field select,.eu-pages,' + collectionPlane
   // A cached curved surface refracts only the backdrop; foreground content stays exact.
@@ -658,12 +659,12 @@ export function mountGlass(root, animate = true) {
         for (const el of records.keys()) pressure(el, 0, true)
       })
   }
-  const panelSelector = '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-dialog,.dk-tooltip'
+  const panelSelector = '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-dialog,.dk-tooltip,.eu-collection-popup:has(.eu-calendar),' + collectionPanel
   const hostSelector = '[data-eu-glass-host]'
   const groupSelector = '[data-eu-glass-host="group"]'
   const contentSurface = '[data-eu-glass-host="surface"]'
   const controlSelector =
-    '.dk-segments>button,.dk-tab-list>button,.dk-button,.dk-field select,.dk-field input,.eu-glass-switch,' + navigationControl
+    '.dk-segments>button,.dk-tab-list>button,.dk-button,.dk-field select,.dk-field input,.eu-date-control,.eu-glass-switch,' + navigationControl
   const interactiveSelector = 'button,a[href],input,select,textarea,label,[contenteditable]:not([contenteditable=false]),[role=option],[role=button],[role=tab],[role=switch],[role=radio],[role=slider],[role=checkbox],summary'
   const surfaceSelector = panelSelector + ',' + hostSelector
   const targetSelector = [controlSelector, interactiveSelector, surfaceSelector, collectionHit, collectionPlane].join(',')
@@ -699,6 +700,9 @@ export function mountGlass(root, animate = true) {
       : target.closest(targetSelector)
     if (!hit || hit.closest('[aria-hidden=true],[data-exiting].eu-collection-popup')) return null
     if (hit.matches('.eu-day[data-unavailable],.eu-day[data-readonly],.eu-date-part[aria-readonly=true],.eu-row-check:has(:disabled)')) return null
+    // One date field moves with its digits and trailing control, like a
+    // decorated GlassField. Never stretch a clipped editing segment.
+    if (hit.matches('.eu-date-part,.eu-date-open')) return hit.closest('.eu-date-control')
     if (hit.matches('.eu-row-check input')) return hit.parentElement
     // A selectable row presses its own check, never the sliding table row.
     // Links and editable cells matched above keep their native behavior.
@@ -727,6 +731,8 @@ export function mountGlass(root, animate = true) {
     // Reduced motion keeps click/drag discrimination but does not allocate spring states.
     if (!animate || reduced.matches) return control || frame ? [front] : []
     if (front.matches(cell)) return [front]
+    // The picker already moves its lens as one piece with its options.
+    if (front.matches('.eu-command,.eu-collection-popup')) return [front.closest('.eu-collection-popup')]
     if (front.matches('select[data-dk-picker]')) {
       const anchor = front.parentElement
       if (target.closest('option, optgroup')) return [anchor]
@@ -760,8 +766,8 @@ export function mountGlass(root, animate = true) {
       row = el.matches('[role=option]'),
       group = el.matches(groupSelector),
       large = group || el.matches('.dk-glass-surface,.dk-dialog') || el.matches(contentSurface)
-    const peak = local ? 1.055 : panel ? 1.008 : row ? 1.012 : 1.018,
-      maxScale = local ? 1.075 : panel ? 1.014 : row ? 1.022 : 1.028
+    const peak = panel ? 1.008 : row ? 1.012 : 1.018,
+      maxScale = panel ? 1.014 : row ? 1.022 : 1.028
     const state = {
       el,
       host: el.hasAttribute('data-eu-glass-layer') ? el.closest('[data-eu-glass-host]:not([aria-hidden=true])') : el,
@@ -786,7 +792,7 @@ export function mountGlass(root, animate = true) {
       ].map((k) => parseFloat(c[k]) || 0),
       peak: large ? 1 + Math.min(0.004, 6 / el.offsetWidth) : peak,
       peakY: large ? 1 + Math.min(0.018, 6 / el.offsetHeight) : peak,
-      limit: local ? (el.matches('.eu-date-part') ? 0.6 : 1.6) : panel && !large ? 4 : 2.5,
+      limit: panel && !large ? 4 : 2.5,
       maxScale: large ? 1 + Math.min(0.008, 8 / el.offsetWidth) : maxScale,
       maxScaleY: large ? 1 + Math.min(0.03, 8 / el.offsetHeight) : maxScale,
     }
@@ -1018,7 +1024,7 @@ export function mountGlass(root, animate = true) {
     // Native selection, links and scrollable panel contents keep ownership
     // of the gesture. They can still pull the spring without a pointer capture.
     const group = parts[0].matches(groupSelector)
-    const native = front.matches(cell) || !owns(target) || (!group && (isEditing(target) || !!target.closest('a[href],[contenteditable=true]')
+    const native = front.matches(cell) || parts[0].matches(collectionPlane) || !owns(target) || (!group && (isEditing(target) || !!target.closest('a[href],[contenteditable=true]')
       || parts.some(el => el.matches('.dk-dialog,.dk-tooltip,[data-eu-glass-layer]') || el.matches(contentSurface))))
     // Reduced motion still distinguishes a drag from a click, without creating a spring.
     const records = animate && !reduced.matches ? parts.map(getMotion) : []
@@ -1030,6 +1036,7 @@ export function mountGlass(root, animate = true) {
     const buttonFrame = !native && target.closest('button,a[href]')?.parentElement
     gesture = {
       editor: anchored && editor.value ? editor : null,
+      menu: front.matches('.eu-command') ? parts[0] : null,
       menuTrigger: type === 'mouse' && target.closest('button:is([aria-haspopup="true"],[aria-haspopup="menu"])'),
       id,
       type,
@@ -1075,6 +1082,17 @@ export function mountGlass(root, animate = true) {
   function moveMotion(event, id) {
     const g = gesture
     if (!g || g.id !== id) return
+    // The padding is a cancellation target. Stop pulling before moving
+    // an option under a pointer that already left the command list.
+    if (g.menu) {
+      const row = event.target.closest?.('.eu-command:not([data-disabled])')
+      const box = row && g.menu.contains(row) && row.getBoundingClientRect()
+      if (!box || event.clientX < box.left || event.clientX >= box.right ||
+        event.clientY < box.top || event.clientY >= box.bottom) {
+        endMotion(event, true)
+        return
+      }
+    }
     const dx = event.clientX - g.x,
       dy = event.clientY - g.y
     if (!g.dragged) {
@@ -1377,7 +1395,7 @@ export function mountGlass(root, animate = true) {
   function opticalPlane(surface) {
     // One track refracts the backdrop. Each page keeps its own spring.
     if (surface?.matches(pageControl)) return surface.parentElement
-    if (surface?.matches('.eu-column-sort,.eu-month-header > button,.eu-date-open')) return surface.closest(collectionPlane)
+    if (surface?.matches('.eu-column-sort,.eu-month-header > button')) return surface.closest(collectionPlane)
     return surface?.matches('.dk-slider-thumb') ? surface.firstElementChild : surface
   }
   function lightSurface(target) {
@@ -1525,8 +1543,8 @@ export function mountGlass(root, animate = true) {
     'pointermove',
     (event) => {
       if (contact && contact.id === event.pointerId && pointerPressInterrupted(event, window)) clear()
-      if (contact?.id === event.pointerId && !contact.surface.contains(event.target) &&
-        contact.surface.matches('.eu-collection-popup:has(.eu-commands)')) release(event)
+      if (contact?.id === event.pointerId && contact.surface.matches('.eu-collection-popup:has(.eu-commands)') &&
+        (!contact.surface.contains(event.target) || !event.target.closest('.eu-command[data-held]'))) release(event)
       if (contact && contact.id === event.pointerId) {
         contact.x = event.clientX
         contact.y = event.clientY
@@ -1541,6 +1559,7 @@ export function mountGlass(root, animate = true) {
       // the initial down. Follow the menu's drag hand-off without capture.
       if (event.buttons === 1 && !contact?.surface.contains(event.target) &&
         owns(event.target) && event.target.closest('.eu-command[data-held]')) {
+        if (!gesture) beginMotion(event.target, event.pointerId, event.pointerType, event.clientX, event.clientY)
         press(event.target, event.clientX, event.clientY, event.pointerId)
       }
       mouse = true
@@ -1605,7 +1624,7 @@ export function mountGlass(root, animate = true) {
       const target = event.target.closest(controlSelector + ',' + cell + ',.eu-command')
       if (!owns(target)) return
       beginMotion(event.target, 'keyboard', 'keyboard', 0, 0)
-      if (gesture || target.matches('.eu-command')) press(target)
+      if (gesture) press(target)
     },
     true,
   )

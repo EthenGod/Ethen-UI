@@ -11,7 +11,7 @@
   --eu-date-radius:var(--dk-radius);
   --eu-collection-paper:var(--dk-surface);
   --eu-collection-error:var(--red-11);
-  --eu-collection-radius:18px;
+  --eu-collection-radius:var(--dk-panel-radius);
   --eu-collection-shadow:var(--eu-nav-shadow), 0 12px 38px #11182826;
 }
 :is(.eu-collection-popup,.eu-calendar,.eu-date-picker,.eu-table-frame,.eu-context-area) {
@@ -170,8 +170,10 @@
 }
 /* Popover restores DOM focus after outside dismissal. Only editing,
    keyboard focus or an open calendar should light the field again. */
-.eu-date-picker:is([data-open],:has(:where(.eu-date-part:focus,.eu-date-open[data-focus-visible]))) .eu-date-control {
-  border-color:var(--eu-date-edge); box-shadow:0 0 0 1px var(--eu-date-edge);
+@scope (.eu-theme) to (.eu-glass-theme) {
+  .eu-date-picker:is([data-open],:has(:where(.eu-date-part:focus,.eu-date-open[data-focus-visible]))) .eu-date-control {
+    border-color:var(--eu-date-edge); box-shadow:0 0 0 1px var(--eu-date-edge);
+  }
 }
 .eu-date-picker[data-invalid] { --eu-date-edge:var(--eu-collection-error); }
 .eu-date-picker[data-invalid] .eu-date-control { border-color:var(--eu-collection-error); }
@@ -364,13 +366,9 @@
   /* Ink belongs to the cell. Replacing the span's arrival animation
      would replay the last page offset each time a selection ends. */
   .eu-day[data-selected]:has(> span[data-day-slide]) { animation:eu-day-ink 185ms ease; }
-  .eu-collection-popup[data-exiting]:where(:has([data-day-slide])) {
-    animation:eu-calendar-out 310ms ease-in both;
-  }
   .eu-day > span,.eu-month-title [data-part] > span { animation:eu-date-arrive 165ms ease-out; }
   .eu-month-options span::before,.eu-month-departure { transition:opacity 170ms ease-out; }
   .eu-month-options:not(:has([aria-pressed=true])) ~ .eu-month-departure { opacity:0; }
-  .eu-collection-popup[data-entering]:where(:not(:has(.eu-commands))) { animation:eu-collection-in 155ms ease-out; }
   .eu-context-area { transition:outline-color 130ms ease; }
   .eu-column-sort::after { transition:outline-color 130ms ease, background-color 130ms ease; }
   .eu-column-sort svg { animation:eu-sort-in 165ms ease-out; }
@@ -382,28 +380,37 @@
   }
   .eu-row-check path { transition:stroke-dashoffset 200ms cubic-bezier(.4,0,.2,1); }
   .eu-row-check :where(:checked) + span path { transition:stroke-dashoffset 150ms linear 15ms; }
-  /* The final side may be resolved after the first layout. Interpolate
-     the distance only, then apply its sign using the current placement. */
-  .eu-collection-popup:where(:has(.eu-commands)) {
-    --eu-command-travel:0px;
-    translate:0 var(--eu-command-travel);
-    transition-property:opacity,scale,--eu-command-travel;
-    transition-duration:var(--eu-enter,var(--dk-enter,250ms));
-    transition-timing-function:var(--eu-ease-out,cubic-bezier(.2,.8,.2,1));
-  }
-  .eu-collection-popup:where(:has(.eu-commands))[data-placement=top] { translate:0 calc(-1 * var(--eu-command-travel)); }
-  .eu-collection-popup:where(:has(.eu-commands)):is([data-entering],[data-exiting]) {
-    opacity:0; --eu-command-travel:-4px; scale:.96;
-  }
-  @starting-style {
-    .eu-collection-popup:where(:has(.eu-commands)) { opacity:0; --eu-command-travel:-4px; scale:.96; }
-  }
-  .eu-collection-popup:where(:has(.eu-commands))[data-exiting] {
-    transition-duration:var(--eu-exit,var(--dk-exit,200ms));
-    transition-timing-function:var(--eu-ease-in,cubic-bezier(.4,0,1,1));
-  }
-  .eu-collection-popup:where(:has(.eu-commands))[data-exiting][style*="clip-path: inset(50%)"] {
-    transition:none;
+  /* The gallery places its GlassTheme inside the default shell.
+     Only the nearest theme owns popup presence and the trigger's edge. */
+  @scope (.eu-theme) to (.eu-glass-theme) {
+    .eu-collection-popup[data-exiting]:where(:has([data-day-slide])) {
+      animation:eu-calendar-out 310ms ease-in both;
+    }
+    .eu-collection-popup[data-entering]:where(:not(:has(.eu-commands))) { animation:eu-collection-in 155ms ease-out; }
+    .eu-collection-popup[data-exiting]:where(:not(:has([data-day-slide],.eu-commands))) { animation:eu-collection-out 105ms ease-in both; }
+    /* The final side may be resolved after the first layout. Interpolate
+       the distance only, then apply its sign using the current placement. */
+    .eu-collection-popup:where(:has(.eu-commands)) {
+      --eu-command-travel:0px;
+      translate:0 var(--eu-command-travel);
+      transition-property:opacity,scale,--eu-command-travel;
+      transition-duration:var(--eu-enter,var(--dk-enter,250ms));
+      transition-timing-function:var(--eu-ease-out,cubic-bezier(.2,.8,.2,1));
+    }
+    .eu-collection-popup:where(:has(.eu-commands))[data-placement=top] { translate:0 calc(-1 * var(--eu-command-travel)); }
+    .eu-collection-popup:where(:has(.eu-commands)):is([data-entering],[data-exiting]) {
+      opacity:0; --eu-command-travel:-4px; scale:.96;
+    }
+    @starting-style {
+      .eu-collection-popup:where(:has(.eu-commands)) { opacity:0; --eu-command-travel:-4px; scale:.96; }
+    }
+    .eu-collection-popup:where(:has(.eu-commands))[data-exiting] {
+      transition-duration:var(--eu-exit,var(--dk-exit,200ms));
+      transition-timing-function:var(--eu-ease-in,cubic-bezier(.4,0,1,1));
+    }
+    .eu-collection-popup:where(:has(.eu-commands))[data-exiting][style*="clip-path: inset(50%)"] {
+      transition:none;
+    }
   }
   .eu-command-content { transition:scale 130ms ease; }
   .eu-command::before {
@@ -417,7 +424,6 @@
     transition-property:outline-color,scale;
     animation:eu-command-follow 145ms cubic-bezier(.2,.7,.3,1);
   }
-  .eu-collection-popup[data-exiting]:where(:not(:has([data-day-slide],.eu-commands))) { animation:eu-collection-out 105ms ease-in both; }
   .eu-day > span::before, .eu-date-part::before, :is(.eu-command,.eu-command-content > span,.eu-data-table tbody tr,.eu-date-control,.eu-date-open > span,.eu-date-part,.eu-column-sort,.eu-column-sort svg,.eu-month-header button,.eu-month-options button) {
     transition:outline-color 130ms ease, background-color 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, rotate 180ms ease, scale 140ms ease;
   }

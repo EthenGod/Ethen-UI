@@ -53,6 +53,9 @@ export async function checkGlassPhysicalAudit(browser, base) {
       ['glass-dates', null, '.eu-date-open', 1],
       ['glass-navigation', 'button', '下一页', 1],
     ]
+    const scaleOf = (face, pseudo = null) => face.evaluate((el, part) =>
+      parseFloat(getComputedStyle(el, part).scale) || 1, pseudo)
+    let controlScale
     for (const [name, role, label, receivers] of cards) {
       const card = page.locator('[data-component="' + name + '"]')
       const element = role ? field(card, label, role) : card.locator(label).first()
@@ -61,6 +64,10 @@ export async function checkGlassPhysicalAudit(browser, base) {
         await card.locator('.eu-lg-theme > .dk-light-overlay').waitFor({ state: 'attached' })
       await hold(element, receivers, async () => {
         await expect(card).not.toHaveAttribute('data-dk-glass-contact', '')
+        if (name === 'glass-buttons') {
+          await expect.poll(() => scaleOf(pack)).toBeCloseTo(1.018, 3)
+          controlScale = await scaleOf(pack)
+        }
         // Pagination shares one optical track, but each button owns its spring.
         if (name === 'glass-navigation') await expect(element).toHaveAttribute('data-dk-glass-contact', '')
         if (name === 'glass-slider') await expect(card.locator('.dk-slider-control')).toHaveClass(/is-scrubbing/)
@@ -75,6 +82,14 @@ export async function checkGlassPhysicalAudit(browser, base) {
       }
     }
 
+    // Compare with live surfaces, including the current theme's tint and edge.
+    const material = selector => page.locator(selector).first().evaluate(el => {
+      const s = getComputedStyle(el)
+      return [s.backgroundColor, s.borderColor, s.boxShadow, s.getPropertyValue('--dk-glass-blur')]
+    })
+    assert.deepEqual(await material('.eu-table-frame'), await material('.dk-segments'))
+    assert.deepEqual(await material('.eu-date-control'), await material('.dk-field input'))
+
     // Local springs deform only the painted foreground. Keep the editable
     // text, table row and month/day animation anchors in layout throughout.
     async function holdCell(selector, face, pseudo = '::before') {
@@ -84,15 +99,19 @@ export async function checkGlassPhysicalAudit(browser, base) {
       const bounds = await cell.boundingBox()
       await hold(cell, 1, async () => {
         await expect(cell).toHaveAttribute('data-dk-glass-contact', '')
-        await expect.poll(() => surface.evaluate((el, part) =>
-          parseFloat(getComputedStyle(el, part).scale) || 1, pseudo)).toBeGreaterThan(1.02)
+        await expect.poll(() => scaleOf(surface, pseudo)).toBeCloseTo(controlScale, 3)
         assert.deepEqual(await cell.boundingBox(), bounds)
         assert.equal(await cell.evaluate(el => el.style.getPropertyValue('--dk-glass-optics')), '')
       })
       await expect.poll(() => cell.evaluate(el => el.style.getPropertyValue('--eu-cell-scale'))).toBe('')
     }
     await holdCell('.eu-table-frame tbody .eu-row-check', 'span', null)
-    await holdCell('.eu-date-part[data-type=day]')
+    // A date segment shares the field's spring. Never stretch its focus wash separately.
+    await hold(page.locator('.eu-date-part[data-type=day]'), 1, async () => {
+      await expect(pack).toHaveClass(/eu-date-control/)
+      await expect.poll(() => scaleOf(pack)).toBeCloseTo(controlScale, 3)
+      assert.equal(await scaleOf(page.locator('.eu-date-part[data-type=day]'), '::before'), 1)
+    })
     await page.locator('.eu-date-open').click()
     const calendar = page.locator('.eu-collection-popup .eu-calendar')
     await expect(calendar).toBeVisible()

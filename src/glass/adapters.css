@@ -32,7 +32,7 @@
   :scope[data-dk-mode='dark'] { --eu-glass-error: #ff9b91; }
   /* A sibling's wrapped error must not stretch the label, control or help rows. */
   .dk-field { align-content: start; }
-  .dk-field > label, .dk-segmented > legend, .dk-range > label {
+  .dk-field > label, :scope .eu-date-picker > label, .dk-segmented > legend, .dk-range > label {
     color: var(--dk-text);
     font-size: var(--dk-body);
     font-weight: 500;
@@ -116,9 +116,12 @@
      editing and uses a CSS material only; it does not add a refraction surface. */
   @supports (backdrop-filter: blur(1px)) {
     @media screen and (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
-      .dk-field input {
+      .dk-field input,
+      :scope .eu-date-control {
+        --dk-glass-optics: initial;
+        --dk-glass-blur: var(--dk-glass-control-blur);
         background: color-mix(in srgb, var(--dk-surface) 32%, transparent);
-        backdrop-filter: blur(var(--dk-glass-control-blur, 4px)) saturate(145%);
+        backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-control-blur, 4px))) saturate(145%);
         border-color: color-mix(in srgb, var(--dk-control-border) 50%, transparent);
         box-shadow: var(--dk-glass-control-shadow);
       }

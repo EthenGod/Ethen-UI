@@ -2,7 +2,22 @@
  * From commit 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. Press targets and edge reflection adapted; see SOURCES.md. */
 
 import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
+import { normalMapsFor } from './normal-maps.js'
 import { mountSwitchWash } from './switch-wash.js'
+
+// React moves keyed table rows in their original tbody. Do not rescan a
+// subtree already registered with this root. A new row, a transfer across
+// bodies, and separate mutations inside any moved row still get processed.
+function reorderedRows(changes) {
+  let moved
+  for (const change of changes) {
+    if (change.target.localName !== 'tbody') continue
+    for (const node of change.removedNodes) {
+      if (node.localName === 'tr' && node.parentNode === change.target) (moved ??= new Set()).add(node)
+    }
+  }
+  return moved
+}
 
 // Mount independent surface maps and input feedback for one theme container.
 let nextFilterId = 0
@@ -164,32 +179,7 @@ export function mountGlass(root, animate = true) {
     })
     const rayPeak = Math.max(...rays)
     for (let i = 0; i < rays.length; i++) rays[i] /= rayPeak
-    // Maps contain only encoded geometry, never a sampled backdrop or DOM.
-    // Keep a small idle LRU for returning menus/dialogs. Live maps and
-    // per-surface filters retain their independent bounds, blur and pressure.
-    const normalMaps = new Map(), idleNormals = new Map()
-    const maxIdleMaps = 24, maxIdleBytes = 512 * 1024
-    let idleBytes = 0
-    function takeIdleNormals(key) {
-      const entry = idleNormals.get(key)
-      if (!entry) return undefined
-      idleNormals.delete(key)
-      idleBytes -= entry.bytes
-      return entry
-    }
-    function releaseNormals(rec) {
-      const entry = rec.normals
-      if (!entry) return
-      rec.normals = null
-      if (--entry.users !== 0) return
-      normalMaps.delete(entry.key)
-      if (entry.bytes > maxIdleBytes) return
-      idleNormals.set(entry.key, entry)
-      idleBytes += entry.bytes
-      while (idleNormals.size > maxIdleMaps || idleBytes > maxIdleBytes) {
-        takeIdleNormals(idleNormals.keys().next().value)
-      }
-    }
+    const { acquire: acquireNormals, release: releaseNormals } = normalMapsFor(document)
     const easeUnit = (value) => {
       const t = Math.max(0, Math.min(1, value))
       return t * t * (3 - 2 * t)
@@ -338,34 +328,22 @@ export function mountGlass(root, animate = true) {
           }
         }
       }
-      ctx.putImageData(pixels, 0, 0)
       if (sliced) {
         // Nine fixed texture pieces keep corners exact as the lens stretches.
         // Resize changes SVG bounds only: no drawing, PNG encoding or image replacement.
         const starts = [0, margin + cap, margin + cap + 2],
           sizes = [margin + cap, 2, margin + cap]
         return Array.from({ length: 9 }, (_, i) => {
-          const x = i % 3,
-            y = Math.floor(i / 3),
-            tile = document.createElement('canvas')
-          tile.width = sizes[x]
-          tile.height = sizes[y]
-          tile
-            .getContext('2d')
-            .drawImage(
-              canvas,
-              starts[x],
-              starts[y],
-              sizes[x],
-              sizes[y],
-              0,
-              0,
-              sizes[x],
-              sizes[y],
-            )
-          return tile.toDataURL()
+          const x = i % 3, y = Math.floor(i / 3)
+          // Copy exact (unscaled) bytes from the original ImageData. Reset
+          // the one scratch canvas between tiles so edge pixels never leak.
+          canvas.width = sizes[x]
+          canvas.height = sizes[y]
+          ctx.putImageData(pixels, -starts[x], -starts[y])
+          return canvas.toDataURL()
         })
       }
+      ctx.putImageData(pixels, 0, 0)
       return [canvas.toDataURL()]
     }
     function updateOptics(elements) {
@@ -477,16 +455,9 @@ export function mountGlass(root, animate = true) {
         .setAttribute('stdDeviation', blur)
       if (rec.normals?.key !== geometry) {
         releaseNormals(rec)
-        let normals = normalMaps.get(geometry) ?? takeIdleNormals(geometry)
-        if (!normals) {
-          const images = renderNormals(w, h, r, cap, margin, band, sliced, slider ? shift : 0)
-          // Budget conservatively using up to two bytes per JS string code unit.
-          const bytes = images.reduce((sum, value) => sum + value.length * 2, 0)
-          normals = { key: geometry, users: 0, images, bytes }
-        }
-        normalMaps.set(geometry, normals)
+        const normals = acquireNormals(geometry, () =>
+          renderNormals(w, h, r, cap, margin, band, sliced, slider ? shift : 0))
         rec.normals = normals
-        normals.users++
         rec.images.forEach((image, i) => image.setAttribute('href', normals.images[i]))
       }
     }
@@ -644,6 +615,7 @@ export function mountGlass(root, animate = true) {
     root.querySelectorAll(opticsSelector).forEach(register)
     optics = { pressure }
     watch(root, { childList: true, subtree: true, attributeFilter: ['data-variant'] }, (changes) => {
+      const moved = reorderedRows(changes)
       for (const change of changes) {
         // A button can keep its DOM node and focus while its material changes.
         if (change.type === 'attributes') {
@@ -654,9 +626,9 @@ export function mountGlass(root, animate = true) {
           continue
         }
         for (const node of change.addedNodes) {
-          if (!(node instanceof HTMLElement)) continue
+          if (!(node instanceof HTMLElement) || moved?.has(node)) continue
           if (node.matches(opticsSelector)) register(node)
-          node.querySelectorAll(opticsSelector).forEach(register)
+          if (node.childElementCount) node.querySelectorAll(opticsSelector).forEach(register)
         }
       }
       // Adding a filter or a new control cannot detach an existing surface.
@@ -669,13 +641,11 @@ export function mountGlass(root, animate = true) {
       cancelAnimationFrame(pressureFrame)
       for (const [el, rec] of records) {
         cancelUpdate(el, rec)
+        releaseNormals(rec)
         rec.surface.style.removeProperty('--dk-glass-optics')
         if (rec.surface !== el) rec.surface.style.removeProperty('--dk-picker-height')
       }
       records.clear()
-      normalMaps.clear()
-      idleNormals.clear()
-      idleBytes = 0
       pressureTransitions.clear()
     })
     for (const preference of [opaque, forced, contrast])
@@ -1322,7 +1292,7 @@ export function mountGlass(root, animate = true) {
   on(reduced, 'change', () => clearMotion())
   let switchWash
   watch(root, { childList: true, subtree: true }, (changes) => {
-    switchWash?.update(changes)
+    switchWash?.update(changes, reorderedRows(changes))
     if (!changes.some((change) => change.removedNodes.length)) return
     pointer?.prune()
     if (!states.size) return
@@ -1767,7 +1737,7 @@ export function mountGlass(root, animate = true) {
     })
   pointer = {
     prune: () => {
-      if ((activeTarget && !activeTarget.isConnected) || (pulseTarget && !pulseTarget.isConnected)) clear()
+      if ([activeTarget, pulseTarget, material, contact?.surface].some(node => node && !node.isConnected)) clear()
     },
     refresh: (target) => {
       switchWash?.refresh(target)

@@ -1,0 +1,132 @@
+import { Component, createRef, type ReactNode } from 'react'
+
+interface RowPath {
+  row: HTMLTableRowElement
+  top: number
+  height: number
+  delta: number
+  opacity: number
+  frames: Keyframe[]
+}
+
+// Plan once, without frame callbacks or layout reads. Give fixed rows and
+// checked records priority at crossings. Fade rows only at crossings.
+function planRowPaths(paths: RowPath[]) {
+  const rank = (path: RowPath) => !path.delta && path.opacity === 1 ? 3 :
+    path.opacity * (path.row.hasAttribute('data-selected') ? 2 : 1)
+  paths.sort((a, b) => rank(b) - rank(a) || Math.abs(b.delta) - Math.abs(a.delta))
+  for (let frame = 0; frame <= 36; frame++) {
+    const t = frame / 36
+    const occupied: { center: number; height: number }[] = []
+    for (const path of paths) {
+      const { top, height, delta, opacity } = path
+      if (!delta && opacity === 1) {
+        occupied.push({ center: top + height / 2, height })
+        continue
+      }
+      // Start every row together. Long paths lead into the crossing, then
+      // both speed and acceleration go to zero at the destination.
+      const lead = Math.min(1, Math.abs(delta) / (3 * height))
+      const offset = delta * (1 - t) ** 3 * (1 + (3 - lead) * t)
+      const center = top + height / 2 + offset
+      let alpha = 1 - (1 - opacity) * (1 - t) ** 4
+      for (const other of occupied) {
+        const distance = Math.abs(center - other.center) / ((height + other.height) / 2)
+        const gap = Math.min(1, Math.max(0, (distance - .5) / .45))
+        alpha = Math.min(alpha, gap * gap * (3 - 2 * gap))
+      }
+      if (frame === 0) alpha = opacity
+      occupied.push({ center, height })
+      path.frames.push({ transform: 'translateY(' + offset + 'px)', opacity: alpha })
+    }
+  }
+}
+
+type Props = {
+  children: ReactNode
+  column?: string
+  direction?: string
+  reduced: boolean
+}
+
+type Snapshot = Map<HTMLTableRowElement, { top: number; opacity: number }>
+
+// Only a change of order needs a layout snapshot. Measure before React moves
+// the nodes, so a reflow, a wrapped label or a running sort cannot leave stale
+// offsets. Both measurements share the tbody origin, even with a sticky header.
+export class TableBody extends Component<Props, {}, Snapshot | null> {
+  private body = createRef<HTMLTableSectionElement>()
+  private moves = new Map<HTMLTableRowElement, Animation>()
+
+  private stop() {
+    for (const move of this.moves.values()) move.cancel()
+    this.moves.clear()
+  }
+  componentWillUnmount() { this.stop() }
+
+  getSnapshotBeforeUpdate(previous: Props) {
+    const body = this.body.current!
+    const win = body.ownerDocument.defaultView!
+    if ((this.props.column === previous.column && this.props.direction === previous.direction) ||
+        this.props.reduced || !body.animate ||
+        win.matchMedia?.('(prefers-reduced-motion: reduce), (forced-colors: active)').matches) return null
+    const before: Snapshot = new Map()
+    const origin = body.getBoundingClientRect().top
+    for (const row of body.rows) {
+      before.set(row, {
+        top: row.getBoundingClientRect().top - origin,
+        opacity: this.moves.has(row) ? Number(win.getComputedStyle(row).opacity) : 1,
+      })
+    }
+    return before
+  }
+
+  componentDidUpdate(previous: Props, _state: unknown, before?: Snapshot | null) {
+    if (previous.children !== this.props.children) {
+      for (const [row, animation] of this.moves) {
+        if (!row.isConnected) {
+          animation.cancel()
+          this.moves.delete(row)
+        }
+      }
+    }
+    if (this.props.reduced) return this.stop()
+    if (!before) return
+    this.stop()
+    const body = this.body.current!
+    const viewport = body.ownerDocument.defaultView!.innerHeight
+    const reach = Math.min(300, viewport)
+    const origin = body.getBoundingClientRect().top
+    const rows = body.rows
+    // Row boxes are monotonic after cancelling the old transforms. Bound the
+    // work by the visible rows plus one full travel on either side.
+    let start = 0, end = rows.length
+    while (start < end) {
+      const mid = (start + end) >>> 1
+      if (rows[mid].getBoundingClientRect().bottom < -reach) start = mid + 1
+      else end = mid
+    }
+    const paths: RowPath[] = []
+    for (let i = start; i < rows.length; i++) {
+      const row = rows[i]
+      const rect = row.getBoundingClientRect()
+      if (rect.top > viewport + reach) break
+      if (!rect.height) continue
+      const top = rect.top - origin
+      const source = before.get(row)
+      const delta = (source?.top ?? top) - top
+      const near = Math.abs(delta) <= reach
+      paths.push({ row, top, height: rect.height, delta: near ? delta : Math.sign(delta) * 10,
+        opacity: near ? source?.opacity ?? 1 : 0, frames: [] })
+    }
+    planRowPaths(paths)
+    for (const { row, frames } of paths) {
+      if (!frames.length) continue
+      const move = row.animate(frames, { duration: 305 })
+      this.moves.set(row, move)
+      move.onfinish = () => { if (this.moves.get(row) === move) this.moves.delete(row) }
+    }
+  }
+
+  render() { return <tbody ref={this.body}>{this.props.children}</tbody> }
+}

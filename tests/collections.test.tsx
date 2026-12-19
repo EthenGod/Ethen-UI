@@ -102,6 +102,32 @@ for (const [name, Menu, Trigger, Context, Table, Month, Picker] of [
     expect(button.closest('th')).toHaveAttribute('aria-sort', 'descending')
   })
 
+  it('keeps stable ties and reuses the ordering in both directions', () => {
+    const compare = vi.fn((a: RecordRow, b: RecordRow) => a.n - b.n)
+    const key = vi.fn(props.getRowKey)
+    const view = render(<Table {...props} getRowKey={key} columns={[columns[0], { ...columns[1], compare }]}
+      defaultSort={{ column: 'count' }} />)
+    const order = () => Array.from(view.container.querySelectorAll('tbody tr'), row => row.firstElementChild?.textContent)
+    const heading = screen.getByRole('button', { name: '张数' })
+    expect(order()).toEqual(['b', 'c', 'a'])
+    compare.mockClear()
+    key.mockClear()
+    fireEvent.click(heading)
+    expect(order()).toEqual(['a', 'b', 'c'])
+    fireEvent.click(heading)
+    expect(order()).toEqual(['b', 'c', 'a'])
+    expect(compare).not.toHaveBeenCalled()
+    expect(key).not.toHaveBeenCalled()
+  })
+
+  it('honors a disabled fieldset when activating a selectable table cell', () => {
+    const onSelectionChange = vi.fn()
+    render(<fieldset disabled><Table {...props} getRowLabel={props.getRowKey}
+      selectOnRowClick onSelectionChange={onSelectionChange} /></fieldset>)
+    fireEvent.click(screen.getByText('b'))
+    expect(onSelectionChange).not.toHaveBeenCalled()
+  })
+
   it('selects only available rows and preserves selections outside the current page', () => {
     const selection = vi.fn()
     render(<Table {...props} getRowLabel={props.getRowKey} isRowDisabled={row => row.id === 'a'}

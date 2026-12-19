@@ -7,6 +7,10 @@ export function useWheelStep<T extends HTMLElement>(
   mode: 'page' | 'continuous' = 'page',
 ) {
   const ref = useRef<T>(null)
+  // The resolver closes over current bounds. Keep it fresh without replacing
+  // the non-passive listener or losing the ongoing trackpad gesture.
+  const latest = useRef(resolve)
+  useLayoutEffect(() => { latest.current = resolve }, [resolve])
   const gesture = useRef({ distance: 0, last: -Infinity, turned: false, direction: 0, step: 0 })
   useLayoutEffect(() => {
     const node = ref.current
@@ -18,7 +22,7 @@ export function useWheelStep<T extends HTMLElement>(
       if (!event.cancelable || event.defaultPrevented || event.ctrlKey || event.metaKey ||
         event.altKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return
       const sign = Math.sign(event.deltaY)
-      const change = resolve(sign, event)
+      const change = latest.current(sign, event)
       if (!change) return
       const now = event.timeStamp
       const state = gesture.current
@@ -48,6 +52,6 @@ export function useWheelStep<T extends HTMLElement>(
     }
     node.addEventListener('wheel', wheel, { passive: false })
     return () => node.removeEventListener('wheel', wheel)
-  }, [resolve, mode])
+  }, [mode])
   return ref
 }

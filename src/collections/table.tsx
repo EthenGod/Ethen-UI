@@ -1,6 +1,7 @@
 'use client'
 
 import { memo, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { TableBody } from './table-motion.js'
 import { ThemeMotionContext } from '../lib/theme-motion.js'
 
 export interface DataColumn<Row> {
@@ -60,110 +61,6 @@ function Selection({ label, checked, disabled, onChange }: {
   </label>
 }
 
-interface RowPath {
-  row: HTMLTableRowElement
-  top: number
-  height: number
-  delta: number
-  opacity: number
-  frames: Keyframe[]
-}
-
-// Plan once, without frame callbacks or layout reads. Give fixed rows and
-// checked records priority at crossings. Fade rows only at crossings.
-function planRowPaths(paths: RowPath[]) {
-  const rank = (path: RowPath) => !path.delta && path.opacity === 1 ? 3 :
-    path.opacity * (path.row.hasAttribute('data-selected') ? 2 : 1)
-  paths.sort((a, b) => rank(b) - rank(a) || Math.abs(b.delta) - Math.abs(a.delta))
-  for (let frame = 0; frame <= 36; frame++) {
-    const t = frame / 36
-    const occupied: { center: number; height: number }[] = []
-    for (const path of paths) {
-      const { top, height, delta, opacity } = path
-      if (!delta && opacity === 1) {
-        occupied.push({ center: top + height / 2, height })
-        continue
-      }
-      // Start every row together. Long paths lead into the crossing, then
-      // both speed and acceleration go to zero at the destination.
-      const lead = Math.min(1, Math.abs(delta) / (3 * height))
-      const offset = delta * (1 - t) ** 3 * (1 + (3 - lead) * t)
-      const center = top + height / 2 + offset
-      let alpha = 1 - (1 - opacity) * (1 - t) ** 4
-      for (const other of occupied) {
-        const distance = Math.abs(center - other.center) / ((height + other.height) / 2)
-        const gap = Math.min(1, Math.max(0, (distance - .5) / .45))
-        alpha = Math.min(alpha, gap * gap * (3 - 2 * gap))
-      }
-      if (frame === 0) alpha = opacity
-      occupied.push({ center, height })
-      path.frames.push({ transform: 'translateY(' + offset + 'px)', opacity: alpha })
-    }
-  }
-}
-
-// A sort changes DOM order immediately for AT. Animate only the visual displacement
-// of surviving rows, restoring interrupted moves from the currently painted position.
-function useRowMotion(sort: TableSort | null, data: readonly unknown[]) {
-  const body = useRef<HTMLTableSectionElement>(null)
-  const reduced = useContext(ThemeMotionContext)
-  const previous = useRef(new Map<HTMLTableRowElement, number>())
-  const animations = useRef(new Map<HTMLTableRowElement, Animation>())
-  const last = useRef(sort)
-  useLayoutEffect(() => {
-    const changed = last.current?.column !== sort?.column || last.current?.direction !== sort?.direction
-    last.current = sort
-    const current = animations.current
-    const stop = () => {
-      for (const move of current.values()) move.cancel()
-      current.clear()
-    }
-    if (reduced || window.matchMedia?.('(prefers-reduced-motion: reduce), (forced-colors: active)').matches) {
-      stop()
-      previous.current.clear()
-      return
-    }
-    const section = body.current!
-    const rows = Array.from(section.rows)
-    const positions = new Map(rows.map(row => [row, row.offsetTop]))
-    if (changed && rows.length) {
-      // Keep destinations within one full travel of the viewport. A visible
-      // row can move past the edge; dropping it immediately leaves a gap at
-      // its origin while the incoming row still occupies its destination.
-      const first = positions.get(rows[0])!
-      const origin = section.getBoundingClientRect().top - first
-      const height = window.innerHeight
-      const reach = Math.min(300, height)
-      const paths: RowPath[] = []
-      for (const row of rows) {
-        const top = positions.get(row)!
-        const y = origin + top
-        if (y > height + reach || y + row.offsetHeight < -reach) continue
-        const style = current.has(row) ? getComputedStyle(row) : null
-        const offset = style && style.transform !== 'none' ? new DOMMatrixReadOnly(style.transform).m42 : 0
-        const delta = (previous.current.get(row) ?? top) + offset - top
-        // Distant arrivals should not sweep across an entire viewport.
-        const near = Math.abs(delta) <= reach
-        paths.push({ row, top, height: row.offsetHeight,
-          delta: near ? delta : Math.sign(delta) * 10,
-          opacity: near ? Number(style?.opacity ?? 1) : 0,
-          frames: [],
-        })
-      }
-      stop()
-      planRowPaths(paths)
-      for (const { row, frames } of paths) {
-        if (!frames.length || !row.animate) continue
-        const move = row.animate(frames, { duration: 305 })
-        current.set(row, move)
-        move.onfinish = () => { if (current.get(row) === move) current.delete(row) }
-      }
-    }
-    previous.current = positions
-  }, [sort?.column, sort?.direction, data, reduced])
-  return body
-}
-
 const DataRow = memo(function DataRow({ cells, rowKey, label, selected, disabled, selectOnRowClick, onToggle }: {
   cells: ReactNode; rowKey: string; label?: string
   selected: boolean; disabled: boolean; selectOnRowClick: boolean; onToggle: (key: string) => void
@@ -176,7 +73,9 @@ const DataRow = memo(function DataRow({ cells, rowKey, label, selected, disabled
       target.closest('tr') !== event.currentTarget ||
       (control && event.currentTarget.contains(control)) ||
       target.ownerDocument.getSelection()?.isCollapsed === false) return
-    event.currentTarget.querySelector<HTMLInputElement>('.eu-row-check input')?.focus({ preventScroll: true })
+    const input = event.currentTarget.querySelector<HTMLInputElement>('.eu-row-check input')
+    if (!input || input.matches(':disabled')) return
+    input.focus({ preventScroll: true })
     onToggle(rowKey)
   }
   return <tr data-selected={selected || undefined} data-selectable={clickable || undefined}
@@ -207,9 +106,22 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
       <div className="eu-cell-content" data-eu-selectable="" style={{ maxWidth: column.maxWidth }}>{column.render(row)}</div>
     </td>),
   })), [rows, columns])
-  const ordered = useMemo(() => compare ? [...records].sort((a, b) => direction * compare(a.row, b.row)) : records,
-    [records, compare, direction])
-  const body = useRowMotion(compare ? order : null, ordered)
+  // Cache the permutation separately from the rendered cells. Reverse groups,
+  // never records within a tie. Source indices also keep the consumer's keys,
+  // disabled flags and both selection variants stable across sorting.
+  const indices = useMemo(() => {
+    if (!compare) return null
+    const ascending = rows.map((_, i) => i).sort((a, b) => compare(rows[a], rows[b]))
+    const descending: number[] = []
+    for (let end = ascending.length; end > 0;) {
+      let start = end - 1
+      while (start > 0 && !compare(rows[ascending[start - 1]], rows[ascending[start]])) start--
+      for (let i = start; i < end; i++) descending.push(ascending[i])
+      end = start
+    }
+    return { ascending, descending }
+  }, [rows, compare])
+  const reduced = useContext(ThemeMotionContext)
   const selected = new Set(selectedKeys ?? localKeys)
   function toggle(keys: string[], remove: boolean) {
     const next = new Set(selected)
@@ -225,7 +137,7 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
   const toggleRow = useCallback((key: string) => toggleRef.current(key), [])
   // Reuse unchanged row elements across selection changes. Both variants
   // share the same cells and key, so only one subtree is ever mounted.
-  const data = useMemo(() => ordered.map(({ row, cells }) => {
+  const entries = useMemo(() => records.map(({ row, cells }) => {
     const key = getRowKey(row)
     const label = getRowLabel?.(row)
     const disabled = !!isRowDisabled?.(row)
@@ -233,7 +145,11 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
       label={label} disabled={disabled} selected={checked}
       selectOnRowClick={selectOnRowClick} onToggle={toggleRow} />
     return { key, disabled, normal: item(false), checked: label === undefined ? null : item(true) }
-  }), [ordered, getRowKey, getRowLabel, isRowDisabled, selectOnRowClick, toggleRow])
+  }), [records, getRowKey, getRowLabel, isRowDisabled, selectOnRowClick, toggleRow])
+  const data = useMemo(() => {
+    const order = direction === 1 ? indices?.ascending : indices?.descending
+    return order ? order.map(i => entries[i]) : entries
+  }, [direction, indices, entries])
   const eligible = useMemo(() => getRowLabel ? data.filter(item => !item.disabled).map(item => item.key) : [],
     [data, getRowLabel])
   let count = 0
@@ -267,10 +183,10 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
           </th>
         })}
       </tr></thead>
-      <tbody ref={body}>
+      <TableBody reduced={reduced} column={compare ? order?.column : undefined} direction={compare ? order?.direction : undefined}>
         {data.map(({ key, normal, checked }) => checked && selected.has(key) ? checked : normal)}
         {!data.length && <tr><td className="eu-table-empty" colSpan={columns.length + Number(!!getRowLabel)}>{emptyContent}</td></tr>}
-      </tbody>
+      </TableBody>
     </table>
   </div>
 }

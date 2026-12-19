@@ -9,6 +9,37 @@ import './collections.css'
 
 export function MenuPreview() {
   const [resting, setResting] = useState(false)
+  const more = useRef<HTMLButtonElement>(null)
+  // The overlay can steal :active on pointerdown. Track physical contact
+  // separately from the menu's expanded state without capturing a drag.
+  useEffect(() => {
+    const button = more.current
+    if (!button) return
+    let press: AbortController | undefined
+    const release = () => {
+      button.removeAttribute('data-held')
+      press?.abort()
+    }
+    const start = (event: PointerEvent) => {
+      if (!event.isPrimary || event.button !== 0) return
+      release()
+      press = new AbortController()
+      const options = { capture: true, signal: press.signal }
+      const doc = button.ownerDocument
+      const rect = button.getBoundingClientRect()
+      button.setAttribute('data-held', '')
+      doc.addEventListener('pointermove', e => {
+        if (e.pointerId !== event.pointerId) return
+        button.toggleAttribute('data-held', !!(e.buttons & 1) && e.clientX >= rect.left &&
+          e.clientX < rect.right && e.clientY >= rect.top && e.clientY < rect.bottom)
+      }, options)
+      doc.addEventListener('pointerup', release, options)
+      doc.addEventListener('pointercancel', release, options)
+      doc.defaultView?.addEventListener('blur', release, { signal: options.signal })
+    }
+    button.addEventListener('pointerdown', start, true)
+    return () => { button.removeEventListener('pointerdown', start, true); release() }
+  }, [])
   const [favorite, setFavorite] = useState(false)
   const [pinned, setPinned] = useState(false)
   const actions = {
@@ -26,7 +57,7 @@ export function MenuPreview() {
       <span role="status">{favorite && <Star aria-label="已收藏" size={15} fill="currentColor" />}
         {pinned && <Pin aria-label="已置顶" size={15} />}</span>
       <ActionMenu {...actions} label="更多照片操作" onOpenChange={open => setResting(!open)}
-        trigger={<ShellButton isIconOnly className="eu-photo-more" aria-label="更多照片操作"
+        trigger={<ShellButton ref={more} isIconOnly className="eu-photo-more" aria-label="更多照片操作"
           data-resting={resting || undefined}
           onPointerMove={event => {
             // Dismissing the overlay can send hover to a stationary pointer.

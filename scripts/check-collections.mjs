@@ -97,8 +97,11 @@ export async function checkCollections(browser, base, skin, touch = false) {
             Math.abs(r.width - (open ? 14 : 3)) < .1 && Math.abs(r.height - (open ? 2 : 3)) < .1
         })
       }, open)
-      await more.click()
+      await page.mouse.down()
       await contained()
+      // Opening the menu can remove :active before the mouse is released.
+      await expect.poll(() => face.evaluate(el => el.getBoundingClientRect().width)).toBeLessThan(31.9)
+      await page.mouse.up()
       await expect.poll(() => centered(true)).toBe(true)
       // A hovered command can keep DOM focus in the panel padding.
       // Do not paint a stale pointer highlight or revive it during exit.
@@ -138,6 +141,33 @@ export async function checkCollections(browser, base, skin, touch = false) {
       await contained()
       await page.keyboard.press('Enter')
       await expect(popup).toHaveCount(0)
+      await expect(card('menu').getByLabel('已收藏')).toHaveCount(0)
+
+      // Press, cross to a sibling, leave the list, re-enter and release.
+      // The hit area stays fixed while the contents and wash shrink together.
+      await more.click()
+      await contained()
+      const rows = popup.getByRole('menuitem')
+      const held = index => rows.evaluateAll((items, active) => items.length === 2 && items.every((row, i) => {
+        const face = row.querySelector('.eu-command-content')
+        const scale = i === active ? .975 : 1
+        const wash = parseFloat(getComputedStyle(row, '::before').scale) || 1
+        const width = row.getBoundingClientRect().width
+        return row.offsetHeight >= 44 && Math.abs(wash - scale) < .001 &&
+          Math.abs(face.getBoundingClientRect().width / width - scale) < .001
+      }), index)
+      await rows.first().hover()
+      await page.mouse.down()
+      await expect.poll(() => held(0)).toBe(true)
+      await rows.last().hover()
+      await expect.poll(() => held(1)).toBe(true)
+      await popup.hover({ position: { x: 3, y: 20 } })
+      await expect.poll(() => held(-1)).toBe(true)
+      await rows.last().hover()
+      await expect.poll(() => held(1)).toBe(true)
+      await page.mouse.up()
+      await expect(popup).toHaveCount(0)
+      await expect(card('menu').getByLabel('已置顶')).toHaveCount(1)
       await expect(card('menu').getByLabel('已收藏')).toHaveCount(0)
     }
     const table = card('table').getByRole('table', { name: '影集列表' })
@@ -306,6 +336,38 @@ export async function checkCollections(browser, base, skin, touch = false) {
       assert(sample.mid.slice(1).every(v => Math.abs(v - .5) < .02), JSON.stringify(sample))
       if (Math.abs(sample.start - sample.end) > .5)
         assert((sample.x - sample.start) * (sample.x - sample.end) < 0, JSON.stringify(sample))
+      // Interrupt each blend mid-flight, including a reversal. No stale
+      // layers, dimmed tens or blank units even when events outpace frames.
+      await page.keyboard.type('20')
+      await expect(dayPart).toHaveAttribute('aria-valuenow', '20')
+      await expect(ink.locator(':scope > span')).toHaveCount(0)
+      await ink.evaluate(el => {
+        const observer = new MutationObserver(() => {
+          const moves = el.getAnimations({ subtree: true })
+          for (const move of moves) {
+            move.pause()
+            move.currentTime = Number(move.effect.getTiming().duration) / 3
+          }
+        })
+        observer.observe(el, { childList: true })
+        el.stopSampling = () => {
+          observer.disconnect()
+          for (const move of el.getAnimations({ subtree: true })) move.finish()
+          delete el.stopSampling
+        }
+      })
+      for (const key of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown']) {
+        await page.keyboard.press(key)
+        const frame = await ink.evaluate(el => {
+          const rows = Array.from(el.children)
+          const alpha = digit => getComputedStyle(digit).visibility === 'hidden' ? 0 : Number(getComputedStyle(digit).opacity)
+          return [rows.length, alpha(rows.at(-1).firstChild), rows.reduce((sum, row) => sum + alpha(row.lastChild), 0)]
+        })
+        assert(frame[0] === 2 && frame[1] === 1 && Math.abs(frame[2] - 1) < .01, JSON.stringify(frame))
+      }
+      await ink.evaluate(el => el.stopSampling())
+      await expect(dayPart).toHaveAttribute('aria-valuenow', '20')
+      await expect(ink.locator(':scope > span')).toHaveCount(0)
       for (const day of ['12', '21', '31', '01', '18']) {
         await page.keyboard.type(day)
         await expect(parts.last()).toHaveAttribute('aria-valuenow', String(Number(day)))

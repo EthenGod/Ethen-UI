@@ -14,7 +14,7 @@
 }
 /* The menu retains data-pressed until dismissal. Only a physical press
    should displace the button, otherwise the glyph rebounds on close. */
-.eu-example-asset button.eu-photo-more[aria-expanded=true]:not(:active) {
+.eu-example-asset button.eu-photo-more:is([aria-expanded=true],[data-held]) {
   transform:none; background:transparent;
 }
 .eu-photo-more-face {
@@ -68,7 +68,18 @@
 @keyframes eu-digit-fade { from { opacity:0; } to { opacity:1; } }
 @media (prefers-reduced-motion:no-preference) {
   .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more-face {
-    transition:outline-color 130ms ease, color 150ms ease, background-color 150ms ease;
+    transition:transform var(--eu-enter,var(--dk-fast)) var(--eu-spring,ease-out),
+      outline-color 130ms ease, color 150ms ease, background-color 150ms ease;
+  }
+  .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more[data-held] .eu-photo-more-face {
+    transform:translateY(1px) scale(.985);
+    transition-duration:var(--eu-fast,150ms);
+    transition-delay:-16ms,0s,0s,0s;
+  }
+  .eu-suite-root[data-library=glass]:not([data-reduce-motion=true]) .eu-photo-more[data-held] .eu-photo-more-face {
+    transform:scale(.965);
+    transition-duration:var(--dk-fast);
+    transition-delay:-32ms,0s,0s,0s;
   }
   .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more-face svg {
     transition:--eu-photo-open 230ms cubic-bezier(.28,.04,.22,1);

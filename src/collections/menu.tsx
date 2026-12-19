@@ -33,18 +33,44 @@ function Commands({ label, items, onAction, close, exiting }: Actions & { close?
   useLayoutEffect(() => {
     const list = menu.current
     if (!list) return
+    // React Aria dispatches mouse actions to the release target. The originating
+    // item alone owns data-pressed, so track the mouse landing separately.
+    let held: HTMLElement | null = null
+    const release = () => {
+      held?.removeAttribute('data-held')
+      held = null
+    }
+    function track(event: PointerEvent) {
+      // Touch scrolling cancels contact. Only the mouse selects across rows.
+      if (!event.isPrimary || (event.pointerType !== 'mouse' && event.type !== 'pointerdown')) return
+      const row = event.target instanceof Element ? event.target.closest<HTMLElement>('.eu-command') : null
+      if (event.buttons !== 1 || !row || row.hasAttribute('data-disabled')) return release()
+      if (held === row) return
+      release()
+      held = row
+      row.setAttribute('data-held', '')
+    }
     // Pointer exit need not blur the focused item. A later re-entry must
     // not replay the translation from an earlier adjacent focus change.
     function leave(event: PointerEvent) {
       const from = event.target instanceof Element && event.target.closest<HTMLElement>('.eu-command')
       const to = event.relatedTarget instanceof Element && event.relatedTarget.closest('.eu-command')
       if (!from || from === to) return
+      if (from === held) release()
       from.removeAttribute('data-follow')
       from.style.removeProperty('--eu-command-from')
       if (!to || !list?.contains(to) || to.hasAttribute('data-disabled')) previous.current = null
     }
-    list.addEventListener('pointerout', leave)
-    return () => list.removeEventListener('pointerout', leave)
+    const controller = new AbortController()
+    const options = { capture: true, signal: controller.signal }
+    list.addEventListener('pointerdown', track, options)
+    list.addEventListener('pointerover', track, options)
+    list.addEventListener('pointermove', track, options)
+    list.addEventListener('pointerout', leave, options)
+    list.ownerDocument.addEventListener('pointerup', release, options)
+    list.ownerDocument.addEventListener('pointercancel', release, options)
+    list.ownerDocument.defaultView?.addEventListener('blur', release, { signal: options.signal })
+    return () => { controller.abort(); release() }
   }, [])
   const visible = useRef(items)
   useLayoutEffect(() => { if (!exiting) visible.current = items }, [exiting, items])
@@ -74,7 +100,9 @@ function Commands({ label, items, onAction, close, exiting }: Actions & { close?
         }
       }}
       className="eu-command" isDisabled={item.isDisabled} data-destructive={item.destructive || undefined}>
-      {hasIcons && <span aria-hidden="true">{item.icon}</span>}<span>{item.label}</span>
+      <span className="eu-command-content">
+        {hasIcons && <span aria-hidden="true">{item.icon}</span>}<span>{item.label}</span>
+      </span>
     </MenuItem>)}
   </Menu>
 }

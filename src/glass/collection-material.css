@@ -69,8 +69,21 @@
     background:var(--eu-nav-hover);
   }
 
-  /* Same option inset, gap, corner and paint as the enhanced select. */
-  :scope .eu-commands { padding:var(--dk-picker-padding); font:var(--dk-menu-item-size)/1.4 var(--dk-font); }
+  /* The inverse hit transform can overhang the lens by a pixel. Only
+     actual rows should contribute to the scroll range of a tall menu. */
+  :scope .eu-collection-popup:has(> .eu-commands) {
+    display:flex;
+    flex-direction:column;
+    overflow:clip;
+  }
+  :scope .eu-commands {
+    min-block-size:0;
+    overflow:hidden auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+    padding:var(--dk-picker-padding);
+    font:var(--dk-menu-item-size)/1.4 var(--dk-font);
+  }
   :scope .eu-command-content { padding:6px 10px; gap:8px; }
   :scope .eu-command::before { inset:0; border-radius:var(--dk-radius); }
   /* Keep the native release zones fixed at the panel edge. The visible

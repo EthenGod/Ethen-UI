@@ -64,10 +64,6 @@
   background:var(--dk-glass-selected-fill,var(--dk-subtle));
   color:var(--dk-glass-selected-text,var(--dk-accent));
 }
-/* Chromium can extend a selection started on stage whitespace into a nearby
-   editable segment. Exclude this stage only, keeping the field itself editable. */
-.eu-show-stage:has(.eu-example-dates), .eu-example-dates { -webkit-user-select:none; user-select:none; }
-.eu-example-dates .eu-date-part[role=spinbutton] { -webkit-user-select:text; user-select:text; }
 .eu-example-tearoff > * { display:flex; justify-content:center; font-variant-numeric:tabular-nums; }
 .eu-example-tearoff > span { background:var(--eu-wash,color-mix(in srgb,var(--eu-nav-tint) 14%,transparent)); padding:4px; font-size:var(--eu-type-caption); }
 .eu-example-tearoff strong { padding:3px; font-size:28px; font-weight:550; }

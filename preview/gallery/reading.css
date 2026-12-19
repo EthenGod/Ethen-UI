@@ -11,16 +11,9 @@
   border: 1px solid var(--suite-line);
   border-radius: var(--suite-radius);
 }
-/* A selection started on the grip area can turn the next photo drag into a native drag. */
 .eu-suite-glass .eu-reading-spread {
   background: transparent;
   border: 0;
-  -webkit-user-select: none;
-  user-select: none;
-}
-.eu-suite-glass .eu-reading-spread :is(.eu-reading-text, figcaption) {
-  -webkit-user-select: text;
-  user-select: text;
 }
 .eu-reading-spread > .eu-suite-material-layer { position: absolute; inset: 0; z-index: 0; border: 0; border-radius: inherit; --dk-glass-edge: transparent; pointer-events: none; }
 .eu-reading-spread > :is(.eu-reading-controls, .eu-reading-proof) { position: relative; }

@@ -53,14 +53,14 @@ function Print({ title, format, ref }: { title: string; format: string; ref?: (n
 
 function Sources({ glass, code }: { glass: boolean; code: string }) {
   return <div className="eu-proof-sources">
-    <p>{glass
+    <p data-eu-selectable="">{glass
       ? '表单、分段选择、卡片和浮层使用液态玻璃风格。'
       : '表单、卡片和浮层使用默认风格。'}</p>
-    <p>封面排版、画幅选择和样板布局由展厅实现。</p>
+    <p data-eu-selectable="">封面排版、画幅选择和样板布局由展厅实现。</p>
     <a href={glass ? 'https://github.com/EthenGod/Desktop-UI-Kit/tree/' + glassRevision : 'https://github.com/heroui-inc/heroui/tree/v3.2.8'}
       target="_blank" rel="noreferrer">{glass ? '玻璃材质来源（GPL-3.0-only）' : '默认组件来源（Apache-2.0）'}<ArrowUpRight data-eu-icon-action="launch" size={14} aria-hidden="true" /></a>
     <div className="eu-proof-code-head"><h3>封面表单源码</h3><CopyCode code={code} /></div>
-    <p>这是样板实际使用的表单，已换成包的公开导入。在 {glass ? 'GlassTheme' : 'Theme'} 内使用，由父组件管理标题、画幅、按钮状态和预览回调。</p>
+    <p data-eu-selectable="">这是样板实际使用的表单，已换成包的公开导入。在 {glass ? 'GlassTheme' : 'Theme'} 内使用，由父组件管理标题、画幅、按钮状态和预览回调。</p>
     <ScrollArea label="封面表单源码" className="eu-scroll-code" viewport={<pre onDragStart={event => event.preventDefault()} />} content={<code />}>{code}</ScrollArea>
     <a href={photoSource} target="_blank" rel="noreferrer">照片来源：NASA / Johnson Space Center<ArrowUpRight data-eu-icon-action="launch" size={14} aria-hidden="true" /></a>
   </div>
@@ -181,7 +181,7 @@ export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, ga
             <ShellSurface className="eu-proof-mat" data-eu-glass-host={glassGroup}>
               <Print title={form.title} format={form.format} />
             </ShellSurface>
-            <figcaption><span>小巴哈马浅滩</span><span>NASA / JSC <i>·</i> 2016.10.20</span></figcaption>
+            <figcaption data-eu-selectable=""><span>小巴哈马浅滩</span><span>NASA / JSC <i>·</i> 2016.10.20</span></figcaption>
           </figure>
         </div>
         <footer className="eu-proof-footer"><span>Ethen UI <i>/</i> 交互样板</span>

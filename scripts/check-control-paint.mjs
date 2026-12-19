@@ -87,7 +87,51 @@ async function menuPixels(page) {
   return leak
 }
 
-async function selection(page) {
+async function dragText(page, selector, copyable) {
+  const text = page.locator(selector).first()
+  await text.hover({ trial: true })
+  const { x, y, width } = await text.evaluate(el => {
+    getSelection().removeAllRanges()
+    const line = document.createRange()
+    line.selectNodeContents(el.querySelector('.eu-reflow-text') ?? el)
+    const box = line.getClientRects()[0]
+    // Keep the pointer and the browser's caret hit test on the same pixel.
+    return { x: Math.round(box.left + 2), y: Math.round(box.top + box.height / 2), width: Math.min(90, box.width - 4) }
+  })
+  await page.mouse.move(x, y)
+  assert(await text.evaluate((el, point) => el.contains(document.elementFromPoint(point.x, point.y)), { x, y }),
+    'The first line must receive the drag at ' + selector)
+  await page.mouse.down()
+  try {
+    await page.mouse.move(Math.round(x + width), y, { steps: 5 })
+    if (copyable) assert(!await text.evaluate(el => !!el.closest('[data-dk-glass-contact], [data-dk-glass-dragging]')),
+      'Selecting text must not drag the glass surface at ' + selector)
+  } finally { await page.mouse.up() }
+  const selection = await text.evaluate(el => {
+    // After editing a search field Firefox can stringify a selection as
+    // empty even when its DOM range is visible and Ctrl+C copies it.
+    const selected = getSelection()
+    const range = selected.rangeCount ? selected.getRangeAt(0) : null
+    return { inside: el.contains(selected.anchorNode), length: range?.toString().length ?? 0,
+      width: range?.getBoundingClientRect().width ?? 0, selectable: getComputedStyle(el).userSelect }
+  })
+  assert(copyable ? selection.inside && selection.length > 1 && selection.width > 0 : !selection.length,
+    page.url() + ' ' + selector + ' ' + JSON.stringify(selection))
+}
+
+export async function checkTextSelection(page) {
+  for (const [selector, copyable] of [
+    ['.eu-suite-card-head h2', false],
+    ['.eu-suite-card-foot code', false],
+    ['.eu-reading-text p .eu-reflow-text', true],
+    ['.eu-data-table tbody .eu-cell-content', true],
+    ['.eu-crumbs li:last-child', false],
+  ]) {
+    await page.locator(selector).first().evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    await settledFrame(page)
+    await dragText(page, selector, copyable)
+  }
+  await page.evaluate(() => getSelection().removeAllRanges())
   const search = page.getByRole('combobox', { name: '搜索组件' })
   await search.fill('Button')
   await search.press('ControlOrMeta+a')
@@ -99,36 +143,13 @@ async function selection(page) {
   await open.click()
   await expect(page.locator('.eu-suite-guide-heading')).toBeVisible()
   // An actionable paragraph can still be inside the dialog's entrance scale.
-  // Its left edge moves farther than our 4px inset. Measure on a settled frame.
+  // Its left edge moves farther than our 2px inset. Measure on a settled frame.
   await settledFrame(page)
   if (await page.locator('.eu-suite-root').getAttribute('data-library') === 'glass') {
     await expect(page.locator('.dk-dialog[data-variant="dialog"]')).toHaveCSS('transform', 'none')
   }
   for (const selector of ['.eu-suite-guide-heading p', '.eu-suite-install-command code', '.eu-suite-install > p']) {
-    const text = page.locator(selector).first()
-    await text.hover({ trial: true })
-    const { x, y } = await text.evaluate(el => {
-      getSelection().removeAllRanges()
-      const line = document.createRange()
-      line.selectNodeContents(el)
-      const b = line.getClientRects()[0]
-      return { x: b.x + 4, y: b.y + b.height / 2 }
-    })
-    await page.mouse.move(x, y)
-    assert(await text.evaluate((el, point) => el.contains(document.elementFromPoint(point.x, point.y)), { x, y }),
-      'The first line must receive the drag at ' + selector)
-    await page.mouse.down()
-    try {
-      await page.mouse.move(x + 90, y, { steps: 5 })
-      assert(!await text.evaluate(el => Boolean(el.closest('[data-dk-glass-contact], [data-dk-glass-dragging]'))),
-        'Selecting guide text must not drag the glass dialog')
-    } finally { await page.mouse.up() }
-    const selection = await text.evaluate(el => {
-      const range = getSelection()
-      return { inside: el.contains(range.anchorNode), length: range.toString().length,
-        selectable: getComputedStyle(el).userSelect, anchor: range.anchorNode?.parentElement?.tagName }
-    })
-    assert(selection.inside && selection.length > 1, page.url() + ' ' + selector + ' ' + JSON.stringify(selection))
+    await dragText(page, selector, true)
   }
   await page.keyboard.press('Escape')
 }
@@ -140,7 +161,7 @@ export async function checkControlPaint(browser, base) {
     try {
       await page.goto(base + '?mode=dark#' + library)
       result[library] = library === 'glass' ? await sheetPixels(page) : await menuPixels(page)
-      await selection(page)
+      await checkTextSelection(page)
     } finally { await page.close() }
   }
   return result

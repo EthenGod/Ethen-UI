@@ -17,6 +17,8 @@
 
 用对应主题包住应用或接入区域，入口导入一次已编译的样式。额外样式按所选 `libraries[].styles` 和组件条目引入。[组件目录](catalog.json)
 
+两套主题默认禁止选中界面文字。文本输入、可编辑区、表格数据、代码块和引文保留原生选字。对需要复制的正文或说明，用 `<p data-eu-selectable="">…</p>` 标记内容，避免给整个面板开启选字。
+
 ## 操作、表格和日期
 
 触发动作使用同套 `ActionMenu` 或 `ContextMenu`，右键操作同时提供可见入口。需要列排序、多行选择时用 `DataTable` 并提供稳定行键。单日表单用 `DatePicker`，常驻月历用 `Calendar`，以 `YYYY-MM-DD` 传值。玻璃入口均加 `Glass` 前缀。详见[组件手册](COMPONENTS.md#操作菜单)。

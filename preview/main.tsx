@@ -69,7 +69,7 @@ function Inspector({ item, open, tab, onTab, onOpenChange }: { item: ShowcaseIte
     {tab === 'preview' && Preview
       ? <div className={'eu-show-stage eu-suite-enlarged ' + (item?.stageClassName ?? '')}><Preview enlarged /></div>
       : <ScrollArea label={(item?.name ?? '') + ' 最小用法'} className="eu-scroll-code" viewport={<pre className="eu-suite-code" onDragStart={event => event.preventDefault()} />} content={<code />}>{item?.code}</ScrollArea>}
-    {tab === 'preview' && <p className="eu-suite-inspector-note"><ReflowCopy>{item?.description ?? ''}</ReflowCopy></p>}
+    {tab === 'preview' && <p className="eu-suite-inspector-note" data-eu-selectable=""><ReflowCopy>{item?.description ?? ''}</ReflowCopy></p>}
   </ShellDialog>
 }
 function UsageGuide({ library, open, onOpenChange }: { library: LibraryStyle; open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -81,13 +81,13 @@ function UsageGuide({ library, open, onOpenChange }: { library: LibraryStyle; op
   return <ShellDialog open={open} onOpenChange={onOpenChange} title={libraryNames[library]} description="接入项目" closeLabel="关闭使用指南">
     <div className="eu-suite-guide">
       <section className="eu-suite-install">
-        <div className="eu-suite-guide-heading" data-eu-glass-static=""><h3>安装</h3><p><ReflowCopy>目标项目使用 React 19、React DOM 19 和 Node.js 22.12 以上版本。</ReflowCopy></p>
-          <p><ReflowCopy>{import.meta.env.DEV ? '在组件库源码目录运行 npm pack，将生成的安装包放入目标项目的 vendor/。' : '将下载的安装包放入目标项目的 vendor/，在项目根目录运行：'}</ReflowCopy></p></div>
+        <div className="eu-suite-guide-heading" data-eu-glass-static=""><h3>安装</h3><p data-eu-selectable=""><ReflowCopy>目标项目使用 React 19、React DOM 19 和 Node.js 22.12 以上版本。</ReflowCopy></p>
+          <p data-eu-selectable=""><ReflowCopy>{import.meta.env.DEV ? '在组件库源码目录运行 npm pack，将生成的安装包放入目标项目的 vendor/。' : '将下载的安装包放入目标项目的 vendor/，在项目根目录运行：'}</ReflowCopy></p></div>
         {!import.meta.env.DEV && <ShellDownload href={`./downloads/${archiveName}`}>
           <Download size={16} data-eu-icon-action="download" aria-hidden="true" /><span>下载组件库<small>v{packageVersion} · 含源码与规范</small></span>
         </ShellDownload>}
         <pre className="eu-suite-install-command" onDragStart={event => event.preventDefault()}><code>npm install ./vendor/{archiveName}</code></pre>
-        <p data-eu-glass-static=""><ReflowCopy>{(hasLocalFonts ? '本软件使用了 MiSans 字体。' : '') + '接入时从小米官网下载 MiSans，按使用文档在项目内构建字体。'}</ReflowCopy></p>
+        <p data-eu-selectable=""><ReflowCopy>{(hasLocalFonts ? '本软件使用了 MiSans 字体。' : '') + '接入时从小米官网下载 MiSans，按使用文档在项目内构建字体。'}</ReflowCopy></p>
       </section>
       <section className="eu-suite-guide-example">
         <div className="eu-suite-guide-code-title"><h3>最小用法</h3><CopyCode code={code} /></div>

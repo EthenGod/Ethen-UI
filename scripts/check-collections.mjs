@@ -194,13 +194,20 @@ export async function checkCollections(browser, base, skin, touch = false) {
         const y = box.y + box.height / 2
         // Cross the edge in one event. The panel takes the pull even
         // when no intermediate move landed in its padding.
-        await page.mouse.move(box.x - 64, y)
+        await page.mouse.move(box.x - 64, y - 72)
         await expect(popup).toHaveAttribute('data-dk-glass-contact', '')
         await expect.poll(() => held(-1)).toBe(true)
         await expect.poll(() => popup.evaluate(el => {
           const s = getComputedStyle(el)
           return parseFloat(s.scale) > 1.016 && parseFloat(s.translate) < -1
         })).toBe(true)
+        // The inverse hit transform extends past the top and left edges.
+        // It must not create a scroll range on either axis.
+        assert(await popup.evaluate(el => [el, el.querySelector('.eu-commands')].every(node => {
+          const style = getComputedStyle(node)
+          return (style.overflowX === 'clip' || node.scrollWidth <= node.clientWidth) &&
+            (style.overflowY === 'clip' || node.scrollHeight <= node.clientHeight)
+        })), 'Dragging the glass menu exposed a scrollbar')
         const hit = await first.boundingBox()
         const face = await first.locator('.eu-command-content').boundingBox()
         assert(Math.abs(hit.x - box.x) < .5 && Math.abs(hit.width - box.width) < .5)

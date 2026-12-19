@@ -232,7 +232,7 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
           {getRowLabel && <td><Selection label={'选择' + getRowLabel(row)} checked={selected.has(key)}
             disabled={disabled} onChange={() => toggle([key], selected.has(key))} /></td>}
           {columns.map(column => <td key={column.id} data-align={column.align}>
-            <div className="eu-cell-content" style={{ maxWidth: column.maxWidth }}>{column.render(row)}</div>
+            <div className="eu-cell-content" data-eu-selectable="" style={{ maxWidth: column.maxWidth }}>{column.render(row)}</div>
           </td>)}
         </tr>)}
         {!data.length && <tr><td className="eu-table-empty" colSpan={columns.length + Number(!!getRowLabel)}>{emptyContent}</td></tr>}

@@ -708,9 +708,12 @@ export function mountGlass(root, animate = true) {
     return !!target.closest('input, textarea') ||
       (target instanceof HTMLElement ? target : target.parentElement)?.isContentEditable
   }
+  const selectable = 'pre,blockquote,[data-eu-selectable]'
   function isStaticGestureTarget(target) {
-    return target instanceof Element &&
-      !!target.closest('pre,[data-eu-glass-static],input[readonly],textarea[readonly],.eu-scrollbar')
+    if (!(target instanceof Element)) return false
+    if (target.closest('[data-eu-glass-static],input[readonly],textarea[readonly],.eu-scrollbar')) return true
+    // A button inside copyable prose or table data still owns its press.
+    return !!target.closest(selectable + ',' + interactiveSelector)?.matches(selectable)
   }
   function interactionTarget(target) {
     if (!owns(target) || isStaticGestureTarget(target) ||

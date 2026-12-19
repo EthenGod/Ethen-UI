@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { Menu, MenuItem, MenuTrigger } from 'react-aria-components/Menu'
+import { useMenuPress } from './menu-press.js'
 import { CollectionPopup } from './popup.js'
 
 export interface ActionItem {
@@ -29,55 +30,19 @@ function Commands({ label, items, onAction, close, exiting }: Actions & { close?
   // The action may immediately change its own label. Keep the outgoing command
   // visible until the popup closes, without delaying the action itself.
   const menu = useRef<HTMLDivElement>(null)
-  const previous = useRef<HTMLElement | null>(null)
-  useLayoutEffect(() => {
-    const list = menu.current
-    if (!list) return
-    // React Aria dispatches mouse actions to the release target. The originating
-    // item alone owns data-pressed, so track the mouse landing separately.
-    let held: HTMLElement | null = null
-    const release = () => {
-      held?.removeAttribute('data-held')
-      held = null
-    }
-    function track(event: PointerEvent) {
-      // Touch scrolling cancels contact. Only the mouse selects across rows.
-      if (!event.isPrimary || (event.pointerType !== 'mouse' && event.type !== 'pointerdown')) return
-      const row = event.target instanceof Element ? event.target.closest<HTMLElement>('.eu-command') : null
-      if (event.buttons !== 1 || !row || row.hasAttribute('data-disabled')) return release()
-      if (held === row) return
-      release()
-      held = row
-      row.setAttribute('data-held', '')
-    }
-    // Pointer exit need not blur the focused item. A later re-entry must
-    // not replay the translation from an earlier adjacent focus change.
-    function leave(event: PointerEvent) {
-      const from = event.target instanceof Element && event.target.closest<HTMLElement>('.eu-command')
-      const to = event.relatedTarget instanceof Element && event.relatedTarget.closest('.eu-command')
-      if (!from || from === to) return
-      if (from === held) release()
-      from.removeAttribute('data-follow')
-      from.style.removeProperty('--eu-command-from')
-      if (!to || !list?.contains(to) || to.hasAttribute('data-disabled')) previous.current = null
-    }
-    const controller = new AbortController()
-    const options = { capture: true, signal: controller.signal }
-    list.addEventListener('pointerdown', track, options)
-    list.addEventListener('pointerover', track, options)
-    list.addEventListener('pointermove', track, options)
-    list.addEventListener('pointerout', leave, options)
-    list.ownerDocument.addEventListener('pointerup', release, options)
-    list.ownerDocument.addEventListener('pointercancel', release, options)
-    list.ownerDocument.defaultView?.addEventListener('blur', release, { signal: options.signal })
-    return () => { controller.abort(); release() }
-  }, [])
+  const { previous, interrupted } = useMenuPress(menu)
   const visible = useRef(items)
   useLayoutEffect(() => { if (!exiting) visible.current = items }, [exiting, items])
   const commands = exiting ? visible.current : items
   const hasIcons = commands.some(item => item.icon != null)
   return <Menu ref={menu} aria-label={label} className="eu-commands" autoFocus={close ? 'first' : undefined}
-    onClose={close} onAction={key => { close?.(); onAction(String(key)) }}>
+    onClose={close} onAction={key => {
+      // Let React Aria finish its press lifecycle even when a mouse re-enters
+      // after a window exit. Its release must not invoke the command.
+      if (interrupted.current) return
+      close?.()
+      onAction(String(key))
+    }}>
     {commands.map(item => <MenuItem key={item.id} id={item.id} textValue={item.label}
       onFocus={event => {
         // Follow adjacent commands only. Home / End can span a scrolled menu.

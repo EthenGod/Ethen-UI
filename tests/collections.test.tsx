@@ -30,6 +30,31 @@ for (const [name, Menu, Trigger, Context, Table, Month, Picker] of [
     await waitFor(() => expect(screen.getByRole('button')).toHaveFocus())
   })
 
+  it.each([0, 1])('does not activate a command after a window exit with buttons=%i', async buttons => {
+    const choose = vi.fn()
+    render(<Menu label="文件操作" items={actions} trigger={<Trigger>文件</Trigger>} onAction={choose} />)
+    await userEvent.click(screen.getByRole('button'))
+    const item = await screen.findByRole('menuitem', { name: '保存' })
+    const pointer = { isPrimary: true, pointerType: 'mouse', pointerId: 1, buttons: 1, clientY: 12 }
+    fireEvent.pointerMove(item, pointer)
+    expect(item).toHaveAttribute('data-held')
+    fireEvent.pointerMove(document, { ...pointer, buttons, clientY: -86 })
+    fireEvent.pointerMove(item, pointer)
+    expect(item).not.toHaveAttribute('data-held')
+    fireEvent.pointerUp(item, { ...pointer, buttons: 0 })
+    expect(choose).not.toHaveBeenCalled()
+  })
+
+  it('restores command activation on a fresh press after a cancelled drag', async () => {
+    const choose = vi.fn()
+    render(<Menu label="文件操作" items={actions} trigger={<Trigger>文件</Trigger>} onAction={choose} />)
+    await userEvent.click(screen.getByRole('button'))
+    const item = await screen.findByRole('menuitem', { name: '保存' })
+    fireEvent.pointerCancel(item, { isPrimary: true, pointerId: 1, pointerType: 'mouse' })
+    await userEvent.click(item)
+    expect(choose).toHaveBeenCalledExactlyOnceWith('save')
+  })
+
   it('preserves editing menus inside context targets', () => {
     render(<Context label="操作" items={actions} onAction={vi.fn()}><input aria-label="名称" /></Context>)
     expect(fireEvent.contextMenu(screen.getByRole('textbox'))).toBe(true)

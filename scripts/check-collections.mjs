@@ -216,6 +216,9 @@ export async function checkCollections(browser, base, skin, touch = false) {
       }), { active: index, glass: skin === 'glass' })
       async function pullMenu() {
         const first = rows.first()
+        // The .98 opening transform temporarily changes the measured width.
+        // Compare both hit boxes at the same magnification.
+        await expect(popup).toHaveCSS('transform', 'none')
         const box = await first.boundingBox()
         const y = box.y + box.height / 2
         // Cross the edge in one event. The panel takes the pull even
@@ -324,7 +327,10 @@ export async function checkCollections(browser, base, skin, touch = false) {
       await page.mouse.move(opener.x + opener.width / 2, openerY)
       await expect(more).not.toHaveAttribute('data-held')
       await expect(more).not.toHaveAttribute('data-dk-glass-contact')
+      await rows.first().hover()
+      await expect(rows.first()).not.toHaveAttribute('data-held')
       await page.mouse.up()
+      await expect(card('menu').getByLabel('已收藏')).toHaveCount(0)
       if (await popup.isVisible()) await page.keyboard.press('Escape')
       await expect(popup).toHaveCount(0)
     }

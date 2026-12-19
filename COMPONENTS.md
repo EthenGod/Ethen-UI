@@ -36,6 +36,7 @@
 
 有明确列、排序与跨行选择时用 `DataTable`。搜索与详情组成的列表页仍用 `DataListPage`。表格需要 `label`、`rows`、`columns` 和返回稳定字符串的 `getRowKey`，不能把排序后的行号当作标识。
 
+- 让 `render` 和 `compare` 保持纯函数。大表中可复用未变的 `rows` 与 `columns`，这样切换勾选时可跳过单元格生成和排序。数据或列配置更新时传入相应的新数组。
 - 每个 `DataColumn<Row>` 提供 `id`、`label`、`render(row)`，用 `align` 统一表头和内容对齐。名称与编号默认 `start`，计量值用 `end`，短状态或图标可用 `center`。
 - 每列可选 `maxWidth`，同时限制表头与值的内容行宽，数字按 CSS 像素计算，也可用 `'18em'` 等 CSS 长度。例如张数列设置 `align: 'end', maxWidth: '10ch'`。单元格内边距另计，表格仍可分配额外空间。长文本自动换行，给排序按钮、单位和自定义控件留足最小宽度。
 - 提供 `compare(a,b)` 才能点表头按升降序排序。只有当前排序列显示箭头。组件只排序传入的行，不修改原数组。每列可设 `defaultSortDirection`，默认 `'ascending'`。切入该列时采用此方向，再次点击反转。
@@ -48,7 +49,7 @@
 `Calendar` 用于常驻月历，`DatePicker` 可直接键入或弹出同一月历。两者共用 `label`、`value` 与 `onChange`，或用 `defaultValue` 初始化。传有效的公历日期字符串 `YYYY-MM-DD`，清空用 `null`。无需转为 UTC 时间戳。`locale` 默认 `zh-CN`。
 
 - `minValue`、`maxValue` 包含边界。`isDateUnavailable(date)` 可排除休息日。两者都支持 `isDisabled` 和 `isReadOnly`。
-- 表单用 `DatePicker` 的 `name`、`isRequired`、`description`、`error`，需要受控弹层时传 `isOpen` 与 `onOpenChange`。点击年月日分段直接编辑，点击末段与日历图标之间的空白也可展开。方向键移动或调整日期分段，月历中 Enter 选取、Escape 关闭。
+- 表单用 `DatePicker` 的 `name`、`isRequired`、`description`、`error`，需要受控弹层时传 `isOpen` 与 `onOpenChange`。点击年月日分段直接编辑，点击框内斜杠、留白或日历图标可展开。方向键移动或调整日期分段，月历中 Enter 选取、Escape 关闭。
 - 悬停在年、月、日分段上滚动，上滚递增，下滚递减。悬停在月历标题上滚动，上滚看上月，下滚看下月。点击标题可按年浏览各月，用方向键移动、Enter 确认月份，Esc 返回。选择月份只定位日历，点选具体日期才更新字段。
 - 展厅「日历与日期选择」展开预览后可双向核对常驻月历和日期字段。玻璃版导出及相应类型使用 `Glass` 前缀。
 

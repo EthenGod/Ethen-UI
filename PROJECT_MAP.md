@@ -31,6 +31,13 @@
 | --- | --- |
 | scripts/stage-gallery.mjs | 按构建记录准备两站静态文件并核对实际下载包 |
 | src/index.ts、src/components/index.ts | 默认风格公共入口、HeroUI 与默认组合 |
+| src/components/heroui.css、tests/style-entries.test.ts | 默认控件使用的 HeroUI 样式入口与引用检查 |
+| src/collections/menu.tsx、popup.tsx | 两套菜单的触发、拖动交接、命令与弹层生命周期 |
+| src/collections/table.tsx | 列、排序、行重排与选择 |
+| src/collections/dates.tsx、date-digits.ts、day-motion.ts、month-reveal.ts | 日期分段、数字淡换、日格与月份切换 |
+| src/collections/collections.css、src/glass/collection-material.css | 共用几何与玻璃表面，独立玻璃入口为 src/glass/glass.css |
+| preview/gallery/collections.tsx、scripts/check-collections.mjs | 三组示例与展厅交互复验 |
+| scripts/check-component-performance.mjs、scripts/performance/check-table.mjs、renderer-metrics.mjs | 展厅分项性能、生产构建大表对照与共用计时口径 |
 | src/components/button.tsx、src/lib/button-actions.ts、src/lib/form-activation.tsx | 默认按钮入口、两套按钮的插槽与松手回调、空格触发表单的处理 |
 | src/components/collection-popover.tsx、src/lib/overlay-input.tsx | 选择和组合框的关闭、重开、焦点与滚动 |
 | src/components/tooltip.tsx、tooltip-group.tsx、tooltip-focus.tsx、tooltip-placement.ts、tooltip-target.ts | 两套提示的键盘滚动、相邻交接与定位 |

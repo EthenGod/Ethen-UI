@@ -169,6 +169,16 @@ export async function checkCollections(browser, base, skin, touch = false) {
       await expect(popup).toHaveCount(0)
       await expect(card('menu').getByLabel('已置顶')).toHaveCount(1)
       await expect(card('menu').getByLabel('已收藏')).toHaveCount(0)
+      // A press can also start on the opener. Its glass spring must yield
+      // before the enclosing card can capture the pointer.
+      await more.hover()
+      await page.mouse.down()
+      await contained()
+      await rows.last().hover()
+      await expect.poll(() => held(1)).toBe(true)
+      await page.mouse.up()
+      await expect(popup).toHaveCount(0)
+      await expect(card('menu').getByLabel('已置顶')).toHaveCount(0)
     }
     const table = card('table').getByRole('table', { name: '影集列表' })
     const count = table.getByRole('button', { name: '张数' })

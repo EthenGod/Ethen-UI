@@ -1006,6 +1006,7 @@ export function mountGlass(root, animate = true) {
     const buttonFrame = !native && target.closest('button,a[href]')?.parentElement
     gesture = {
       editor: anchored && editor.value ? editor : null,
+      menuTrigger: type === 'mouse' && target.closest('button:is([aria-haspopup="true"],[aria-haspopup="menu"])'),
       id,
       type,
       x,
@@ -1054,6 +1055,12 @@ export function mountGlass(root, animate = true) {
       dy = event.clientY - g.y
     if (!g.dragged) {
       if (Math.hypot(dx, dy) <= dragThreshold) return
+      // An open menu owns the drag through release. Capturing it on the
+      // button's frame would steal pointerup from the highlighted command.
+      if (g.menuTrigger && g.menuTrigger.getAttribute('aria-expanded') === 'true') {
+        endMotion(event, true)
+        return
+      }
       g.moved = true
       if (g.type === 'touch' && Math.abs(dy) > Math.abs(dx)) {
         endMotion(event, true)

@@ -2,7 +2,7 @@
 
 import { memo, useContext, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { parseDate, endOfMonth, type CalendarDate } from '@internationalized/date'
+import { parseDate, endOfMonth, toCalendar, toCalendarDate, type CalendarDate } from '@internationalized/date'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { I18nProvider, useLocale } from 'react-aria-components/I18nProvider'
 import { Calendar as AriaCalendar, CalendarStateContext, CalendarCell, CalendarGrid, Button } from 'react-aria-components/Calendar'
@@ -82,7 +82,16 @@ function Month() {
   const { locale, direction } = useLocale()
   const start = state.visibleRange.start
   // Browsing years does not change the field or move the day grid until a month is chosen.
-  const [year, setYear] = useState<CalendarDate | null>(null)
+  const [browsed, setYear] = useState<CalendarDate | null>(null)
+  // A controlled range can change while the year grid is visible. Never
+  // leave keyboard users in a year containing twelve disabled buttons.
+  const first = browsed?.set({ month: 1, day: 1 })
+  const last = browsed && endOfMonth(browsed.set({ month: browsed.calendar.getMonthsInYear(browsed) }))
+  const year = !browsed ? null
+    : first && state.maxValue && first.compare(state.maxValue) > 0 ? toCalendar(toCalendarDate(state.maxValue), start.calendar)
+    : last && state.minValue && last.compare(state.minValue) < 0 ? toCalendar(toCalendarDate(state.minValue), start.calendar)
+    : browsed
+  useLayoutEffect(() => { if (year !== browsed) setYear(year) }, [year, browsed])
   const view = year ?? start
   const previous = useRef(view)
   const lastYear = useRef(year)
@@ -99,7 +108,7 @@ function Month() {
   const title = parts.map(part => part.value).join('')
   const selected = state.value?.toString()
   const reveal = useMonthReveal(header, choosing, selected)
-  const travel = useMonthTravel(title, selected)
+  const travel = useMonthTravel(title, selected, state.isDisabled, state.minValue?.toString(), state.maxValue?.toString())
   useDayMotion(header, selected, title)
   const zh = locale.startsWith('zh')
   const outside = (first: CalendarDate, last: CalendarDate) =>
@@ -208,7 +217,9 @@ function Month() {
             const button = event.currentTarget
             travel.choose(button, () => {
               reveal(button)
-              state.setFocusedDate(month.set({ day: state.focusedDate.day }))
+              const target = month.set({ day: state.focusedDate.day })
+              state.setFocusedDate(state.minValue && target.compare(state.minValue) < 0 ? toCalendar(toCalendarDate(state.minValue), start.calendar) :
+                state.maxValue && target.compare(state.maxValue) > 0 ? toCalendar(toCalendarDate(state.maxValue), start.calendar) : target)
               setYear(null)
               state.setFocused(true)
             })

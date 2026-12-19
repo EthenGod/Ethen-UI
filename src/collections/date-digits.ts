@@ -2,14 +2,19 @@ import { useContext, useLayoutEffect, useRef } from 'react'
 import { ThemeMotionContext } from '../lib/theme-motion.js'
 
 // The real text stays in place. Only the aria-hidden ink moves.
-function line(host: HTMLElement, value: string) {
-  const row = host.ownerDocument.createElement('span')
-  for (const digit of value) {
-    const glyph = host.ownerDocument.createElement('span')
-    glyph.dataset.digit = digit
-    row.append(glyph)
+function line(host: HTMLElement, value: string, reuse?: HTMLElement | null) {
+  const row = reuse ?? host.ownerDocument.createElement('span')
+  row.removeAttribute('data-offset')
+  while (row.childElementCount > value.length) row.lastElementChild!.remove()
+  for (let i = 0; i < value.length; i++) {
+    const existing = row.children[i] as HTMLElement | undefined
+    const glyph = existing ?? host.ownerDocument.createElement('span')
+    glyph.removeAttribute('data-retained')
+    glyph.removeAttribute('style')
+    if (glyph.dataset.digit !== value[i]) glyph.dataset.digit = value[i]
+    if (!existing) row.append(glyph)
   }
-  host.append(row)
+  if (!row.parentNode) host.append(row)
   return row
 }
 
@@ -24,6 +29,13 @@ export function useDateDigits(text: string, figures: 'proportional' | 'tabular' 
   const reduced = useContext(ThemeMotionContext)
   const ref = useRef<HTMLSpanElement>(null)
   const previous = useRef(text)
+  const playing = useRef<Animation[]>([])
+  const spare = useRef<HTMLElement | null>(null)
+  function stop() {
+    for (const move of playing.current) move.cancel()
+    playing.current = []
+  }
+  useLayoutEffect(() => stop, [])
   const lastChange = useRef(-Infinity)
   useLayoutEffect(() => {
     const host = ref.current
@@ -32,14 +44,16 @@ export function useDateDigits(text: string, figures: 'proportional' | 'tabular' 
     if (!host) return
     if (reduced || before === text || !/^\d+$/.test(before) || !/^\d+$/.test(text) ||
       !host.animate || !CSS.supports('selector(:has(*))') || window.matchMedia?.('(prefers-reduced-motion: reduce), (forced-colors: active)').matches) {
+      stop()
       host.replaceChildren()
+      spare.current = null
       return
     }
 
     // Sample both sides of an interrupted blend before replacing either.
-    const current = host.lastElementChild ?? line(host, before)
-    const outgoing = current.previousElementSibling
-    const next = line(host, text)
+    const current = host.lastElementChild as HTMLElement | null ?? line(host, before)
+    const outgoing = current.previousElementSibling as HTMLElement | null
+    const next = line(host, text, spare.current)
     // Count fixed-width calendar slots from the right so both layers
     // follow the ones column as the month grows from 9 to 10 or back.
     const tabular = figures === 'tabular'
@@ -74,8 +88,13 @@ export function useDateDigits(text: string, figures: 'proportional' | 'tabular' 
         ? Number(getComputedStyle(current.children[j]).opacity)
         : 1
     })
-    const old = line(host, ' '.repeat(Math.max(before.length, text.length)))
-    host.replaceChildren(old, next)
+    // Sample live positions and reversal opacity first. Recycle the foreground
+    // as the retiring layer and keep at most one detached line for the next tick.
+    stop()
+    playing.current = moves
+    outgoing?.remove()
+    spare.current = outgoing
+    const old = line(host, before.padEnd(Math.max(before.length, text.length)), current)
     old.dataset.offset = String(-start)
     for (const [index, glyph] of Array.from(old.querySelectorAll('span')).entries()) {
       const i = index + start
@@ -106,7 +125,13 @@ export function useDateDigits(text: string, figures: 'proportional' | 'tabular' 
       ], { duration: 155, easing: 'cubic-bezier(.2,.8,.2,1)' }))
     }
     void Promise.allSettled(moves.map(move => move.finished)).then(() => {
-      if (host.lastElementChild === next) host.replaceChildren()
+      // Reused nodes are not a generation token. A cancelled promise may
+      // settle after a later wheel packet has brought the same node back.
+      if (playing.current === moves) {
+        stop()
+        host.replaceChildren()
+        spare.current = next
+      }
     })
   }, [text, reduced, figures])
   return ref

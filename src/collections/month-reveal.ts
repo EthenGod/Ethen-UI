@@ -18,7 +18,7 @@ const instant = () => window.matchMedia?.('(prefers-reduced-motion: reduce), (fo
 
 // Keep the real month buttons above the inert days until the selection
 // reaches its destination. A second choice can then take over mid-flight.
-export function useMonthTravel(title: string, value: string | undefined) {
+export function useMonthTravel(title: string, value: string | undefined, disabled: boolean, min?: string, max?: string) {
   const reduced = useContext(ThemeMotionContext)
   const pending = useRef<{ move: Animation; marker: HTMLElement } | null>(null)
   function cancel() {
@@ -30,7 +30,7 @@ export function useMonthTravel(title: string, value: string | undefined) {
     marker.parentElement?.removeAttribute('data-moving')
     marker.remove()
   }
-  useLayoutEffect(() => cancel, [title, value, reduced])
+  useLayoutEffect(() => cancel, [title, value, reduced, disabled, min, max])
 
   function choose(button: HTMLButtonElement, open: () => void) {
     const grid = button.parentElement!

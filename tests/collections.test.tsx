@@ -320,6 +320,21 @@ for (const [name, Menu, Trigger, Context, Table, Month, Picker] of [
     expect(screen.getByRole('button', { name: '4月' })).toBeDisabled()
   })
 
+  it('keeps the month grid navigable when new bounds exclude the displayed year', () => {
+    const fixture = (min?: string, max?: string) => <Month label="月历" defaultValue="2026-01-12"
+      minValue={min} maxValue={max} />
+    const { rerender, container } = render(fixture())
+    fireEvent.click(screen.getByRole('button', { name: '2026年1月' }))
+    fireEvent.click(screen.getByRole('button', { name: '下一年' }))
+    rerender(fixture('2025-06-01', '2025-08-18'))
+    expect(container.querySelector('.eu-month-title')).toHaveTextContent('2025年')
+    expect(container.querySelectorAll('.eu-month-options button:enabled')).toHaveLength(3)
+    rerender(fixture('2028-11-14', '2029-04-03'))
+    expect(container.querySelector('.eu-month-title')).toHaveTextContent('2028年')
+    expect(screen.getByRole('button', { name: '11月' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: '10月' })).toBeDisabled()
+  })
+
   it('submits civil dates unchanged across locales and clears a controlled date', () => {
     const form = (date: string | null) => <form><Picker label="日期" locale="en-US" value={date} name="opening" isReadOnly /></form>
     const { container, rerender } = render(form('2024-02-29'))

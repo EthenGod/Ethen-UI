@@ -18,13 +18,14 @@
     padding:var(--eu-calendar-pad);
   }
   .eu-month-departure,.eu-day-view[inert] { margin:var(--eu-calendar-pad,0); }
-  :scope .eu-data-table th { background:transparent; }
-  :scope .eu-data-table td {
-    border-top-color:color-mix(in srgb,var(--dk-border) 32%,transparent);
-  }
-  :scope .eu-row-check span { border-color:var(--dk-control-border); }
-  :scope .eu-row-check :checked + span {
-    color:var(--dk-solid-ink); background:var(--dk-solid); border-color:var(--dk-solid);
+  /* Resolve the material once at the frame. Keep row selectors local to the
+     shared table skin even when all the native rows change order. */
+  :scope .eu-table-frame {
+    --eu-table-head:transparent;
+    --eu-table-rule:color-mix(in srgb,var(--dk-border) 32%,transparent);
+    --eu-check-edge:var(--dk-control-border);
+    --eu-check-fill:var(--dk-solid);
+    --eu-check-ink:var(--dk-solid-ink);
   }
 
   .eu-day:is([data-selected],[data-departing]) > span::before { background:var(--eu-wash); }
@@ -40,7 +41,7 @@
 
   /* Keep native hits still. Ink, the today dot and the selection surface
      ride together, without putting a second transform on the background. */
-  .eu-row-check > span, .eu-day > span, .eu-month-options button > span,
+  .eu-row-check[data-dk-glass-motion] > span, .eu-day > span, .eu-month-options button > span,
   :scope .eu-command[data-dk-glass-motion]::before,
   :scope .eu-command[data-dk-glass-motion] > .eu-command-content {
     translate:var(--eu-cell-pull,none);
@@ -65,7 +66,7 @@
     }
   }
   .eu-row-check[data-dk-glass-contact] input:not(:checked) + span {
-    border-color:var(--dk-accent);
+    color:var(--dk-accent);
     background:var(--eu-nav-hover);
   }
 

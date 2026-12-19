@@ -80,7 +80,7 @@ const DataRow = memo(function DataRow({ cells, rowKey, label, selected, disabled
   }
   return <tr data-selected={selected || undefined} data-selectable={clickable || undefined}
     onClick={clickable ? selectRow : undefined}>
-    {label !== undefined && <td><Selection label={'选择' + label} checked={selected}
+    {label !== undefined && <td className="eu-check-cell"><Selection label={'选择' + label} checked={selected}
       disabled={disabled} onChange={() => onToggle(rowKey)} /></td>}
     {cells}
   </tr>
@@ -165,7 +165,7 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
   return <div className={'eu-table-frame ' + className}>
     <table className="eu-data-table" aria-label={label}>
       <thead><tr>
-        {getRowLabel && <th scope="col"><Selection label="选择全部可用行" checked={all || (count ? 'mixed' : false)}
+        {getRowLabel && <th scope="col" className="eu-check-cell"><Selection label="选择全部可用行" checked={all || (count ? 'mixed' : false)}
           disabled={!eligible.length} onChange={() => toggle(eligible, all)} /></th>}
         {columns.map(column => {
           const active = column.compare && order?.column === column.id ? order.direction : undefined

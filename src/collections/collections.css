@@ -99,7 +99,14 @@
 .eu-month-header button:is(:focus-visible,[data-focus-visible]),.eu-month-options button:focus-visible,
 .eu-day[data-focus-visible] > span::before { outline-color:var(--eu-nav-muted); }
 .eu-command[data-disabled], .eu-month-header button[data-disabled], .eu-date-picker[data-disabled],
-.eu-row-check:has(:disabled) { opacity:.5; cursor:default; }
+.eu-row-check input:disabled + span { opacity:.5; cursor:default; }
+.eu-row-check input:disabled { cursor:default; }
+
+/* Avoid retaining a separate print-only header layout for every detached
+   calendar grid in Chromium. Leave the UA print behavior untouched. */
+@media screen {
+  :where(.eu-data-table,.eu-month-grid) > thead { break-inside:auto; }
+}
 
 .eu-table-frame {
   max-width:100%; overflow:auto; scrollbar-width:thin;
@@ -107,15 +114,15 @@
 }
 .eu-data-table { width:100%; border-spacing:0; border-collapse:separate; text-align:start; color:inherit; font:inherit; }
 .eu-data-table th,.eu-data-table td { padding:0 12px; height:44px; text-align:start; vertical-align:middle; }
-.eu-data-table th { font-weight:500; color:var(--eu-nav-muted); background:var(--eu-nav-key); }
-.eu-data-table td { border-top:1px solid color-mix(in srgb,var(--eu-nav-border) 58%,transparent); }
+.eu-data-table th { font-weight:500; color:var(--eu-nav-muted); background:var(--eu-table-head,var(--eu-nav-key)); }
+.eu-data-table td { border-top:1px solid var(--eu-table-rule,color-mix(in srgb,var(--eu-nav-border) 58%,transparent)); }
 .eu-cell-content { overflow-wrap:anywhere; }
 .eu-data-table [data-align=end] { text-align:end; }
 .eu-data-table [data-align=end] > .eu-cell-content { margin-inline-start:auto; }
 .eu-data-table [data-align=center] > .eu-cell-content { margin-inline:auto; }
 .eu-data-table [data-align=center],.eu-data-table .eu-table-empty { text-align:center; }
 .eu-data-table .eu-table-empty { height:86px; color:var(--eu-nav-muted); }
-.eu-data-table :is(th,td):has(> .eu-row-check) { width:44px; padding:0; }
+.eu-data-table .eu-check-cell { width:44px; padding:0; }
 .eu-data-table button.eu-column-sort {
   display:inline-flex; align-items:center; justify-content:flex-start; gap:5px;
   position:relative; isolation:isolate; outline:none; box-sizing:border-box;
@@ -147,17 +154,18 @@
 .eu-row-check input { position:absolute; inset:0; margin:0; width:100%; height:100%; opacity:0; cursor:inherit; }
 .eu-row-check span {
   display:grid; place-items:center; width:18px; height:18px; box-sizing:border-box; pointer-events:none;
-  color:var(--accent-foreground,var(--eu-collection-paper)); border:1px solid var(--eu-nav-muted); border-radius:5px;
+  color:var(--eu-check-edge,var(--eu-nav-muted)); border:1px solid currentColor; border-radius:5px;
 }
 .eu-row-check :checked + span {
-  background:var(--eu-nav-tint); border-color:var(--eu-nav-tint);
+  background:var(--eu-check-fill,var(--eu-nav-tint)); color:var(--eu-check-fill,var(--eu-nav-tint));
 }
+.eu-row-check svg { color:var(--eu-check-ink,var(--accent-foreground,var(--eu-collection-paper))); }
 .eu-row-check path { stroke-dasharray:1.15; stroke-dashoffset:1.15; }
 .eu-row-check :checked + span path { stroke-dashoffset:0; }
 @media (any-hover:hover) {
   .eu-data-table tbody tr[data-selectable]:hover:not([data-selected],[data-eu-touch] *) { background:var(--eu-nav-hover); }
   .eu-data-table .eu-column-sort:hover:not([data-eu-touch] *)::after { background-color:var(--eu-nav-hover); }
-  .eu-row-check:hover:not([data-eu-touch] *) input:enabled + span { border-color:var(--eu-nav-tint); }
+  .eu-row-check:hover:not([data-eu-touch] *) input:enabled + span { color:var(--eu-nav-tint); }
 }
 
 .eu-date-picker { display:grid; gap:6px; width:100%; }
@@ -378,7 +386,7 @@
     transition:transform 190ms cubic-bezier(.28,.65,.22,1), stroke-dashoffset 190ms cubic-bezier(.28,.65,.22,1);
   }
   .eu-row-check span {
-    transition:outline-color 130ms ease, background-color 200ms cubic-bezier(0,0,.2,1), border-color 200ms cubic-bezier(0,0,.2,1);
+    transition:outline-color 130ms ease, background-color 200ms cubic-bezier(0,0,.2,1), color 200ms cubic-bezier(0,0,.2,1);
   }
   .eu-row-check path { transition:stroke-dashoffset 200ms cubic-bezier(.4,0,.2,1); }
   .eu-row-check :where(:checked) + span path { transition:stroke-dashoffset 150ms linear 15ms; }

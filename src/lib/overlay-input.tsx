@@ -1,6 +1,6 @@
 'use client'
 
-import { mergeRefs, useEffectEvent } from '@react-aria/utils'
+import { mergeRefs, runAfterTransition, useEffectEvent } from '@react-aria/utils'
 import { useCallback, useMemo, type ReactNode, type Ref } from 'react'
 import { usePreventScroll } from 'react-aria/usePreventScroll'
 
@@ -78,6 +78,8 @@ function focusFor(shell: HTMLElement, HtmlElement: typeof HTMLElement) {
   return targets
 }
 
+const noop = () => {}
+
 // Keep the shell in place for the exit animation and hit testing. The controls
 // it contains can no longer accept a press or submit their old form.
 function watchExit(shell: HTMLElement) {
@@ -141,6 +143,12 @@ function watchExit(shell: HTMLElement) {
   sync()
   return () => {
     observer.disconnect()
+    // Several transition properties may be cancelled together on detach.
+    // React Aria observes only the first cancellation directly on the node.
+    // Its public helper prunes disconnected targets on the next frame.
+    if (typeof window.requestAnimationFrame === 'function') queueMicrotask(() => {
+      if (!shell.isConnected) runAfterTransition(noop)
+    })
     // An outer dialog's delayed entry focus can run before the next-frame
     // focus restoration. Hand control back after detachment if it is still free.
     const parentTrigger = focus.parent

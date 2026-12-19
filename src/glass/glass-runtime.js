@@ -2,6 +2,7 @@
  * From commit 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. Press targets and edge reflection adapted; see SOURCES.md. */
 
 import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
+import { subscribePointerMoves } from './pointer-moves.js'
 import { normalMapsFor } from './normal-maps.js'
 import { mountSwitchWash } from './switch-wash.js'
 
@@ -9,12 +10,17 @@ import { mountSwitchWash } from './switch-wash.js'
 // subtree already registered with this root. A new row, a transfer across
 // bodies, and separate mutations inside any moved row still get processed.
 function reorderedRows(changes) {
-  let moved
+  let moved, added
   for (const change of changes) {
     if (change.target.localName !== 'tbody') continue
     for (const node of change.removedNodes) {
-      if (node.localName === 'tr' && node.parentNode === change.target) (moved ??= new Set()).add(node)
+      if (node.localName === 'tr' && node.parentNode === change.target && !added?.has(node)) {
+        (moved ??= new Set()).add(node)
+      }
     }
+    // A row inserted and immediately moved for the first time still needs
+    // registration. Child mutations have their own records.
+    for (const node of change.addedNodes) if (!moved?.has(node)) (added ??= new Set()).add(node)
   }
   return moved
 }
@@ -1620,35 +1626,30 @@ export function mountGlass(root, animate = true) {
     else queue()
   }
   // The cursor is native. Only the material light follows page input.
-  on(
-    document,
-    'pointermove',
-    (event) => {
-      if (contact && contact.id === event.pointerId && pointerPressInterrupted(event, window)) clear()
-      // A command and the surrounding panel share one optical plane.
-      // Keep its pressure through a crossing, including outside the panel.
-      if (menuDrags.get(document)?.id === event.pointerId) {
-        const target = gesture?.menuTarget
-        const surface = target?.closest('.eu-collection-popup') || target
-        if (surface && contact?.surface !== surface) press(surface, event.clientX, event.clientY, event.pointerId)
-        else if (!surface && contact?.id === event.pointerId) release(event)
-      }
-      if (contact && contact.id === event.pointerId) {
-        contact.x = event.clientX
-        contact.y = event.clientY
-        queue()
-      }
-      if (event.pointerType !== 'mouse' || !fine.matches) return
-      if (!owns(event.target) && !contact) {
-        if (point) clear()
-        return
-      }
-      mouse = true
-      point = { x: event.clientX, y: event.clientY }
+  cleanup.push(subscribePointerMoves(root, (event, local) => {
+    if (contact && contact.id === event.pointerId && pointerPressInterrupted(event, window)) clear()
+    // A command and the surrounding panel share one optical plane.
+    // Keep its pressure through a crossing, including outside the panel.
+    if (menuDrags.get(document)?.id === event.pointerId) {
+      const target = gesture?.menuTarget
+      const surface = target?.closest('.eu-collection-popup') || target
+      if (surface && contact?.surface !== surface) press(surface, event.clientX, event.clientY, event.pointerId)
+      else if (!surface && contact?.id === event.pointerId) release(event)
+    }
+    if (contact && contact.id === event.pointerId) {
+      contact.x = event.clientX
+      contact.y = event.clientY
       queue()
-    },
-    { passive: true },
-  )
+    }
+    if (event.pointerType !== 'mouse' || !fine.matches) return
+    if (!local && !contact) {
+      if (point) clear()
+      return
+    }
+    mouse = true
+    point = { x: event.clientX, y: event.clientY }
+    queue()
+  }))
   on(
     root,
     'pointerdown',
@@ -1737,6 +1738,7 @@ export function mountGlass(root, animate = true) {
     })
   pointer = {
     prune: () => {
+      if (modal && !modal.isConnected) modal = null
       if ([activeTarget, pulseTarget, material, contact?.surface].some(node => node && !node.isConnected)) clear()
     },
     refresh: (target) => {

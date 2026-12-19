@@ -1,14 +1,22 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { parseArgs } from 'node:util'
 import { chromium, expect } from '@playwright/test'
 import { build } from 'vite'
 import { elapsedMs, median, rendererProbe } from './renderer-metrics.mjs'
 
 // Compare compiled public entry points with identical application code, React
 // and Chromium. No fixture, counters or dependencies are added to the gallery.
-// node scripts/performance/check-table.mjs OLD_DIST NEW_DIST [PAIRS=5] [ROWS=1000]
-const [baseline, candidate, pairs = '5', rows = '1000'] = process.argv.slice(2)
+// node scripts/performance/check-table.mjs OLD_DIST NEW_DIST [PAIRS=5] [ROWS=1000] [--style glass] [--fresh-browser]
+const { positionals, values } = parseArgs({
+  allowPositionals: true,
+  options: { style: { type: 'string' }, 'fresh-browser': { type: 'boolean', default: false } },
+})
+const [baseline, candidate, pairs = '5', rows = '1000'] = positionals
+const styles = values.style === undefined ? ['default', 'glass'] : [values.style]
+assert(styles.every(style => style === 'glass' || style === 'default'), 'Choose --style glass or --style default')
+const isolate = values['fresh-browser']
 assert(baseline && candidate && Number.isInteger(+pairs) && +pairs > 0 && Number.isInteger(+rows) && +rows > 2)
 async function bundle(dir) {
   const { output } = await build({
@@ -35,8 +43,10 @@ async function bundle(dir) {
 
 const fonts = new Set(['NotoSansCJKsc-Regular.otf', 'open-sans-latin.woff2', 'noto-sans-mono-latin.woff2'])
 const versions = { baseline: await bundle(baseline), candidate: await bundle(candidate) }
-const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
-async function run(files, style) {
+const launch = () => chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
+const shared = isolate ? null : await launch()
+let version
+async function run(browser, files, style) {
   const page = await browser.newPage({ colorScheme: 'dark', viewport: { width: 1221, height: 1000 } })
   try {
     await page.route('http://table.test/**', route => {
@@ -89,15 +99,25 @@ async function run(files, style) {
 }
 try {
   const results = []
-  for (let pair = 0; pair < +pairs; pair++) for (const style of ['default', 'glass']) {
+  for (let pair = 0; pair < +pairs; pair++) for (const style of styles) {
     const row = { pair, style }
     const sides = Object.entries(versions)
-    for (const [side, files] of pair % 2 ? sides.reverse() : sides) row[side] = await run(files, style)
+    // A fresh process for each side separates warm-browser effects from
+    // changes in the fixture. Browser launch remains outside measured work.
+    for (const [side, files] of pair % 2 ? sides.reverse() : sides) {
+      const browser = shared ?? await launch()
+      try {
+        version = browser.version()
+        row[side] = await run(browser, files, style)
+      } finally {
+        if (!shared) await browser.close()
+      }
+    }
     results.push(row)
     console.error('completed', pair + 1, style)
   }
   const medians = {}
-  for (const style of ['default', 'glass']) {
+  for (const style of styles) {
     const samples = results.filter(row => row.style === style)
     medians[style] = {}
     for (const action of ['select', 'repeat', 'sort']) {
@@ -108,6 +128,6 @@ try {
       }
     }
   }
-  console.log(JSON.stringify({ browser: browser.version(), pairs: +pairs, rows: +rows,
+  console.log(JSON.stringify({ browser: version, freshBrowser: isolate, pairs: +pairs, rows: +rows,
     units: 'renderer ms and callback counts, repeat = six toggles', medians, results }, null, 2))
-} finally { await browser.close() }
+} finally { await shared?.close() }

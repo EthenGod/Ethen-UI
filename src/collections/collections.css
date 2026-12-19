@@ -392,7 +392,9 @@
   .eu-day > span[data-day-slide]::before {
     animation:eu-day-slide 205ms cubic-bezier(.24,.65,.25,1); transition:none;
   }
-  .eu-day[data-selected] > span[data-day-slide] { animation:eu-day-ink 185ms ease; }
+  /* Ink belongs to the cell. Replacing the span's arrival animation
+     would replay the last page offset each time a selection ends. */
+  .eu-day[data-selected]:has(> span[data-day-slide]) { animation:eu-day-ink 185ms ease; }
   .eu-collection-popup[data-exiting]:where(:has([data-day-slide])) {
     animation:eu-calendar-out 310ms ease-in both;
   }

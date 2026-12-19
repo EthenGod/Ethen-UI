@@ -1,7 +1,7 @@
 'use client'
 
-import { mergeRefs } from '@react-aria/utils'
-import { useMemo, type ReactNode, type Ref } from 'react'
+import { mergeRefs, useEffectEvent } from '@react-aria/utils'
+import { useCallback, useMemo, type ReactNode, type Ref } from 'react'
 import { usePreventScroll } from 'react-aria/usePreventScroll'
 
 /** Keep the original lock through the last visible frame of the portal. */
@@ -15,6 +15,49 @@ export function withScrollLock<T>(children: ReactNode | ((values: T) => ReactNod
     <OverlayScrollLock />
     {typeof children === 'function' ? children(values) : children}
   </>
+}
+
+// React Aria can defer virtual focus across a transition. While the modal
+// is already visible, Escape can still land on its trigger (or the body).
+// Stop bridging as soon as focus arrives. In-panel controls and nested
+// popovers then have their usual keyboard handling, including Escape.
+export function useDialogEntryEscape(onDismiss: () => void) {
+  const dismiss = useEffectEvent(onDismiss)
+  return useCallback((dialog: HTMLElement | null) => {
+    if (!dialog) return
+    const doc = dialog.ownerDocument
+    const origin = doc.activeElement
+    if (dialog.contains(origin)) return
+    let dismissed = false
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.isComposing || event.keyCode === 229 || event.defaultPrevented ||
+          (event.target !== origin && event.target !== doc.body) ||
+          !dialog.isConnected || dialog.closest('[data-exiting], [inert], [hidden], [aria-hidden="true"]')) return
+      event.preventDefault()
+      event.stopPropagation()
+      dismissed = true
+      dismiss()
+    }
+    const stop = () => {
+      doc.removeEventListener('keydown', escape, true)
+      dialog.removeEventListener('focusin', stop, true)
+    }
+    doc.addEventListener('keydown', escape, true)
+    dialog.addEventListener('focusin', stop, true)
+    return () => {
+      stop()
+      // Inert can have displaced the opener before FocusScope became
+      // active. Give normal restoration priority and never steal focus.
+      const win = doc.defaultView
+      if (!dismissed || !win || !(origin instanceof win.HTMLElement) || origin === doc.body) return
+      win.requestAnimationFrame(() => {
+        if (!dialog.isConnected && origin.isConnected && doc.activeElement === doc.body &&
+            !origin.closest('[data-exiting], [inert], [hidden], [aria-hidden="true"]')) {
+          origin.focus({ preventScroll: true })
+        }
+      })
+    }
+  }, [dismiss])
 }
 
 // An inline consumer ref can be replaced midway through the same exit.

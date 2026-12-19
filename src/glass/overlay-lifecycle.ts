@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useLayoutEffect, useRef } from 'react'
-import { focusWithoutScrolling, useEffectEvent } from '@react-aria/utils'
+import { focusWithoutScrolling } from '@react-aria/utils'
 
 const milliseconds = (value: string) => {
   const amount = Number.parseFloat(value) || 0
@@ -13,35 +13,6 @@ function longestTiming(properties: string, durations: string, delays: string) {
   const offsets = delays.split(',').map(milliseconds)
   return Math.max(0, ...properties.split(',').map((property, index) =>
     property.trim() && property.trim() !== 'none' ? lengths[index % lengths.length] + offsets[index % offsets.length] : 0))
-}
-
-// React Aria can defer virtual focus across a transition. While the modal
-// is already visible, Escape can still land on its trigger (or the body).
-// Stop bridging as soon as focus arrives. In-panel controls and nested
-// popovers then have their usual keyboard handling, including Escape.
-export function useDialogEntryEscape(onDismiss: () => void) {
-  const dismiss = useEffectEvent(onDismiss)
-  return useCallback((dialog: HTMLElement | null) => {
-    if (!dialog) return
-    const doc = dialog.ownerDocument
-    const origin = doc.activeElement
-    if (dialog.contains(origin)) return
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented ||
-          (event.target !== origin && event.target !== doc.body) ||
-          !dialog.isConnected || dialog.closest('[data-exiting], [inert], [hidden], [aria-hidden="true"]')) return
-      event.preventDefault()
-      event.stopPropagation()
-      dismiss()
-    }
-    const stop = () => {
-      doc.removeEventListener('keydown', escape, true)
-      dialog.removeEventListener('focusin', stop)
-    }
-    doc.addEventListener('keydown', escape, true)
-    dialog.addEventListener('focusin', stop)
-    return stop
-  }, [dismiss])
 }
 
 // Virtual activation can defer React Aria's focus until unrelated page transitions

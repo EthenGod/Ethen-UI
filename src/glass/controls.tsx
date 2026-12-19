@@ -11,7 +11,7 @@ import {
 } from 'react-aria-components'
 import { ButtonContext } from 'react-aria-components/Button'
 import { useButtonActions } from '../lib/button-actions.js'
-import { OverlayScrollLock, useOverlayInput } from '../lib/overlay-input.js'
+import { OverlayScrollLock, useDialogEntryEscape, useOverlayInput } from '../lib/overlay-input.js'
 import { usePortalReady } from '../lib/portal-host.js'
 import { SharedTooltip, SharedTooltipGroup } from '../components/tooltip-group.js'
 import { fieldMessage } from '../components/field-message.js'
@@ -19,7 +19,7 @@ import { pointerBeyondViewport, pointerLeftViewport, pointerPressInterrupted } f
 import { observePickerScroll } from './picker-scroll.js'
 import { ScrollArea } from '../components/scroll-area.js'
 import { SelectionPane, useGlassReducedMotion } from './glass.js'
-import { useDialogEntryEscape, useGlassOverlayAnimations } from './overlay-lifecycle.js'
+import { useGlassOverlayAnimations } from './overlay-lifecycle.js'
 import { bendLens, type LensAxis } from './lens-spring.js'
 
 const classes = (...values: (string | undefined | false)[]) => values.filter(Boolean).join(' ')

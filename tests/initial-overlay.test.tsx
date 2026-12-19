@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Button, DialogPanel, Popover, SelectField, Theme } from '../src/index.js'
 import { GlassDialog, GlassTheme } from '../src/glass/index.js'
 
@@ -55,5 +55,34 @@ describe('overlays already open when the theme mounts', () => {
     expect(selected).toEqual(['sunset'])
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
     expect(screen.getByRole('button', { name: /归档到/ })).toHaveTextContent('晚霞')
+  })
+})
+
+describe('Escape before dialog focus', () => {
+  it.each(['modal', 'drawer', 'glass'])('restores the %s opener if inert displaced focus to the body', async kind => {
+    const user = userEvent.setup()
+    function Example() {
+      const [open, setOpen] = useState(false)
+      const trigger = <button onClick={() => setOpen(true)}>预览封面</button>
+      const props = { open, onOpenChange: setOpen, title: '封面预览', children: <p>靠岸影集</p> }
+      return kind === 'glass'
+        ? <GlassTheme effects={false}>{trigger}<GlassDialog {...props} /></GlassTheme>
+        : <Theme>{trigger}<DialogPanel {...props} variant={kind === 'drawer' ? 'sheet' : 'dialog'} /></Theme>
+    }
+    render(<Example />)
+    const origin = screen.getByRole('button', { name: '预览封面' })
+    const focus = HTMLElement.prototype.focus
+    const deferred = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement, options) {
+      if (!this.closest('[role="dialog"]')) focus.call(this, options)
+    })
+    try {
+      await user.click(origin)
+      const dialog = await screen.findByRole('dialog', { name: '封面预览' })
+      origin.blur()
+      expect(document.body).toHaveFocus()
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(dialog).not.toBeInTheDocument())
+      await waitFor(() => expect(origin).toHaveFocus())
+    } finally { deferred.mockRestore() }
   })
 })

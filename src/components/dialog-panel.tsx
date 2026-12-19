@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, type ReactNode } from 'react'
+import { useDialogEntryEscape } from '../lib/overlay-input.js'
 import { cn } from '../lib/cn.js'
 import { Drawer } from './drawer.js'
 import { Modal } from './modal.js'
@@ -22,7 +23,8 @@ export interface DialogPanelProps {
 export function DialogPanel({ open, onOpenChange, title, description, variant = 'dialog',
   closeLabel = '关闭', children, actions, className }: DialogPanelProps) {
   const descriptionId = useId()
-  const surface = { className: cn('eu-dialog-panel', className), 'aria-describedby': description ? descriptionId : undefined }
+  const ref = useDialogEntryEscape(() => onOpenChange(false))
+  const surface = { ref, className: cn('eu-dialog-panel', className), 'aria-describedby': description ? descriptionId : undefined }
   const note = description && <p className="eu-dialog-panel__description" id={descriptionId}>{description}</p>
   if (variant === 'sheet') return <Drawer.Backdrop isOpen={open} onOpenChange={onOpenChange}>
     <Drawer.Content placement="right"><Drawer.Dialog {...surface}>

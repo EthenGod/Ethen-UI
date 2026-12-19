@@ -41,7 +41,7 @@
 
 `overlay-lifecycle.ts` 使用 React Aria Components 1.22.1 的公开 onEnter/onExit Promise 接口。核对的已安装实现为 `react-aria-components/dist/private/Modal.mjs` 与 `react-aria@3.53.1/dist/private/utils/animation.mjs`：上游分别检测 ModalOverlay 与 Modal 的 running 动画，不能依靠它发现尚为 pending 的 WebKit 动画或任意后代节点。
 
-`useDialogEntryEscape` 适配 React Aria 的虚拟焦点延迟。核对 `react-aria/dist/private/interactions/focusSafely.mjs` 与 `dialog/useDialog.mjs` 后，保留上游的聚焦时机。只在焦点尚未进入弹窗时处理落在原触发器或正文上的 Escape，首次聚焦或卸载即清除监听。
+`src/lib/overlay-input.tsx` 内的 `useDialogEntryEscape` 适配虚拟焦点延迟。核对 `react-aria/dist/private/interactions/focusSafely.mjs` 与 `react-aria/dist/private/dialog/useDialog.mjs` 后，保留上游的聚焦时机。只在焦点尚未进入弹窗时处理落在原控制项或正文上的 Escape，首次聚焦或卸载即清除监听。
 
 本层参考已采用的 `@heroui/react@3.2.8/dist/utils/use-overlay-exit-hold.js` 的原生动画等待策略。遮罩为独立 aria-hidden 节点，等待范围仅包括它和实际玻璃 Modal；同时接受 pending 状态，若浏览器下一帧才提供动画对象，则等待下一帧与实际结束信号。两层都完成后才释放退出 Promise，使用原生 finished Promise 与 React Aria 自身的同步卸载；CSS fill-mode 保持 both，不给镜片加 opacity=0。重新打开或卸载时释放旧等待与监听。
 

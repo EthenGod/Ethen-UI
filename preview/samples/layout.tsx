@@ -15,7 +15,6 @@ const styles = [{ value: 'default', label: '默认风格' }, { value: 'glass', l
 const buttonStates = [{ value: 'ready', label: '正常' }, { value: 'disabled', label: '禁用' }, { value: 'pending', label: '等待' }]
 const photoSource = 'https://science.nasa.gov/earth/earth-observatory/little-bahama-bank-89060/'
 const glassRevision = '6e2c8a657069e7e8a73dc69a2fae6f25241def5b'
-const dialogSelector = '[role="dialog"], [role="alertdialog"], dialog[open]'
 
 export type SampleFocus = 'style' | 'preview' | 'source' | 'format' | Pick<HTMLInputElement, 'selectionStart' | 'selectionEnd' | 'selectionDirection'>
 
@@ -40,9 +39,9 @@ export interface OverlayProps {
   children: ReactNode
 }
 
-function Print({ title, format, ref }: { title: string; format: string; ref?: (node: HTMLDivElement | null) => void }) {
+function Print({ title, format }: { title: string; format: string }) {
   const ratio = formats.find(item => item.id === format)?.ratio ?? 1.5
-  return <div ref={ref} className="eu-proof-print" style={{ '--proof-ratio': ratio } as CSSProperties}>
+  return <div className="eu-proof-print" style={{ '--proof-ratio': ratio } as CSSProperties}>
     <img src={coast} alt="从国际空间站俯瞰小巴哈马浅滩的沙脊、岛屿与珊瑚礁" width="1280" height="851" draggable={false} />
     <div className="eu-proof-titles">
       <span lang="en">Little Bahama Bank</span>
@@ -75,47 +74,12 @@ export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, ga
   usePreviewScene(library)
   const [layer, setLayer] = useState<'preview' | 'source' | null>(null)
   const nav = useRef<HTMLElement>(null)
-  const submittedFrom = useRef<Element | null>(null)
-  const restoreOnExit = useRef<HTMLElement | null>(null)
-  const previewContent = useCallback((node: HTMLDivElement | null) => {
-    const origin = restoreOnExit.current
-    if (node || !origin) return
-    restoreOnExit.current = null
-    requestAnimationFrame(() => {
-      const doc = origin.ownerDocument
-      if (origin.isConnected && doc.activeElement === doc.body && !doc.querySelector(dialogSelector)) {
-        origin.focus({ preventScroll: true })
-      }
-    })
-  }, [])
-  const preview = () => {
-    restoreOnExit.current = null
-    submittedFrom.current = nav.current?.ownerDocument.activeElement ?? null
-    setLayer('preview')
-  }
+  const preview = () => setLayer('preview')
   const close = useCallback((open: boolean) => {
     if (open) return
     if (library !== selectedLibrary) savedFocus.current = layer
     setLayer(null)
   }, [library, selectedLibrary, layer, savedFocus])
-  useLayoutEffect(() => {
-    if (layer !== 'preview') return
-    const doc = nav.current?.ownerDocument
-    if (!doc) return
-    // React Aria can defer focus while a submitted text field's software
-    // keyboard retracts. The opening field or body still receives Escape.
-    const dismissBeforeFocus = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229) return
-      if (doc.activeElement !== doc.body && doc.activeElement !== submittedFrom.current) return
-      const dialogs = doc.querySelectorAll(dialogSelector)
-      if (dialogs.length !== 1 || !dialogs[0].closest('.eu-proof-modal')) return
-      event.preventDefault()
-      if (submittedFrom.current instanceof HTMLElement) restoreOnExit.current = submittedFrom.current
-      close(false)
-    }
-    doc.addEventListener('keydown', dismissBeforeFocus)
-    return () => doc.removeEventListener('keydown', dismissBeforeFocus)
-  }, [layer, close])
   useLayoutEffect(() => {
     document.title = (glass ? '液态玻璃' : '默认风格') + ' · 影集封面 — Ethen UI'
     const navigation = nav.current
@@ -189,7 +153,7 @@ export function SampleLayout({ Form, Overlay, code, library, selectedLibrary, ga
       </main>
     </div>
     <Overlay title="封面预览" open={layer === 'preview'} onOpenChange={close}>
-      <Print title={form.title} format={form.format} ref={previewContent} />
+      <Print title={form.title} format={form.format} />
     </Overlay>
     <Overlay sheet title="实现与来源" open={layer === 'source'} onOpenChange={close}>
       <Sources glass={glass} code={code} />

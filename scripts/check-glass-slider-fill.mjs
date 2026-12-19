@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { pauseBeforeInput } from './browser-animation-sampling.mjs'
 
 async function checkSliderTravel(page, input, lens, plane) {
   // Pin the gallery to its visible-gutter width for the coordinate replay.
@@ -24,7 +25,7 @@ async function checkSliderTravel(page, input, lens, plane) {
       filter, id, shift: red && Number(mean.getAttribute('scale')) - Number(red.getAttribute('scale')),
     }
   })
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 200))
+  await pauseBeforeInput(page)
   const start = await frame()
   await page.mouse.click(x(.68), y)
   await expect(input).toHaveValue('68')
@@ -102,7 +103,7 @@ async function checkSliderTravel(page, input, lens, plane) {
   await expect.poll(() => plane.evaluate(e => getComputedStyle(e).backdropFilter)).toMatch(/blur\(0\.62px\)/)
   await expect.poll(async () => (await frame()).shift ?? 0).toBeGreaterThan(1)
   const held = await frame()
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 120))
+  await pauseBeforeInput(page)
   await page.mouse.move(x(.6), y - 44)
   await page.clock.runFor(160)
   const raised = await frame()
@@ -148,7 +149,7 @@ async function checkTouchTrack(browser, baseUrl) {
     const box = await rail.boundingBox(), x = box.x + box.width * .24, y = box.y + box.height / 2
     const read = () => rail.locator('.dk-slider-thumb').evaluate(el => parseFloat(el.style.translate))
     const cdp = await p.context().newCDPSession(p)
-    await p.clock.pauseAt(await p.evaluate(() => Date.now() + 180))
+    await pauseBeforeInput(p)
     const initial = await read()
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
     await p.clock.runFor(48)

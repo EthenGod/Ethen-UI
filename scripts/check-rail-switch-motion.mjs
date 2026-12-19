@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { pauseBeforeInput } from './browser-animation-sampling.mjs'
 
 function captureRailReversal(thumb) {
   return thumb.evaluate(async node => {
@@ -351,7 +352,7 @@ export async function checkGlassSwitchLens(browser, base) {
       let caught
       if (!reduce) {
         await expect.poll(async () => (await paint()).offset).toBeCloseTo(0, 1)
-        await p.clock.pauseAt(await p.evaluate(() => Date.now() + 160))
+        await pauseBeforeInput(p)
         const clock = await p.context().newCDPSession(p)
         await clock.send('Animation.enable')
         await clock.send('Animation.setPlaybackRate', { playbackRate: .04 })

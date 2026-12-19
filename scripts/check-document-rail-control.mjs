@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { pauseBeforeInput } from './browser-animation-sampling.mjs'
 
 function pageRailState() {
   const root = document.documentElement
@@ -88,7 +89,7 @@ export async function checkDocumentRailControl(browser, base) {
       // Keep the JavaScript idle deadline still while the real wheel input
       // and native CSS transition run. Then advance the deadline and check
       // that the gutter hides again without regaining pointer/focus control.
-      await p.clock.pauseAt(await p.evaluate(() => Date.now() + 120))
+      await pauseBeforeInput(p)
       let inactiveWheel
       try {
         await inactiveInput.send('Input.dispatchMouseEvent', {

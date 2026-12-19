@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { pauseBeforeInput } from './browser-animation-sampling.mjs'
 const geometry = rail => rail.evaluate(r => {
   const thumb = r.firstElementChild
   const style = getComputedStyle(thumb, '::before'), layer=getComputedStyle(r)
@@ -40,7 +41,7 @@ export async function checkGlassRailMaterial(browser, base) {
         await p.mouse.move(b.x+b.width*.24,b.y+Math.min(48,b.height/2))
         // Keep both native wheel events in one gesture even when the runner
         // spends a long time reading the first position and style.
-        await p.clock.pauseAt(await p.evaluate(() => Date.now() + 180))
+        await pauseBeforeInput(p)
         await p.mouse.wheel(0,120)
         await expect.poll(()=>view.evaluate(el=>el.scrollTop)).toBe(120)
         assert.equal((await geometry(rail)).opacity,0)

@@ -32,12 +32,13 @@
 | scripts/stage-gallery.mjs | 按构建记录准备两站静态文件并核对实际下载包 |
 | src/index.ts、src/components/index.ts | 默认风格公共入口、HeroUI 与默认组合 |
 | src/components/heroui.css、tests/style-entries.test.ts | 默认控件使用的 HeroUI 样式入口与引用检查 |
-| src/collections/menu.tsx、popup.tsx | 两套菜单的触发、拖动交接、命令与弹层生命周期 |
-| src/collections/table.tsx | 列、排序、行重排与选择 |
+| src/collections/menu.tsx、menu-press.ts、popup.tsx | 两套菜单的触发、拖动交接、命令与弹层生命周期 |
+| src/collections/table.tsx、table-motion.tsx | 列、双向稳定排序与选择，行重排前后测量和动画 |
 | src/collections/dates.tsx、date-digits.ts、day-motion.ts、month-reveal.ts | 日期分段、数字淡换、日格与月份切换 |
 | src/collections/collections.css、src/glass/collection-material.css | 共用几何与玻璃表面，独立玻璃入口为 src/glass/glass.css |
 | preview/gallery/collections.tsx、scripts/check-collections.mjs | 三组示例与展厅交互复验 |
 | scripts/check-component-performance.mjs、scripts/performance/check-table.mjs、renderer-metrics.mjs | 展厅分项性能、生产构建大表对照与共用计时口径 |
+| scripts/performance/check-overlay-retention.mjs | 展厅菜单与日期弹层反复开关后的节点和监听器计数 |
 | src/components/button.tsx、src/lib/button-actions.ts、src/lib/form-activation.tsx | 默认按钮入口、两套按钮的插槽与松手回调、空格触发表单的处理 |
 | src/components/collection-popover.tsx、src/lib/overlay-input.tsx | 选择和组合框的关闭、重开、焦点与滚动 |
 | src/components/tooltip.tsx、tooltip-group.tsx、tooltip-focus.tsx、tooltip-placement.ts、tooltip-target.ts | 两套提示的键盘滚动、相邻交接与定位 |
@@ -53,6 +54,7 @@
 | src/glass/controls.tsx、src/glass/slider.tsx | 玻璃输入控件、浮层与滑块 |
 | src/glass/overlay-lifecycle.ts | 等待真实进入/退出动画，持有滚动锁到卸载 |
 | src/glass/glass.css、material.css、glass-runtime.js | 玻璃样式入口、材质与可选运行时 |
+| src/glass/normal-maps.js、pointer-moves.js | 同一文档内的法线图复用与指针移动分发 |
 | src/glass/SOURCES.md | 原库固定来源、迁移与适配记录 |
 | src/layout/ | 默认分栏适配 |
 | src/recipes/ | 默认风格的完整页面组合 |

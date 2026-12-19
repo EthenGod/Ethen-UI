@@ -29,14 +29,17 @@ export function MenuPreview() {
       const direct = button.contains(event.target)
       if (!direct && (button.getAttribute('aria-expanded') !== 'true' ||
         event.target.closest('.eu-collection-popup'))) return
-      const rect = button.getBoundingClientRect()
-      const inside = (e: PointerEvent) => e.clientX >= rect.left && e.clientX < rect.right &&
-        e.clientY >= rect.top && e.clientY < rect.bottom
+      let rect: DOMRect | undefined = button.getBoundingClientRect()
+      const inside = (e: PointerEvent) => {
+        rect ??= button.getBoundingClientRect()
+        return e.clientX >= rect.left && e.clientX < rect.right && e.clientY >= rect.top && e.clientY < rect.bottom
+      }
       if (!direct && !inside(event)) return
       release()
       press = new AbortController()
       const options = { capture: true, signal: press.signal }
       button.setAttribute('data-held', '')
+      doc.addEventListener('scroll', () => { rect = undefined }, options)
       doc.addEventListener('pointermove', e => {
         if (e.pointerId !== event.pointerId) return
         button.toggleAttribute('data-held', !!(e.buttons & 1) && inside(e))

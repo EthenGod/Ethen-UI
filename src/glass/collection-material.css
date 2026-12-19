@@ -73,6 +73,19 @@
   :scope .eu-commands { padding:var(--dk-picker-padding); font:var(--dk-menu-item-size)/1.4 var(--dk-font); }
   :scope .eu-command-content { padding:6px 10px; gap:8px; }
   :scope .eu-command::before { inset:0; border-radius:var(--dk-radius); }
+  /* Keep the native release zones fixed at the panel edge. The visible
+     labels and washes still travel with the lens as the pointer leaves. */
+  .eu-collection-popup[data-dk-glass-motion] > .eu-commands {
+    transform-origin:inherit;
+    transform:var(--eu-menu-hit,none);
+  }
+  /* Use the exact row box during a panel pull. The rounded device-pixel
+     bounds of a transformed layer can reach into the adjacent padding. */
+  .eu-collection-popup[data-dk-glass-motion] .eu-command:not([data-dk-glass-contact]) { clip-path:inset(0); }
+  .eu-collection-popup[data-dk-glass-motion] .eu-command-content,
+  .eu-collection-popup[data-dk-glass-motion] .eu-command::before {
+    transform:var(--eu-menu-face,none);
+  }
   /* The spring already interpolates the whole pressed row. The keyboard
      highlight can still travel between commands when no pointer is down. */
   :scope .eu-command[data-dk-glass-motion]::before {

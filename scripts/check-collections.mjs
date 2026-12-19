@@ -182,10 +182,31 @@ export async function checkCollections(browser, base, skin, touch = false) {
         const scale = i !== active ? 1 : glass ? 1.012 : .975
         if (glass && i === active && getComputedStyle(row, '::before').translate !== getComputedStyle(face).translate) return false
         const wash = parseFloat(getComputedStyle(row, '::before').scale) || 1
-        const width = row.getBoundingClientRect().width
+        const panel = row.closest('.eu-collection-popup')
+        const zoom = glass ? parseFloat(getComputedStyle(panel).scale) || 1 : 1
+        const width = row.getBoundingClientRect().width * zoom
         return row.offsetHeight >= 44 && Math.abs(wash - scale) < .001 &&
           Math.abs(face.getBoundingClientRect().width / width - scale) < .001
       }), { active: index, glass: skin === 'glass' })
+      async function pullMenu() {
+        const first = rows.first()
+        const box = await first.boundingBox()
+        const y = box.y + box.height / 2
+        // Cross the edge in one event. The panel takes the pull even
+        // when no intermediate move landed in its padding.
+        await page.mouse.move(box.x - 64, y)
+        await expect(popup).toHaveAttribute('data-dk-glass-contact', '')
+        await expect.poll(() => held(-1)).toBe(true)
+        await expect.poll(() => popup.evaluate(el => {
+          const s = getComputedStyle(el)
+          return parseFloat(s.scale) > 1.016 && parseFloat(s.translate) < -1
+        })).toBe(true)
+        const hit = await first.boundingBox()
+        const face = await first.locator('.eu-command-content').boundingBox()
+        assert(Math.abs(hit.x - box.x) < .5 && Math.abs(hit.width - box.width) < .5)
+        assert(face.x < hit.x - 1 && face.width > hit.width + 1)
+        await expect(more).not.toHaveAttribute('data-dk-glass-contact', '')
+      }
       await rows.first().hover()
       await page.mouse.down()
       await expect.poll(() => held(0)).toBe(true)
@@ -201,6 +222,7 @@ export async function checkCollections(browser, base, skin, touch = false) {
       await expect.poll(() => held(1)).toBe(true)
       await popup.hover({ position: { x: 3, y: 20 } })
       await expect.poll(() => held(-1)).toBe(true)
+      if (skin === 'glass') await pullMenu()
       await rows.last().hover()
       await expect.poll(() => held(1)).toBe(true)
       await page.mouse.up()
@@ -216,7 +238,7 @@ export async function checkCollections(browser, base, skin, touch = false) {
         await expect(more).toHaveAttribute('data-dk-glass-contact', '')
         await rows.first().hover()
         await expect.poll(() => held(0)).toBe(true)
-        await expect(more).not.toHaveAttribute('data-dk-glass-contact', '')
+        await pullMenu()
         const box = await more.boundingBox()
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
         await expect(more).toHaveAttribute('data-dk-glass-contact', '')
@@ -236,6 +258,25 @@ export async function checkCollections(browser, base, skin, touch = false) {
       await page.mouse.up()
       await expect(popup).toHaveCount(0)
       await expect(card('menu').getByLabel('已置顶')).toHaveCount(0)
+      if (skin === 'glass') {
+        // Expansion must not move the first action under a stationary
+        // pointer on the right edge, even after its spring settles.
+        await more.hover()
+        await page.mouse.down()
+        await contained()
+        await rows.first().hover()
+        await expect.poll(() => held(0)).toBe(true)
+        const hit = await rows.first().boundingBox()
+        await page.mouse.move(hit.x + hit.width + 1, hit.y + hit.height / 2)
+        await expect.poll(() => popup.evaluate(el => parseFloat(getComputedStyle(el).scale))).toBeCloseTo(1.018, 3)
+        await expect.poll(() => held(-1)).toBe(true)
+        await page.mouse.up()
+        await expect(page.locator('.eu-collection-popup[data-dk-glass-motion]')).toHaveCount(0)
+        if (await popup.isVisible()) await page.keyboard.press('Escape')
+        await expect(popup).toHaveCount(0)
+        await expect(card('menu').getByLabel('已收藏')).toHaveCount(0)
+        await expect(card('menu').getByLabel('已置顶')).toHaveCount(0)
+      }
     }
     const table = card('table').getByRole('table', { name: '影集列表' })
     const count = table.getByRole('button', { name: '张数' })

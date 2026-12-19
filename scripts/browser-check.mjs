@@ -53,7 +53,7 @@ import { sampleAnimation, samplingRate } from './browser-animation-sampling.mjs'
 // Tests the shipped component gallery, never the Vite development server.
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const previewRoot = join(projectRoot, 'out')
-const artifactRoot = join(projectRoot, 'artifacts')
+const artifactRoot = process.env.ETHEN_BROWSER_ARTIFACTS ? resolve(process.env.ETHEN_BROWSER_ARTIFACTS) : join(projectRoot, 'artifacts')
 const offlinePath = join(previewRoot, 'Ethen-UI-Preview.html')
 assert(existsSync(join(previewRoot, 'index.html')), 'Run npm run build before browser verification.')
 assert(existsSync(offlinePath), 'The standalone offline preview is missing. Run npm run build:preview.')
@@ -1095,6 +1095,24 @@ try {
   await check('glass-popup-optics-and-reversal', async () => {
     await fresh(1226, 1180, baseUrl + '#glass')
     return checkGlassPopupPresence(page)
+  })
+
+  await check('glass-picker-alone-suspends-document-handle', async () => {
+    await fresh(1226, 950, baseUrl + '#glass')
+    const picker = page.locator('[data-component=glass-select] select').first()
+    const rail = page.locator('.eu-document-scrollbar')
+    await picker.hover()
+    await expect(rail).toHaveCSS('opacity', '1')
+    for (const input of ['pointer', 'keyboard']) {
+      if (input === 'pointer') await picker.click()
+      else await picker.press('Space')
+      await expect.poll(() => picker.evaluate(node => node.matches(':open'))).toBe(true)
+      await expect(rail).toHaveCSS('visibility', 'hidden')
+      await page.keyboard.press('Escape')
+      await expect(rail).toHaveCSS('opacity', '1')
+      await page.keyboard.press('Tab')
+      await expect(page.locator('html')).not.toHaveAttribute('data-eu-picker-target')
+    }
   })
 
   await check('glass-native-picker-dismisses-before-its-sheet', async () => {

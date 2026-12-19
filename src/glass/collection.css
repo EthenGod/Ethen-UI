@@ -1,25 +1,12 @@
-@import '../typography.css';
 @import './palette.css';
-@import "../components/device-layout.css";
 @import './theme.css';
-@import '../components/inline-direction.css';
-@import '../components/text-selection.css';
 @import './controls.css';
 @import './material.css';
 @import './adapters.css';
-@import '../components/scroll-area.css';
-@import '../components/icon-actions.css';
-@import "../navigation/navigation.css";
-@import "../collections/collections.css";
 @import "./collection-material.css";
-@import '../search/inline.css';
-@import '../search/spotlight.css';
-@import '../search/choice.css';
 @import './picker-scrollbar.css';
 @import './scrollbar.css';
 @import './skeleton.css';
-@import '../components/skeleton-wave.css';
-@import '../motion/motion.css';
 
 .eu-glass-theme { min-width: 0; }
 .eu-glass-theme[data-eu-glass-reduced='true'] .dk-glass-surface,

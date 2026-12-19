@@ -146,9 +146,9 @@ export async function checkGlassSwitchLens(browser, base) {
         mask: 'exclude', inFront: true, interactive: false, frostColor: 'rgba(0, 0, 0, 0)', pigmentFilter: 'none',
       })
       await expect(pigment).toHaveAttribute('aria-hidden', 'true')
-      // Hover reveals the page scrollbar and briefly recenters the gallery.
+      // Hover reveals the page scrollbar.
       // Wait for that unrelated transition before reading fixed track bounds.
-      await expect.poll(() => p.locator('html').evaluate(el =>
+      await expect.poll(() => p.locator('.eu-document-scrollbar').evaluate(el =>
         Number(getComputedStyle(el).getPropertyValue('--eu-doc-reveal')))).toBe(1)
       const handle=await lens.elementHandle()
       const bounds=await track.boundingBox()

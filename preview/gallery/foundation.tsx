@@ -9,7 +9,6 @@ import { Accordion, Avatar, Button, Card, Checkbox, Field, FieldGroup, Label, Mo
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '../../src/layout/index.js'
 import type { ShowcaseItem } from './types.js'
 import { SkeletonPreview } from './skeleton-preview.js'
-import './foundation.css'
 import './icon-motion.css'
 
 function ButtonsPreview() {

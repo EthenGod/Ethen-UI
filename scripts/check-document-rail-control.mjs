@@ -10,7 +10,7 @@ function pageRailState() {
     const { x, width } = node.getBoundingClientRect()
     return x + width / 2
   }
-  const style = getComputedStyle(root)
+  const style = getComputedStyle(rail)
   return {
     width: innerWidth, gap: parseFloat(style.getPropertyValue('--eu-doc-reveal')) * parseFloat(style.getPropertyValue('--eu-doc-rail')),
     alpha: Number(getComputedStyle(rail).opacity), hit: !rail.inert,
@@ -43,11 +43,13 @@ export async function checkDocumentRailControl(browser, base) {
       await p.mouse.move(-12, 180)
       await expect.poll(async () => (await state()).hit).toBe(false)
       const exit = await p.evaluate(() => {
-        const animation = document.documentElement.getAnimations().find(a => a.transitionProperty === '--eu-doc-reveal')
+        const rail = document.querySelector('.eu-document-scrollbar')
+        const owner = document.documentElement.dataset.euDocumentLayout === 'reserve' ? document.documentElement : rail
+        const animation = owner.getAnimations().find(a => a.transitionProperty === '--eu-doc-reveal')
         if (!animation) throw new Error('No document gutter exit')
         animation.pause()
         animation.currentTime = animation.effect.getTiming().duration / 2
-        return Number(getComputedStyle(document.documentElement).getPropertyValue('--eu-doc-reveal'))
+        return Number(getComputedStyle(rail).getPropertyValue('--eu-doc-reveal'))
       })
       const middle = await state()
       assert(exit > 0 && exit < 1)

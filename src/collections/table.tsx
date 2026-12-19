@@ -121,21 +121,23 @@ function useRowMotion(sort: TableSort | null, data: readonly unknown[]) {
     const rows = Array.from(section.rows)
     const positions = new Map(rows.map(row => [row, row.offsetTop]))
     if (changed && rows.length) {
-      // A long table can reorder thousands of rows. Only animate destinations
-      // in or just beyond the viewport, and avoid flying through multiple screens.
+      // Keep destinations within one full travel of the viewport. A visible
+      // row can move past the edge; dropping it immediately leaves a gap at
+      // its origin while the incoming row still occupies its destination.
       const first = positions.get(rows[0])!
       const origin = section.getBoundingClientRect().top - first
       const height = window.innerHeight
+      const reach = Math.min(300, height)
       const paths: RowPath[] = []
       for (const row of rows) {
         const top = positions.get(row)!
         const y = origin + top
-        if (y > height + 44 || y + row.offsetHeight < -44) continue
+        if (y > height + reach || y + row.offsetHeight < -reach) continue
         const style = current.has(row) ? getComputedStyle(row) : null
         const offset = style && style.transform !== 'none' ? new DOMMatrixReadOnly(style.transform).m42 : 0
         const delta = (previous.current.get(row) ?? top) + offset - top
         // Distant arrivals should not sweep across an entire viewport.
-        const near = Math.abs(delta) <= Math.min(300, height)
+        const near = Math.abs(delta) <= reach
         paths.push({ row, top, height: row.offsetHeight,
           delta: near ? delta : Math.sign(delta) * 10,
           opacity: near ? Number(style?.opacity ?? 1) : 0,

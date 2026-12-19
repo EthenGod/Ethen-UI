@@ -222,6 +222,11 @@ export async function checkCollections(browser, base, skin, touch = false) {
     await expect(all.locator('+ span')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     await expect(table.locator('th[aria-sort=ascending]')).toHaveText('影集')
     await expect(table.locator('th:not([aria-sort]) .eu-column-sort svg')).toHaveCount(0)
+    // Put the header and first row just inside the viewport. The selected
+    // row travels below the fold and must not disappear on the first frame.
+    if (!touch) await table.evaluate(node => window.scrollBy({
+      top: node.getBoundingClientRect().top - (window.innerHeight - 100), behavior: 'instant',
+    }))
     // Sample committed row movement before a slow renderer can finish the transition.
     await table.evaluate(node => {
       const observer = new MutationObserver(() => {
@@ -257,7 +262,7 @@ export async function checkCollections(browser, base, skin, touch = false) {
     const movingRows = await table.evaluate(node => node.movingRows)
     if (touch) assert.equal(movingRows, 0)
     else {
-      assert(movingRows > 0)
+      assert.equal(movingRows, 4)
       assert(await table.evaluate(node => node.readable), 'sorting eclipsed or stacked row labels')
     }
     await expect(table.locator('[aria-sort]')).toHaveAttribute('aria-sort', 'descending')

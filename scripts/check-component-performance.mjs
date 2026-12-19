@@ -2,10 +2,12 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium, expect } from '@playwright/test'
+import { elapsedMs, median, rendererProbe, statKeys } from './performance/renderer-metrics.mjs'
 
 // Run against two already built production galleries, not the development server.
-// node scripts/check-component-performance.mjs BASELINE CANDIDATE [PAIRS=3]
-const [base, candidate, count = '3'] = process.argv.slice(2)
+// node scripts/check-component-performance.mjs BASELINE CANDIDATE [PAIRS=3] [--collections]
+const collections = process.argv.includes('--collections')
+const [base, candidate, count = '3'] = process.argv.slice(2).filter(arg => arg !== '--collections')
 assert(base && candidate && /^\d+$/.test(count) && +count > 0)
 const launch = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
 const visual = process.env.ETHEN_PERF_SCREENSHOTS
@@ -92,6 +94,47 @@ const dates = async (scope, page) => {
   await page.keyboard.press('Enter')
   await expect(field).toHaveValue(tomorrow.toISOString().slice(0, 10))
 }
+// Keep the full-gallery coverage check even for this focused run. The extra
+// actions use the same mounted cards as the basic keyboard scenarios.
+const collectionActions = {
+  menu,
+  'menu-drag': async (scope, page) => {
+    await button(scope, '更多照片操作').hover()
+    await page.mouse.down()
+    const popup = page.locator('.eu-collection-popup')
+    await expect(popup).toBeVisible()
+    await page.waitForTimeout(320)
+    const first = await page.getByRole('menuitem').first().boundingBox()
+    const last = await page.getByRole('menuitem').last().boundingBox()
+    for (const box of [first, last, { ...last, x: last.x - last.width }, first, last]) {
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 3 })
+    }
+    await page.mouse.up()
+    await expect(scope.getByLabel('已置顶')).toHaveCount(1)
+  },
+  table,
+  'table-select': async scope => {
+    const all = scope.getByLabel('选择全部可用行')
+    await all.press('Space')
+    await expect(scope.locator('tbody tr[data-selected]')).toHaveCount(4)
+  },
+  dates,
+  'dates-edit': async (scope, page) => {
+    await scope.getByRole('spinbutton').last().focus()
+    for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowUp')
+    await expect(scope.locator('input[hidden][name=opening]')).toHaveValue('2026-12-26')
+  },
+  'dates-browse': async (scope, page) => {
+    await scope.locator('.eu-date-open').press('Enter')
+    await expect(page.locator('.eu-day[data-selected]')).toBeFocused()
+    await page.locator('.eu-month-title').click()
+    await page.waitForTimeout(510)
+    await page.locator('.eu-month-options button').nth(3).click()
+    await expect(page.locator('.eu-month-title')).toContainText('4月')
+    await page.waitForTimeout(510)
+    await page.keyboard.press('Escape')
+  },
+}
 const navigation = async scope => {
   await press(scope, '下一页')
   await expect(scope.getByRole('status')).toContainText('风口')
@@ -167,14 +210,12 @@ const scenarios = {
   },
 }
 const tick = page => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
-const values = async session => Object.fromEntries((await session.send('Performance.getMetrics')).metrics.map(({ name, value }) => [name, value]))
-const statKeys = ['TaskDuration', 'ScriptDuration', 'LayoutDuration', 'RecalcStyleDuration']
 async function run(root, style, pair, side) {
-  const context = await browser.newContext({ viewport: { width: 1221, height: 1000 }, colorScheme: 'dark', reducedMotion: visual ? 'reduce' : 'no-preference' })
+  const context = await browser.newContext({ viewport: { width: 1221, height: 1000 }, colorScheme: 'dark', timezoneId: 'UTC', reducedMotion: visual ? 'reduce' : 'no-preference' })
   try {
     const page = await context.newPage()
-    const cdp = await context.newCDPSession(page)
-    await cdp.send('Performance.enable')
+    if (collections) await page.clock.setFixedTime(new Date('2026-12-19T10:00:00Z'))
+    const metrics = await rendererProbe(page)
     const url = new URL(root)
     url.hash = style
     url.searchParams.set('mode', 'dark')
@@ -183,24 +224,37 @@ async function run(root, style, pair, side) {
     const ids = await page.locator('[data-component]').evaluateAll(els => els.map(node => node.getAttribute('data-component')))
     assert.deepEqual([...ids].sort(), Object.keys(scenarios[style]).filter(id => !['spotlight','inline'].includes(id)).sort(), 'every gallery card must have a recorded interaction')
     const results = {}
-    for (const [name, action] of Object.entries(scenarios[style])) {
-      const card = ids.includes(name) ? page.locator('[data-component="' + name + '"]') : page.locator('main')
+    if (collections) {
+      await page.evaluate(() => document.fonts.ready)
+      await page.waitForTimeout(600)
+    }
+    for (const [name, action] of Object.entries(collections ? collectionActions : scenarios[style])) {
+      const id = collections ? (style === 'glass' ? 'glass-' : '') + name.split('-')[0] : name
+      const card = ids.includes(id) ? page.locator('[data-component="' + id + '"]') : page.locator('main')
       await card.first().evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
       await tick(page)
-      await page.waitForTimeout(220)
-      if (visual && pair === 0 && ids.includes(name)) {
+      await page.waitForTimeout(collections ? 420 : 220)
+      if (visual && pair === 0 && ids.includes(id)) {
         await card.locator('.eu-suite-stage').screenshot({ path: join(visual, side + '-' + style + '-' + name + '.png'), animations: 'disabled' })
       }
-      const before = await values(cdp)
+      const before = await metrics()
       try { await action(card, page) } catch (error) { throw new Error(style + '/' + name + ' pair ' + pair, { cause: error }) }
       await tick(page)
-      const after = await values(cdp)
-      results[name] = Object.fromEntries(statKeys.map(key => [key, (after[key] - before[key]) * 1000]))
+      if (collections) {
+        // Include closing/reordering and prevent their work leaking into the next case.
+        await expect(page.locator('.eu-collection-popup')).toHaveCount(0)
+        await page.waitForTimeout(420)
+      }
+      const after = await metrics()
+      results[name] = elapsedMs(before, after)
+    }
+    if (collections) {
+      const cases = Object.values(results)
+      results.total = Object.fromEntries(statKeys.map(key => [key, cases.reduce((sum, row) => sum + row[key], 0)]))
     }
     return results
   } finally { await context.close() }
 }
-const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]
 try {
   const samples = []
   for (let pair = 0; pair < +count; pair++) {
@@ -214,10 +268,10 @@ try {
     samples.push(row)
     process.stderr.write('completed pair ' + (pair + 1) + '\n')
   }
-  const medianMs = Object.fromEntries(Object.entries(scenarios).map(([style, items]) => [
+  const medianMs = Object.fromEntries(Object.entries(samples[0].base).map(([style, items]) => [
     style, Object.fromEntries(Object.keys(items).map(name => [name, Object.fromEntries(['base', 'candidate'].map(side => [
       side, Object.fromEntries(statKeys.map(k => [k, median(samples.map(row => row[side][style][name][k]))])),
     ]))])),
   ]))
-  console.log(JSON.stringify({ browser: browser.version(), pairs: +count, reducedMotion: Boolean(visual), units: 'cumulative renderer CPU milliseconds; not input-to-display delay or GPU time', medianMs, samples }, null, 2))
+  console.log(JSON.stringify({ browser: browser.version(), pairs: +count, collections, reducedMotion: Boolean(visual), units: 'cumulative renderer milliseconds (ThreadTime is thread CPU time, TaskDuration is elapsed time in tasks), excluding GPU and presentation delay', medianMs, samples }, null, 2))
 } finally { await browser.close() }

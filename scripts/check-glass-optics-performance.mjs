@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { chromium } from '@playwright/test'
 
-// Compare two production previews: node scripts/check-glass-optics-performance.mjs BASELINE CANDIDATE [REPEATS]
-const [baseline, candidate, repeatArg = '3'] = process.argv.slice(2)
+// Compare two production previews: node scripts/check-glass-optics-performance.mjs BASELINE CANDIDATE [REPEATS] [--collections]
+const collections = process.argv.includes('--collections')
+const [baseline, candidate, repeatArg = '3'] = process.argv.slice(2).filter(arg => arg !== '--collections')
 const repeats = Number(repeatArg)
 assert(baseline && candidate && Number.isInteger(repeats) && repeats > 0, 'Supply both preview URLs and a positive repeat count.')
 const launch = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
@@ -32,7 +33,7 @@ async function init(page) {
       if(start!==undefined){
         times.delete(this)
         const {width,height}=image, stage=state.stage
-        state.render.push({stage,width,height,ms:performance.now()-start})
+        state.render.push({stage,width,height,ms:performance.now()-start,pointer:!!this.canvas.closest('.dk-light-overlay')})
         if(state.capture) state.hashes.push(crypto.subtle.digest('SHA-256',image.data).then(bytes=>({
           stage,width,height,hash:Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
         })))
@@ -82,6 +83,37 @@ async function openDialog(p) {
   await p.waitForTimeout(160)
   return {uri,visibleMs}
 }
+// Read the mounted canvases too. A copied texture doesn't pass through
+// putImageData, and the rendered pixels can differ from raw source data.
+async function collectionTextures(page) {
+  await page.setViewportSize({ width: 1143, height: 1261 })
+  await page.mouse.move(2, 2)
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
+  await setStage(page, 'collections')
+  const hashes = {}
+  for (const selector of ['.eu-photo-more', '.eu-row-check', '.eu-date-open']) {
+    const control = page.locator(selector).first()
+    // Effects are attached by IntersectionObserver. The very first hover
+    // must arrive after this particular card has mounted its light overlay.
+    await page.waitForFunction(selector =>
+      document.querySelector(selector)?.closest('.eu-lg-theme')?.querySelector(':scope > .dk-light-overlay'), selector)
+    await control.hover()
+    await page.waitForFunction(selector =>
+      document.querySelector(selector)?.closest('.eu-lg-theme')
+        ?.querySelector(':scope > .dk-light-overlay[data-on] .dk-light-sheen')?.width >= 400, selector)
+    hashes[selector] = await control.evaluate(async element => {
+      const overlay = element.closest('.eu-lg-theme').querySelector(':scope > .dk-light-overlay')
+      return Promise.all(Array.from(overlay.querySelectorAll('canvas'), async canvas => {
+        const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+        const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', data))
+        return [canvas.width, canvas.height, Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')]
+      }))
+    })
+    assert.equal(hashes[selector].length, 3)
+  }
+  const work = await take(page, 'collections')
+  return { hashes, rasters: work.render.filter(entry => entry.pointer).length }
+}
 async function run(root,color,dpr,includeDialog) {
   const context=await browser.newContext({viewport:{width:1221,height:1000},deviceScaleFactor:dpr,colorScheme:color,reducedMotion:'no-preference'})
   try {
@@ -122,6 +154,7 @@ async function run(root,color,dpr,includeDialog) {
     })
     assert(Object.values(controls).every(Boolean), 'Slider, switch and navigation must expose their real normal maps')
     const out={startup,light,textures,lightDelay,controls}
+    if (collections && !includeDialog) out.collections = await collectionTextures(p)
     if(includeDialog){
       await setStage(p,'cold')
       out.cold=await openDialog(p)
@@ -146,6 +179,10 @@ try {
     assert.deepEqual(b.textures,a.textures,'Pointer pixels changed at '+key(color,dpr))
     assert.deepEqual(b.controls,a.controls,'Slider, switch or navigation maps changed at '+key(color,dpr))
     lightResults[key(color,dpr)]={before:sum(a.light.render),after:sum(b.light.render),beforeDelay:a.lightDelay,afterDelay:b.lightDelay,pixelEqual:true}
+    if (collections) {
+      assert.deepEqual(b.collections.hashes, a.collections.hashes, 'Copied light pixels changed at ' + key(color, dpr))
+      lightResults[key(color, dpr)].collectionRasters = { before: a.collections.rasters, after: b.collections.rasters }
+    }
   }
   const pairs=[]
   for(let i=0;i<repeats;i++){

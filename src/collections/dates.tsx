@@ -1,6 +1,7 @@
 'use client'
 
 import { useContext, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { parseDate, endOfMonth, type CalendarDate } from '@internationalized/date'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { I18nProvider, useLocale } from 'react-aria-components/I18nProvider'
@@ -55,8 +56,10 @@ function DatePart({ segment }: Pick<DateSegmentProps, 'segment'>) {
   const field = useContext(DateFieldStateContext)!
   const ref = useWheelStep<HTMLSpanElement>(direction => {
     if (field.isDisabled || field.isReadOnly || !segment.isEditable) return null
-    return () => direction < 0 ? field.increment(segment.type) : field.decrement(segment.type)
-  })
+    // React Aria cycles the rendered segment value. Commit this step before
+    // another wheel packet can read the same value in the same frame.
+    return () => flushSync(() => direction < 0 ? field.increment(segment.type) : field.decrement(segment.type))
+  }, 'continuous')
   const ink = useDateDigits(segment.isPlaceholder ? '' : segment.text)
   const part = <DateSegment className="eu-date-part" ref={ref} segment={segment} />
   if (!segment.isEditable) return part

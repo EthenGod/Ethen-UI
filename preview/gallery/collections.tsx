@@ -126,13 +126,23 @@ export function DatesPreview({ enlarged }: { enlarged?: boolean }) {
     stage.addEventListener('touchend', stopAdjustedTap, { passive: false })
     return () => stage.removeEventListener('touchend', stopAdjustedTap)
   }, [])
+  function changeDate(next: string | null) {
+    if (date === next) return
+    // Let the new digit lead if the previous blend hasn't finished painting.
+    const tearoff = demo.current?.querySelector('.eu-example-tearoff')
+    const blending = tearoff?.getAnimations?.({ subtree: true }).some(
+      motion => 'animationName' in motion && motion.animationName === 'eu-digit-fade',
+    )
+    tearoff?.toggleAttribute('data-rapid', blending)
+    setDate(next)
+  }
   const month = date ? String(Number(date.slice(5, 7))) : ''
   return <div ref={demo} className="eu-example-dates">
     {!enlarged && <div aria-hidden="true" className="eu-example-tearoff">
       <span><Digit value={month.at(-2) ?? ''} /><Digit value={month.at(-1) ?? ''} />月</span>
       <strong><Digit value={date?.at(-2) ?? ''} /><Digit value={date?.at(-1) ?? '—'} /></strong>
     </div>}
-    <DatePicker label="展览日期" value={date} onChange={setDate} name="opening" />
+    <DatePicker label="展览日期" value={date} onChange={changeDate} name="opening" />
     {enlarged && <Calendar label="展览月历" value={date} onChange={setDate} />}
   </div>
 }

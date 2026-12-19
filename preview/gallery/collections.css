@@ -86,15 +86,16 @@
   }
   .eu-suite-root:not([data-reduce-motion=true]) .eu-example-asset [role=status] svg { animation:eu-collection-in 155ms ease-out; }
   .eu-suite-root:not([data-reduce-motion=true]) .eu-tearoff-digit { transition:width 170ms ease; }
+  .eu-example-tearoff[data-rapid] { --eu-digit-delay:-103ms; }
   .eu-suite-root:not([data-reduce-motion=true]) .eu-tearoff-digit [data-previous] {
     position:relative;
   }
   .eu-suite-root:not([data-reduce-motion=true]) .eu-tearoff-digit [data-previous] > span {
-    animation:eu-digit-fade 145ms ease-in-out;
+    animation:eu-digit-fade 145ms ease-in-out var(--eu-digit-delay,0ms);
   }
   .eu-suite-root:not([data-reduce-motion=true]) .eu-tearoff-digit [data-previous]::before {
     content:attr(data-previous); position:absolute; inset:0; opacity:0;
-    animation:eu-digit-fade 145ms ease-in-out reverse;
+    animation:eu-digit-fade 145ms ease-in-out var(--eu-digit-delay,0ms) reverse;
   }
 }
 .eu-suite-stage.eu-show-table { padding:14px; }

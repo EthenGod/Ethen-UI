@@ -1,8 +1,11 @@
 import { useLayoutEffect, useRef } from 'react'
 
-// Only claim an actionable vertical wheel gesture. Preserve independent mouse
-// notches, but don't apply a change for each frame of trackpad inertia.
-export function useWheelStep<T extends HTMLElement>(resolve: (direction: number, event: WheelEvent) => (() => void) | null) {
+// Page navigation filters trackpad inertia. Editable numbers instead consume
+// successive steps of the same gesture, including variable pixel deltas.
+export function useWheelStep<T extends HTMLElement>(
+  resolve: (direction: number, event: WheelEvent) => (() => void) | null,
+  mode: 'page' | 'continuous' = 'page',
+) {
   const ref = useRef<T>(null)
   const gesture = useRef({ distance: 0, last: -Infinity, turned: false, direction: 0, step: 0 })
   useLayoutEffect(() => {
@@ -36,14 +39,15 @@ export function useWheelStep<T extends HTMLElement>(resolve: (direction: number,
       state.direction = sign
       state.last = now
       event.preventDefault()
-      if (state.turned) return
-      state.distance += discrete ? 40 : pixels
+      if (mode === 'page' && state.turned) return
+      state.distance += discrete ? 40 : Math.min(pixels, 40)
       if (state.distance < 40) return
-      state.turned = true
+      state.distance -= 40
+      state.turned = mode === 'page'
       change()
     }
     node.addEventListener('wheel', wheel, { passive: false })
     return () => node.removeEventListener('wheel', wheel)
-  }, [resolve])
+  }, [resolve, mode])
   return ref
 }

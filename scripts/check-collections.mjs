@@ -373,17 +373,35 @@ export async function checkCollections(browser, base, skin, touch = false) {
           delete el.stopSampling
         }
       })
-      for (const key of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown']) {
+      for (const [index, key] of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown'].entries()) {
         await page.keyboard.press(key)
         const frame = await ink.evaluate(el => {
           const rows = Array.from(el.children)
           const alpha = digit => getComputedStyle(digit).visibility === 'hidden' ? 0 : Number(getComputedStyle(digit).opacity)
-          return [rows.length, alpha(rows.at(-1).firstChild), rows.reduce((sum, row) => sum + alpha(row.lastChild), 0)]
+          return [rows.length, alpha(rows.at(-1).firstChild), rows.reduce((sum, row) => sum + alpha(row.lastChild), 0),
+            alpha(rows.at(-1).lastChild)]
         })
         assert(frame[0] === 2 && frame[1] === 1 && Math.abs(frame[2] - 1) < .01, JSON.stringify(frame))
+        if (index) assert(frame[3] >= .8, 'old digit dominated an interrupted blend: ' + frame)
       }
       await ink.evaluate(el => el.stopSampling())
       await expect(dayPart).toHaveAttribute('aria-valuenow', '20')
+      await expect(ink.locator(':scope > span')).toHaveCount(0)
+      // Consecutive wheel packets can arrive before the browser paints.
+      // Read both the spinbutton and the visible digit after every packet.
+      const steps = await dayPart.evaluate(el => {
+        const ink = el.nextElementSibling
+        return [-24, -16, -62, -51, -40, 11, 29, 51, 62, 40].map((deltaY, i) => {
+          const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY })
+          Object.defineProperty(event, 'timeStamp', { value: 16 * i })
+          el.dispatchEvent(event)
+          const digit = ink.lastElementChild?.lastElementChild
+          const value = Number(el.getAttribute('aria-valuenow'))
+          const readable = !digit || (digit.dataset.digit === String(value % 10) && Number(getComputedStyle(digit).opacity) >= .8)
+          return event.defaultPrevented && (i < 2 || readable) ? value : null
+        })
+      })
+      assert.deepEqual(steps, [20, 21, 22, 23, 24, 24, 23, 22, 21, 20])
       await expect(ink.locator(':scope > span')).toHaveCount(0)
       for (const day of ['12', '21', '31', '01', '18']) {
         await page.keyboard.type(day)

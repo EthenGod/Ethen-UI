@@ -4,7 +4,7 @@
 
 先用 `git status --short --branch` 和 `git rev-parse HEAD` 核对分支与提交。PR #28 之后的 `work/menu-table-calendar` 增加操作菜单、数据表格、日历与日期选择。私有预览 v39 的 `411c3d4` 是这一轮性能对照起点。工作分支提交、预览和两处正式展厅分别登记。
 
-- 在 展厅 `#default` 与 `#glass` 搜索「操作菜单」「数据表格」「日历与日期选择」。[组件手册](COMPONENTS.md#操作菜单)列出值格式和受控边界，[复验清单](docs/MAINTENANCE.md#操作菜单数据表格与日历)按交互归类，[验证索引](VALIDATION.md)记录实测版本与环境。
+- 在展厅 `#default` 与 `#glass` 搜索「操作菜单」「数据表格」「日历与日期选择」。[组件手册](COMPONENTS.md#操作菜单)列出值格式和受控边界，[复验清单](docs/MAINTENANCE.md#操作菜单数据表格与日历)按交互归类，[验证索引](VALIDATION.md)记录实测版本与环境。
 - [私有展厅](https://ethen-ui-gallery.ethengod.chatgpt.site/)与 [GitHub Pages](https://ethengod.github.io/Ethen-UI/) 均与主线合并独立。
 - [仓库](https://github.com/EthenGod/Ethen-UI)：先核对 `git rev-parse HEAD`。不要把工作分支、主分支和在线展厅当成同一版本。
 - [项目地图](PROJECT_MAP.md)、[维护约定](docs/MAINTENANCE.md)、[开放问题](docs/handoff/ISSUES.md)：分别查位置、长期契约和未验证边界。

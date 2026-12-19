@@ -3,6 +3,7 @@ import { Star, Pin, PinOff, StarOff, Image as Photo } from 'lucide-react'
 import { ShellButton } from '../shell/skin.js'
 import { ActionMenu, ContextMenu } from '../../src/collections/menu.js'
 import { DataTable, type DataColumn } from '../../src/collections/table.js'
+import { pointerLeftViewport, pointerPressInterrupted } from '../../src/lib/pointer-boundary.js'
 import { useDateDigits } from '../../src/collections/date-digits.js'
 import { Calendar, DatePicker } from '../../src/collections/dates.js'
 import coast from '../samples/little-bahama-bank.jpg'
@@ -17,6 +18,8 @@ export function MenuPreview() {
     const button = more.current
     if (!button) return
     const doc = button.ownerDocument
+    const win = doc.defaultView
+    if (!win) return
     let press: AbortController | undefined
     const release = () => {
       button.removeAttribute('data-held')
@@ -42,12 +45,18 @@ export function MenuPreview() {
       doc.addEventListener('scroll', () => { rect = undefined }, options)
       doc.addEventListener('pointermove', e => {
         if (e.pointerId !== event.pointerId) return
+        // A drag can return from the panel, but a window exit ends the
+        // physical press even if the browser never delivers pointerup.
+        if (pointerPressInterrupted(e, win)) return release()
         button.toggleAttribute('data-held', !!(e.buttons & 1) && inside(e))
+      }, options)
+      doc.addEventListener('pointerout', e => {
+        if (e.pointerId === event.pointerId && pointerLeftViewport(e, win)) release()
       }, options)
       const end = (e: PointerEvent) => { if (e.pointerId === event.pointerId) release() }
       doc.addEventListener('pointerup', end, options)
       doc.addEventListener('pointercancel', end, options)
-      doc.defaultView?.addEventListener('blur', release, { signal: options.signal })
+      win.addEventListener('blur', release, { signal: options.signal })
     }
     doc.addEventListener('pointerdown', start, true)
     return () => { doc.removeEventListener('pointerdown', start, true); release() }

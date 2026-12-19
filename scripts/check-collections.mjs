@@ -193,6 +193,9 @@ export async function checkCollections(browser, base, skin, touch = false) {
         el.querySelector('img').style.cssText = image
       }, original)
 
+      // Keep the opener and menu in the same viewport. Hovering a command
+      // near the fold can otherwise scroll its opener out of the window.
+      await more.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
       // Press, cross to a sibling, leave the list, re-enter and release.
       // Both themes move the content with its wash while keeping the hit target still.
       await more.click()
@@ -270,6 +273,7 @@ export async function checkCollections(browser, base, skin, touch = false) {
         await expect.poll(() => held(0)).toBe(true)
         await pullMenu()
         const box = await more.boundingBox()
+        assert(box.y >= 0 && box.y + box.height <= page.viewportSize().height)
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
         await expect(more).toHaveAttribute('data-dk-glass-contact', '')
         await expect.poll(() => held(-1)).toBe(true)
@@ -307,6 +311,22 @@ export async function checkCollections(browser, base, skin, touch = false) {
         await expect(card('menu').getByLabel('已收藏')).toHaveCount(0)
         await expect(card('menu').getByLabel('已置顶')).toHaveCount(0)
       }
+      // A window exit, unlike a menu exit, ends the press. Returning with
+      // the button still down must not resurrect just the CSS shrink.
+      await more.hover()
+      await page.mouse.down()
+      await contained()
+      await expect(more).toHaveAttribute('data-held', '')
+      const opener = await more.boundingBox()
+      const openerY = opener.y + opener.height / 2
+      await page.mouse.move(-16, openerY)
+      await expect(more).not.toHaveAttribute('data-held')
+      await page.mouse.move(opener.x + opener.width / 2, openerY)
+      await expect(more).not.toHaveAttribute('data-held')
+      await expect(more).not.toHaveAttribute('data-dk-glass-contact')
+      await page.mouse.up()
+      if (await popup.isVisible()) await page.keyboard.press('Escape')
+      await expect(popup).toHaveCount(0)
     }
     const table = card('table').getByRole('table', { name: '影集列表' })
     const count = table.getByRole('button', { name: '张数' })
@@ -847,27 +867,31 @@ export async function checkCollections(browser, base, skin, touch = false) {
       await click(popup.locator('.eu-day:not([data-outside-month])').filter({ hasText: /^31$/ }))
       await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2027-05-31')
       await expect(popup).toHaveCount(0)
-      // Pick again before the first frame of entry. Without an independent
-      // exit, an immediate reversal can unmount the popup in the same commit.
-      await launch.evaluate(button => {
-        const observer = new MutationObserver(() => {
-          const panel = document.querySelector('.eu-collection-popup')
-          if (!panel) return
-          const cells = panel.querySelectorAll('.eu-day:not([data-outside-month])')
-          const day = [...cells].find(cell => cell.textContent === '28')
-          if (!day) return
-          observer.disconnect()
-          panel.addEventListener('animationstart', event => {
-            if (event.animationName === 'eu-day-slide') button.travelled = true
+      // Reverse before the first paint, then after entry has started.
+      // The moving day must be painted and the whole popup must unmount.
+      for (const [day, delay] of [['28', 0], ['29', 80]]) {
+        await launch.evaluate((button, { day, delay }) => {
+          button.travelled = false
+          const observer = new MutationObserver(() => {
+            const panel = document.querySelector('.eu-collection-popup')
+            const cells = panel?.querySelectorAll('.eu-day:not([data-outside-month])')
+            const next = cells && [...cells].find(el => el.textContent === day)
+            if (!next) return
+            observer.disconnect()
+            panel.addEventListener('animationstart', event => {
+              if (event.animationName === 'eu-day-slide') button.travelled = true
+            })
+            if (delay) setTimeout(() => next.click(), delay)
+            else next.click()
           })
-          day.click()
-        })
-        observer.observe(document.body, { childList: true, subtree: true })
-      })
-      await click(calendarIcon)
-      await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2027-05-28')
-      await expect(popup).toHaveCount(0)
-      assert(await launch.evaluate(button => button.travelled), 'early pick did not animate')
+          observer.observe(document.body, { childList: true, subtree: true })
+        }, { day, delay })
+        await click(calendarIcon)
+        await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2027-05-' + day)
+        await expect(popup).toHaveCount(0)
+        assert(await launch.evaluate(button => button.travelled && !button.closest('[inert]')),
+          'early pick did not animate or release the background after ' + delay + 'ms')
+      }
     }
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
     assert.deepEqual(errors, [])

@@ -3,6 +3,7 @@ import { Star, Pin, PinOff, StarOff, Image as Photo } from 'lucide-react'
 import { ShellButton } from '../shell/skin.js'
 import { ActionMenu, ContextMenu } from '../../src/collections/menu.js'
 import { DataTable, type DataColumn } from '../../src/collections/table.js'
+import { useDateDigits } from '../../src/collections/date-digits.js'
 import { Calendar, DatePicker } from '../../src/collections/dates.js'
 import coast from '../samples/little-bahama-bank.jpg'
 import './collections.css'
@@ -98,11 +99,11 @@ export function TablePreview() {
 }
 
 // A stable slot per decimal place keeps an unchanged digit completely still.
-function Digit({ value }: { value: string }) {
-  const [frame, setFrame] = useState({ current: value, previous: value })
-  if (value !== frame.current) setFrame({ current: value, previous: frame.current })
-  return <span className="eu-tearoff-digit" data-empty={!value || undefined}>
-    <span key={value} data-previous={frame.previous !== value ? frame.previous : undefined}><span>{value}</span></span>
+function TearoffDigits({ value }: { value: string }) {
+  const ink = useDateDigits(value, 'tabular')
+  return <span className="eu-tearoff-digits" data-short={value.length < 2 || undefined}>
+    <span>{value}</span>
+    <span className="eu-date-ink" ref={ink} aria-hidden="true" />
   </span>
 }
 
@@ -126,23 +127,13 @@ export function DatesPreview({ enlarged }: { enlarged?: boolean }) {
     stage.addEventListener('touchend', stopAdjustedTap, { passive: false })
     return () => stage.removeEventListener('touchend', stopAdjustedTap)
   }, [])
-  function changeDate(next: string | null) {
-    if (date === next) return
-    // Let the new digit lead if the previous blend hasn't finished painting.
-    const tearoff = demo.current?.querySelector('.eu-example-tearoff')
-    const blending = tearoff?.getAnimations?.({ subtree: true }).some(
-      motion => 'animationName' in motion && motion.animationName === 'eu-digit-fade',
-    )
-    tearoff?.toggleAttribute('data-rapid', blending)
-    setDate(next)
-  }
   const month = date ? String(Number(date.slice(5, 7))) : ''
   return <div ref={demo} className="eu-example-dates">
     {!enlarged && <div aria-hidden="true" className="eu-example-tearoff">
-      <span><Digit value={month.at(-2) ?? ''} /><Digit value={month.at(-1) ?? ''} />月</span>
-      <strong><Digit value={date?.at(-2) ?? ''} /><Digit value={date?.at(-1) ?? '—'} /></strong>
+      <span><TearoffDigits value={month} />月</span>
+      <strong><TearoffDigits value={date?.slice(-2) ?? '—'} /></strong>
     </div>}
-    <DatePicker label="展览日期" value={date} onChange={changeDate} name="opening" />
+    <DatePicker label="展览日期" value={date} onChange={setDate} name="opening" />
     {enlarged && <Calendar label="展览月历" value={date} onChange={setDate} />}
   </div>
 }

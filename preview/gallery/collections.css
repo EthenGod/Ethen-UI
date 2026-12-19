@@ -61,11 +61,12 @@
 .eu-example-tearoff > * { display:flex; justify-content:center; font-variant-numeric:tabular-nums; }
 .eu-example-tearoff > span { background:var(--eu-wash,color-mix(in srgb,var(--eu-nav-tint) 14%,transparent)); padding:4px; font-size:var(--eu-type-caption); }
 .eu-example-tearoff strong { padding:3px; font-size:28px; font-weight:550; }
-.eu-tearoff-digit { width:1ch; }
-.eu-tearoff-digit[data-empty] { width:0; }
-.eu-example-tearoff > span .eu-tearoff-digit:last-child { margin-inline-end:.25em; }
-.eu-tearoff-digit > span { display:grid; }
-@keyframes eu-digit-fade { from { opacity:0; } to { opacity:1; } }
+.eu-tearoff-digits { position:relative; width:2ch; }
+.eu-tearoff-digits[data-short] { width:1ch; }
+.eu-example-tearoff > span .eu-tearoff-digits { margin-inline-end:.25em; }
+.eu-tearoff-digits .eu-date-ink { font:inherit; font-variant-numeric:inherit; }
+.eu-tearoff-digits .eu-date-ink > span { justify-content:flex-end; }
+.eu-tearoff-digits:has(.eu-date-ink:not(:empty)) > span:first-child { visibility:hidden; }
 @media (prefers-reduced-motion:no-preference) {
   .eu-suite-root:not([data-reduce-motion=true]) .eu-photo-more-face {
     transition:transform var(--eu-enter,var(--dk-fast)) var(--eu-spring,ease-out),
@@ -85,18 +86,7 @@
     transition:--eu-photo-open 230ms cubic-bezier(.28,.04,.22,1);
   }
   .eu-suite-root:not([data-reduce-motion=true]) .eu-example-asset [role=status] svg { animation:eu-collection-in 155ms ease-out; }
-  .eu-suite-root:not([data-reduce-motion=true]) .eu-tearoff-digit { transition:width 170ms ease; }
-  .eu-example-tearoff[data-rapid] { --eu-digit-delay:-103ms; }
-  .eu-suite-root:not([data-reduce-motion=true]) .eu-tearoff-digit [data-previous] {
-    position:relative;
-  }
-  .eu-suite-root:not([data-reduce-motion=true]) .eu-tearoff-digit [data-previous] > span {
-    animation:eu-digit-fade 145ms ease-in-out var(--eu-digit-delay,0ms);
-  }
-  .eu-suite-root:not([data-reduce-motion=true]) .eu-tearoff-digit [data-previous]::before {
-    content:attr(data-previous); position:absolute; inset:0; opacity:0;
-    animation:eu-digit-fade 145ms ease-in-out var(--eu-digit-delay,0ms) reverse;
-  }
+  .eu-suite-root:not([data-reduce-motion=true]) .eu-tearoff-digits { transition:width 170ms ease; }
 }
 .eu-suite-stage.eu-show-table { padding:14px; }
 .eu-show-table .eu-lg-content { padding:14px; }

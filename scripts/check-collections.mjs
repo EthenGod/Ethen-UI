@@ -24,6 +24,24 @@ export async function checkCollections(browser, base, skin, touch = false) {
     const more = card('menu').getByRole('button', { name: '更多照片操作' })
     await more.waitFor()
     await page.evaluate(() => document.fonts.ready)
+    if (skin === 'default') {
+      // Measure visible faces, not the extended hit areas or status halo.
+      const corners = await page.locator('.eu-show-profile-card').evaluate(card => {
+        const box = card.getBoundingClientRect()
+        return [
+          ['.eu-show-profile-avatar', 'top', 'left'],
+          ['.eu-show-profile-online', 'top', 'right'],
+          ['.eu-show-profile-tag', 'bottom', 'left'],
+          ['.card__footer button', 'bottom', 'right'],
+        ].map(([selector, y, x]) => {
+          const face = card.querySelector(selector).getBoundingClientRect()
+          return [selector, Math.abs(box[y] - face[y]), Math.abs(box[x] - face[x])]
+        })
+      })
+      for (const [, a, b] of corners) {
+        assert(Math.abs(a - b) < .5 && Math.abs(b - corners[0][2]) < .5, JSON.stringify(corners))
+      }
+    }
     const area = card('menu').getByRole('group', { name: '照片操作' })
     if (touch) await click(more)
     else {
@@ -382,26 +400,52 @@ export async function checkCollections(browser, base, skin, touch = false) {
             alpha(rows.at(-1).lastChild)]
         })
         assert(frame[0] === 2 && frame[1] === 1 && Math.abs(frame[2] - 1) < .01, JSON.stringify(frame))
-        if (index) assert(frame[3] >= .8, 'old digit dominated an interrupted blend: ' + frame)
+        if (index) assert(frame[3] > .5 && frame[3] < .94, 'expected a readable blend: ' + frame)
       }
       await ink.evaluate(el => el.stopSampling())
       await expect(dayPart).toHaveAttribute('aria-valuenow', '20')
       await expect(ink.locator(':scope > span')).toHaveCount(0)
       // Consecutive wheel packets can arrive before the browser paints.
-      // Read both the spinbutton and the visible digit after every packet.
-      const steps = await dayPart.evaluate(el => {
-        const ink = el.nextElementSibling
-        return [-24, -16, -62, -51, -40, 11, 29, 51, 62, 40].map((deltaY, i) => {
+      // The field and tear-off must follow each step without skipping the blend.
+      const { steps, blends } = await dayPart.evaluate(el => {
+        const layers = [el.nextElementSibling, el.closest('.eu-example-dates').querySelector('strong .eu-date-ink')]
+        const alpha = glyph => Number(getComputedStyle(glyph).opacity)
+        const steps = [-24, -16, -62, -51, -40, 11, 29, 51, 62, 40].map((deltaY, i) => {
+          const before = el.getAttribute('aria-valuenow')
           const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY })
           Object.defineProperty(event, 'timeStamp', { value: 16 * i })
           el.dispatchEvent(event)
-          const digit = ink.lastElementChild?.lastElementChild
-          const value = Number(el.getAttribute('aria-valuenow'))
-          const readable = !digit || (digit.dataset.digit === String(value % 10) && Number(getComputedStyle(digit).opacity) >= .8)
-          return event.defaultPrevented && (i < 2 || readable) ? value : null
+          const value = el.getAttribute('aria-valuenow')
+          const readable = layers.every(layer => {
+            if (value === before) return true
+            const [old, next] = layer.children
+            const digit = next?.lastElementChild
+            return digit?.dataset.digit === value.at(-1) && old.lastElementChild.dataset.digit === before.at(-1) &&
+              (i === 1 || (alpha(digit) >= .5 && alpha(digit) <= .68))
+          })
+          return event.defaultPrevented && readable ? Number(value) : null
         })
+        const blends = layers.map(layer => {
+          const moves = layer.getAnimations({ subtree: true })
+          const frames = [0, 35, 75, 150].map(t => {
+            for (const move of moves) {
+              move.pause()
+              move.currentTime = t
+            }
+            const [old, next] = layer.children
+            return [alpha(next.firstElementChild), alpha(old.lastElementChild), alpha(next.lastElementChild)]
+          })
+          for (const move of moves) move.finish()
+          return frames
+        })
+        return { steps, blends }
       })
       assert.deepEqual(steps, [20, 21, 22, 23, 24, 24, 23, 22, 21, 20])
+      for (const frames of blends) {
+        assert(frames.every(([tens, old, next]) => tens === 1 && Math.abs(old + next - 1) < .01), JSON.stringify(frames))
+        const [a, b, c, end] = frames.map(frame => frame[2])
+        assert(.5 <= a && a < b && b < .9 && b < c && c < end && end === 1, JSON.stringify(frames))
+      }
       await expect(ink.locator(':scope > span')).toHaveCount(0)
       for (const day of ['12', '21', '31', '01', '18']) {
         await page.keyboard.type(day)

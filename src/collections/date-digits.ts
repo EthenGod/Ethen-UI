@@ -1,7 +1,7 @@
 import { useContext, useLayoutEffect, useRef } from 'react'
 import { ThemeMotionContext } from '../lib/theme-motion.js'
 
-// Keep the editable value owned by DateSegment. Only the aria-hidden ink moves.
+// The real text stays in place. Only the aria-hidden ink moves.
 function line(host: HTMLElement, value: string) {
   const row = host.ownerDocument.createElement('span')
   for (const digit of value) {
@@ -13,18 +13,18 @@ function line(host: HTMLElement, value: string) {
   return row
 }
 
-function sample(row: Element, origin: number) {
-  return Array.from(row.children, el => ({
+function sample(row: Element, origin: number, tabular: boolean) {
+  return Array.from(row.children, (el, index) => ({
     digit: el.getAttribute('data-digit') ?? '',
-    x: el.getBoundingClientRect().left - origin,
-    alpha: el.hasAttribute('data-retained') ? 0 : Number(getComputedStyle(el).opacity),
+    x: tabular ? index - row.childElementCount : el.getBoundingClientRect().left - origin,
   }))
 }
 
-export function useDateDigits(text: string) {
+export function useDateDigits(text: string, figures: 'proportional' | 'tabular' = 'proportional') {
   const reduced = useContext(ThemeMotionContext)
   const ref = useRef<HTMLSpanElement>(null)
   const previous = useRef(text)
+  const lastChange = useRef(-Infinity)
   useLayoutEffect(() => {
     const host = ref.current
     const before = previous.current
@@ -40,38 +40,58 @@ export function useDateDigits(text: string) {
     const current = host.lastElementChild ?? line(host, before)
     const outgoing = current.previousElementSibling
     const next = line(host, text)
-    const origin = host.getBoundingClientRect().left
-    const prior = sample(current, origin)
-    const older = outgoing ? sample(outgoing, origin) : []
-    const targets = Array.from(next.children, el => el.getBoundingClientRect().left - origin)
-    const initial = outgoing ? .82 : 0
-    const fade = { duration: outgoing ? 65 : 145, easing: outgoing ? 'ease-out' : 'ease-in-out', fill: 'both' } as const
+    // Count fixed-width calendar slots from the right so both layers
+    // follow the ones column as the month grows from 9 to 10 or back.
+    const tabular = figures === 'tabular'
+    const unit = tabular ? 'ch' : 'px'
+    const origin = tabular ? 0 : host.getBoundingClientRect().left
+    const prior = sample(current, origin, tabular)
+    const older = outgoing ? sample(outgoing, origin, tabular) : []
+    const targets = sample(next, origin, tabular)
+    // Keep most of the new shape readable at wheel speed, but leave room
+    // for a visible blend. As input slows, return to the full transition.
+    const now = Number(host.ownerDocument.timeline?.currentTime ?? performance.now())
+    const interval = now - lastChange.current
+    lastChange.current = now
+    const speed = outgoing ? Math.min(1, Math.max(0, (145 - interval) / 125)) : 0
+    const initial = outgoing ? .52 + .10 * speed : 0
+    const fade = {
+      duration: 145 - 45 * speed,
+      easing: outgoing ? 'cubic-bezier(.3,.08,.36,1)' : 'ease-in-out',
+      fill: 'both',
+    } as const
+    // Read the live opacity only for a reversal to a still visible glyph.
+    const previousOffset = Number(outgoing?.getAttribute('data-offset') ?? 0)
     const moves: Animation[] = []
     // Align decimal places except when typing a prefix (1 → 10).
-    const offset = before.startsWith(text) || text.startsWith(before) ? 0 : before.length - text.length
+    const prefix = !tabular && (before.startsWith(text) || text.startsWith(before))
+    const offset = prefix ? 0 : before.length - text.length
     // Reserve a place for each side, including a digit being retyped (20 → 2 → 21).
     const start = Math.min(0, -offset)
+    const returning = prior.map((glyph, j) => {
+      const digit = text[j - offset]
+      return digit && digit !== glyph.digit && digit === older[j + previousOffset]?.digit
+        ? Number(getComputedStyle(current.children[j]).opacity)
+        : 1
+    })
     const old = line(host, ' '.repeat(Math.max(before.length, text.length)))
     host.replaceChildren(old, next)
     old.dataset.offset = String(-start)
-    const previousOffset = Number(outgoing?.getAttribute('data-offset') ?? 0)
     for (const [index, glyph] of Array.from(old.querySelectorAll('span')).entries()) {
       const i = index + start
       const j = i + offset
       const currentGlyph = prior[j]
       const fadingGlyph = older[j + previousOffset]
       const digit = text[i]
-      // A reversal reuses the returning glyph. For a third value replace
-      // the fainter one, preserving the combined opacity at this place.
-      const visible = [currentGlyph, fadingGlyph].filter(g => g && g.alpha > 0)
-      const retained = currentGlyph && currentGlyph.digit === digit
-      const kept = retained ? currentGlyph : visible.find(g => g.digit === digit)
-      const source = retained ? undefined : visible.filter(g => g !== kept).sort((a, b) => b.alpha - a.alpha)[0]
-      // At wheel speed the previous blend may not have painted a single
-      // frame. Never promote its original glyph back to full opacity.
-      const residue = source ? Math.min(source.alpha, 1 - initial) : 0
+      // Always retire the immediately preceding value. Repeatedly picking
+      // the brightest layer would keep a stale numeral across many steps.
+      const retained = currentGlyph?.digit === digit && !!digit
+      const kept = retained ? currentGlyph : fadingGlyph?.digit === digit ? fadingGlyph : undefined
+      const source = retained ? undefined : currentGlyph ?? (kept ? undefined : fadingGlyph)
+      const residue = source ? Math.min(returning[j] ?? 1, 1 - initial) : 0
       const x = source?.x ?? kept?.x ?? 0
-      glyph.style.left = x + 'px'
+      if (tabular) glyph.style.right = (-x - 1) + unit
+      else glyph.style.left = x + unit
       if (source) {
         glyph.setAttribute('data-digit', source.digit)
         moves.push(glyph.animate([{ opacity: residue }, { opacity: 0 }], fade))
@@ -80,14 +100,14 @@ export function useDateDigits(text: string) {
       const el = next.children[i]
       const alpha = source || kept ? 1 - residue : initial
       if (alpha < 1) moves.push(el.animate([{ opacity: alpha }, { opacity: 1 }], fade))
-      const dx = kept ? kept.x - targets[i] : 0
+      const dx = kept ? kept.x - targets[i].x : 0
       if (Math.abs(dx) > .01) moves.push(el.animate([
-        { transform: 'translateX(' + dx + 'px)' }, { transform: 'translateX(0)' },
+        { transform: 'translateX(' + dx + unit + ')' }, { transform: 'translateX(0)' },
       ], { duration: 155, easing: 'cubic-bezier(.2,.8,.2,1)' }))
     }
     void Promise.allSettled(moves.map(move => move.finished)).then(() => {
       if (host.lastElementChild === next) host.replaceChildren()
     })
-  }, [text, reduced])
+  }, [text, reduced, figures])
   return ref
 }

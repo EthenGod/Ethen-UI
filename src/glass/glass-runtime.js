@@ -36,6 +36,11 @@ const packRGBA = littleEndian
 const imageWords = (image) => new Uint32Array(
   image.data.buffer, image.data.byteOffset, image.width * image.height,
 )
+// Share only the last painted bitmap of each kind in this document. The
+// canvases already belong to live themes. No extra pixel buffers or input
+// state are retained across surfaces or after their owner unmounts.
+const washTextures = new WeakMap()
+const sheenTextures = new WeakMap()
 let lightDither
 function pointerDither() {
   if (lightDither) return lightDither
@@ -1358,20 +1363,33 @@ export function mountGlass(root, animate = true) {
     const t = clamp((r - start) / (end - start), 0, 1)
     return 1 - t * t * t * (t * (t * 6 - 15) + 10)
   }
-  let textureKey = ''
+  cleanup.push(() => {
+    if (washTextures.get(document)?.canvas === base) washTextures.delete(document)
+    if (sheenTextures.get(document)?.canvas === sheen) sheenTextures.delete(document)
+  })
+  let textureKey = '', washKey = ''
   function buildTextures() {
     const dark = root.dataset.dkMode === 'dark',
       dpr = Math.min(2, window.devicePixelRatio || 1)
     const key = dark + ':' + dpr
-    if (key === textureKey) return
-    textureKey = key
+    // Keyboard and touch still get a press ripple. Only a visible mouse
+    // pointer needs the larger ambient texture, even after a mode change.
+    const needsWash = mouse && fine.matches && point && washKey !== key
+    if (!needsWash && key === textureKey) return
     const dither = pointerDither()
     function paint(canvas, cssSize, profile, color, transparentRadius) {
       const size = Math.round(cssSize * dpr),
         half = size / 2
       canvas.width = canvas.height = size
-      const ctx = canvas.getContext('2d'),
-        image = ctx.createImageData(size, size)
+      const ctx = canvas.getContext('2d')
+      const textures = canvas === base ? washTextures : sheenTextures
+      const previous = textures.get(document)
+      textures.set(document, { canvas, key })
+      if (previous?.key === key && previous.canvas !== canvas && previous.canvas.isConnected) {
+        ctx.drawImage(previous.canvas, 0, 0)
+        return
+      }
+      const image = ctx.createImageData(size, size)
       // The radial profile is symmetric across both axes and the diagonal.
       // Only evaluate each radius once; dithering still uses the exact pixel.
       const foldedSize = Math.ceil(size / 2)
@@ -1416,16 +1434,21 @@ export function mountGlass(root, animate = true) {
       }
       ctx.putImageData(image, 0, 0)
     }
-    paint(
-      base,
-      washSize,
-      (r) =>
-        (dark ? 0.042 : 0.032) *
-        Math.exp((-r * r) / (2 * 78 * 78)) *
-        smoothEnd(r, 230, 310),
-      dark ? [214, 228, 247] : [255, 255, 255],
-      278,
-    )
+    if (needsWash) {
+      paint(
+        base,
+        washSize,
+        (r) =>
+          (dark ? 0.042 : 0.032) *
+          Math.exp((-r * r) / (2 * 78 * 78)) *
+          smoothEnd(r, 230, 310),
+        dark ? [214, 228, 247] : [255, 255, 255],
+        278,
+      )
+      washKey = key
+    }
+    if (key === textureKey) return
+    textureKey = key
     paint(
       sheen,
       400,

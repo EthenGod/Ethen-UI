@@ -93,8 +93,8 @@ export function mountGlass(root, animate = true) {
   // popover shares its lens, while an inline calendar owns its own.
   const collectionPanel = '.eu-table-frame,.eu-calendar:not(.eu-collection-popup *)'
   const collectionPlane = collectionPanel + ',.eu-date-control,.eu-collection-popup'
-  const cell = '.eu-row-check,.eu-day,.eu-month-options > button'
-  const collectionHit = cell + ',.eu-command,.eu-date-part[role=spinbutton],.eu-data-table tr[data-selectable]'
+  const cell = '.eu-row-check,.eu-day,.eu-month-options > button,.eu-command'
+  const collectionHit = cell + ',.eu-date-part[role=spinbutton],.eu-data-table tr[data-selectable]'
   const glassSelector =
     '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-button:not([data-variant=ghost]),.dk-dialog,.dk-tooltip,.eu-slider-optical-plane,.dk-switch .dk-thumb,.dk-field select,.eu-pages,' + collectionPlane
   // A cached curved surface refracts only the backdrop; foreground content stays exact.
@@ -672,6 +672,7 @@ export function mountGlass(root, animate = true) {
   const states = new Map(),
     mirrors = new WeakMap(),
     rest = [0, 0, 1, 1]
+  let menuPress = null
   let gesture = null,
     motionFrame = 0,
     motionTime = 0,
@@ -691,7 +692,11 @@ export function mountGlass(root, animate = true) {
   }
   function interactionTarget(target) {
     if (!owns(target) || isStaticGestureTarget(target) ||
-      target.closest('[inert],[hidden],:disabled,[aria-disabled=true],.eu-glass-switch[data-disabled]')) return null
+      target.closest('[hidden],:disabled,[aria-disabled=true],.eu-glass-switch[data-disabled]')) return null
+    // The modal menu makes its opener inert. Only a continuing press
+    // can return to that same button, without forwarding any DOM event.
+    if (target.closest('[inert]') && !(target === menuPress?.button &&
+      target.isConnected && target.getAttribute('aria-expanded') === 'true')) return null
     // Use the native range for optical ownership even when its pointer-only
     // surface receives the hit. The slider never delegates to the card.
     const slider = target.closest('.eu-slider-hit')
@@ -704,9 +709,9 @@ export function mountGlass(root, animate = true) {
     // decorated GlassField. Never stretch a clipped editing segment.
     if (hit.matches('.eu-date-part,.eu-date-open')) return hit.closest('.eu-date-control')
     if (hit.matches('.eu-row-check input')) return hit.parentElement
-    // A selectable row presses its own check, never the sliding table row.
-    // Links and editable cells matched above keep their native behavior.
-    if (hit.matches('.eu-data-table tr[data-selectable]')) return hit.querySelector(':scope > td > .eu-row-check')
+    // Clicking row text can select the row, but it is not a physical
+    // press on the checkbox at the far end of that row.
+    if (hit.matches('.eu-data-table tr[data-selectable]')) return null
     return hit
   }
   function pairedFrame(front) {
@@ -731,8 +736,7 @@ export function mountGlass(root, animate = true) {
     // Reduced motion keeps click/drag discrimination but does not allocate spring states.
     if (!animate || reduced.matches) return control || frame ? [front] : []
     if (front.matches(cell)) return [front]
-    // The picker already moves its lens as one piece with its options.
-    if (front.matches('.eu-command,.eu-collection-popup')) return [front.closest('.eu-collection-popup')]
+    if (front.matches('.eu-collection-popup')) return [front]
     if (front.matches('select[data-dk-picker]')) {
       const anchor = front.parentElement
       if (target.closest('option, optgroup')) return [anchor]
@@ -763,11 +767,15 @@ export function mountGlass(root, animate = true) {
     const c = getComputedStyle(el),
       local = el.matches(cell),
       panel = el.matches(panelSelector),
-      row = el.matches('[role=option]'),
+      row = el.matches('[role=option],.eu-command'),
       group = el.matches(groupSelector),
       large = group || el.matches('.dk-glass-surface,.dk-dialog') || el.matches(contentSurface)
     const peak = panel ? 1.008 : row ? 1.012 : 1.018,
       maxScale = panel ? 1.014 : row ? 1.022 : 1.028
+    // The painted check is much smaller than its hit area. Preserve the
+    // same absolute expansion at its edge as a full-size button.
+    const check = el.matches('.eu-row-check') && el.querySelector('span')
+    const ratio = check?.offsetWidth ? el.offsetWidth / check.offsetWidth : 1
     const state = {
       el,
       host: el.hasAttribute('data-eu-glass-layer') ? el.closest('[data-eu-glass-host]:not([aria-hidden=true])') : el,
@@ -790,11 +798,12 @@ export function mountGlass(root, animate = true) {
         'borderBottomRightRadius',
         'borderBottomLeftRadius',
       ].map((k) => parseFloat(c[k]) || 0),
-      peak: large ? 1 + Math.min(0.004, 6 / el.offsetWidth) : peak,
-      peakY: large ? 1 + Math.min(0.018, 6 / el.offsetHeight) : peak,
+      pullRange: check?.offsetWidth || 55,
+      peak: large ? 1 + Math.min(0.004, 6 / el.offsetWidth) : 1 + (peak - 1) * ratio,
+      peakY: large ? 1 + Math.min(0.018, 6 / el.offsetHeight) : 1 + (peak - 1) * ratio,
       limit: panel && !large ? 4 : 2.5,
-      maxScale: large ? 1 + Math.min(0.008, 8 / el.offsetWidth) : maxScale,
-      maxScaleY: large ? 1 + Math.min(0.03, 8 / el.offsetHeight) : maxScale,
+      maxScale: large ? 1 + Math.min(0.008, 8 / el.offsetWidth) : 1 + (maxScale - 1) * ratio,
+      maxScaleY: large ? 1 + Math.min(0.03, 8 / el.offsetHeight) : 1 + (maxScale - 1) * ratio,
     }
     states.set(el, state)
     el.setAttribute('data-dk-glass-motion', '')
@@ -837,8 +846,8 @@ export function mountGlass(root, animate = true) {
     const { el, pose, radius } = state,
       bend = bound((pose[0] - pose[1]) * 0.06, -0.35, 0.35)
     if (state.local) {
-      // Keep the hit area, editable text and day/month travel anchors
-      // stationary. Only the visible surface reads the spring's pose.
+      // Only the painted face (including its contents) reads this pose.
+      // Native hit targets and layout remain stationary.
       el.style.setProperty('--eu-cell-pull', pose[0] + 'px ' + pose[1] + 'px')
       el.style.setProperty('--eu-cell-scale', pose[2] + ' ' + pose[3])
       return
@@ -909,7 +918,7 @@ export function mountGlass(root, animate = true) {
         dropMotion(state)
         continue
       }
-      if (gesture?.dragged && gesture.parts.includes(state)) continue
+      if (!state.local && gesture?.dragged && gesture.parts.includes(state)) continue
       let active = false
       for (let i = 0; i < 4; i++) {
         const error = state.pose[i] - state.target[i],
@@ -1024,7 +1033,8 @@ export function mountGlass(root, animate = true) {
     // Native selection, links and scrollable panel contents keep ownership
     // of the gesture. They can still pull the spring without a pointer capture.
     const group = parts[0].matches(groupSelector)
-    const native = front.matches(cell) || parts[0].matches(collectionPlane) || !owns(target) || (!group && (isEditing(target) || !!target.closest('a[href],[contenteditable=true]')
+    const menuTrigger = type === 'mouse' && target.closest('button:is([aria-haspopup="true"],[aria-haspopup="menu"])')
+    const native = !!menuTrigger || front.matches(cell) || parts[0].matches(collectionPlane) || !owns(target) || (!group && (isEditing(target) || !!target.closest('a[href],[contenteditable=true]')
       || parts.some(el => el.matches('.dk-dialog,.dk-tooltip,[data-eu-glass-layer]') || el.matches(contentSurface))))
     // Reduced motion still distinguishes a drag from a click, without creating a spring.
     const records = animate && !reduced.matches ? parts.map(getMotion) : []
@@ -1036,8 +1046,8 @@ export function mountGlass(root, animate = true) {
     const buttonFrame = !native && target.closest('button,a[href]')?.parentElement
     gesture = {
       editor: anchored && editor.value ? editor : null,
-      menu: front.matches('.eu-command') ? parts[0] : null,
-      menuTrigger: type === 'mouse' && target.closest('button:is([aria-haspopup="true"],[aria-haspopup="menu"])'),
+      command: front.matches('.eu-command') ? front : null,
+      menuTrigger,
       id,
       type,
       x,
@@ -1052,7 +1062,7 @@ export function mountGlass(root, animate = true) {
     }
     for (const s of records) {
       s.held = true
-      s.target = [s.pose[0], s.pose[1], s.peak, s.peakY]
+      s.target = [s.local ? 0 : s.pose[0], s.local ? 0 : s.pose[1], s.peak, s.peakY]
       s.el.setAttribute('data-dk-glass-contact', '')
     }
     if (records.length) queueMotion()
@@ -1072,6 +1082,10 @@ export function mountGlass(root, animate = true) {
       event.clientX,
       event.clientY,
     )
+    // The modal underlay takes over hit testing while the menu is open.
+    // Retain the original trigger so a drag can return to it.
+    const button = gesture?.menuTrigger
+    menuPress = button ? { button, id: event.pointerId, box: button.getBoundingClientRect() } : null
   }, { capture: true, passive: true })
   if (animate) on(root, 'mousedown', (event) => {
     const tip = event.target.closest?.('.dk-tooltip')
@@ -1082,27 +1096,10 @@ export function mountGlass(root, animate = true) {
   function moveMotion(event, id) {
     const g = gesture
     if (!g || g.id !== id) return
-    // The padding is a cancellation target. Stop pulling before moving
-    // an option under a pointer that already left the command list.
-    if (g.menu) {
-      const row = event.target.closest?.('.eu-command:not([data-disabled])')
-      const box = row && g.menu.contains(row) && row.getBoundingClientRect()
-      if (!box || event.clientX < box.left || event.clientX >= box.right ||
-        event.clientY < box.top || event.clientY >= box.bottom) {
-        endMotion(event, true)
-        return
-      }
-    }
     const dx = event.clientX - g.x,
       dy = event.clientY - g.y
     if (!g.dragged) {
       if (Math.hypot(dx, dy) <= dragThreshold) return
-      // An open menu owns the drag through release. Capturing it on the
-      // button's frame would steal pointerup from the highlighted command.
-      if (g.menuTrigger && g.menuTrigger.getAttribute('aria-expanded') === 'true') {
-        endMotion(event, true)
-        return
-      }
       g.moved = true
       if (g.type === 'touch' && Math.abs(dy) > Math.abs(dx)) {
         endMotion(event, true)
@@ -1111,7 +1108,7 @@ export function mountGlass(root, animate = true) {
       g.dragged = true
       if (!g.native) g.capture.setPointerCapture(g.id)
       for (const s of g.parts) {
-        s.base = [...s.pose]
+        s.base = s.local ? rest : [...s.pose]
         s.el.setAttribute('data-dk-glass-dragging', '')
       }
     }
@@ -1127,9 +1124,16 @@ export function mountGlass(root, animate = true) {
     for (const s of g.parts) {
       const rubber = (v) =>
         s.limit *
-        Math.tanh((Math.sign(v) * Math.max(0, Math.abs(v) - dragThreshold)) / 55)
+        Math.tanh((Math.sign(v) * Math.max(0, Math.abs(v) - dragThreshold)) / s.pullRange)
       const x = bound(s.base[0] + rubber(dx), -s.limit, s.limit),
         y = bound(s.base[1] + rubber(dy), -s.limit, s.limit)
+      if (s.local) {
+        // A drag may cross a row before the first spring frame. Keep
+        // advancing toward the pressed size even while the finger moves.
+        s.target = [x, y, s.peak, s.peakY]
+        queueMotion()
+        continue
+      }
       // Pulling a linked control deforms the frame; its descendants inherit
       // that exact scale and translation rather than adding a local spring.
       const next = s.group && !g.linked ? [x, y, s.base[2], s.base[3]] : [
@@ -1154,17 +1158,41 @@ export function mountGlass(root, animate = true) {
     }
   }
   on(window, 'pointermove', (event) => {
-    if (pointerPressInterrupted(event, window)) endMotion(event, true)
-    else moveMotion(event, event.pointerId)
+    if (pointerPressInterrupted(event, window)) {
+      menuPress = null
+      endMotion(event, true)
+      return
+    }
+    // A menu can live in another GlassTheme. Each root releases its old
+    // surface before starting the new row with a fresh local drag origin.
+    if (event.pointerType === 'mouse' && event.buttons === 1 && event.isPrimary) {
+      const row = owns(event.target) && event.target.closest('.eu-command:not([data-disabled])')
+      const opener = menuPress?.id === event.pointerId && menuPress
+      if (gesture?.command || opener || (row && !gesture)) {
+        const box = opener?.box
+        const overButton = box && opener.button.getAttribute('aria-expanded') === 'true' &&
+          event.clientX >= box.left && event.clientX < box.right && event.clientY >= box.top && event.clientY < box.bottom
+        const next = row || (overButton ? opener.button : null)
+        if (next !== (gesture?.command || gesture?.menuTrigger)) {
+          if (gesture) endMotion(event, true)
+          if (next) beginMotion(next, event.pointerId, event.pointerType, event.clientX, event.clientY)
+        }
+      }
+    }
+    moveMotion(event, event.pointerId)
   }, { passive: true, capture: true })
   on(window, 'pointerout', (event) => {
     if (pointerLeftViewport(event, window)) endMotion(event, true)
   }, { passive: true, capture: true })
   // A portalled child can consume the release as well as the initial press.
-  on(window, 'pointerup', endMotion, { capture: true, passive: true })
+  on(window, 'pointerup', event => {
+    if (menuPress?.id === event.pointerId) menuPress = null
+    endMotion(event)
+  }, { capture: true, passive: true })
   on(window, 'pointercancel', (event) => {
+    if (menuPress?.id === event.pointerId) menuPress = null
     const g = gesture
-    if (g?.id === event.pointerId && g.type === 'touch' && g.dragged) {
+    if (g?.id === event.pointerId && g.type === 'touch' && g.dragged && !g.parts.some(s => s.local)) {
       // Chromium can cancel a horizontal pointer even on a page that only
       // scrolls vertically. Keep the spring tracking the touch until a real pan.
       g.touchPan = true
@@ -1215,7 +1243,7 @@ export function mountGlass(root, animate = true) {
     )
       event.preventDefault()
   })
-  on(window, 'blur', () => endMotion(null, true))
+  on(window, 'blur', () => { menuPress = null; endMotion(null, true) })
   if (!animate) return () => {
     controller.abort()
     clearMotion()
@@ -1543,6 +1571,11 @@ export function mountGlass(root, animate = true) {
     'pointermove',
     (event) => {
       if (contact && contact.id === event.pointerId && pointerPressInterrupted(event, window)) clear()
+      if (menuPress?.id === event.pointerId) {
+        if (gesture?.menuTrigger === menuPress.button && contact?.surface !== menuPress.button)
+          press(menuPress.button, event.clientX, event.clientY, event.pointerId)
+        else if (!gesture?.menuTrigger && contact?.surface === menuPress.button) release(event)
+      }
       if (contact?.id === event.pointerId && contact.surface.matches('.eu-collection-popup:has(.eu-commands)') &&
         (!contact.surface.contains(event.target) || !event.target.closest('.eu-command[data-held]'))) release(event)
       if (contact && contact.id === event.pointerId) {
@@ -1559,7 +1592,6 @@ export function mountGlass(root, animate = true) {
       // the initial down. Follow the menu's drag hand-off without capture.
       if (event.buttons === 1 && !contact?.surface.contains(event.target) &&
         owns(event.target) && event.target.closest('.eu-command[data-held]')) {
-        if (!gesture) beginMotion(event.target, event.pointerId, event.pointerType, event.clientX, event.clientY)
         press(event.target, event.clientX, event.clientY, event.pointerId)
       }
       mouse = true
@@ -1621,7 +1653,7 @@ export function mountGlass(root, animate = true) {
       clear()
       if (!['Enter', ' '].includes(event.key) ||
         (isEditing(event.target) && !event.target.matches('input[role=switch],.eu-row-check input'))) return
-      const target = event.target.closest(controlSelector + ',' + cell + ',.eu-command')
+      const target = event.target.closest(controlSelector + ',' + cell)
       if (!owns(target)) return
       beginMotion(event.target, 'keyboard', 'keyboard', 0, 0)
       if (gesture) press(target)

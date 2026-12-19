@@ -19,7 +19,9 @@
   }
   .eu-month-departure,.eu-day-view[inert] { margin:var(--eu-calendar-pad,0); }
   :scope .eu-data-table th { background:transparent; }
-  :scope .eu-data-table td { border-top-color:var(--dk-border); }
+  :scope .eu-data-table td {
+    border-top-color:color-mix(in srgb,var(--dk-border) 32%,transparent);
+  }
   :scope .eu-row-check span { border-color:var(--dk-control-border); }
   :scope .eu-row-check :checked + span {
     color:var(--dk-solid-ink); background:var(--dk-solid); border-color:var(--dk-solid);
@@ -36,31 +38,48 @@
     outline-offset:-1px;
   }
 
-  /* These spring poses never move a hit test or a day/month travel anchor. */
-  .eu-row-check > span, .eu-day > span::before, .eu-month-options span::before {
+  /* Keep native hits still. Ink, the today dot and the selection surface
+     ride together, without putting a second transform on the background. */
+  .eu-row-check > span, .eu-day > span, .eu-month-options button > span,
+  :scope .eu-command[data-dk-glass-motion]::before,
+  :scope .eu-command[data-dk-glass-motion] > .eu-command-content {
     translate:var(--eu-cell-pull,none);
     scale:var(--eu-cell-scale,none);
+    pointer-events:none;
   }
+  /* Press alone does not commit a date. Only the selected tile is tinted. */
   :scope .eu-day[data-dk-glass-contact]:not([data-selected]) > span::before,
-  :scope .eu-month-options:not([data-moving]) button[data-dk-glass-contact] span::before {
-    background-color:var(--eu-wash);
+  :scope .eu-month-header button[data-pressed],
+  :scope .eu-month-options button[aria-pressed=false] span::before {
+    background:var(--eu-nav-hover);
+  }
+  :scope .eu-month-options:not([data-moving]) button[aria-pressed=false][data-dk-glass-contact] span::before {
     opacity:1;
+  }
+  @media (any-hover:hover) {
+    :scope .eu-month-options:not([data-moving]) button:enabled:hover:not([aria-pressed=true],[data-eu-touch] *) {
+      background:transparent;
+    }
+    :scope .eu-month-options:not([data-moving]) button:enabled:hover:not([aria-pressed=true],[data-eu-touch] *) span::before {
+      opacity:1;
+    }
   }
   .eu-row-check[data-dk-glass-contact] input:not(:checked) + span {
     border-color:var(--dk-accent);
-    background:var(--eu-wash);
+    background:var(--eu-nav-hover);
   }
 
   /* Same option inset, gap, corner and paint as the enhanced select. */
   :scope .eu-commands { padding:var(--dk-picker-padding); font:var(--dk-menu-item-size)/1.4 var(--dk-font); }
   :scope .eu-command-content { padding:6px 10px; gap:8px; }
   :scope .eu-command::before { inset:0; border-radius:var(--dk-radius); }
-  :scope .eu-command[data-held]:not([data-disabled],[data-destructive])::before { background:var(--eu-wash); }
-  :scope .eu-command[data-held]:not([data-disabled],[data-destructive]) { color:var(--eu-selected-text); }
-  /* A pressed picker moves as one surface. Do not shrink each row again. */
-  :scope .eu-command:is([data-held],[data-pressed][data-focus-visible]):not([data-disabled]) {
-    &::before, & > .eu-command-content { scale:none; }
+  /* The spring already interpolates the whole pressed row. The keyboard
+     highlight can still travel between commands when no pointer is down. */
+  :scope .eu-command[data-dk-glass-motion]::before {
+    transition-property:background-color,box-shadow,outline-color;
+    animation:none;
   }
+  :scope .eu-command[data-dk-glass-motion] > .eu-command-content { transition:none; }
 
   /* The native picker fades its paint and foreground independently. Never
      isolate the lens from its backdrop by fading the entire popup. */

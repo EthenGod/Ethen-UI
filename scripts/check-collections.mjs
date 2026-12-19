@@ -171,14 +171,16 @@ export async function checkCollections(browser, base, skin, touch = false) {
       await expect(card('menu').getByLabel('已收藏')).toHaveCount(0)
 
       // Press, cross to a sibling, leave the list, re-enter and release.
-      // A glass picker has one shared spring. Default rows shrink their own face and wash.
+      // Both themes move the content with its wash while keeping the hit target still.
       await more.click()
       await contained()
       const rows = popup.getByRole('menuitem')
       const held = index => rows.evaluateAll((items, { active, glass }) => items.length === 2 && items.every((row, i) => {
         const face = row.querySelector('.eu-command-content')
         if (row.hasAttribute('data-held') !== (i === active)) return false
-        const scale = !glass && i === active ? .975 : 1
+        if (glass && row.hasAttribute('data-dk-glass-contact') !== (i === active)) return false
+        const scale = i !== active ? 1 : glass ? 1.012 : .975
+        if (glass && i === active && getComputedStyle(row, '::before').translate !== getComputedStyle(face).translate) return false
         const wash = parseFloat(getComputedStyle(row, '::before').scale) || 1
         const width = row.getBoundingClientRect().width
         return row.offsetHeight >= 44 && Math.abs(wash - scale) < .001 &&
@@ -188,7 +190,12 @@ export async function checkCollections(browser, base, skin, touch = false) {
       await page.mouse.down()
       await expect.poll(() => held(0)).toBe(true)
       if (skin === 'glass') {
-        await expect.poll(() => popup.evaluate(el => parseFloat(getComputedStyle(el).scale))).toBeCloseTo(1.018, 3)
+        await expect(popup).not.toHaveAttribute('data-dk-glass-motion', '')
+        const box = await rows.first().boundingBox()
+        await page.mouse.move(box.x + box.width / 2 - 28, box.y + box.height / 2)
+        await expect.poll(() => rows.first().locator('.eu-command-content').evaluate(el =>
+          parseFloat(getComputedStyle(el).translate))).toBeLessThan(-.5)
+        await expect.poll(() => held(0)).toBe(true)
       }
       await rows.last().hover()
       await expect.poll(() => held(1)).toBe(true)
@@ -205,6 +212,16 @@ export async function checkCollections(browser, base, skin, touch = false) {
       await more.hover()
       await page.mouse.down()
       await contained()
+      if (skin === 'glass') {
+        await expect(more).toHaveAttribute('data-dk-glass-contact', '')
+        await rows.first().hover()
+        await expect.poll(() => held(0)).toBe(true)
+        await expect(more).not.toHaveAttribute('data-dk-glass-contact', '')
+        const box = await more.boundingBox()
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+        await expect(more).toHaveAttribute('data-dk-glass-contact', '')
+        await expect.poll(() => held(-1)).toBe(true)
+      }
       await rows.last().hover()
       await expect.poll(() => held(1)).toBe(true)
       if (skin === 'glass') {

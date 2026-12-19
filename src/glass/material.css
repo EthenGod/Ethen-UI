@@ -845,7 +845,7 @@
       }
       .dk-selection-pane,
       :scope .eu-day:is([data-selected],[data-departing]) > span::before,
-      :scope .eu-month-options span::before,
+      :scope .eu-month-options button[aria-pressed=true] span::before,
       :scope :is(.eu-month-cursor,.eu-month-edge),
       :scope .eu-date-control .eu-date-part:focus::before {
         background: var(--dk-glass-selected-fill);

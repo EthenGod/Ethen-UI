@@ -76,8 +76,10 @@
 .eu-command[data-destructive] > .eu-command-content > span[aria-hidden],.eu-command:is([data-held],[data-focused]:where(:hover,[data-focus-visible])) > .eu-command-content > span[aria-hidden] { color:inherit; }
 .eu-command:is([data-held],[data-focused]:where(:hover,[data-focus-visible])):not([data-disabled])::before { background:var(--eu-nav-hover); }
 /* Keep the hit box fixed while the wash and content compress about one centre. */
-.eu-command:is([data-held],[data-pressed][data-focus-visible]):not([data-disabled]) {
-  &::before, & > .eu-command-content { scale:.975; }
+@scope (.eu-theme) to (.eu-glass-theme) {
+  .eu-command:is([data-held],[data-pressed][data-focus-visible]):not([data-disabled]) {
+    &::before, & > .eu-command-content { scale:.975; }
+  }
 }
 
 /* Keep a transparent ring on the painted surface so both focus edges ease,

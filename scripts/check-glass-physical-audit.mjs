@@ -92,20 +92,35 @@ export async function checkGlassPhysicalAudit(browser, base) {
 
     // Local springs deform only the painted foreground. Keep the editable
     // text, table row and month/day animation anchors in layout throughout.
-    async function holdCell(selector, face, pseudo = '::before') {
+    async function holdCell(selector, isCheck = false) {
       const cell = page.locator(selector).first()
-      const surface = face ? cell.locator(face) : cell
+      const surface = cell.locator('span').first()
       await cell.hover()
       const bounds = await cell.boundingBox()
-      await hold(cell, 1, async () => {
+      const width = await surface.evaluate(el => el.offsetWidth)
+      const scale = isCheck ? 1 + .018 * bounds.width / width : controlScale
+      await hold(cell, 1, async ({ x, y }) => {
         await expect(cell).toHaveAttribute('data-dk-glass-contact', '')
-        await expect.poll(() => scaleOf(surface, pseudo)).toBeCloseTo(controlScale, 3)
+        await expect.poll(() => scaleOf(surface)).toBeCloseTo(scale, 3)
+        if (!isCheck) {
+          assert.equal(await scaleOf(surface, '::before'), 1)
+          // An uncommitted press uses hover paint, not the selected fill.
+          if (await cell.evaluate(el => el.matches('[aria-pressed=false],.eu-day:not([data-selected])'))) {
+            const color = el => el.evaluate(node => getComputedStyle(node, '::before').backgroundColor)
+            const selected = page.locator('.eu-day[data-selected] > span,.eu-month-options [aria-pressed=true] > span').first()
+            assert.notEqual(await color(surface), await color(selected))
+          }
+        }
+        await page.mouse.move(x + 16, y)
+        await expect.poll(() => surface.evaluate(el => parseFloat(getComputedStyle(el).translate)))
+          .toBeGreaterThan(isCheck ? 1 : .3)
         assert.deepEqual(await cell.boundingBox(), bounds)
         assert.equal(await cell.evaluate(el => el.style.getPropertyValue('--dk-glass-optics')), '')
       })
       await expect.poll(() => cell.evaluate(el => el.style.getPropertyValue('--eu-cell-scale'))).toBe('')
     }
-    await holdCell('.eu-table-frame tbody .eu-row-check', 'span', null)
+    await holdCell('.eu-table-frame tbody .eu-row-check', true)
+    await hold(page.locator('.eu-table-frame tbody tr').first(), 0)
     // A date segment shares the field's spring. Never stretch its focus wash separately.
     await hold(page.locator('.eu-date-part[data-type=day]'), 1, async () => {
       await expect(pack).toHaveClass(/eu-date-control/)
@@ -115,10 +130,12 @@ export async function checkGlassPhysicalAudit(browser, base) {
     await page.locator('.eu-date-open').click()
     const calendar = page.locator('.eu-collection-popup .eu-calendar')
     await expect(calendar).toBeVisible()
-    await holdCell('.eu-day[data-selected]', 'span')
+    await holdCell('.eu-day[data-selected]')
+    await holdCell('.eu-day:not([data-selected],[data-outside-month])')
     await calendar.locator('.eu-month-title').click()
     await expect(calendar).not.toHaveAttribute('data-folding', '')
-    await holdCell('.eu-month-options button[aria-pressed=true]', 'span')
+    await holdCell('.eu-month-options button[aria-pressed=true]')
+    await holdCell('.eu-month-options button[aria-pressed=false]')
     // Escape first returns to days, then dismisses the dialog.
     await page.keyboard.press('Escape')
     await expect(calendar.locator('.eu-month-options')).not.toBeVisible()

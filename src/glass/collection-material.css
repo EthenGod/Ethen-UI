@@ -1,0 +1,116 @@
+/* One refracting surface, with light, non-filtered foreground controls.
+   Never change a travel anchor or the hit area during a press. */
+.eu-glass-theme {
+  --eu-cell-rim: inset 0 1px 1px #ffffff3b, inset 0 0 0 1px var(--dk-glass-selected-edge,var(--dk-accent-border)), 0 2px 5px #13203c0c;
+  --eu-cell-fill: var(--dk-glass-selected-fill,color-mix(in srgb,var(--eu-nav-tint) 18%,var(--dk-surface)));
+}
+.eu-glass-theme :is(.eu-table-frame,.eu-date-control,.eu-calendar:where(:not(.eu-collection-popup *))) {
+  background:var(--dk-surface);
+  box-shadow:var(--eu-nav-shadow);
+}
+.eu-glass-theme .eu-calendar:where(:not(.eu-collection-popup *)) {
+  --eu-calendar-pad:8px;
+  border-radius:var(--eu-collection-radius);
+  padding:var(--eu-calendar-pad);
+}
+.eu-glass-theme .eu-calendar:where(:not(.eu-collection-popup *)) .eu-month-departure { margin:var(--eu-calendar-pad); }
+.eu-glass-theme .eu-calendar:where(:not(.eu-collection-popup *)) .eu-day-view[inert] { margin:var(--eu-calendar-pad); }
+.eu-glass-theme .eu-day:is([data-selected],[data-departing]) { color:var(--eu-nav-text); }
+.eu-glass-theme .eu-day:is([data-selected],[data-departing]) > span::before,
+.eu-glass-theme .eu-month-options span::before,
+.eu-glass-theme :is(.eu-month-cursor,.eu-month-edge) {
+  background:var(--eu-cell-fill);
+  box-shadow:var(--eu-cell-rim);
+}
+/* The fixed 28px editing clip leaves blank space for opening the calendar.
+   Reserve room inside it for the press expansion and lateral pull. */
+.eu-glass-theme .eu-date-part[role=spinbutton]::before { inset:10px 2px; }
+.eu-glass-theme .eu-date-part:focus::before {
+  background-color:color-mix(in srgb,var(--dk-text) 16%,var(--dk-subtle));
+  box-shadow:var(--eu-nav-shadow);
+}
+.eu-glass-theme .eu-command:is([data-held],[data-focused]:where(:hover,[data-focus-visible])):not([data-disabled])::before {
+  background:color-mix(in srgb,var(--eu-nav-text) 12%,transparent);
+  box-shadow:var(--eu-nav-shadow);
+}
+.eu-glass-theme .eu-command[data-held]:not([data-disabled],[data-destructive])::before {
+  background:var(--eu-cell-fill);
+  box-shadow:var(--eu-cell-rim);
+}
+
+/* The glass spring writes its pose on the stable semantic control. */
+.eu-glass-theme .eu-row-check > span,
+.eu-glass-theme .eu-day > span::before,
+.eu-glass-theme .eu-month-options span::before,
+.eu-glass-theme .eu-date-part[role=spinbutton]::before {
+  translate:var(--eu-cell-pull,none);
+  scale:var(--eu-cell-scale,none);
+}
+.eu-glass-theme .eu-day[data-dk-glass-contact]:not([data-selected]) > span::before,
+.eu-glass-theme .eu-month-options:not([data-moving]) button[data-dk-glass-contact] span::before {
+  background-color:var(--eu-cell-fill);
+  box-shadow:var(--eu-cell-rim);
+  opacity:1;
+}
+.eu-glass-theme .eu-row-check[data-dk-glass-contact] input:not(:checked) + span {
+  border-color:var(--dk-accent);
+  background:var(--eu-cell-fill);
+}
+@supports (backdrop-filter:blur(1px)) {
+  @media screen and (forced-colors:none) and (not (prefers-contrast:more)) and (not (prefers-reduced-transparency:reduce)) {
+    .eu-glass-theme :is(.eu-table-frame,.eu-date-control,.eu-collection-popup,.eu-calendar:where(:not(.eu-collection-popup *))) {
+      --dk-glass-optics:initial;
+      --dk-glass-blur:var(--dk-glass-control-blur,4px);
+      --eu-pane-tint:var(--dk-glass-control-tint,28%);
+      --eu-nav-hover:var(--dk-glass-hover-fill,color-mix(in srgb,var(--dk-text) 9%,transparent));
+      --eu-wash:var(--eu-cell-fill);
+      border-color:color-mix(in srgb,var(--dk-control-border) 56%,transparent);
+      background:linear-gradient(156deg,#ffffff0f,transparent 54%),
+        color-mix(in srgb,var(--dk-surface) var(--eu-pane-tint),transparent);
+      backdrop-filter:var(--dk-glass-optics,blur(var(--dk-glass-blur))) saturate(145%);
+      box-shadow:var(--eu-nav-shadow),var(--dk-glass-control-shadow);
+    }
+    .eu-glass-theme .eu-collection-popup:has(.eu-commands,.eu-calendar) {
+      /* Popups can cross body text. Frost the scene behind the labels. */
+      --dk-glass-blur:14px;
+      --eu-pane-tint:calc(var(--dk-glass-panel-tint,40%) + 24%);
+      border-color:color-mix(in srgb,var(--dk-control-border) 46%,transparent);
+      box-shadow:var(--eu-nav-shadow),inset 0 0 0 1px var(--dk-glass-edge),0 3px 8px #0000000d,0 14px 32px var(--dk-glass-cast);
+    }
+    .eu-glass-theme .eu-data-table th { background:var(--eu-nav-hover); }
+    .eu-glass-theme .eu-data-table td { border-top-color:color-mix(in srgb,var(--dk-control-border) 40%,transparent); }
+    .eu-glass-theme .eu-data-table tbody tr[data-selected] {
+      box-shadow:inset 0 1px var(--dk-glass-selected-edge),inset 0 -1px var(--dk-glass-selected-edge);
+    }
+    .eu-glass-theme .eu-row-check span {
+      border-radius:6px;
+      box-shadow:var(--eu-nav-shadow);
+      background-image:linear-gradient(155deg,#ffffff26,transparent 58%);
+    }
+    .eu-glass-theme .eu-row-check input:not(:checked) + span {
+      border-color:color-mix(in srgb,var(--dk-muted) 68%,transparent);
+    }
+    .eu-glass-theme .eu-date-control .eu-date-part:focus::before {
+      background-color:var(--eu-cell-fill);
+      box-shadow:var(--eu-cell-rim);
+    }
+    .eu-glass-theme .eu-date-control .eu-date-part:focus[data-focus-visible]::before {
+      box-shadow:var(--eu-cell-rim),inset 0 0 0 1px var(--dk-muted);
+    }
+  }
+}
+
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  .eu-glass-theme:not([data-eu-glass-reduced]) .eu-command-content,
+  .eu-glass-theme:not([data-eu-glass-reduced]) .eu-command::before {
+    transition-timing-function:var(--dk-spring,ease-out);
+  }
+  .eu-glass-theme:not([data-eu-glass-reduced]) .eu-collection-popup:has(.eu-commands):not([data-exiting]) {
+    transition-timing-function:ease-out,var(--dk-spring,ease-out),var(--dk-spring,ease-out);
+  }
+  /* Do not double-ease a position already integrated by the spring. */
+  .eu-glass-theme .eu-day > span::before,.eu-glass-theme .eu-date-part::before,
+  .eu-glass-theme .eu-month-header button {
+    transition-property:outline-color,background-color,color,border-color,box-shadow;
+  }
+}

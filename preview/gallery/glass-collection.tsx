@@ -233,7 +233,7 @@ export function AlbumsTable({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
   </GlassTheme>
 }` },
   { id: 'glass-dates', name: 'GlassDatePicker', title: '日历与日期选择', description: '可直接键入年月日，或用方向键在月历上选取日期。',
-    source: 'Ethen UI', tags: ['日期选择器', '日历', 'GlassCalendar', 'date picker'], Preview: ({ enlarged }) => <GlassScene><DatesPreview enlarged={enlarged} /></GlassScene>,
+    source: 'Ethen UI', tags: ['日期选择器', '日历', 'GlassCalendar', 'date picker'], Preview: ({ enlarged }) => <GlassScene><DatesPreview enlarged={enlarged} Tearoff={GlassSurface} /></GlassScene>,
     code: `import { useState } from 'react'
 import { GlassTheme, type GlassThemeProps, GlassCalendar, GlassDatePicker } from '@ethengod/ui/glass'
 import '@ethengod/ui/glass.css'

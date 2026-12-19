@@ -75,6 +75,39 @@ export async function checkGlassPhysicalAudit(browser, base) {
       }
     }
 
+    // Local springs deform only the painted foreground. Keep the editable
+    // text, table row and month/day animation anchors in layout throughout.
+    async function holdCell(selector, face, pseudo = '::before') {
+      const cell = page.locator(selector).first()
+      const surface = face ? cell.locator(face) : cell
+      await cell.hover()
+      const bounds = await cell.boundingBox()
+      await hold(cell, 1, async () => {
+        await expect(cell).toHaveAttribute('data-dk-glass-contact', '')
+        await expect.poll(() => surface.evaluate((el, part) =>
+          parseFloat(getComputedStyle(el, part).scale) || 1, pseudo)).toBeGreaterThan(1.02)
+        assert.deepEqual(await cell.boundingBox(), bounds)
+        assert.equal(await cell.evaluate(el => el.style.getPropertyValue('--dk-glass-optics')), '')
+      })
+      await expect.poll(() => cell.evaluate(el => el.style.getPropertyValue('--eu-cell-scale'))).toBe('')
+    }
+    await holdCell('.eu-table-frame tbody .eu-row-check', 'span', null)
+    await holdCell('.eu-date-part[data-type=day]')
+    await page.locator('.eu-date-open').click()
+    const calendar = page.locator('.eu-collection-popup .eu-calendar')
+    await expect(calendar).toBeVisible()
+    await holdCell('.eu-day[data-selected]', 'span')
+    await calendar.locator('.eu-month-title').click()
+    await expect(calendar).not.toHaveAttribute('data-folding', '')
+    await holdCell('.eu-month-options button[aria-pressed=true]', 'span')
+    // Escape first returns to days, then dismisses the dialog.
+    await page.keyboard.press('Escape')
+    await expect(calendar.locator('.eu-month-options')).not.toBeVisible()
+    await clean(calendar)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await hold(page.locator('.eu-row-check').first(), 0)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+
     const reading = page.locator('.eu-reading-spread')
     const paragraph = reading.locator('.eu-reading-text p').first()
     await paragraph.hover()

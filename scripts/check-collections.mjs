@@ -201,6 +201,15 @@ export async function checkCollections(browser, base, skin, touch = false) {
       await contained()
       await rows.last().hover()
       await expect.poll(() => held(1)).toBe(true)
+      if (skin === 'glass') {
+        // A portal owns its own light. Merely hovering it also lights the
+        // sheen, so check the contact spread as well as its clipping plane.
+        await expect.poll(() => popup.evaluate(el => {
+          const light = el.closest('[data-dk-theme]').querySelector(':scope > .dk-light-overlay .dk-light-clip[data-on]')
+          return !!light && Math.abs(light.offsetWidth - el.offsetWidth) < 2 &&
+            Number(getComputedStyle(light.querySelector('.dk-light-spread')).opacity) > .5
+        })).toBe(true)
+      }
       await page.mouse.up()
       await expect(popup).toHaveCount(0)
       await expect(card('menu').getByLabel('已置顶')).toHaveCount(0)

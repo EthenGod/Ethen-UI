@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ElementType } from 'react'
 import { Star, Pin, PinOff, StarOff, Image as Photo } from 'lucide-react'
 import { ShellButton } from '../shell/skin.js'
 import { ActionMenu, ContextMenu } from '../../src/collections/menu.js'
@@ -107,7 +107,7 @@ function TearoffDigits({ value }: { value: string }) {
   </span>
 }
 
-export function DatesPreview({ enlarged }: { enlarged?: boolean }) {
+export function DatesPreview({ enlarged, Tearoff = 'div' }: { enlarged?: boolean; Tearoff?: ElementType }) {
   const [date, setDate] = useState<string | null>(() => {
     const now = new Date()
     return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
@@ -129,10 +129,10 @@ export function DatesPreview({ enlarged }: { enlarged?: boolean }) {
   }, [])
   const month = date ? String(Number(date.slice(5, 7))) : ''
   return <div ref={demo} className="eu-example-dates">
-    {!enlarged && <div aria-hidden="true" className="eu-example-tearoff">
+    {!enlarged && <Tearoff aria-hidden="true" className="eu-example-tearoff">
       <span><TearoffDigits value={month} />月</span>
       <strong><TearoffDigits value={date?.slice(-2) ?? '—'} /></strong>
-    </div>}
+    </Tearoff>}
     <DatePicker label="展览日期" value={date} onChange={setDate} name="opening" />
     {enlarged && <Calendar label="展览月历" value={date} onChange={setDate} />}
   </div>

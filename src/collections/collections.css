@@ -75,9 +75,6 @@
 .eu-command[data-destructive] { color:var(--eu-collection-error); }
 .eu-command[data-destructive] > .eu-command-content > span[aria-hidden],.eu-command:is([data-held],[data-focused]:where(:hover,[data-focus-visible])) > .eu-command-content > span[aria-hidden] { color:inherit; }
 .eu-command:is([data-held],[data-focused]:where(:hover,[data-focus-visible])):not([data-disabled])::before { background:var(--eu-nav-hover); }
-.eu-glass-theme .eu-command:is([data-held],[data-focused]:where(:hover,[data-focus-visible])):not([data-disabled])::before {
-  background:color-mix(in srgb,var(--eu-nav-text) 12%,transparent); box-shadow:var(--eu-nav-shadow);
-}
 /* Keep the hit box fixed while the wash and content compress about one centre. */
 .eu-command:is([data-held],[data-pressed][data-focus-visible]):not([data-disabled]) {
   &::before, & > .eu-command-content { scale:.975; }
@@ -230,10 +227,6 @@
 .eu-date-part:focus::before {
   background-color:color-mix(in srgb,var(--eu-nav-text) 18%,transparent);
 }
-.eu-glass-theme .eu-date-part:focus::before {
-  background-color:color-mix(in srgb,var(--dk-text) 16%,var(--dk-subtle));
-  box-shadow:var(--eu-nav-shadow);
-}
 .eu-date-part:focus[data-focus-visible]::before {
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--eu-nav-text) 35%,transparent);
 }
@@ -329,30 +322,6 @@
 .eu-day:is([data-selected],[data-departing]) { color:var(--eu-collection-paper); font-weight:600; }
 .eu-day:is([data-selected],[data-departing]) > span::before { background:var(--eu-nav-tint); }
 .eu-day[data-selected][data-focus-visible] > span::before { outline-offset:1px; }
-
-.eu-glass-theme :is(.eu-table-frame,.eu-date-control) {
-  background:var(--eu-nav-key); box-shadow:var(--eu-nav-shadow);
-}
-.eu-glass-theme .eu-day:is([data-selected],[data-departing]) { color:var(--eu-nav-text); }
-.eu-glass-theme .eu-day:is([data-selected],[data-departing]) > span::before {
-  background:color-mix(in srgb,var(--dk-accent) 32%,var(--dk-subtle)); box-shadow:var(--eu-nav-shadow);
-  border:1px solid var(--dk-accent-border);
-}
-@supports (backdrop-filter:blur(1px)) {
-  @media screen and (forced-colors:none) and (not (prefers-contrast:more)) and (not (prefers-reduced-transparency:reduce)) {
-    .eu-glass-theme :is(.eu-table-frame,.eu-date-control,.eu-collection-popup) {
-      --dk-glass-optics:initial;
-      --dk-glass-blur:var(--dk-glass-control-blur,4px);
-      background:color-mix(in srgb,var(--dk-surface) var(--dk-glass-control-tint,28%),transparent);
-      backdrop-filter:var(--dk-glass-optics,blur(var(--dk-glass-blur))) saturate(145%);
-    }
-    .eu-glass-theme .eu-data-table th { background:var(--eu-nav-hover); }
-    .eu-glass-theme .eu-collection-popup {
-      --dk-glass-blur:16px;
-      background:color-mix(in srgb,var(--dk-surface) 76%,transparent);
-    }
-  }
-}
 
 /* A centered picker keeps the last week reachable when neither side of the
    trigger has room. Only the popup moves, never the inline calendar. */

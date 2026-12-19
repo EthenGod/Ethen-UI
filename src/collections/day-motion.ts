@@ -19,10 +19,13 @@ function dayTile(node: HTMLSpanElement, calendar: HTMLElement) {
 // The popup can finish the same motion during its non-interactive exit.
 export function useDayMotion(header: RefObject<HTMLElement | null>, value: string | undefined, title: string) {
   const reduced = useContext(ThemeMotionContext)
+  const interrupted = useRef<{ x: number; y: number; opacity: string } | null>(null)
   const last = useRef<{ node: HTMLSpanElement; month: string; tile: ReturnType<typeof dayTile> } | null>(null)
   useLayoutEffect(() => {
     const calendar = header.current?.parentElement
     const prior = last.current
+    const offset = interrupted.current
+    interrupted.current = null
     const next = calendar?.querySelector<HTMLSpanElement>('.eu-day[data-selected]:not([data-outside-month]) > span')
     last.current = calendar && next && !next.closest('[inert]') && !reduced ? {
       node: next, month: title, tile: dayTile(next, calendar),
@@ -65,8 +68,9 @@ export function useDayMotion(header: RefObject<HTMLElement | null>, value: strin
     if (!next || prior.node === next || !prior.node.isConnected) return
     const from = prior.node.getBoundingClientRect()
     const to = next.getBoundingClientRect()
-    next.style.setProperty('--eu-day-x', from.left - to.left + 'px')
-    next.style.setProperty('--eu-day-y', from.top - to.top + 'px')
+    next.style.setProperty('--eu-day-x', from.left - to.left + (offset?.x ?? 0) + 'px')
+    next.style.setProperty('--eu-day-y', from.top - to.top + (offset?.y ?? 0) + 'px')
+    if (offset) next.style.setProperty('--eu-day-opacity', offset.opacity)
     next.dataset.daySlide = ''
     // An inline calendar stays mounted. Restore ordinary hover transitions
     // after the slide, but keep a closing popup's exit animation intact.
@@ -75,7 +79,17 @@ export function useDayMotion(header: RefObject<HTMLElement | null>, value: strin
     }
     next.addEventListener('animationend', finish)
     return () => {
+      // React has already moved data-selected. Keep the moving surface
+      // alive through cleanup so the next move starts at its painted box.
+      if (next.isConnected && next.hasAttribute('data-day-slide')) {
+        const surface = getComputedStyle(next, '::before')
+        if (surface.transform !== 'none') {
+          const matrix = new DOMMatrixReadOnly(surface.transform)
+          interrupted.current = { x: matrix.m41, y: matrix.m42, opacity: surface.opacity }
+        }
+      }
       next.removeEventListener('animationend', finish)
+      next.style.removeProperty('--eu-day-opacity')
       delete next.dataset.daySlide
       next.style.removeProperty('--eu-day-x')
       next.style.removeProperty('--eu-day-y')

@@ -124,7 +124,14 @@ export async function checkCollections(browser, base, skin, touch = false) {
       await expect.poll(wash).toBe('rgba(0, 0, 0, 0)')
       // The overlay receives this outside click. The trigger under it must
       // not light up again simply because the overlay leaves the hit test.
-      await page.mouse.click(target.x + target.width / 2, target.y + target.height / 2)
+      await page.mouse.down()
+      await expect.poll(() => face.evaluate(el => el.getBoundingClientRect().width)).toBeLessThan(31.9)
+      await page.mouse.move(target.x - 6, target.y)
+      await expect(more).not.toHaveAttribute('data-held')
+      await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2)
+      await expect(more).toHaveAttribute('data-held', '')
+      await page.mouse.up()
+      await expect(more).not.toHaveAttribute('data-held')
       await expect(popup).toHaveCount(0)
       await expect(more).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
       await expect(face).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
@@ -504,6 +511,52 @@ export async function checkCollections(browser, base, skin, touch = false) {
     await changeView(options.last(), false)
     await click(heading)
     await expect(popup.locator('.eu-month-edge')).toHaveCount(0)
+    if (!touch) {
+      // Pause a real click half-way so even a slow compositor has to hand
+      // the next click to the still visible months, never the days below.
+      const cursor = popup.locator('.eu-month-cursor')
+      const freeze = async ms => {
+        await popup.evaluate((root, ms) => {
+          const observer = new MutationObserver(() => {
+            const marker = root.querySelector('.eu-month-cursor')
+            if (!marker || marker === root.marker) return
+            observer.disconnect()
+            root.marker = marker
+            const flight = marker.getAnimations()[0]
+            flight.pause()
+            flight.currentTime = ms
+          })
+          observer.observe(root, { childList: true, subtree: true })
+        }, ms)
+      }
+      await freeze(45)
+      await options.nth(10).click()
+      const before = await cursor.boundingBox()
+      const left = async index => (await options.nth(index).boundingBox()).x
+      assert(before && before.x > await left(10) + 4 && before.x < await left(11) + 4)
+      await freeze(0)
+      await options.nth(9).click()
+      const after = await cursor.boundingBox()
+      assert(after && Math.abs(after.x - before.x) < 1, 'month movement restarted from rest')
+      await expect(popup.locator('.eu-day-view')).toHaveAttribute('inert', '')
+      await cursor.evaluate(el => el.getAnimations()[0].play())
+      await expect(heading).toHaveText('2026年10月')
+      await expect(cursor).toHaveCount(0)
+      await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2026-12-18')
+      await heading.click()
+      await expect(options).toHaveCount(12)
+      await expect(popup.locator('.eu-month-edge')).toHaveCount(0)
+      await freeze(55)
+      await options.nth(10).click()
+      await page.keyboard.press('Escape')
+      await expect(cursor).toHaveCount(0)
+      await expect(heading).toHaveText('2026年10月')
+      await heading.click()
+      await options.last().click()
+      await expect(heading).toHaveText('2026年12月')
+      await heading.click()
+      await expect(popup.locator('.eu-month-edge')).toHaveCount(0)
+    }
     await options.last().evaluate(el => {
       const observer = new MutationObserver(() => {
         observer.disconnect()
@@ -571,6 +624,36 @@ export async function checkCollections(browser, base, skin, touch = false) {
     await expect(month.locator('.eu-month-header')).toContainText('2028年3月')
     await click(month.locator('.eu-day').filter({ hasText: /^12$/ }))
     await expect(modal.locator('input[hidden][name=opening]')).toHaveValue('2028-03-12')
+    if (!touch) {
+      // Freeze the inline selection between cells and turn back before it
+      // arrives. Compare the painted pseudo-element, not the cell positions.
+      await month.evaluate(grid => {
+        grid.handoff = []
+        const observer = new MutationObserver(() => {
+          const span = grid.querySelector('[data-day-slide]')
+          const slide = span?.getAnimations({ subtree: true }).find(a => a.animationName === 'eu-day-slide')
+          if (!slide) return
+          slide.pause()
+          slide.currentTime = grid.handoff.length ? 0 : 58
+          const rect = span.getBoundingClientRect()
+          const style = getComputedStyle(span, '::before')
+          const matrix = new DOMMatrixReadOnly(style.transform)
+          grid.handoff.push([rect.left + matrix.m41, rect.top + matrix.m42, Number(style.opacity)])
+          if (grid.handoff.length === 2) {
+            observer.disconnect()
+            slide.play()
+          }
+        })
+        observer.observe(grid, { subtree: true, attributes: true, attributeFilter: ['data-day-slide'] })
+      })
+      for (const day of ['14', '12']) {
+        await month.locator('.eu-day:not([data-outside-month])').filter({ hasText: new RegExp('^' + day + '$') }).click()
+      }
+      const [from, to] = await month.evaluate(el => el.handoff)
+      assert(from && to && Math.hypot(from[0] - to[0], from[1] - to[1]) < 1 &&
+        Math.abs(from[2] - to[2]) < .02, JSON.stringify({ from, to }))
+      await expect(modal.locator('input[hidden][name=opening]')).toHaveValue('2028-03-12')
+    }
     await click(modal.locator('.eu-date-open svg'))
     await contained()
     await page.keyboard.press('Escape')

@@ -12,7 +12,7 @@ import { useWheelStep } from '../lib/wheel-step.js'
 import { ThemeMotionContext } from '../lib/theme-motion.js'
 import { useDateDigits } from './date-digits.js'
 import { useDayMotion } from './day-motion.js'
-import { useMonthReveal } from './month-reveal.js'
+import { useMonthReveal, useMonthTravel } from './month-reveal.js'
 import { CollectionPopup } from './popup.js'
 
 export interface CalendarProps {
@@ -75,6 +75,7 @@ function Month() {
   const view = year ?? start
   const previous = useRef(view)
   const lastYear = useRef(year)
+  const yearSlides = useRef<Animation[]>([])
   const reduced = useContext(ThemeMotionContext)
   const header = useRef<HTMLElement>(null)
   const choices = useRef<HTMLDivElement>(null)
@@ -86,7 +87,8 @@ function Month() {
   const parts = formatter.formatToParts(view.toDate('UTC'))
   const title = parts.map(part => part.value).join('')
   const selected = state.value?.toString()
-  const reveal = useMonthReveal(header, title, selected)
+  const reveal = useMonthReveal(header, choosing, selected)
+  const travel = useMonthTravel(title, selected)
   useDayMotion(header, selected, title)
   const zh = locale.startsWith('zh')
   const outside = (first: CalendarDate, last: CalendarDate) =>
@@ -106,6 +108,7 @@ function Month() {
   function back() {
     const active = choices.current?.querySelectorAll('button')[start.month - 1]
     if (active) reveal(active)
+    travel.cancel()
     setYear(null)
     titleButton.current?.focus({ preventScroll: true })
   }
@@ -126,16 +129,17 @@ function Month() {
     const prior = lastYear.current
     lastYear.current = year
     const grid = choices.current
-    if (!year || !prior || !grid?.animate || reduced ||
+    const labels = grid?.querySelectorAll('span')
+    const from = labels?.length ? getComputedStyle(labels[0]).translate : 'none'
+    for (const slide of yearSlides.current) slide.cancel()
+    yearSlides.current = []
+    if (!year || !prior || !grid?.animate || !labels || reduced ||
       window.matchMedia?.('(prefers-reduced-motion: reduce), (forced-colors: active)').matches) return
     const step = Math.sign(year.compare(prior)) * (direction === 'rtl' ? -1 : 1)
     if (!step) return
-    const labels = grid.querySelectorAll('span')
-    const from = getComputedStyle(labels[0]).translate
-    for (const label of labels) {
-      label.animate([{ translate: from }, { translate: -step * 7 + 'px', offset: .42 }, { translate: '0px' }],
-        { duration: 215, easing: 'ease-in-out' })
-    }
+    yearSlides.current = Array.from(labels, label => label.animate([
+      { translate: from }, { translate: -step * 7 + 'px', offset: .42 }, { translate: '0px' },
+    ], { duration: 215, easing: 'ease-in-out' }))
   }, [year, direction, reduced])
   // Entering the month level by keyboard keeps the next key on the displayed month.
   useLayoutEffect(() => {
@@ -145,6 +149,7 @@ function Month() {
   }, [choosing])
   function navigate(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape') return cancel(event)
+    if (event.key === 'Tab') return travel.cancel()
     const buttons = Array.from(choices.current!.querySelectorAll('button'))
     const index = buttons.indexOf(event.target as HTMLButtonElement)
     const right = direction === 'rtl' ? -1 : 1
@@ -155,6 +160,7 @@ function Month() {
     if (!next && !(event.key in moves)) return
     event.preventDefault()
     event.stopPropagation()
+    travel.cancel()
     next?.focus()
   }
   const monthName = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }), [locale])
@@ -172,11 +178,11 @@ function Month() {
           reveal()
           setYear(start)
         }}>
-        <span key={title}>{parts.map(({ type, value }, i) => {
+        <span>{parts.map(({ type, value }, i) => {
           // Keep the localized month suffix with its number during the lift.
           if (type === 'literal' && parts[i - 1]?.type === 'month') return null
           const suffix = type === 'month' && parts[i + 1]?.type === 'literal' ? parts[i + 1].value : ''
-          return <span key={i} data-part={type}>{value}{suffix}</span>
+          return <span key={i} data-part={type}><span key={value}>{value}{suffix}</span></span>
         })}</span>
       </button>
       {year ? <button type="button" disabled={!next} aria-label={zh ? '下一年' : 'Next year'} onClick={next ?? undefined}>
@@ -188,10 +194,13 @@ function Month() {
         const month = year.set({ month: i + 1, day: 1 })
         return <button type="button" key={i} disabled={outside(month, endOfMonth(month))}
           aria-pressed={month.compare(start) === 0} onClick={event => {
-            reveal(event.currentTarget)
-            state.setFocusedDate(month.set({ day: state.focusedDate.day }))
-            setYear(null)
-            state.setFocused(true)
+            const button = event.currentTarget
+            travel.choose(button, () => {
+              reveal(button)
+              state.setFocusedDate(month.set({ day: state.focusedDate.day }))
+              setYear(null)
+              state.setFocused(true)
+            })
           }}>
           <span>{monthName.format(month.toDate('UTC'))}</span>
         </button>

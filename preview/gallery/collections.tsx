@@ -15,30 +15,38 @@ export function MenuPreview() {
   useEffect(() => {
     const button = more.current
     if (!button) return
+    const doc = button.ownerDocument
     let press: AbortController | undefined
     const release = () => {
       button.removeAttribute('data-held')
       press?.abort()
     }
     const start = (event: PointerEvent) => {
-      if (!event.isPrimary || event.button !== 0) return
+      if (!event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) return
+      // An open modal menu routes a second press to its underlay. Only
+      // mirror physical contact inside this trigger, never a menu command.
+      const direct = button.contains(event.target)
+      if (!direct && (button.getAttribute('aria-expanded') !== 'true' ||
+        event.target.closest('.eu-collection-popup'))) return
+      const rect = button.getBoundingClientRect()
+      const inside = (e: PointerEvent) => e.clientX >= rect.left && e.clientX < rect.right &&
+        e.clientY >= rect.top && e.clientY < rect.bottom
+      if (!direct && !inside(event)) return
       release()
       press = new AbortController()
       const options = { capture: true, signal: press.signal }
-      const doc = button.ownerDocument
-      const rect = button.getBoundingClientRect()
       button.setAttribute('data-held', '')
       doc.addEventListener('pointermove', e => {
         if (e.pointerId !== event.pointerId) return
-        button.toggleAttribute('data-held', !!(e.buttons & 1) && e.clientX >= rect.left &&
-          e.clientX < rect.right && e.clientY >= rect.top && e.clientY < rect.bottom)
+        button.toggleAttribute('data-held', !!(e.buttons & 1) && inside(e))
       }, options)
-      doc.addEventListener('pointerup', release, options)
-      doc.addEventListener('pointercancel', release, options)
+      const end = (e: PointerEvent) => { if (e.pointerId === event.pointerId) release() }
+      doc.addEventListener('pointerup', end, options)
+      doc.addEventListener('pointercancel', end, options)
       doc.defaultView?.addEventListener('blur', release, { signal: options.signal })
     }
-    button.addEventListener('pointerdown', start, true)
-    return () => { button.removeEventListener('pointerdown', start, true); release() }
+    doc.addEventListener('pointerdown', start, true)
+    return () => { doc.removeEventListener('pointerdown', start, true); release() }
   }, [])
   const [favorite, setFavorite] = useState(false)
   const [pinned, setPinned] = useState(false)

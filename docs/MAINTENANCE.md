@@ -137,6 +137,8 @@ Theme 与 GlassTheme 各自通过 PortalProvider 将浮层放入当前主题根�
 
 ## 浮层与动效生命周期
 
+所有动效遵循[中途接续规则](../DESIGN.md#状态与动效)。能用 CSS 过渡的，保持节点稳定，让属性从当前值转向。手动动画先读取可见几何及进度，再取消旧实例。按当前实例核对完成回调，卸载时清掉监听、临时图层和未完成的任务。交互回归至少覆盖连续输入、反向和关闭，检查动画中途的可点击对象及结束后的真实值。
+
 默认 Modal 保留 HeroUI 成套的进入退出协议。不能只延长面板动画：遮罩的 fill:none 动画若先结束，会恢复 opacity=1，直到后代动画结束才卸载，造成关闭回闪。Drawer 使用自己的上游协议，不能直接套用 Modal 的时长修复。
 
 玻璃浮层由 `src/glass/overlay-lifecycle.ts` 配合 React Aria 的公开 `onEnter/onExit` Promise 接口管理：

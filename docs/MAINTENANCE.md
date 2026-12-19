@@ -110,6 +110,7 @@ GlassField、GlassDatePicker、展厅搜索和 GlassSelect 聚焦时保留静止
 - GlassButton 首选 `pending`，也兼容继承的 React Aria `isPending`；两者任一为 true 时进入等待状态。按钮禁用使用 `isDisabled`。
 - GlassSegmented 保留 radio 语义、方向键、Home/End、禁用项跳过与单块 GlassSelection。选中底保留像素位移，窗口收窄时及时对齐，实际内容横溢和用户缩放仍由浏览器处理。拖动玻璃标题栏内显式配对的分段控件时，只有标题栏驱动物理形变。文字、图标、各子项和选中底板随外层一起位移、双轴缩放和回弹，不再叠加子控件的弹簧。
 - GlassDialog 的 `trigger` 是按钮内文字或图标内容，不能传入另一个 button。省略 trigger 时，以 `open/onOpenChange` 接外部触发器。`className` 作用于实际材质面板，`hideFooter` 隐藏内置页脚，`closeButtonLabel` 命名右上关闭按钮。
+- 触控后马上按 Escape 也要能关闭最上层 GlassDialog。复验窄屏顶栏连续拖动后打开「接入项目」，在焦点仍停留于触发器时按键。保留读屏设备的延迟聚焦，输入法组合过程不拦截，焦点进入后交还给弹窗及内部控件。
 - 默认 Drawer 的尺寸设置在 `Drawer.Dialog`，`Drawer.Content` 是全屏定位层。玻璃抽屉使用 `GlassDialog variant="sheet"`，保留四边间距与四角圆角。
 
 玻璃控件保留原材质 DOM 契约，不能通过给 HeroUI 复合节点添加 `dk-*` 类伪装实现。`eu-*` 与继承的 `dk-*` 是内部样式；业务代码应使用公开 props 和自身布局容器。

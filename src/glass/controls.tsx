@@ -19,7 +19,7 @@ import { pointerBeyondViewport, pointerLeftViewport, pointerPressInterrupted } f
 import { observePickerScroll } from './picker-scroll.js'
 import { ScrollArea } from '../components/scroll-area.js'
 import { SelectionPane, useGlassReducedMotion } from './glass.js'
-import { useGlassOverlayAnimations } from './overlay-lifecycle.js'
+import { useDialogEntryEscape, useGlassOverlayAnimations } from './overlay-lifecycle.js'
 import { bendLens, type LensAxis } from './lens-spring.js'
 
 const classes = (...values: (string | undefined | false)[]) => values.filter(Boolean).join(' ')
@@ -442,6 +442,7 @@ export function GlassDialog({ trigger, title, description, children, actions, va
     onOpenChange?.(next)
   }
   const hasTrigger = trigger != null
+  const dialogRef = useDialogEntryEscape(() => changeOpen(false))
   const overlayRef = useOverlayInput<HTMLDivElement>()
   const overlay = usePortalReady(portalContainer) && <ModalOverlay ref={overlayRef} className="eu-glass-overlay" isDismissable onEnter={onEnter} onExit={onExit}
     UNSTABLE_portalContainer={portalContainer ?? undefined}
@@ -449,7 +450,7 @@ export function GlassDialog({ trigger, title, description, children, actions, va
       <OverlayScrollLock />
       <div className="eu-glass-shade" aria-hidden="true" />
       <Modal className={classes('dk-dialog', className)} data-variant={variant}>
-        <AriaDialog className="eu-glass-dialog-content" aria-describedby={description ? descriptionId : undefined}>
+        <AriaDialog ref={dialogRef} className="eu-glass-dialog-content" aria-describedby={description ? descriptionId : undefined}>
           {({ close }) => <>
             <header className="dk-dialog-header">
               <div><Heading slot="title" tabIndex={-1}>{title}</Heading>{description && <p id={descriptionId}>{description}</p>}</div>

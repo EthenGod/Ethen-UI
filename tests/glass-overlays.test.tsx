@@ -39,6 +39,36 @@ function installPendingExits(available: () => boolean = () => true) {
 }
 
 describe('glass overlay lifecycle', () => {
+  it('closes only the entering child when Escape reaches its trigger before dialog focus', async () => {
+    const user = userEvent.setup()
+    const parent = vi.fn(), child = vi.fn()
+    render(<GlassTheme effects={false}>
+      <GlassDialog trigger="打开归档" title="归档详情" onOpenChange={parent}>
+        <GlassDialog trigger="查看信息" title="信息" onOpenChange={child} />
+      </GlassDialog>
+    </GlassTheme>)
+    await user.click(screen.getByRole('button', { name: '打开归档' }))
+    const trigger = screen.getByRole('button', { name: '查看信息' })
+    // Emulate delayed virtual focus without waiting on a particular transition.
+    const focus = HTMLElement.prototype.focus
+    const deferred = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement, options) {
+      if (!this.matches('[role="dialog"]')) focus.call(this, options)
+    })
+    try {
+      await user.click(trigger)
+      expect(trigger).toHaveFocus()
+      expect(screen.getByRole('dialog', { name: '信息' })).toBeInTheDocument()
+      fireEvent.keyDown(trigger, { key: 'Escape', isComposing: true })
+      expect(child.mock.calls).toEqual([[true]])
+      await user.keyboard('{Escape}')
+      expect(child.mock.calls).toEqual([[true], [false]])
+      expect(parent.mock.calls).toEqual([[true]])
+    } finally { deferred.mockRestore() }
+    await waitFor(() => expect(trigger).toHaveFocus())
+    await user.keyboard('{Escape}')
+    expect(parent.mock.calls).toEqual([[true], [false]])
+  })
+
   it('keeps a parent dialog open and returns focus to its trigger after a nested exit', async () => {
     const user = userEvent.setup()
     const native = installPendingExits()

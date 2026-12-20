@@ -161,6 +161,17 @@ export async function checkActionMenu({ page, skin, touch, card, click, popup, c
     await more.click()
     await contained()
     const rows = popup.getByRole('menuitem')
+    // A locator hover can scroll the page to expose a clipped command
+    // during entry. Use viewport coordinates throughout the held drag.
+    const moveTo = async (target, x, y) => {
+      const box = await target.boundingBox()
+      assert(box)
+      const left = box.x + (x ?? box.width / 2)
+      const top = box.y + (y ?? box.height / 2)
+      const viewport = page.viewportSize()
+      assert(left >= 0 && left < viewport.width && top >= 0 && top < viewport.height)
+      await page.mouse.move(left, top)
+    }
     const held = index => rows.evaluateAll((items, { active, glass }) => items.length === 2 && items.every((row, i) => {
       const face = row.querySelector('.eu-command-content')
       if (row.hasAttribute('data-held') !== (i === active)) return false
@@ -176,8 +187,9 @@ export async function checkActionMenu({ page, skin, touch, card, click, popup, c
     }), { active: index, glass: skin === 'glass' })
     async function pullMenu() {
       const first = rows.first()
-      // The .98 opening transform temporarily changes the measured width.
-      // Compare both hit boxes at the same magnification.
+      // The press may already be moving between rows while the popup
+      // scales from .98 to 1. Compare the hit map at the same entry scale.
+      // The drag itself uses the separate scale and translate properties.
       await expect(popup).toHaveCSS('transform', 'none')
       const box = await first.boundingBox()
       const y = box.y + box.height / 2
@@ -199,11 +211,11 @@ export async function checkActionMenu({ page, skin, touch, card, click, popup, c
       })), 'Dragging the glass menu exposed a scrollbar')
       const hit = await first.boundingBox()
       const face = await first.locator('.eu-command-content').boundingBox()
-      assert(Math.abs(hit.x - box.x) < .5 && Math.abs(hit.width - box.width) < .5)
+      assert(Math.abs(hit.x - box.x) < .5 && Math.abs(hit.width - box.width) < .5, JSON.stringify({ box, hit, face }))
       assert(face.x < hit.x - 1 && face.width > hit.width + 1)
       await expect(more).not.toHaveAttribute('data-dk-glass-contact', '')
     }
-    await rows.first().hover()
+    await moveTo(rows.first())
     await page.mouse.down()
     await expect.poll(() => held(0)).toBe(true)
     if (skin === 'glass') {
@@ -214,12 +226,12 @@ export async function checkActionMenu({ page, skin, touch, card, click, popup, c
         parseFloat(getComputedStyle(el).translate))).toBeLessThan(-.5)
       await expect.poll(() => held(0)).toBe(true)
     }
-    await rows.last().hover()
+    await moveTo(rows.last())
     await expect.poll(() => held(1)).toBe(true)
-    await popup.hover({ position: { x: 3, y: 20 } })
+    await moveTo(popup, 3, 20)
     await expect.poll(() => held(-1)).toBe(true)
     if (skin === 'glass') await pullMenu()
-    await rows.last().hover()
+    await moveTo(rows.last())
     await expect.poll(() => held(1)).toBe(true)
     await page.mouse.up()
     await expect(popup).toHaveCount(0)
@@ -232,16 +244,18 @@ export async function checkActionMenu({ page, skin, touch, card, click, popup, c
     await contained()
     if (skin === 'glass') {
       await expect(more).toHaveAttribute('data-dk-glass-contact', '')
-      await rows.first().hover()
+      const scroll = await page.evaluate(() => window.scrollY)
+      await moveTo(rows.first())
       await expect.poll(() => held(0)).toBe(true)
       await pullMenu()
+      assert.equal(await page.evaluate(() => window.scrollY), scroll, 'dragging a command scrolled the document')
       const box = await more.boundingBox()
       assert(box.y >= 0 && box.y + box.height <= page.viewportSize().height)
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
       await expect(more).toHaveAttribute('data-dk-glass-contact', '')
       await expect.poll(() => held(-1)).toBe(true)
     }
-    await rows.last().hover()
+    await moveTo(rows.last())
     await expect.poll(() => held(1)).toBe(true)
     if (skin === 'glass') {
       // A portal owns its own light. Merely hovering it also lights the
@@ -261,14 +275,57 @@ export async function checkActionMenu({ page, skin, touch, card, click, popup, c
       await more.hover()
       await page.mouse.down()
       await contained()
-      await rows.first().hover()
+      await moveTo(rows.first())
       await expect.poll(() => held(0)).toBe(true)
+      // Measure the final gutter. During entry the popup still grows
+      // by more than the one-pixel distance tested here.
+      await popup.evaluate(el => Promise.allSettled(el.getAnimations().map(a => a.finished)))
       const hit = await rows.first().boundingBox()
       await page.mouse.move(hit.x + hit.width + 1, hit.y + hit.height / 2)
       await expect.poll(() => popup.evaluate(el => parseFloat(getComputedStyle(el).scale))).toBeCloseTo(1.018, 3)
       await expect.poll(() => held(-1)).toBe(true)
       await page.mouse.up()
       await expect(page.locator('.eu-collection-popup[data-dk-glass-motion]')).toHaveCount(0)
+      if (await popup.isVisible()) await page.keyboard.press('Escape')
+      await expect(popup).toHaveCount(0)
+      await expect(card('menu').getByLabel('已收藏')).toHaveCount(0)
+      await expect(card('menu').getByLabel('已置顶')).toHaveCount(0)
+    }
+    // A layout change can move the list under a still pointer between
+    // down and up. Exercise both a gap closing and scrolling a sibling
+    // under the pointer. Only a physical move should transfer a press.
+    for (const gap of [true, false]) {
+      if (gap) {
+        await more.hover()
+        await page.mouse.down()
+      } else await more.click()
+      await contained()
+      await popup.evaluate(el => Promise.allSettled(el.getAnimations().map(a => a.finished)))
+      if (!gap) await popup.getByRole('menu').evaluate(list => {
+        list.style.overflow = 'auto'
+        list.style.height = (list.firstElementChild.offsetHeight + 8) + 'px'
+      })
+      await moveTo(rows.first())
+      if (!gap) await page.mouse.down()
+      await expect.poll(() => held(0)).toBe(true)
+      const item = await rows.first().boundingBox()
+      const x = item.x + (gap ? item.width + 3 : item.width / 2)
+      const y = item.y + item.height / 2
+      if (gap) {
+        await page.mouse.move(x, y)
+        await expect.poll(() => held(-1)).toBe(true)
+      }
+      const shifted = await rows.evaluateAll(([first, last], { x, y, gap }) => {
+        const list = first.parentElement
+        const before = document.elementFromPoint(x, y)
+        if (gap) Object.assign(list.style, { position: 'relative', left: '7px' })
+        else list.scrollTop = last.offsetTop - first.offsetTop
+        return (gap ? !first.contains(before) : first.contains(before)) &&
+          (gap ? first : last).contains(document.elementFromPoint(x, y))
+      }, { x, y, gap })
+      assert(shifted, 'the command did not move across the pointer')
+      await expect.poll(() => held(-1)).toBe(true)
+      await page.mouse.up()
       if (await popup.isVisible()) await page.keyboard.press('Escape')
       await expect(popup).toHaveCount(0)
       await expect(card('menu').getByLabel('已收藏')).toHaveCount(0)
@@ -287,7 +344,7 @@ export async function checkActionMenu({ page, skin, touch, card, click, popup, c
     await page.mouse.move(opener.x + opener.width / 2, openerY)
     await expect(more).not.toHaveAttribute('data-held')
     await expect(more).not.toHaveAttribute('data-dk-glass-contact')
-    await rows.first().hover()
+    await moveTo(rows.first())
     await expect(rows.first()).not.toHaveAttribute('data-held')
     await page.mouse.up()
     await expect(card('menu').getByLabel('已收藏')).toHaveCount(0)

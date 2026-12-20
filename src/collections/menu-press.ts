@@ -12,8 +12,20 @@ export function useMenuPress(menu: RefObject<HTMLElement | null>) {
     const win = doc?.defaultView
     if (!list || !doc || !win) return
     let held: HTMLElement | null = null
+    // Scrolling or rerendering an open menu can move an item without
+    // sending pointerout until release. Recheck only during a mouse hold
+    // on layout changes, never on every pointermove or animation frame.
+    let point: { x: number; y: number } | null = null
+    const recheck = () => {
+      if (point && held && (held.hasAttribute('data-disabled') ||
+          !held.contains(doc.elementFromPoint(point.x, point.y)))) release()
+    }
+    const changes = new win.MutationObserver(recheck)
     const release = () => {
-      held?.removeAttribute('data-held')
+      if (!held) return
+      changes.disconnect()
+      point = null
+      held.removeAttribute('data-held')
       held = null
     }
     const interrupt = () => {
@@ -26,13 +38,21 @@ export function useMenuPress(menu: RefObject<HTMLElement | null>) {
       const row = target instanceof win.Element ? target.closest<HTMLElement>('.eu-command') : null
       return row && list.contains(row) && !row.hasAttribute('data-disabled') ? row : null
     }
-    function track(event: PointerEvent) {
+    const track = (event: PointerEvent) => {
       if (!event.isPrimary || (event.pointerType !== 'mouse' && event.type !== 'pointerdown')) return
       const row = rowFor(event.target)
       if (interrupted.current || event.buttons !== 1 || !row) return release()
-      if (held === row) return
+      if (held === row) {
+        if (point) { point.x = event.clientX; point.y = event.clientY }
+        return
+      }
       release()
       held = row
+      if (event.pointerType === 'mouse') {
+        changes.observe(list, { childList: true, attributeFilter: ['style'] })
+        changes.observe(row, { attributeFilter: ['data-disabled'] })
+        point = { x: event.clientX, y: event.clientY }
+      }
       row.setAttribute('data-held', '')
     }
     function leave(event: PointerEvent) {
@@ -62,14 +82,19 @@ export function useMenuPress(menu: RefObject<HTMLElement | null>) {
     win.addEventListener('pointerout', event => {
       if (event.isPrimary && pointerLeftViewport(event, win)) interrupt()
     }, options)
+    list.closest('.eu-collection-popup')?.addEventListener('scroll', recheck, options)
     list.addEventListener('pointerdown', track, options)
-    list.addEventListener('pointerover', track, options)
+    // A popup can move under a stationary pointer while opening, scrolling
+    // or repositioning. Only a press or a real move may arm a command.
     list.addEventListener('pointermove', track, options)
     list.addEventListener('pointerout', leave, options)
     doc.addEventListener('pointerup', event => {
       if (!event.isPrimary) return
-      if (pointerBeyondViewport(event, win)) interrupt()
-      release()
+      // React Aria can synthesize a click on the release target. WebKit
+      // may report the boundary change only at pointerup.
+      const row = event.pointerType === 'mouse' ? rowFor(event.target) : null
+      if (pointerBeyondViewport(event, win) || (row && row !== held)) interrupt()
+      else release()
     }, options)
     doc.addEventListener('pointercancel', event => { if (event.isPrimary) interrupt() }, options)
     win.addEventListener('blur', interrupt, { signal: controller.signal })

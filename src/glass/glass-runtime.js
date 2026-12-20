@@ -1297,7 +1297,12 @@ export function mountGlass(root, animate = true) {
   })
   on(reduced, 'change', () => clearMotion())
   let switchWash
-  watch(root, { childList: true, subtree: true }, (changes) => {
+  watch(root, { childList: true, subtree: true, attributeFilter: ['data-held'] }, (changes) => {
+    // Scrolling can release a stationary command without a pointermove.
+    // Retire its spring, keeping the drag live for a deliberate re-entry.
+    const command = gesture?.menuTarget
+    if (command && changes.some(c => c.attributeName === 'data-held' && c.target === command) &&
+        command.matches('.eu-command:not([data-held])')) endMotion(null, true)
     switchWash?.update(changes, reorderedRows(changes))
     if (!changes.some((change) => change.removedNodes.length)) return
     pointer?.prune()

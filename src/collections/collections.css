@@ -363,6 +363,7 @@
 @keyframes eu-date-depart {
   to { translate:calc(var(--eu-month-step) * var(--eu-month-direction) * -10px) 0; opacity:0; }
 }
+@keyframes eu-days-in { from { opacity:.45; } }
 @keyframes eu-date-arrive {
   from { translate:calc(var(--eu-month-step,0) * var(--eu-month-direction) * var(--eu-month-travel,8px)) 0; opacity:.45; }
 }
@@ -382,7 +383,11 @@
   /* Ink belongs to the cell. Replacing the span's arrival animation
      would replay the last page offset each time a selection ends. */
   .eu-day[data-selected]:has(> span[data-day-slide]) { animation:eu-day-ink 185ms ease; }
-  .eu-day > span,.eu-month-title [data-part] > span { animation:eu-date-arrive 165ms ease-out; }
+  /* All days start with the same opacity. Keep the cells and weekday
+     headings fixed when paging translates the incoming ink. */
+  :where(.eu-calendar:not([data-paging])) .eu-month-grid tbody { animation:eu-days-in 165ms ease-out; }
+  :where(.eu-calendar[data-paging=month]) .eu-day > span,
+  :where(.eu-calendar:not([data-paging=level])) .eu-month-title [data-part] > span { animation:eu-date-arrive 165ms ease-out; }
   .eu-month-options span::before,.eu-month-departure { transition:opacity 170ms ease-out; }
   .eu-month-options:not(:has([aria-pressed=true])) ~ .eu-month-departure { opacity:0; }
   .eu-context-area { transition:outline-color 130ms ease; }
@@ -445,7 +450,7 @@
   }
 }
 :is([data-reduce-motion=true],[data-eu-glass-reduced=true]) .eu-column-sort::after,
-:is([data-reduce-motion=true],[data-eu-glass-reduced=true]) :is(.eu-context-area,.eu-command-content,.eu-day > span,.eu-month-title [data-part] > span,.eu-month-options span,.eu-collection-popup,.eu-command,.eu-command-content > span,.eu-data-table tbody tr,.eu-date-control,.eu-date-open > span,.eu-date-part,.eu-column-sort,.eu-column-sort svg,.eu-column-sort path,.eu-column-sort g,.eu-row-check span,.eu-row-check path,.eu-month-header button,.eu-month-options button),
+:is([data-reduce-motion=true],[data-eu-glass-reduced=true]) :is(.eu-context-area,.eu-command-content,.eu-month-grid tbody,.eu-day > span,.eu-month-title [data-part] > span,.eu-month-options span,.eu-collection-popup,.eu-command,.eu-command-content > span,.eu-data-table tbody tr,.eu-date-control,.eu-date-open > span,.eu-date-part,.eu-column-sort,.eu-column-sort svg,.eu-column-sort path,.eu-column-sort g,.eu-row-check span,.eu-row-check path,.eu-month-header button,.eu-month-options button),
 :is([data-reduce-motion=true],[data-eu-glass-reduced=true]) :is(.eu-day > span,.eu-date-part,.eu-command,.eu-month-options span)::before { animation:none; transition:none; }
 @media (forced-colors:active) {
   .eu-date-picker:is([data-open],:has(:where(.eu-date-part:focus,.eu-date-open[data-focus-visible]))) .eu-date-control { outline:2px solid Highlight; }

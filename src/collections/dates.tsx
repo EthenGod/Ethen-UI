@@ -95,12 +95,10 @@ function Month() {
   const formatter = useMemo(() => new Intl.DateTimeFormat(locale, {
     year: 'numeric', month: choosing ? undefined : 'long', timeZone: 'UTC',
   }), [locale, choosing])
-  const parts = formatter.formatToParts(view.toDate('UTC'))
+  const parts = useMemo(() => formatter.formatToParts(view.toDate('UTC')), [formatter, view])
   const title = parts.map(part => part.value).join('')
   const selected = state.value?.toString()
-  const reveal = useMonthReveal(header, choosing, selected)
   const travel = useMonthTravel(title, selected, state.isDisabled, state.minValue?.toString(), state.maxValue?.toString())
-  useDayMotion(header, selected, title)
   const zh = locale.startsWith('zh')
   const outside = (first: CalendarDate, last: CalendarDate) =>
     !!((state.minValue && last.compare(state.minValue) < 0) || (state.maxValue && first.compare(state.maxValue) > 0))
@@ -131,8 +129,16 @@ function Month() {
   useLayoutEffect(() => {
     const sign = Math.sign(view.compare(previous.current))
     previous.current = view
-    header.current?.parentElement?.style.setProperty('--eu-month-step', String(sign))
-  }, [view])
+    const calendar = header.current?.parentElement
+    if (!calendar) return
+    // The first fade, a page turn and a level change must never compete.
+    // Set the owner before any reveal or day motion measures the new grid.
+    if (!!year !== !!lastYear.current) calendar.dataset.paging = 'level'
+    else if (sign) calendar.dataset.paging = year ? 'year' : 'month'
+    if (sign) calendar.style.setProperty('--eu-month-step', String(sign))
+  }, [view, year])
+  const reveal = useMonthReveal(header, choosing, selected)
+  useDayMotion(header, selected, title)
   // The same months remain visible across years. Keep their nodes, so
   // reversing mid-page can continue both position and selection opacity.
   useLayoutEffect(() => {
@@ -140,7 +146,8 @@ function Month() {
     lastYear.current = year
     const grid = choices.current
     const labels = grid?.querySelectorAll('span')
-    const from = labels?.length ? getComputedStyle(labels[0]).translate : 'none'
+    const interrupted = yearSlides.current.some(slide => slide.playState === 'running' || slide.playState === 'paused')
+    const from = interrupted && labels?.length && !reduced ? getComputedStyle(labels[0]).translate : 'none'
     for (const slide of yearSlides.current) slide.cancel()
     yearSlides.current = []
     if (!year || !prior || !grid?.animate || !labels || reduced ||

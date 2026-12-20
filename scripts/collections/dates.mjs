@@ -206,8 +206,19 @@ export async function checkDates({ page, touch, card, click, popup, contained })
   }
   // The gap after the last segment and the trailing icon share a trigger.
   assert((await launch.boundingBox()).width > 44)
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      const grid = document.querySelector('.eu-collection-popup .eu-month-grid')
+      if (!grid?.querySelector('.eu-day[data-selected]')) return
+      observer.disconnect()
+      grid.initial = grid.getAnimations({ subtree: true })
+        .map(move => move.animationName).filter(name => name === 'eu-days-in' || name === 'eu-date-arrive')
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+  })
   await click(calendarIcon)
   await contained()
+  assert.deepEqual(await popup.locator('.eu-month-grid').evaluate(grid => grid.initial), touch ? [] : ['eu-days-in'])
   const selected = popup.locator('.eu-day[data-selected]')
   await expect(selected).toHaveText('18')
   const heading = popup.locator('.eu-month-title')
@@ -225,6 +236,8 @@ export async function checkDates({ page, touch, card, click, popup, contained })
         if (!tile) return
         observer.disconnect()
         const animation = tile.getAnimations()[0]
+        el.arrival = el.querySelector('.eu-month-grid').getAnimations({ subtree: true })
+          .map(move => move.animationName).filter(name => name === 'eu-days-in' || name === 'eu-date-arrive')
         el.departure = [0, 65].map(ms => {
           animation.currentTime = ms
           const rect = tile.getBoundingClientRect()
@@ -236,7 +249,8 @@ export async function checkDates({ page, touch, card, click, popup, contained })
     })
     await page.mouse.wheel(0, 100)
     await expect(heading).toHaveText('2027年1月')
-    const departure = await popup.evaluate(el => el.departure)
+    const { arrival, departure } = await popup.evaluate(el => ({ arrival: el.arrival, departure: el.departure }))
+    assert(arrival?.length >= 28 && arrival.every(name => name === 'eu-date-arrive'), 'page turn lost its individual ink')
     assert(departure?.every(([, y]) => Math.abs(y) < 1) && departure[1][0] < -1, JSON.stringify(departure))
     await page.mouse.wheel(0, -100)
     await expect(heading).toHaveText('2026年12月')
@@ -264,6 +278,12 @@ export async function checkDates({ page, touch, card, click, popup, contained })
         if (!edge) { el.reveal = 'instant'; return }
         const label = el.querySelector(folding ? '.eu-month-options [aria-pressed=true] span' : '[data-part=month]')
         const moves = el.getAnimations({ subtree: true })
+        // The shared initial fade and ordinary paging must both be gone
+        // before the first frame of a fold or unfold is presented.
+        if (moves.some(move => ['eu-days-in', 'eu-date-arrive'].includes(move.animationName))) {
+          el.reveal = 'overlapping arrivals'
+          return
+        }
         el.reveal = [0, 150, 340].map(ms => {
           for (const animation of moves) animation.currentTime = ms
           return [edge.getBoundingClientRect().width, label.getBoundingClientRect().top, Number(getComputedStyle(grid).opacity)]
@@ -280,7 +300,7 @@ export async function checkDates({ page, touch, card, click, popup, contained })
     await expect(heading).toHaveText(folding ? '2026年' : '2026年12月')
     const frames = await popup.evaluate(el => el.reveal)
     if (touch) return assert.equal(frames, 'instant')
-    assert(Array.isArray(frames), 'missing title or current-month transition')
+    assert(Array.isArray(frames), 'unexpected title or current-month transition: ' + frames)
     if (folding) {
       const error = await popup.evaluate(el => el.error)
       assert(error < 1, 'fold missed the selected month by ' + error + 'px')

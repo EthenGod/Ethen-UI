@@ -70,7 +70,7 @@ export function useMonthTravel(title: string, value: string | undefined, disable
     const height = to.height * unit.y - 2 * pad
     cancel()
     if (width <= 0 || height <= 0) return open()
-    const marker = document.createElement('div')
+    const marker = button.ownerDocument.createElement('div')
     marker.className = 'eu-month-cursor'
     marker.setAttribute('aria-hidden', 'true')
     grid.setAttribute('data-moving', '')
@@ -103,19 +103,16 @@ export function useMonthReveal(header: RefObject<HTMLElement | null>, choosing: 
   useLayoutEffect(() => {
     const source = origin.current
     origin.current = null
+    if (!source || reduced || instant()) return
     const bar = header.current
     const calendar = bar?.parentElement
     const grid = calendar?.querySelector<HTMLElement>('.eu-month-grid')
-    if (!source || !grid?.animate || !calendar?.getAnimations || !bar || reduced || instant()) return
+    if (!grid?.animate || !calendar || !bar) return
     const { folding, interrupted } = source
     const button = calendar.querySelector<HTMLElement>('.eu-month-options [aria-pressed=true]')
     const label = folding ? button?.querySelector('span') : bar.querySelector<HTMLElement>('[data-part=month]')
     if (!label) return
 
-    // Cancel only the ordinary horizontal paging transition.
-    for (const animation of calendar.getAnimations({ subtree: true })) {
-      if ('animationName' in animation && animation.animationName === 'eu-date-arrive') animation.cancel()
-    }
     const cell = button?.getBoundingClientRect() ?? source.cell
     const box = grid.getBoundingClientRect()
     const to = label.getBoundingClientRect()
@@ -157,16 +154,16 @@ export function useMonthReveal(header: RefObject<HTMLElement | null>, choosing: 
 
     // Only text is duplicated during departure. The real day grid stays inert
     // while the month options are active, even during an interrupted fold.
-    const layer = document.createElement('div')
+    const layer = calendar.ownerDocument.createElement('div')
     layer.className = 'eu-month-departure'
     layer.setAttribute('aria-hidden', 'true')
     for (const name of source.names) {
-      const part = document.createElement('span')
+      const part = calendar.ownerDocument.createElement('span')
       part.textContent = name
       layer.append(part)
       if (interrupted) part.style.opacity = interrupted.namesAlpha
     }
-    const edge = document.createElement('div')
+    const edge = calendar.ownerDocument.createElement('div')
     edge.className = 'eu-month-edge'
     layer.append(edge)
     layer.style.top = barHeight + 'px'
@@ -195,11 +192,12 @@ export function useMonthReveal(header: RefObject<HTMLElement | null>, choosing: 
   }, [header, reduced, choosing, value])
 
   return (button?: HTMLButtonElement) => {
+    if (reduced || instant()) return
     const bar = header.current
     const calendar = bar?.parentElement
     const grid = calendar?.querySelector<HTMLElement>('.eu-month-grid')
     const label = button ? button.querySelector('span') : bar?.querySelector('[data-part=month]')
-    if (!bar || !calendar || !grid || !label || reduced) return
+    if (!bar || !calendar || !grid || !label) return
     const edge = calendar.querySelector('.eu-month-edge')
     const cursor = calendar.querySelector('.eu-month-cursor')
     const sibling = button ? calendar.querySelector('.eu-month-options button:not([aria-pressed=true]) span')

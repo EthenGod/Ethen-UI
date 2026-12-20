@@ -215,17 +215,6 @@
       height 250ms ease-out,
       background-color 250ms ease-out;
   }
-  .dk-tab-page:not([hidden], [inert]) {
-    animation: dk-glass-page 250ms ease-out;
-  }
-  @keyframes dk-glass-page {
-    from {
-      opacity: 0.72;
-    }
-    to {
-      opacity: 1;
-    }
-  }
   .dk-button[data-variant='primary'][data-size='default'] {
     min-height: 44px;
     padding: 9px 18px;
@@ -258,84 +247,11 @@
     user-select: none;
     touch-action: pan-y pinch-zoom;
   }
-  .dk-disclosure {
-    border: 1px solid var(--dk-border);
-    border-radius: 16px;
-    background: var(--dk-surface);
-  }
-  .dk-details-summary {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 16px;
-    align-items: center;
-    gap: 12px;
-    min-height: 58px;
-    box-sizing: border-box;
-    padding: 12px 20px;
-    list-style: none;
-    color: var(--dk-text);
-    border-radius: 15px;
-    cursor: pointer;
-    transition: background-color 160ms ease;
-  }
-  .dk-details-summary::-webkit-details-marker {
-    display: none;
-  }
-  .dk-details-summary:hover:not(:where([data-eu-touch] *)) {
-    background: var(--dk-subtle);
-  }
-  .dk-details-summary > strong {
-    font-size: 16px;
-    font-weight: 600;
-  }
-  .dk-details-summary > svg {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.65;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    color: var(--dk-muted);
-    transition: transform 200ms ease;
-  }
-  .dk-details-summary[aria-expanded='true'] > svg {
-    transform: rotate(180deg);
-  }
-  .dk-details-summary:focus-visible {
-    outline: 2px solid var(--dk-focus);
-    outline-offset: -2px;
-  }
-  .dk-details-summary[aria-disabled='true'] {
-    opacity: 0.55;
-    cursor: default;
-  }
-  .dk-details-body {
-    overflow: hidden;
-  }
-  .dk-details-inner {
-    padding: 0 24px 24px;
-  }
-  @media (max-width: 600px) {
-    .dk-details-inner {
-      padding: 0 14px 18px;
-    }
-  }
-  @media (max-width: 500px) {
-    .dk-details-summary {
-      padding: 12px 14px;
-      gap: 8px;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .dk-details-summary,
-    .dk-details-summary > svg {
-      transition: none;
-    }
-  }
   .dk-slider-control {
     position: relative;
     max-width: none;
   }
   .dk-slider-input {
-    --dk-range-progress: 100%;
     display: block;
     appearance: none;
     -webkit-appearance: none;
@@ -615,9 +531,6 @@
           color: var(--dk-glass-selected-text);
         }
       }
-      .dk-panel, .dk-disclosure {
-        border-color: color-mix(in srgb, var(--dk-border) 55%, transparent);
-      }
       .dk-dialog[data-variant='sheet'] {
         background: transparent;
         backdrop-filter: none;
@@ -896,9 +809,6 @@
     }
     .dk-slider-control.is-scrubbing .dk-slider-thumb {
       scale: 1;
-    }
-    .dk-tab-page:not([hidden], [inert]) {
-      animation: none;
     }
   }
   @media (prefers-contrast: more) and (forced-colors: none) {

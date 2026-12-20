@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Calendar, DatePicker } from '../../src/index.js'
 import { GlassCalendar, GlassDatePicker } from '../../src/glass/index.js'
@@ -8,6 +8,28 @@ for (const [name, Month, Picker] of [
   ['default', Calendar, DatePicker],
   ['glass', GlassCalendar, GlassDatePicker],
 ] as const) describe(name + ' dates', () => {
+  it('applies discrete wheel steps to the latest month or year and releases at the bounds', async () => {
+    const choose = vi.fn()
+    const { container } = render(<Month label="月历" defaultValue="2024-11-15"
+      minValue="2023-12-01" maxValue="2025-01-31" onChange={choose} />)
+    const title = container.querySelector('.eu-month-title')!
+    const burst = (deltaY: number) => {
+      const accepted: boolean[] = []
+      act(() => {
+        for (let i = 0; i < 3; i++) {
+          accepted.push(!title.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true })))
+        }
+      })
+      return accepted
+    }
+    expect(burst(100)).toEqual([true, true, false])
+    expect(title).toHaveAccessibleName('2025年1月')
+    await userEvent.setup().click(title)
+    expect(burst(-100)).toEqual([true, true, false])
+    expect(title).toHaveAccessibleName('2023年')
+    expect(choose).not.toHaveBeenCalled()
+  })
+
   it('respects unavailable dates and both bounds across leap day', async () => {
     const choose = vi.fn()
     const user = userEvent.setup()

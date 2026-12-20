@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
+import { flushSync } from 'react-dom'
 
 // Page navigation filters trackpad inertia. Editable numbers instead consume
 // successive steps of the same gesture, including variable pixel deltas.
@@ -51,7 +52,9 @@ export function useWheelStep<T extends HTMLElement>(
       if (state.distance < 40) return
       state.distance -= 40
       state.turned = mode === 'page'
-      change()
+      // Each accepted notch must update both the current value and the
+      // bounds before the next event, even if no frame separates them.
+      flushSync(change)
     }
     node.addEventListener('wheel', wheel, { passive: false })
     bound.current = { node, mode, detach: () => node.removeEventListener('wheel', wheel) }

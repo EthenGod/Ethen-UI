@@ -1,7 +1,6 @@
 'use client'
 
 import { memo, useContext, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { flushSync } from 'react-dom'
 import { endOfMonth, endOfYear, startOfMonth, startOfYear, toCalendar, toCalendarDate, type CalendarDate } from '@internationalized/date'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { I18nProvider, useLocale } from 'react-aria-components/I18nProvider'
@@ -47,9 +46,7 @@ function EditableDatePart({ segment }: Pick<DateSegmentProps, 'segment'>) {
   const field = useContext(DateFieldStateContext)!
   const ref = useWheelStep<HTMLSpanElement>(direction => {
     if (field.isDisabled || field.isReadOnly) return null
-    // React Aria cycles the rendered segment value. Commit this step before
-    // another wheel packet can read the same value in the same frame.
-    return () => flushSync(() => direction < 0 ? field.increment(segment.type) : field.decrement(segment.type))
+    return () => direction < 0 ? field.increment(segment.type) : field.decrement(segment.type)
   }, 'continuous')
   const ink = useDateDigits(segment.isPlaceholder ? '' : segment.text)
   return <span className="eu-date-slot">

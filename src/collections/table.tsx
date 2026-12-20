@@ -191,7 +191,8 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
           </th>
         })}
       </tr></thead>
-      <TableBody reduced={reduced} column={compare ? order?.column : undefined} direction={compare ? order?.direction : undefined}>
+      <TableBody reduced={reduced} eligible={eligible} selectedCount={count}
+        column={compare ? order?.column : undefined} direction={compare ? order?.direction : undefined}>
         {data.map(({ key, normal, checked }) => checked && selected.has(key) ? checked : normal)}
         {!data.length && <tr><td className="eu-table-empty" colSpan={columns.length + Number(!!getRowLabel)}>{emptyContent}</td></tr>}
       </TableBody>

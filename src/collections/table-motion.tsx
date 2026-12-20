@@ -48,9 +48,25 @@ type Props = {
   column?: string
   direction?: string
   reduced: boolean
+  eligible: readonly string[]
+  selectedCount: number
 }
 
-type Snapshot = Map<HTMLTableRowElement, { top: number; opacity: number }>
+type Order = Map<HTMLTableRowElement, { top: number; opacity: number }>
+
+type Snapshot = Order | HTMLTableRowElement[]
+
+// Bulk checkbox changes can launch a background transition for every record.
+// Keep two viewports of overscan for scrolling. Measure the whole row, since
+// the checkbox can disappear while the rest of a wide row is still visible.
+function distantRows(body: HTMLTableSectionElement, height: number) {
+  const rows: HTMLTableRowElement[] = []
+  for (const row of body.rows) {
+    const { top, bottom } = row.getBoundingClientRect()
+    if (bottom < -2 * height || top > 3 * height) rows.push(row)
+  }
+  return rows.length ? rows : null
+}
 
 // Client rects include CSS zoom and ancestor scales. Row transforms use the
 // table's own CSS pixels. Keep fractional heights when converting between
@@ -62,27 +78,49 @@ function rowSpace(body: HTMLTableSectionElement) {
   return { origin: bounds.top, scale }
 }
 
-// Only a change of order needs a layout snapshot. Measure before React moves
-// the nodes, so a reflow, a wrapped label or a running sort cannot leave stale
-// offsets. Both measurements share the tbody origin, even with a sticky header.
+// Sort paths use the same tbody origin before and after React moves nodes.
+// A reflow, a wrapped label or a running sort can invalidate cached offsets.
 export class TableBody extends Component<Props, {}, Snapshot | null> {
   private body = createRef<HTMLTableSectionElement>()
+  private clearBulk?: () => void
   private moves = new Map<HTMLTableRowElement, Animation>()
 
   private stop() {
     for (const move of this.moves.values()) move.cancel()
     this.moves.clear()
   }
-  componentWillUnmount() { this.stop() }
+  componentWillUnmount() {
+    this.clearBulk?.()
+    this.stop()
+  }
+
+  private settleBulk(rows: HTMLTableRowElement[]) {
+    const win = this.body.current!.ownerDocument.defaultView!
+    for (const row of rows) row.setAttribute('data-bulk-offscreen', '')
+    // Retire the hint after the first paint, or immediately on a new
+    // commit. A single frame can run before styles have been resolved.
+    const clear = () => {
+      win.cancelAnimationFrame(frame)
+      for (const row of rows) row.removeAttribute('data-bulk-offscreen')
+      this.clearBulk = undefined
+    }
+    this.clearBulk = clear
+    let frame = win.requestAnimationFrame(() => { frame = win.requestAnimationFrame(clear) })
+  }
 
   getSnapshotBeforeUpdate(previous: Props) {
     const body = this.body.current!
     const win = body.ownerDocument.defaultView!
-    if ((this.props.column === previous.column && this.props.direction === previous.direction) ||
-        this.props.reduced || !body.animate) return null
+    if (this.props.reduced) return null
+    const sorting = this.props.column !== previous.column || this.props.direction !== previous.direction
+    // Only a large change to a stable set of rows justifies a scan.
+    if (!sorting && (this.moves.size || this.props.eligible !== previous.eligible ||
+        Math.abs(this.props.selectedCount - previous.selectedCount) < 64 || !win.requestAnimationFrame)) return null
     // A host may portal the table into a different window.
     if (win !== window && win.matchMedia?.(staticMotionQuery).matches) return null
-    const before: Snapshot = new Map()
+    if (!sorting) return distantRows(body, win.innerHeight)
+    if (!body.animate) return null
+    const before: Order = new Map()
     const { origin, scale } = rowSpace(body)
     for (const row of body.rows) {
       before.set(row, {
@@ -94,6 +132,7 @@ export class TableBody extends Component<Props, {}, Snapshot | null> {
   }
 
   componentDidUpdate(previous: Props, _state: unknown, before?: Snapshot | null) {
+    this.clearBulk?.()
     if (previous.children !== this.props.children) {
       for (const [row, animation] of this.moves) {
         if (!row.isConnected) {
@@ -104,6 +143,7 @@ export class TableBody extends Component<Props, {}, Snapshot | null> {
     }
     if (this.props.reduced) return this.stop()
     if (!before) return
+    if (Array.isArray(before)) return this.settleBulk(before)
     this.stop()
     const body = this.body.current!
     const viewport = body.ownerDocument.defaultView!.innerHeight

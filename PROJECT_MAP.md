@@ -35,18 +35,21 @@
 | src/lib/media.ts、theme-motion.ts | 共享系统偏好订阅、主题减动与集合组件的静态动效判断 |
 | src/collections/menu.tsx、menu-press.ts、popup.tsx | 两套菜单的触发、拖动交接、命令与弹层生命周期 |
 | src/collections/table.tsx、table-motion.tsx | 列、双向稳定排序与选择，行重排前后测量和动画 |
-| src/collections/dates.tsx、date-values.ts、date-space.ts、date-digits.ts、day-motion.ts、month-title.tsx、month-reveal.ts | 公历值与本地历法、局部坐标、数字淡换、日格、标题与月份切换 |
+| src/collections/dates.tsx、date-values.ts、month-grid.ts | 公历值与本地历法、日历层级、月份焦点与读屏导航 |
+| src/collections/date-space.ts、date-digits.ts、day-motion.ts、month-title.tsx、month-reveal.ts | 局部坐标、数字淡换、日格、标题与月份切换 |
+| src/lib/wheel-step.ts | 日期分段、日历标题与展厅影集的滚轮步进和边界 |
 | src/collections/collections.css、src/glass/collection-material.css | 共用几何与玻璃表面，独立玻璃入口为 src/glass/glass.css |
 | preview/gallery/collections.tsx、scripts/check-collections.mjs、scripts/collections/ | 三组示例与展厅交互复验，按菜单、表格和日期拆分操作场景 |
 | scripts/check-component-performance.mjs、scripts/performance/check-table.mjs、renderer-metrics.mjs | 展厅分项性能、生产构建大表对照与共用计时口径 |
 | scripts/performance/check-sort-motion.mjs、sort-response.mjs、sort-paint.mjs、table-page.mjs | 共用大表消费页，拆分静止和动画中途的排序响应，单独检查浏览器合成帧 |
+| tests/collections/ | 按菜单、表格和日期拆分两套公开入口的行为测试 |
 | scripts/performance/check-overlay-retention.mjs | 展厅菜单与日期弹层反复开关后的节点和监听器计数 |
 | src/components/button.tsx、src/lib/button-actions.ts、src/lib/form-activation.tsx | 默认按钮入口、两套按钮的插槽与松手回调、空格触发表单的处理 |
 | src/components/collection-popover.tsx、src/lib/overlay-input.tsx | 选择和组合框的关闭、重开、焦点与滚动 |
 | src/components/tooltip.tsx、tooltip-group.tsx、tooltip-focus.tsx、tooltip-placement.ts、tooltip-target.ts | 两套提示的键盘滚动、相邻交接与定位 |
 | src/search/choice.ts、inline.tsx、spotlight.tsx、spotlight-results.tsx | 两套搜索入口的选择、滚动与更新 |
 | src/components/tabs.tsx、tabs.css、accordion.tsx | 页签行程、溢出与可中断的折叠 |
-| src/glass/lens-spring.ts、switch-wash.js | 玻璃控件的弹簧与开关背景 |
+| src/glass/lens-spring.ts、switch-wash.js、surface-changes.js | 玻璃控件的弹簧、开关背景与表体内移动行的识别 |
 | src/components/fields.tsx | 默认字段、选择、开关与搜索 |
 | src/components/display.tsx | 默认面板、设置行、状态与空内容 |
 | src/theme.tsx、src/theme.css | 默认主题、偏好与浮层作用域 |

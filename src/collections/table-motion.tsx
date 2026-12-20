@@ -51,6 +51,16 @@ type Props = {
 
 type Snapshot = Map<HTMLTableRowElement, { top: number; opacity: number }>
 
+// Client rects include CSS zoom and ancestor scales. Row transforms use the
+// table's own CSS pixels. Keep fractional heights when converting between
+// them: offsetHeight rounds, and offsetParent can change mid-move.
+function rowSpace(body: HTMLTableSectionElement) {
+  const bounds = body.getBoundingClientRect()
+  const height = parseFloat(body.ownerDocument.defaultView!.getComputedStyle(body).height)
+  const scale = bounds.height > 0 && height > 0 ? bounds.height / height : 1
+  return { origin: bounds.top, scale }
+}
+
 // Only a change of order needs a layout snapshot. Measure before React moves
 // the nodes, so a reflow, a wrapped label or a running sort cannot leave stale
 // offsets. Both measurements share the tbody origin, even with a sticky header.
@@ -71,10 +81,10 @@ export class TableBody extends Component<Props, {}, Snapshot | null> {
         this.props.reduced || !body.animate ||
         win.matchMedia?.('(prefers-reduced-motion: reduce), (forced-colors: active)').matches) return null
     const before: Snapshot = new Map()
-    const origin = body.getBoundingClientRect().top
+    const { origin, scale } = rowSpace(body)
     for (const row of body.rows) {
       before.set(row, {
-        top: row.getBoundingClientRect().top - origin,
+        top: (row.getBoundingClientRect().top - origin) / scale,
         opacity: this.moves.has(row) ? Number(win.getComputedStyle(row).opacity) : 1,
       })
     }
@@ -96,7 +106,7 @@ export class TableBody extends Component<Props, {}, Snapshot | null> {
     const body = this.body.current!
     const viewport = body.ownerDocument.defaultView!.innerHeight
     const reach = Math.min(300, viewport)
-    const origin = body.getBoundingClientRect().top
+    const { origin, scale } = rowSpace(body)
     const rows = body.rows
     // Row boxes are monotonic after cancelling the old transforms. Bound the
     // work by the visible rows plus one full travel on either side.
@@ -112,11 +122,11 @@ export class TableBody extends Component<Props, {}, Snapshot | null> {
       const rect = row.getBoundingClientRect()
       if (rect.top > viewport + reach) break
       if (!rect.height) continue
-      const top = rect.top - origin
+      const top = (rect.top - origin) / scale
       const source = before.get(row)
       const delta = (source?.top ?? top) - top
-      const near = Math.abs(delta) <= reach
-      paths.push({ row, top, height: rect.height, delta: near ? delta : Math.sign(delta) * 10,
+      const near = Math.abs(delta) * scale <= reach
+      paths.push({ row, top, height: rect.height / scale, delta: near ? delta : Math.sign(delta) * 10,
         opacity: near ? source?.opacity ?? 1 : 0, frames: [] })
     }
     planRowPaths(paths)

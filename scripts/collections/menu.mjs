@@ -1,0 +1,297 @@
+import assert from 'node:assert/strict'
+import { expect } from '@playwright/test'
+
+export async function checkActionMenu({ page, skin, touch, card, click, popup, contained, more }) {
+  const area = card('menu').getByRole('group', { name: '照片操作' })
+  if (touch) await click(more)
+  else {
+    await area.scrollIntoViewIfNeeded()
+    await area.focus()
+    await page.keyboard.press('Tab')
+    await expect(more).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+  }
+  const favorite = page.getByRole('menuitem', { name: '收藏照片' })
+  await contained()
+  if (!touch) {
+    await expect(favorite).toBeFocused()
+    const pin = page.getByRole('menuitem', { name: '置顶照片' })
+    await pin.hover()
+    await expect(pin).toBeFocused()
+    await page.keyboard.press('ArrowUp')
+    await expect(favorite).toBeFocused()
+    // The pointer is still on the second command. Only the first has a wash.
+    await expect(pin).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await pin.hover({ position: { x: 18, y: 19 } })
+    await expect(pin).toBeFocused()
+    await favorite.hover()
+    await expect(favorite).toBeFocused()
+    await popup.hover({ position: { x: 3, y: 20 } })
+    await favorite.hover()
+    // Re-entering a still-focused command must not repeat the last
+    // row-to-row slide. Check the first frame rather than the resting wash.
+    const reentry = await favorite.evaluate(el => {
+      const move = el.getAnimations({ subtree: true }).find(a => a.animationName === 'eu-command-follow')
+      if (move) move.currentTime = 0
+      return getComputedStyle(el, '::before').translate
+    })
+    assert(['none', '0px', '0px 0px'].includes(reentry), reentry)
+  }
+  await popup.evaluate(el => {
+    const observer = new MutationObserver(() => {
+      if (!el.isConnected || !el.hasAttribute('data-exiting')) return
+      document.documentElement.dataset.exitingAction = el.querySelector('[role=menuitem]')?.textContent
+      document.documentElement.dataset.exitWash = String(Array.from(el.querySelectorAll('.eu-command'))
+        .some(item => getComputedStyle(item, '::before').content !== 'none'))
+    })
+    observer.observe(el, { attributes: true, childList: true, subtree: true, characterData: true })
+  })
+  await click(favorite)
+  await expect(popup).toHaveCount(0)
+  if (!touch) {
+    assert.equal(await page.locator('html').getAttribute('data-exiting-action'), '收藏照片')
+    assert.equal(await page.locator('html').getAttribute('data-exit-wash'), 'false')
+  }
+  await expect(card('menu').getByLabel('已收藏')).toHaveCount(1)
+  if (!touch) {
+    await expect(more).toBeFocused()
+    const face = more.locator('.eu-photo-more-face')
+    await more.hover()
+    await expect(face).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    const target = await more.boundingBox()
+    assert(target && target.width >= 44 && target.height >= 44)
+    assert.equal(await face.evaluate(el => el.offsetWidth), 32)
+    // Compare the three centres to the painted face, not to one another
+    // alone. A correctly spaced glyph can still drift as a whole.
+    const centered = open => face.evaluate((el, open) => {
+      const base = el.getBoundingClientRect()
+      const bars = [...el.querySelectorAll('rect')]
+      return bars.length === 3 && bars.every((bar, index) => {
+        const r = bar.getBoundingClientRect()
+        const x = r.left + r.width / 2 - base.left - base.width / 2
+        const y = r.top + r.height / 2 - base.top - base.height / 2
+        const offset = (index - 1) * 5
+        return Math.abs(x - (open ? 0 : offset)) < .1 && Math.abs(y - (open ? offset : 0)) < .1 &&
+          Math.abs(r.width - (open ? 14 : 3)) < .1 && Math.abs(r.height - (open ? 2 : 3)) < .1
+      })
+    }, open)
+    await page.mouse.down()
+    await contained()
+    // Opening the menu can remove :active before the mouse is released.
+    const faceWidth = () => face.evaluate(el => el.getBoundingClientRect().width)
+    if (skin === 'glass') await expect.poll(faceWidth).toBeCloseTo(32 * 1.018, 1)
+    else await expect.poll(faceWidth).toBeLessThan(31.9)
+    await page.mouse.up()
+    await expect.poll(() => centered(true)).toBe(true)
+    // A hovered command can keep DOM focus in the panel padding.
+    // Do not paint a stale pointer highlight or revive it during exit.
+    const command = popup.locator('.eu-command').first()
+    await command.evaluate(el => {
+      el.dataset.washes = '0'
+      el.addEventListener('transitionrun', event => {
+        if (event.pseudoElement === '::before' && event.propertyName === 'background-color')
+          el.dataset.washes = String(Number(el.dataset.washes) + 1)
+      })
+    })
+    await command.hover()
+    await expect(command).toBeFocused()
+    const wash = () => command.evaluate(el => getComputedStyle(el, '::before').backgroundColor)
+    await expect.poll(wash).not.toBe('rgba(0, 0, 0, 0)')
+    await expect(command).toHaveAttribute('data-washes', '1')
+    await command.evaluate(el => Promise.allSettled(el.getAnimations({ subtree: true }).map(a => a.finished)))
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2)
+    await expect(command).toHaveAttribute('data-washes', '2')
+    await expect.poll(wash).toBe('rgba(0, 0, 0, 0)')
+    // The overlay receives this outside click. The trigger under it must
+    // not light up again simply because the overlay leaves the hit test.
+    await page.mouse.down()
+    await expect.poll(faceWidth).toBeLessThan(31.9)
+    await page.mouse.move(target.x - 6, target.y)
+    await expect(more).not.toHaveAttribute('data-held')
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2)
+    await expect(more).toHaveAttribute('data-held', '')
+    await page.mouse.up()
+    await expect(more).not.toHaveAttribute('data-held')
+    await expect(popup).toHaveCount(0)
+    await expect(more).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(face).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect.poll(() => centered(false)).toBe(true)
+    await area.click({ button: 'right', position: { x: 8, y: 18 } })
+    await contained()
+    await expect(page.getByRole('menuitem', { name: '取消收藏' })).toBeFocused()
+    await page.keyboard.press('End')
+    await expect(page.getByRole('menuitem', { name: '置顶照片' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(popup).toHaveCount(0)
+    await expect(area).toBeFocused()
+    await area.press('Shift+F10')
+    await contained()
+    await page.keyboard.press('Enter')
+    await expect(popup).toHaveCount(0)
+    await expect(card('menu').getByLabel('已收藏')).toHaveCount(0)
+
+    // A locally scrolled context can also be partway through a scale
+    // transition. The anchor must stay under the pointer in viewport space.
+    const original = await area.evaluate(el => {
+      const img = el.querySelector('img')
+      const before = [el.style.cssText, img.style.cssText]
+      Object.assign(el.style, { overflow: 'auto', height: '142px', transform: 'scale(.85)', border: '2px solid transparent' })
+      Object.assign(img.style, { width: '200%', maxWidth: 'none', height: '290px' })
+      el.scrollTo({ left: 42, top: 70, behavior: 'instant' })
+      return before
+    })
+    const hit = await area.boundingBox()
+    const x = Math.round(hit.x + 34), y = Math.round(hit.y + 49)
+    await page.mouse.click(x, y, { button: 'right' })
+    await contained()
+    const point = await card('menu').locator('.eu-context-point').boundingBox()
+    assert(Math.abs(point.x - x) <= 1.5 && Math.abs(point.y - y) <= 1.5, JSON.stringify({ x, y, point }))
+    await page.keyboard.press('Escape')
+    await expect(popup).toHaveCount(0)
+    await area.evaluate((el, [box, image]) => {
+      el.style.cssText = box
+      el.querySelector('img').style.cssText = image
+    }, original)
+
+    // Keep the opener and menu in the same viewport. Hovering a command
+    // near the fold can otherwise scroll its opener out of the window.
+    await more.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    // Press, cross to a sibling, leave the list, re-enter and release.
+    // Both themes move the content with its wash while keeping the hit target still.
+    await more.click()
+    await contained()
+    const rows = popup.getByRole('menuitem')
+    const held = index => rows.evaluateAll((items, { active, glass }) => items.length === 2 && items.every((row, i) => {
+      const face = row.querySelector('.eu-command-content')
+      if (row.hasAttribute('data-held') !== (i === active)) return false
+      if (glass && row.hasAttribute('data-dk-glass-contact') !== (i === active)) return false
+      const scale = i !== active ? 1 : glass ? 1.012 : .975
+      if (glass && i === active && getComputedStyle(row, '::before').translate !== getComputedStyle(face).translate) return false
+      const wash = parseFloat(getComputedStyle(row, '::before').scale) || 1
+      const panel = row.closest('.eu-collection-popup')
+      const zoom = glass ? parseFloat(getComputedStyle(panel).scale) || 1 : 1
+      const width = row.getBoundingClientRect().width * zoom
+      return row.offsetHeight >= 44 && Math.abs(wash - scale) < .001 &&
+        Math.abs(face.getBoundingClientRect().width / width - scale) < .001
+    }), { active: index, glass: skin === 'glass' })
+    async function pullMenu() {
+      const first = rows.first()
+      // The .98 opening transform temporarily changes the measured width.
+      // Compare both hit boxes at the same magnification.
+      await expect(popup).toHaveCSS('transform', 'none')
+      const box = await first.boundingBox()
+      const y = box.y + box.height / 2
+      // Cross the edge in one event. The panel takes the pull even
+      // when no intermediate move landed in its padding.
+      await page.mouse.move(box.x - 64, y - 72)
+      await expect(popup).toHaveAttribute('data-dk-glass-contact', '')
+      await expect.poll(() => held(-1)).toBe(true)
+      await expect.poll(() => popup.evaluate(el => {
+        const s = getComputedStyle(el)
+        return parseFloat(s.scale) > 1.016 && parseFloat(s.translate) < -1
+      })).toBe(true)
+      // The inverse hit transform extends past the top and left edges.
+      // It must not create a scroll range on either axis.
+      assert(await popup.evaluate(el => [el, el.querySelector('.eu-commands')].every(node => {
+        const style = getComputedStyle(node)
+        return (style.overflowX === 'clip' || node.scrollWidth <= node.clientWidth) &&
+          (style.overflowY === 'clip' || node.scrollHeight <= node.clientHeight)
+      })), 'Dragging the glass menu exposed a scrollbar')
+      const hit = await first.boundingBox()
+      const face = await first.locator('.eu-command-content').boundingBox()
+      assert(Math.abs(hit.x - box.x) < .5 && Math.abs(hit.width - box.width) < .5)
+      assert(face.x < hit.x - 1 && face.width > hit.width + 1)
+      await expect(more).not.toHaveAttribute('data-dk-glass-contact', '')
+    }
+    await rows.first().hover()
+    await page.mouse.down()
+    await expect.poll(() => held(0)).toBe(true)
+    if (skin === 'glass') {
+      await expect(popup).not.toHaveAttribute('data-dk-glass-motion', '')
+      const box = await rows.first().boundingBox()
+      await page.mouse.move(box.x + box.width / 2 - 28, box.y + box.height / 2)
+      await expect.poll(() => rows.first().locator('.eu-command-content').evaluate(el =>
+        parseFloat(getComputedStyle(el).translate))).toBeLessThan(-.5)
+      await expect.poll(() => held(0)).toBe(true)
+    }
+    await rows.last().hover()
+    await expect.poll(() => held(1)).toBe(true)
+    await popup.hover({ position: { x: 3, y: 20 } })
+    await expect.poll(() => held(-1)).toBe(true)
+    if (skin === 'glass') await pullMenu()
+    await rows.last().hover()
+    await expect.poll(() => held(1)).toBe(true)
+    await page.mouse.up()
+    await expect(popup).toHaveCount(0)
+    await expect(card('menu').getByLabel('已置顶')).toHaveCount(1)
+    await expect(card('menu').getByLabel('已收藏')).toHaveCount(0)
+    // A press can also start on the opener. Its glass spring must yield
+    // before the enclosing card can capture the pointer.
+    await more.hover()
+    await page.mouse.down()
+    await contained()
+    if (skin === 'glass') {
+      await expect(more).toHaveAttribute('data-dk-glass-contact', '')
+      await rows.first().hover()
+      await expect.poll(() => held(0)).toBe(true)
+      await pullMenu()
+      const box = await more.boundingBox()
+      assert(box.y >= 0 && box.y + box.height <= page.viewportSize().height)
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await expect(more).toHaveAttribute('data-dk-glass-contact', '')
+      await expect.poll(() => held(-1)).toBe(true)
+    }
+    await rows.last().hover()
+    await expect.poll(() => held(1)).toBe(true)
+    if (skin === 'glass') {
+      // A portal owns its own light. Merely hovering it also lights the
+      // sheen, so check the contact spread as well as its clipping plane.
+      await expect.poll(() => popup.evaluate(el => {
+        const light = el.closest('[data-dk-theme]').querySelector(':scope > .dk-light-overlay .dk-light-clip[data-on]')
+        return !!light && Math.abs(light.offsetWidth - el.getBoundingClientRect().width) < 2 &&
+          Number(getComputedStyle(light.querySelector('.dk-light-spread')).opacity) > .5
+      })).toBe(true)
+    }
+    await page.mouse.up()
+    await expect(popup).toHaveCount(0)
+    await expect(card('menu').getByLabel('已置顶')).toHaveCount(0)
+    if (skin === 'glass') {
+      // Expansion must not move the first action under a stationary
+      // pointer on the right edge, even after its spring settles.
+      await more.hover()
+      await page.mouse.down()
+      await contained()
+      await rows.first().hover()
+      await expect.poll(() => held(0)).toBe(true)
+      const hit = await rows.first().boundingBox()
+      await page.mouse.move(hit.x + hit.width + 1, hit.y + hit.height / 2)
+      await expect.poll(() => popup.evaluate(el => parseFloat(getComputedStyle(el).scale))).toBeCloseTo(1.018, 3)
+      await expect.poll(() => held(-1)).toBe(true)
+      await page.mouse.up()
+      await expect(page.locator('.eu-collection-popup[data-dk-glass-motion]')).toHaveCount(0)
+      if (await popup.isVisible()) await page.keyboard.press('Escape')
+      await expect(popup).toHaveCount(0)
+      await expect(card('menu').getByLabel('已收藏')).toHaveCount(0)
+      await expect(card('menu').getByLabel('已置顶')).toHaveCount(0)
+    }
+    // A window exit, unlike a menu exit, ends the press. Returning with
+    // the button still down must not resurrect just the CSS shrink.
+    await more.hover()
+    await page.mouse.down()
+    await contained()
+    await expect(more).toHaveAttribute('data-held', '')
+    const opener = await more.boundingBox()
+    const openerY = opener.y + opener.height / 2
+    await page.mouse.move(-16, openerY)
+    await expect(more).not.toHaveAttribute('data-held')
+    await page.mouse.move(opener.x + opener.width / 2, openerY)
+    await expect(more).not.toHaveAttribute('data-held')
+    await expect(more).not.toHaveAttribute('data-dk-glass-contact')
+    await rows.first().hover()
+    await expect(rows.first()).not.toHaveAttribute('data-held')
+    await page.mouse.up()
+    await expect(card('menu').getByLabel('已收藏')).toHaveCount(0)
+    if (await popup.isVisible()) await page.keyboard.press('Escape')
+    await expect(popup).toHaveCount(0)
+  }
+}

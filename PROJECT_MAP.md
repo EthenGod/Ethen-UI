@@ -36,7 +36,7 @@
 | src/collections/table.tsx、table-motion.tsx | 列、双向稳定排序与选择，行重排前后测量和动画 |
 | src/collections/dates.tsx、date-digits.ts、day-motion.ts、month-reveal.ts | 日期分段、数字淡换、日格与月份切换 |
 | src/collections/collections.css、src/glass/collection-material.css | 共用几何与玻璃表面，独立玻璃入口为 src/glass/glass.css |
-| preview/gallery/collections.tsx、scripts/check-collections.mjs | 三组示例与展厅交互复验 |
+| preview/gallery/collections.tsx、scripts/check-collections.mjs、scripts/collections/ | 三组示例与展厅交互复验，按菜单、表格和日期拆分操作场景 |
 | scripts/check-component-performance.mjs、scripts/performance/check-table.mjs、renderer-metrics.mjs | 展厅分项性能、生产构建大表对照与共用计时口径 |
 | scripts/performance/check-sort-motion.mjs、sort-response.mjs、table-page.mjs | 共用大表消费页，拆分静止和动画中途的排序响应 |
 | scripts/performance/check-overlay-retention.mjs | 展厅菜单与日期弹层反复开关后的节点和监听器计数 |

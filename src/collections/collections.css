@@ -106,6 +106,9 @@
    calendar grid in Chromium. Leave the UA print behavior untouched. */
 @media screen {
   :where(.eu-data-table,.eu-month-grid) > thead { break-inside:auto; }
+  /* Only the fixed 44px check has no intrinsic column contribution. Leave
+     every row, label and cell in native layout, including those off screen. */
+  .eu-data-table tbody .eu-row-check { content-visibility:auto; }
 }
 
 .eu-table-frame {
@@ -133,7 +136,10 @@
   content:""; position:absolute; inset:6px 0; border-radius:9px; z-index:-1; pointer-events:none;
 }
 .eu-data-table [data-align=center] .eu-column-sort { justify-content:center; }
-.eu-column-sort > span { display:inline-flex; flex:none; width:16px; }
+/* The button owns the slot. Repainting the arrow must not size the
+   column again on every frame of a direction change. */
+.eu-column-sort > span { position:relative; flex:none; width:16px; height:16px; }
+.eu-column-sort > span > svg { position:absolute; inset:0; }
 .eu-data-table [data-align=end] .eu-column-sort { flex-direction:row-reverse; }
 .eu-data-table [data-align=center] .eu-column-sort::before { content:""; flex:none; width:16px; }
 .eu-data-table th[aria-sort] { color:var(--eu-selected-text); }

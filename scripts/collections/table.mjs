@@ -1,0 +1,156 @@
+import assert from 'node:assert/strict'
+import { expect } from '@playwright/test'
+
+export async function checkDataTable({ page, touch, card, click }) {
+  const table = card('table').getByRole('table', { name: '影集列表' })
+  const count = table.getByRole('button', { name: '张数' })
+  const first = table.locator('tbody tr').first()
+  const all = table.getByLabel('选择全部可用行')
+  await expect(all).toHaveJSProperty('indeterminate', true)
+  await expect(all.locator('+ span')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(table.locator('th[aria-sort=ascending]')).toHaveText('影集')
+  await expect(table.locator('th:not([aria-sort]) .eu-column-sort svg')).toHaveCount(0)
+  // Put the header and first row just inside the viewport. The selected
+  // row travels below the fold and must not disappear on the first frame.
+  if (!touch) await table.evaluate(node => window.scrollBy({
+    top: node.getBoundingClientRect().top - (window.innerHeight - 100), behavior: 'instant',
+  }))
+  // Sample committed row movement before a slow renderer can finish the transition.
+  await table.evaluate((node, resize) => {
+    // Change row height after mount, as when text wraps. The first frame
+    // must use the current geometry, even if the viewport scrolls on click.
+    const before = new Map()
+    if (resize) {
+      node.style.scale = '.875'
+      for (const row of node.tBodies[0].rows) row.style.height = '56.5px'
+    }
+    // Firefox switches the offsetParent of a transformed tr. Measure the
+    // painted position relative to the same tbody on both sides of the sort.
+    const rowTop = row => row.getBoundingClientRect().top - node.tBodies[0].getBoundingClientRect().top
+    for (const row of node.tBodies[0].rows) before.set(row, rowTop(row))
+    const observer = new MutationObserver(() => {
+      observer.disconnect()
+      const rows = Array.from(node.tBodies[0].rows)
+      const moves = rows.flatMap(row => row.getAnimations().filter(animation =>
+        animation.effect.getKeyframes().some(frame => frame.transform?.includes('translateY'))))
+      node.movingRows = moves.length
+      // Seek the real sort animation, independent of screenshot/CI timing.
+      // A single line of text is about 20px tall.
+      node.readable = true
+      node.startError = 0
+      if (!moves.length) return
+      // Even one-row moves must respond within the first two frames.
+      for (const move of moves) {
+        move.currentTime = 0
+        const row = move.effect.target
+        const start = row.getBoundingClientRect().top
+        node.startError = Math.max(node.startError, Math.abs(rowTop(row) - before.get(row)))
+        move.currentTime = 32
+        if (Math.abs(move.effect.target.getBoundingClientRect().top - start) < 1) node.readable = false
+      }
+      for (let ms = 0; ms <= 305; ms += 10) {
+        for (const move of moves) move.currentTime = ms
+        const tops = rows.filter(row => Number(getComputedStyle(row).opacity) > .08)
+          .map(row => row.getBoundingClientRect().top).sort((a, b) => a - b)
+        const visible = rows.some(row => Number(getComputedStyle(row).opacity) > .8)
+        if (!visible || tops.some((top, i) => i && top - tops[i - 1] < 20)) node.readable = false
+      }
+      for (const move of moves) move.currentTime = 0
+    })
+    observer.observe(node, { subtree: true, attributes: true, attributeFilter: ['aria-sort'] })
+  }, !touch)
+  await click(count)
+  await expect(first).toHaveText('街景32')
+  const movingRows = await table.evaluate(node => node.movingRows)
+  if (touch) assert.equal(movingRows, 0)
+  else {
+    assert.equal(movingRows, 4)
+    assert(await table.evaluate(node => node.startError < .1), 'sorting started from stale row positions')
+    assert(await table.evaluate(node => node.readable), 'sorting eclipsed or stacked row labels')
+    await table.evaluate(node => {
+      node.style.removeProperty('scale')
+      for (const row of node.tBodies[0].rows) row.style.removeProperty('height')
+    })
+  }
+  await expect(table.locator('[aria-sort]')).toHaveAttribute('aria-sort', 'descending')
+  // A direction change animates the ink inside a stationary slot. Wait for
+  // the independent column-entry animation before sampling the transition.
+  await count.evaluate(async button => {
+    const icon = button.querySelector('svg')
+    await Promise.allSettled(icon.getAnimations().map(animation => animation.finished))
+    const centered = () => {
+      const box = icon.getBoundingClientRect()
+      const slot = icon.parentElement.getBoundingClientRect()
+      const hit = button.getBoundingClientRect()
+      return Math.abs(box.left + box.width / 2 - slot.left - slot.width / 2) < .6 &&
+        Math.abs(box.top + box.height / 2 - hit.top - hit.height / 2) < .6
+    }
+    const observer = new MutationObserver(() => {
+      observer.disconnect()
+      const transitions = icon.getAnimations({ subtree: true }).filter(move => move.transitionProperty)
+      for (const move of transitions) move.currentTime = 85
+      button.directionSample = { centered: centered(), animated: transitions.length > 0 }
+    })
+    observer.observe(button.closest('th'), { attributeFilter: ['aria-sort'] })
+  })
+  await click(count)
+  assert.deepEqual(await count.evaluate(button => button.directionSample), { centered: true, animated: !touch })
+  await expect(first).toHaveText('海岸7')
+  await expect(table.locator('[aria-sort]')).toHaveAttribute('aria-sort', 'ascending')
+  await click(count)
+  await expect(first).toHaveText('街景32')
+  await expect(table.locator('th[aria-sort=descending] .eu-column-sort svg')).toHaveCount(1)
+  await expect(table.locator('th:not([aria-sort]) .eu-column-sort svg')).toHaveCount(0)
+  await expect(table.getByLabel('选择海岸')).toBeChecked()
+  await table.evaluate(node => {
+    const ticks = Array.from(node.querySelectorAll('input:not(:checked) + span path'))
+    const offset = el => parseFloat(getComputedStyle(el).strokeDashoffset)
+    node.strokes = ticks.map(offset)
+    const observer = new MutationObserver(() => {
+      observer.disconnect()
+      // A single color interpolates all four edges. The path retains
+      // its own foreground throughout the draw, even for select-all.
+      node.edges = ticks.map(tick => {
+        const box = tick.closest('span')
+        const edges = box.getAnimations().filter(move => /^(color|border-.*-color)$/.test(move.transitionProperty))
+        for (const edge of edges) edge.currentTime = 85
+        const style = getComputedStyle(box)
+        return { count: edges.length, border: style.borderLeftColor, color: style.color, ink: getComputedStyle(tick).stroke }
+      })
+      node.drawing = ticks.map(tick => {
+        const draw = tick.getAnimations().find(move => move.transitionProperty === 'stroke-dashoffset')
+        if (!draw) return null
+        draw.currentTime = 85
+        const middle = offset(tick)
+        draw.finish()
+        return middle
+      })
+    })
+    observer.observe(node, { subtree: true, attributes: true, attributeFilter: ['data-selected'] })
+  })
+  await click(all)
+  await expect(table.locator('tbody input:checked')).toHaveCount(4)
+  const { strokes, drawing, edges } = await table.evaluate(({ strokes, drawing, edges }) => ({ strokes, drawing, edges }))
+  for (const edge of edges) {
+    assert(edge.count <= (touch ? 0 : 1), JSON.stringify(edge))
+    assert.equal(edge.border, edge.color)
+    assert.notEqual(edge.ink, edge.color)
+  }
+  assert.equal(strokes.length, 4)
+  for (const [i, middle] of drawing.entries()) {
+    if (touch) assert.equal(middle, null)
+    else assert(middle > 0 && middle < strokes[i], JSON.stringify(drawing))
+  }
+  await click(all)
+  await expect(table.locator('tbody input:checked')).toHaveCount(0)
+  await click(first.locator('td').nth(1))
+  await expect(table.getByLabel('选择街景')).toBeChecked()
+  if (!touch) {
+    await expect(table.getByLabel('选择街景')).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(table.getByLabel('选择山野')).toBeFocused()
+  }
+  await click(table.getByLabel('选择街景'))
+  await expect(table.locator('tbody input:checked')).toHaveCount(0)
+  return movingRows
+}

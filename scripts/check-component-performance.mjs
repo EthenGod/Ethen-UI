@@ -56,7 +56,7 @@ const skeleton = async scope => {
   await press(scope, '查看封面')
   await expect(scope.locator('[aria-busy="false"]')).toBeVisible()
 }
-const spotlight = async (scope, page) => {
+const spotlight = async (_scope, page) => {
   await page.keyboard.press('Control+k')
   const input = page.getByRole('textbox', { name: '全局搜索', exact: true })
   await expect(input).toBeFocused()
@@ -66,7 +66,7 @@ const spotlight = async (scope, page) => {
   await page.keyboard.press('Escape')
   await expect(input).not.toBeVisible()
 }
-const inline = async (scope, page) => {
+const inline = async (_scope, page) => {
   const input = page.getByRole('combobox', { name: '搜索组件', exact: true })
   await input.fill('滑块')
   await expect(page.locator('[data-component]').filter({ hasText: '滑块' }).first()).toBeVisible()

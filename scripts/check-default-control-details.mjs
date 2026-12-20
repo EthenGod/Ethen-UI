@@ -149,7 +149,7 @@ async function hybridMenu() {
       const rows = await geometry()
       const height = await panel.evaluate(el => el.offsetHeight)
       assert.equal(rows.length, 3)
-      assert(rows.every(([top, h], i) => i === 0 || top >= rows[i - 1][0] + rows[i - 1][1]))
+      assert(rows.every(([top], i) => i === 0 || top >= rows[i - 1][0] + rows[i - 1][1]))
       if (phase === 'after') {
         const rowHeight = 44
         assert(rows.every(([, h]) => h === rowHeight), 'Hybrid ' + openWith + ' opening must preserve the same target size')

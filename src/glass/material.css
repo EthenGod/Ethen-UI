@@ -127,7 +127,8 @@
     translate: var(--dk-picker-translate, none);
     scale: var(--dk-picker-scale, none);
   }
-  :is(input, textarea, [contenteditable=''], [contenteditable='true' i], [contenteditable='plaintext-only' i]) {
+  :scope :where(input), :scope :where(textarea),
+  [contenteditable=''], [contenteditable='true' i], [contenteditable='plaintext-only' i] {
     user-select: text;
   }
   .dk-glass-surface {
@@ -504,7 +505,8 @@
         --dk-glass-control-tint: 36%;
         --dk-glass-tint: var(--dk-glass-panel-tint);
       }
-      :scope :is(.eu-table-frame, .eu-calendar:where(:not(.eu-collection-popup *))),
+      :scope .eu-table-frame,
+      :scope .eu-calendar:where(:not(.eu-collection-popup *)),
       .dk-glass-surface,
       .dk-segments,
       .dk-tab-list,
@@ -529,7 +531,8 @@
       :scope .eu-collection-popup:has(.eu-commands,.eu-calendar) {
         opacity: 1;
       }
-      :scope .eu-collection-popup > :is(.eu-commands,.eu-date-dialog) {
+      :scope .eu-collection-popup > .eu-commands,
+      :scope .eu-collection-popup > .eu-date-dialog {
         opacity: var(--eu-glass-popup-strength);
       }
       .dk-picker-glass::before,
@@ -668,8 +671,9 @@
         backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-blur)))
           saturate(145%);
       }
-      :scope :is(.eu-table-frame, .eu-calendar:where(:not(.eu-collection-popup *))),
-      :is(.dk-segments, .dk-tab-list) {
+      :scope .eu-table-frame,
+      :scope .eu-calendar:where(:not(.eu-collection-popup *)),
+      .dk-segments, .dk-tab-list {
         --dk-glass-tint: var(--dk-glass-control-tint);
         --dk-glass-blur: var(--dk-glass-control-blur);
         box-shadow: var(--dk-glass-control-shadow);
@@ -846,7 +850,7 @@
       .dk-selection-pane,
       :scope .eu-day:is([data-selected],[data-departing]) > span::before,
       :scope .eu-month-options button[aria-pressed=true] span::before,
-      :scope :is(.eu-month-cursor,.eu-month-edge),
+      :scope .eu-month-cursor, :scope .eu-month-edge,
       :scope .eu-date-control .eu-date-part:focus::before {
         background: var(--dk-glass-selected-fill);
         border-color: var(--dk-glass-selected-edge);
@@ -933,4 +937,3 @@
     display: none !important;
   }
 }
-

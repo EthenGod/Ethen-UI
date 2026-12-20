@@ -8,6 +8,7 @@
 - `glass-runtime.d.ts`：源自原声明，增加内部输入模式参数，原 blob `c1e3921d2470208eebfd6460a91d5af8631f6c9f`。
 - `glass-surface.css`：保留原 `src/components/glass-surface.css`，blob `c5e8bf3d447ebc20b3588a5b73557befa7f6b155`。实际构建用 `material.css`，增加独立根选择器作用域、React Aria 的 pending 状态映射与下拉镜片的重置样式兼容，不重新设计材质。
 - `upstream-theme.css`：保留原 `src/theme.css`，blob `465a966bed9bec0a7f76e6c727d987162ef3b3c1`。实际构建用 `theme.css`，去除无关主题与全局根规则，保留原玻璃 token 值。
+- `theme.css`、`material.css` 与 `adapters.css` 在现有主题边界内按类名、标签拆分匹配范围较大的选择器。保留原优先级、输入区选字、颜色与折射参数，避免浮层开合时逐个检查无关后代。
 - `glass.tsx`：移植原 `src/theme.tsx` 与 `src/components/glass-surface.tsx`。独立导出 GlassTheme、GlassSurface、GlassSelection，增加 effects 开关，并响应 Ethen UI 的减少动画设置。
 - 玻璃光学运行时沿用原控件的材质 DOM。浮层中的滚动区域沿用 Desktop UI Kit 配套的 Base UI ScrollArea。出处与许可见 [THIRD-PARTY.md](../../THIRD-PARTY.md)。
 

@@ -19,7 +19,7 @@
   /* Keep document scrolling and pinch zoom available during a grouped press. */
   [data-eu-glass-host="group"] { touch-action: pan-y pinch-zoom; }
   [data-eu-glass-host="group"][data-dk-glass-motion] { --dk-button-press: 1; }
-  [data-eu-glass-host="group"] :is(a, button) { user-select: none; }
+  [data-eu-glass-host="group"] a, [data-eu-glass-host="group"] button { user-select: none; }
   /* Use the button's own blur until its individual map is ready. */
   .dk-button { --dk-glass-optics: initial; }
   .dk-muted { color: var(--dk-muted); font-size: var(--dk-caption); }

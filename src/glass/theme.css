@@ -127,14 +127,19 @@
 }
 
 @scope (.eu-glass-theme) to ([data-dk-theme]) {
-:where(.dk-theme, .dk-tabs, .dk-range, .dk-disclosure, .dk-button, .dk-section, .dk-row, .dk-field, .dk-segmented,
-  .dk-badge, .dk-notice, .dk-scroll, .dk-dialog, .dk-tooltip) {
+/* Separate zero-specificity selectors keep these scoped defaults indexed
+   by class or tag. A single multi-branch :where() visits every descendant. */
+:where(.dk-theme), :where(.dk-tabs), :where(.dk-range), :where(.dk-disclosure),
+:where(.dk-button), :where(.dk-section), :where(.dk-row), :where(.dk-field),
+:where(.dk-segmented), :where(.dk-badge), :where(.dk-notice), :where(.dk-scroll),
+:where(.dk-dialog), :where(.dk-tooltip) {
   color: var(--dk-text);
   font: var(--dk-body)/1.5 var(--dk-font);
 }
-:where(.dk-button, .dk-panel, .dk-row, .dk-switch, .dk-thumb, .dk-field input,
-  .dk-field select, .dk-segments, .dk-segments span, .dk-badge, .dk-notice,
-  .dk-dialog, .dk-tooltip) {
+:where(.dk-button), :where(.dk-panel), :where(.dk-row), :where(.dk-switch),
+:where(.dk-thumb), :where(.dk-field input), :where(.dk-field select),
+:where(.dk-segments), :where(.dk-segments span), :where(.dk-badge),
+:where(.dk-notice), :where(.dk-dialog), :where(.dk-tooltip) {
   box-sizing: border-box;
 }
 :where(.dk-button, .dk-switch, .dk-field input, .dk-field select, .dk-scroll):focus-visible,

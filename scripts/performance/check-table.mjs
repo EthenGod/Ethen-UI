@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { chromium, expect } from '@playwright/test'
-import { build } from 'vite'
+import { bundleTable, mountTable, tableOptions } from './table-page.mjs'
 import { elapsedMs, median, rendererProbe } from './renderer-metrics.mjs'
 
 // Compare compiled public entry points with identical application code, React
@@ -18,50 +16,15 @@ const styles = values.style === undefined ? ['default', 'glass'] : [values.style
 assert(styles.every(style => style === 'glass' || style === 'default'), 'Choose --style glass or --style default')
 const isolate = values['fresh-browser']
 assert(baseline && candidate && Number.isInteger(+pairs) && +pairs > 0 && Number.isInteger(+rows) && +rows > 2)
-async function bundle(dir) {
-  const { output } = await build({
-    configFile: false, publicDir: false, logLevel: 'error',
-    resolve: {
-      dedupe: ['react', 'react-dom'],
-      alias: [
-        { find: /^@ethengod\/ui\/glass$/, replacement: resolve(dir, 'glass.js') },
-        { find: /^@ethengod\/ui$/, replacement: resolve(dir, 'index.js') },
-      ],
-    },
-    build: { write: false, rolldownOptions: { input: 'scripts/performance/table-fixture.tsx' } },
-  })
-  const entry = output.find(chunk => chunk.isEntry)
-  return {
-    ...Object.fromEntries(output.filter(file => file.type === 'chunk').map(file => ['/' + file.fileName, file.code])),
-    '/app.css': readFileSync(resolve(dir, 'styles.css')),
-    '/glass.css': readFileSync(resolve(dir, 'glass.css')),
-    '/': style => `<!doctype html><meta charset="UTF-8">
-      <link rel="stylesheet" href="/${style === 'glass' ? 'glass' : 'app'}.css">
-      <div id="root"></div><script type="module" src="/${entry.fileName}"></script>`,
-  }
-}
-
-const fonts = new Set(['NotoSansCJKsc-Regular.otf', 'open-sans-latin.woff2', 'noto-sans-mono-latin.woff2'])
-const versions = { baseline: await bundle(baseline), candidate: await bundle(candidate) }
+const versions = { baseline: await bundleTable(baseline), candidate: await bundleTable(candidate) }
 const launch = () => chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
 const shared = isolate ? null : await launch()
 let version
 async function run(browser, files, style) {
-  const page = await browser.newPage({ colorScheme: 'dark', viewport: { width: 1221, height: 1000 } })
+  const page = await browser.newPage(tableOptions)
   try {
-    await page.route('http://table.test/**', route => {
-      const path = new URL(route.request().url()).pathname
-      if (path.startsWith('/src/fonts/') && fonts.has(path.slice('/src/fonts/'.length))) {
-        return route.fulfill({ path: resolve('.' + path) })
-      }
-      if (!Object.hasOwn(files, path)) return route.abort()
-      if (path === '/') return route.fulfill({ contentType: 'text/html', body: files[path](style) })
-      return route.fulfill({ contentType: path.endsWith('.css') ? 'text/css' : 'text/javascript', body: files[path] })
-    })
     const metrics = await rendererProbe(page)
-    await page.goto('http://table.test/?style=' + style + '&rows=' + rows)
-    await expect(page.locator('tbody tr')).toHaveCount(+rows)
-    await page.evaluate(() => document.fonts.ready)
+    await mountTable(page, files, style, rows)
     const checkbox = page.locator('tbody input').first()
     await checkbox.focus()
     await page.waitForTimeout(500)

@@ -6,15 +6,20 @@ import { elapsedMs, median, rendererProbe } from './renderer-metrics.mjs'
 
 // Compare compiled public entry points with identical application code, React
 // and Chromium. No fixture, counters or dependencies are added to the gallery.
-// node scripts/performance/check-table.mjs OLD_DIST NEW_DIST [PAIRS=5] [ROWS=1000] [--style glass] [--fresh-browser]
+// node scripts/performance/check-table.mjs OLD_DIST NEW_DIST [PAIRS=5] [ROWS=1000] [--style glass] [--fresh-browser] [--bulk]
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { style: { type: 'string' }, 'fresh-browser': { type: 'boolean', default: false } },
+  options: {
+    style: { type: 'string' },
+    'fresh-browser': { type: 'boolean', default: false },
+    bulk: { type: 'boolean', default: false },
+  },
 })
 const [baseline, candidate, pairs = '5', rows = '1000'] = positionals
 const styles = values.style === undefined ? ['default', 'glass'] : [values.style]
 assert(styles.every(style => style === 'glass' || style === 'default'), 'Choose --style glass or --style default')
 const isolate = values['fresh-browser']
+const actions = values.bulk ? ['selectAll', 'clearAll', 'reselectAll'] : ['select', 'repeat', 'sort']
 assert(baseline && candidate && Number.isInteger(+pairs) && +pairs > 0 && Number.isInteger(+rows) && +rows > 2)
 const versions = { baseline: await bundleTable(baseline), candidate: await bundleTable(candidate) }
 const launch = () => chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
@@ -25,20 +30,37 @@ async function run(browser, files, style) {
   try {
     const metrics = await rendererProbe(page)
     await mountTable(page, files, style, rows)
-    const checkbox = page.locator('tbody input').first()
+    const checkbox = page.locator(values.bulk ? 'thead input' : 'tbody input').first()
     await checkbox.focus()
     await page.waitForTimeout(500)
     const sample = async action => {
       const start = await page.evaluate(() => window.stats)
       const before = await metrics()
       await action()
-      await page.waitForTimeout(420)
+      await page.waitForTimeout(values.bulk ? 600 : 420)
       const after = await metrics()
       const end = await page.evaluate(() => window.stats)
       return {
         ...elapsedMs(before, after),
         renders: end.renders - start.renders, comparisons: end.comparisons - start.comparisons,
       }
+    }
+    if (values.bulk) {
+      const results = {}
+      const disabled = page.locator('tbody input:disabled')
+      await expect(disabled).toHaveCount(1)
+      for (const [index, action] of actions.entries()) {
+        results[action] = await sample(() => page.keyboard.press('Space'))
+        const checked = action !== 'clearAll'
+        const expected = checked ? Number(rows) - 1 : 0
+        await expect(checkbox).toBeFocused()
+        await expect(checkbox).toBeChecked({ checked })
+        await expect(page.locator('tbody tr[data-selected]')).toHaveCount(expected)
+        await expect(page.locator('tbody input:checked')).toHaveCount(expected)
+        await expect(disabled).not.toBeChecked()
+        assert.equal(await page.evaluate(() => window.stats.changes), index + 1)
+      }
+      return results
     }
     const select = await sample(() => page.keyboard.press('Space'))
     await expect(checkbox).toBeChecked()
@@ -83,7 +105,7 @@ try {
   for (const style of styles) {
     const samples = results.filter(row => row.style === style)
     medians[style] = {}
-    for (const action of ['select', 'repeat', 'sort']) {
+    for (const action of actions) {
       const stats = medians[style][action] = {}
       for (const side of Object.keys(versions)) {
         stats[side] = Object.fromEntries(Object.keys(samples[0][side][action]).map(name =>
@@ -92,5 +114,6 @@ try {
     }
   }
   console.log(JSON.stringify({ browser: version, freshBrowser: isolate, pairs: +pairs, rows: +rows,
-    units: 'renderer ms and callback counts, repeat = six toggles', medians, results }, null, 2))
+    units: values.bulk ? 'renderer ms and callback counts, each action = one header toggle' :
+      'renderer ms and callback counts, repeat = six toggles', medians, results }, null, 2))
 } finally { await shared?.close() }

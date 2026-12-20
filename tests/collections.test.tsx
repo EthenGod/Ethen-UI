@@ -394,6 +394,24 @@ for (const [name, Menu, Trigger, Context, Table, Month, Picker] of [
     expect(container.querySelector('.eu-month-header button:last-child')).toBeDisabled()
   })
 
+  it('matches the grid and editing direction to the calendar locale inside an opposite-direction host', () => {
+    const fixture = (locale: string, dir: string) => <div dir={dir}>
+      <Month label="日历" locale={locale} value="2026-05-13" />
+      <Picker label="日期" locale={locale} value="2026-05-13" />
+    </div>
+    const { container, rerender } = render(fixture('ar-EG', 'ltr'))
+    for (const [locale, host, calendar] of [['ar-EG', 'ltr', 'rtl'], ['zh-CN', 'rtl', 'ltr']]) {
+      rerender(fixture(locale, host))
+      expect(container.querySelector('.eu-calendar')).toHaveAttribute('dir', calendar)
+      expect(container.querySelector('.eu-date-control')).toHaveAttribute('dir', calendar)
+      fireEvent.click(container.querySelector('.eu-month-title')!)
+      const months = container.querySelectorAll('.eu-month-options button')
+      fireEvent.keyDown(months[4], { key: 'ArrowRight' })
+      expect(months[calendar === 'rtl' ? 3 : 5]).toHaveFocus()
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    }
+  })
+
   it('keeps the open month grid in the active calendar when the locale changes', () => {
     const month = (locale: string) => <Month label="日期" locale={locale} value="2024-02-29" />
     const { container, rerender } = render(month('th-TH-u-ca-buddhist'))

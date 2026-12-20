@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { isRTL } from 'react-aria-components/I18nProvider'
 import { createCalendar, DateFormatter, parseDate, toCalendar, type CalendarIdentifier } from '@internationalized/date'
 import type { CalendarProps } from './dates.js'
 
@@ -33,8 +34,11 @@ export function useDateValues(locale: string, {
     return supported ? locale : new Intl.Locale(locale, { calendar: 'gregory' }).toString()
   }, [calendar, dates, locale, minValue, maxValue])
 
+  // React Aria maps arrow keys using the locale, even when the host
+  // document lays out its own content in the opposite direction.
+  const dir = useMemo(() => isRTL(displayLocale) ? 'rtl' : 'ltr', [displayLocale])
   return {
-    displayLocale,
+    displayLocale, dir,
     fields: {
       ...dates, isDisabled, isReadOnly,
       isDateUnavailable: isDateUnavailable ? (date: { toString(): string }) => isDateUnavailable(date.toString()) : undefined,

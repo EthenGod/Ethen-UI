@@ -235,9 +235,9 @@ function Month() {
 }
 
 export function Calendar({ label, locale = 'zh-CN', className = '', ...props }: CalendarProps) {
-  const { displayLocale, fields } = useDateValues(locale, props)
+  const { displayLocale, dir, fields } = useDateValues(locale, props)
   return <I18nProvider locale={displayLocale}>
-    <AriaCalendar {...fields} aria-label={label} className={'eu-calendar ' + className}>
+    <AriaCalendar {...fields} dir={dir} aria-label={label} className={'eu-calendar ' + className}>
       <Month />
     </AriaCalendar>
   </I18nProvider>
@@ -246,12 +246,12 @@ export function Calendar({ label, locale = 'zh-CN', className = '', ...props }: 
 export function DatePicker({ label, locale = 'zh-CN', className = '', name, description, error,
   isRequired, isOpen, onOpenChange, ...props }: DatePickerProps) {
   const outsideTouch = useRef(false)
-  const { displayLocale, fields } = useDateValues(locale, props)
+  const { displayLocale, dir, fields } = useDateValues(locale, props)
   return <I18nProvider locale={displayLocale}>
     <AriaPicker {...fields} className={'eu-date-picker ' + className} granularity="day"
       name={name} isRequired={isRequired} isInvalid={error ? true : undefined} isOpen={isOpen} onOpenChange={onOpenChange}>
       <Label>{label}</Label>
-      <Group className="eu-date-control" onPointerDownCapture={event => {
+      <Group dir={dir} className="eu-date-control" onPointerDownCapture={event => {
         // Touch adjustment can retarget a tap outside the border to a segment.
         // Only pointerdown still has the original contact coordinates.
         outsideTouch.current = false
@@ -277,7 +277,7 @@ export function DatePicker({ label, locale = 'zh-CN', className = '', name, desc
       {description && <Text slot="description">{description}</Text>}
       <FieldError>{error}</FieldError>
       <CollectionPopup>
-        <Dialog className="eu-date-dialog"><AriaCalendar className="eu-calendar"><Month /></AriaCalendar></Dialog>
+        <Dialog className="eu-date-dialog"><AriaCalendar dir={dir} className="eu-calendar"><Month /></AriaCalendar></Dialog>
       </CollectionPopup>
     </AriaPicker>
   </I18nProvider>

@@ -54,7 +54,7 @@ function Commands({ label, items, onAction, close, exiting }: Actions & { close?
         if (!(row instanceof HTMLElement)) return
         const prior = previous.current
         const offset = prior?.isConnected ? prior.offsetTop - row.offsetTop : 0
-        const follow = offset !== 0 && Math.abs(offset) <= row.offsetHeight
+        const follow = offset !== 0 && (prior === row.previousElementSibling || prior === row.nextElementSibling)
         row.toggleAttribute('data-follow', follow)
         if (follow) row.style.setProperty('--eu-command-from', offset + 'px')
         previous.current = row
@@ -75,10 +75,32 @@ function Commands({ label, items, onAction, close, exiting }: Actions & { close?
   </Menu>
 }
 
+// A default Button moves while React Aria measures the list. Its temporary
+// press pose must not resize a tall menu inside its own ResizeObserver.
+function buttonAnchor(target: Element) {
+  const win = target.ownerDocument.defaultView
+  if (!win?.DOMMatrixReadOnly || !target.matches('.button[data-pressed=true]')) return
+  const style = win.getComputedStyle(target)
+  if (!style.transform || style.transform === 'none') return
+  const pose = new win.DOMMatrixReadOnly(style.transform)
+  if (!pose.is2D || pose.a !== pose.d || pose.a <= 0 || pose.b || pose.c || pose.e || !pose.f) return
+  const box = target.getBoundingClientRect()
+  const width = box.width / pose.a, height = box.height / pose.d
+  const local = parseFloat(style.height)
+  if (!(local > 0)) return
+  const top = box.top + (box.height - height) / 2 - pose.f * height / local
+  // The positioner floors the lower edge. Remove matrix rounding noise
+  // before a value like 79.99999 can cost a whole CSS pixel.
+  const snap = (n: number) => Math.round(n * 64) / 64
+  return new win.DOMRect(box.left + (box.width - width) / 2, snap(top), width, snap(top + height) - snap(top))
+}
+
 export function ActionMenu({ trigger, isOpen, onOpenChange, ...actions }: ActionMenuProps) {
   return <MenuTrigger isOpen={isOpen} onOpenChange={onOpenChange}>
     {trigger}
-    <CollectionPopup placement="bottom end">{exiting => <Commands {...actions} exiting={exiting} />}</CollectionPopup>
+    <CollectionPopup placement="bottom end" getTargetRect={buttonAnchor}>
+      {exiting => <Commands {...actions} exiting={exiting} />}
+    </CollectionPopup>
   </MenuTrigger>
 }
 

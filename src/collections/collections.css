@@ -47,12 +47,17 @@
 .eu-collection-popup[data-placing] { visibility:hidden; }
 .eu-context-area { position:relative; border-radius:var(--eu-collection-radius); }
 .eu-context-point { position:absolute; width:1px; height:1px; pointer-events:none; }
+/* Only the list scrolls. Keep the lens outside the scrollport so a
+   panel pull cannot add scrollbars. Size wrapped labels in normal flow. */
 .eu-collection-popup:has(.eu-commands) {
+  display:flex; flex-direction:column; overflow:clip; inline-size:max-content;
   border-radius:16px; border-color:color-mix(in srgb,var(--eu-nav-border) 68%,transparent);
   box-shadow:0 3px 8px #0e162215,0 12px 32px #0e162227,inset 0 1px #ffffff0a;
 }
 .eu-commands {
-  display:grid; grid-template-columns:minmax(0,1fr); padding:3px 5px; line-height:20px;
+  min-block-size:0; overflow:hidden auto; overscroll-behavior:contain; scrollbar-width:thin;
+  scroll-padding-block:3px;
+  padding:3px 5px; line-height:20px;
   min-inline-size:min(144px,80vw); outline:none;
 }
 .eu-command {

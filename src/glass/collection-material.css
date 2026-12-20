@@ -70,18 +70,8 @@
     background:var(--eu-nav-hover);
   }
 
-  /* The inverse hit transform can overhang the lens by a pixel. Only
-     actual rows should contribute to the scroll range of a tall menu. */
-  :scope .eu-collection-popup:has(> .eu-commands) {
-    display:flex;
-    flex-direction:column;
-    overflow:clip;
-  }
   :scope .eu-commands {
-    min-block-size:0;
-    overflow:hidden auto;
-    overscroll-behavior:contain;
-    scrollbar-width:thin;
+    scroll-padding-block:var(--dk-picker-padding);
     padding:var(--dk-picker-padding);
     font:var(--dk-menu-item-size)/1.4 var(--dk-font);
   }

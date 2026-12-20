@@ -24,6 +24,23 @@ for (const [name, Menu, Trigger, Context] of [
     await waitFor(() => expect(screen.getByRole('button')).toHaveFocus())
   })
 
+  it('moves to the first and last command without queuing a native scroll', async () => {
+    const user = userEvent.setup()
+    const items = [...actions, { id: 'copy', label: '复制' }]
+    const choose = vi.fn()
+    render(<Menu label="文件操作" items={items} trigger={<Trigger>文件</Trigger>} onAction={choose} />)
+    screen.getByRole('button').focus()
+    await user.keyboard('{ArrowDown}')
+    const first = await screen.findByRole('menuitem', { name: '保存' })
+    const last = screen.getByRole('menuitem', { name: '复制' })
+    await waitFor(() => expect(first).toHaveFocus())
+    expect(fireEvent.keyDown(first, { key: 'End' })).toBe(false)
+    await waitFor(() => expect(last).toHaveFocus())
+    expect(fireEvent.keyDown(last, { key: 'Home' })).toBe(false)
+    await waitFor(() => expect(first).toHaveFocus())
+    expect(choose).not.toHaveBeenCalled()
+  })
+
   it.each([0, 1])('does not activate a command after a window exit with buttons=%i', async buttons => {
     const choose = vi.fn()
     render(<Menu label="文件操作" items={actions} trigger={<Trigger>文件</Trigger>} onAction={choose} />)

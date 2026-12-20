@@ -124,8 +124,30 @@ export async function checkActionMenu({ page, skin, touch, card, click, popup, c
     await area.click({ button: 'right', position: { x: 8, y: 18 } })
     await contained()
     await expect(page.getByRole('menuitem', { name: '取消收藏' })).toBeFocused()
-    await page.keyboard.press('End')
-    await expect(page.getByRole('menuitem', { name: '置顶照片' })).toBeFocused()
+    // Simulate a narrower translation and a short window without changing
+    // the gallery fixture. The entire label must belong to its own hit box.
+    await popup.evaluate(el => {
+      el.style.blockSize = '88px'
+      for (const label of el.querySelectorAll('.eu-command-content > span:last-child')) {
+        label.style.inlineSize = '2.1em'
+      }
+    })
+    const inView = () => popup.evaluate(el => {
+      const list = el.querySelector('[role=menu]')
+      const view = list.getBoundingClientRect()
+      if (list.scrollHeight <= list.clientHeight || list.scrollWidth > list.clientWidth) return false
+      const row = document.activeElement
+      if (!list.contains(row)) return false
+      const box = row.getBoundingClientRect()
+      const text = row.querySelector('.eu-command-content > span:last-child').getBoundingClientRect()
+      return text.height > 30 && text.top >= box.top && text.bottom <= box.bottom &&
+        box.top >= view.top - 1 && box.bottom <= view.bottom + 1
+    })
+    for (const [key, name] of [['End', '置顶照片'], ['Home', '取消收藏']]) {
+      await page.keyboard.press(key)
+      await expect(page.getByRole('menuitem', { name })).toBeFocused()
+      await expect.poll(inView).toBe(true)
+    }
     await page.keyboard.press('Escape')
     await expect(popup).toHaveCount(0)
     await expect(area).toBeFocused()

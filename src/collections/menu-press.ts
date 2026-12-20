@@ -75,6 +75,10 @@ export function useMenuPress(menu: RefObject<HTMLElement | null>) {
     }, options)
     doc.addEventListener('keydown', event => {
       if (event.key === 'Enter' || event.key === ' ') reset()
+      // React Aria moves focus on Home and End, but can leave the browser's
+      // scroll armed. A second scroll can undo the move on the next frame.
+      if ((event.key === 'Home' || event.key === 'End') && !event.altKey && !event.metaKey &&
+          !event.isComposing && rowFor(event.target)) event.preventDefault()
     }, options)
     win.addEventListener('pointermove', event => {
       if (!event.isPrimary || event.pointerType !== 'mouse') return

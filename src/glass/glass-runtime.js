@@ -1,7 +1,7 @@
 /*! Desktop-UI-Kit glass-runtime.js, GPL-3.0-only. Copyright EthenGod and contributors.
  * From commit 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. Press targets and edge reflection adapted; see SOURCES.md. */
 
-import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
+import { pointerLeftViewport, pointerPressInterrupted, pressRegion } from '../lib/pointer-boundary.js'
 import { menuDrags, subscribeDragMoves, subscribePointerMoves } from './pointer-moves.js'
 import { imageWords, littleEndian, packRGBA, peakRefraction, renderNormals } from './glass-raster.js'
 import { normalMapsFor } from './normal-maps.js'
@@ -894,7 +894,7 @@ export function mountGlass(root, animate = true) {
       menuDrags.set(document, {
         id: event.pointerId,
         button,
-        box: button?.getBoundingClientRect(),
+        region: button && pressRegion(button, event),
         popup: button ? null : target.closest('.eu-collection-popup'),
       })
     }
@@ -1020,7 +1020,13 @@ export function mountGlass(root, animate = true) {
   on(window, 'scroll', (event) => {
     // Focusing a portalled action can scroll the opener mid-drag.
     const drag = menuDrags.get(document)
-    if (drag?.button && owns(drag.button)) drag.box = null
+    if (drag?.button && owns(drag.button)) {
+      drag.region.invalidate()
+      if (gesture?.menuTarget === drag.button && !drag.region.contains()) {
+        endMotion(null, true)
+        pointer?.releaseOpener(drag.button)
+      }
+    }
     if (!gesture?.touchPan) return
     const origin = gesture.panOrigin
     // Reversing a horizontal island drag can nudge the document at its scroll boundary.
@@ -1068,7 +1074,11 @@ export function mountGlass(root, animate = true) {
     clearMotion()
   }
   on(root, 'close', (event) => clearMotion(event.target), true)
-  on(window, 'resize', () => clearMotion())
+  on(window, 'resize', () => {
+    const drag = menuDrags.get(document)
+    if (drag?.button && owns(drag.button)) drag.region.invalidate()
+    clearMotion()
+  })
   on(document, 'visibilitychange', () => {
     if (document.hidden) clearMotion()
   })
@@ -1519,6 +1529,7 @@ export function mountGlass(root, animate = true) {
       clear()
     })
   pointer = {
+    releaseOpener: button => { if (contact?.surface === button) release() },
     prune: () => {
       if (modal && !modal.isConnected) modal = null
       if ([activeTarget, pulseTarget, material, contact?.surface].some(node => node && !node.isConnected)) clear()

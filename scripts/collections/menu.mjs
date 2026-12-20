@@ -58,8 +58,8 @@ export async function checkActionMenu({ page, skin, touch, card, click, popup, c
     const face = more.locator('.eu-photo-more-face')
     await more.hover()
     await expect(face).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-    const target = await more.boundingBox()
-    assert(target && target.width >= 44 && target.height >= 44)
+    const initial = await more.boundingBox()
+    assert(initial && initial.width >= 44 && initial.height >= 44)
     assert.equal(await face.evaluate(el => el.offsetWidth), 32)
     // Compare the three centres to the painted face, not to one another
     // alone. A correctly spaced glyph can still drift as a whole.
@@ -99,12 +99,17 @@ export async function checkActionMenu({ page, skin, touch, card, click, popup, c
     await expect.poll(wash).not.toBe('rgba(0, 0, 0, 0)')
     await expect(command).toHaveAttribute('data-washes', '1')
     await command.evaluate(el => Promise.allSettled(el.getAnimations({ subtree: true }).map(a => a.finished)))
+    // Opening the popover or focusing a command can scroll the page. Aim
+    // the underlay press at the current button, even after a layout shift.
+    const target = await more.boundingBox()
+    assert(target)
     await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2)
     await expect(command).toHaveAttribute('data-washes', '2')
     await expect.poll(wash).toBe('rgba(0, 0, 0, 0)')
     // The overlay receives this outside click. The trigger under it must
     // not light up again simply because the overlay leaves the hit test.
     await page.mouse.down()
+    await expect(more).toHaveAttribute('data-held', '')
     await expect.poll(faceWidth).toBeLessThan(31.9)
     await page.mouse.move(target.x - 6, target.y)
     await expect(more).not.toHaveAttribute('data-held')
@@ -331,13 +336,24 @@ export async function checkActionMenu({ page, skin, touch, card, click, popup, c
       await expect(card('menu').getByLabel('已收藏')).toHaveCount(0)
       await expect(card('menu').getByLabel('已置顶')).toHaveCount(0)
     }
-    // A window exit, unlike a menu exit, ends the press. Returning with
-    // the button still down must not resurrect just the CSS shrink.
+    // A page scroll can move the opener away without a single pointermove.
+    // A real move onto its new position should resume the same drag.
+    await more.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
     await more.hover()
     await page.mouse.down()
     await contained()
     await expect(more).toHaveAttribute('data-held', '')
+    const beforeScroll = await more.boundingBox()
+    await page.evaluate(() => window.scrollBy({ top: -66, behavior: 'instant' }))
+    await expect(more).not.toHaveAttribute('data-held')
+    await expect(more).not.toHaveAttribute('data-dk-glass-contact')
     const opener = await more.boundingBox()
+    assert(opener.y - beforeScroll.y > beforeScroll.height, 'opener must leave the stationary pointer')
+    await moveTo(more)
+    await expect(more).toHaveAttribute('data-held', '')
+    if (skin === 'glass') await expect(more).toHaveAttribute('data-dk-glass-contact', '')
+    // A window exit, unlike a menu exit, ends the press. Returning with
+    // the button still down must not resurrect just the CSS shrink.
     const openerY = opener.y + opener.height / 2
     await page.mouse.move(-16, openerY)
     await expect(more).not.toHaveAttribute('data-held')

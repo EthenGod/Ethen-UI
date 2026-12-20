@@ -10,9 +10,7 @@ function menuDragTarget(drag, event) {
   const { button } = drag
   if (button) {
     if (!button.isConnected || button.getAttribute('aria-expanded') !== 'true') return null
-    const box = drag.box ??= button.getBoundingClientRect()
-    if (event.clientX >= box.left && event.clientX < box.right &&
-      event.clientY >= box.top && event.clientY < box.bottom) return button
+    if (drag.region.contains(event)) return button
     if (!drag.popup) {
       const id = button.getAttribute('aria-controls')
       const menu = id && button.ownerDocument.getElementById(id)

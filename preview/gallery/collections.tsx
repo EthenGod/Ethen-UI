@@ -3,7 +3,7 @@ import { Star, Pin, PinOff, StarOff, Image as Photo } from 'lucide-react'
 import { ShellButton } from '../shell/skin.js'
 import { ActionMenu, ContextMenu } from '../../src/collections/menu.js'
 import { DataTable, type DataColumn } from '../../src/collections/table.js'
-import { pointerLeftViewport, pointerPressInterrupted } from '../../src/lib/pointer-boundary.js'
+import { pointerLeftViewport, pointerPressInterrupted, pressRegion } from '../../src/lib/pointer-boundary.js'
 import { useDateDigits } from '../../src/collections/date-digits.js'
 import { Calendar, DatePicker } from '../../src/collections/dates.js'
 import coast from '../samples/little-bahama-bank.jpg'
@@ -32,23 +32,28 @@ export function MenuPreview() {
       const direct = button.contains(event.target)
       if (!direct && (button.getAttribute('aria-expanded') !== 'true' ||
         event.target.closest('.eu-collection-popup'))) return
-      let rect: DOMRect | undefined = button.getBoundingClientRect()
-      const inside = (e: PointerEvent) => {
-        rect ??= button.getBoundingClientRect()
-        return e.clientX >= rect.left && e.clientX < rect.right && e.clientY >= rect.top && e.clientY < rect.bottom
-      }
-      if (!direct && !inside(event)) return
+      const region = pressRegion(button, event)
+      if (!direct && !region.contains()) return
       release()
       press = new AbortController()
       const options = { capture: true, signal: press.signal }
       button.setAttribute('data-held', '')
-      doc.addEventListener('scroll', () => { rect = undefined }, options)
+      doc.addEventListener('scroll', () => {
+        region.invalidate()
+        if (button.hasAttribute('data-held') && !region.contains()) button.removeAttribute('data-held')
+      }, options)
+      // A responsive reflow can keep moving after resize. Resume only on
+      // a deliberate move back to the button, never from layout alone.
+      win.addEventListener('resize', () => {
+        region.invalidate()
+        button.removeAttribute('data-held')
+      }, options)
       doc.addEventListener('pointermove', e => {
         if (e.pointerId !== event.pointerId) return
         // A drag can return from the panel, but a window exit ends the
         // physical press even if the browser never delivers pointerup.
         if (pointerPressInterrupted(e, win)) return release()
-        button.toggleAttribute('data-held', !!(e.buttons & 1) && inside(e))
+        button.toggleAttribute('data-held', !!(e.buttons & 1) && region.contains(e))
       }, options)
       doc.addEventListener('pointerout', e => {
         if (e.pointerId === event.pointerId && pointerLeftViewport(e, win)) release()

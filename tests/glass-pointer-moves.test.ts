@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest'
+import { pressRegion } from '../src/lib/pointer-boundary.js'
 import { menuDrags, subscribeDragMoves, subscribePointerMoves } from '../src/glass/pointer-moves.js'
 
 it('resolves the innermost glass theme once per move and releases the last listener', () => {
@@ -62,7 +63,9 @@ it('routes a held menu through capture once, including stopped moves and portal 
     subscribeDragMoves(portal, b.signal, second)
     expect(added.mock.calls.filter(([name]) => name === 'pointermove')).toHaveLength(1)
     icon.addEventListener('pointermove', event => event.stopPropagation())
-    menuDrags.set(document, { id: 2, button, popup, box: new DOMRect(0, 0, 20, 20) })
+    button.getBoundingClientRect = () => new DOMRect(0, 0, 20, 20)
+    const region = pressRegion(button, { clientX: 5, clientY: 4 })
+    menuDrags.set(document, { id: 2, button, popup, region })
     move(5)
     expect(first).toHaveBeenLastCalledWith(expect.any(Event), false, button, popup)
     expect(second).toHaveBeenLastCalledWith(expect.any(Event), false, null, popup)
@@ -81,7 +84,7 @@ it('routes a held menu through capture once, including stopped moves and portal 
     move(-1)
     expect(menuDrags.has(document)).toBe(false)
     expect(second).toHaveBeenLastCalledWith(expect.any(Event), true, undefined, popup)
-    menuDrags.set(document, { id: 3, button, popup })
+    menuDrags.set(document, { id: 3, button, popup, region })
     button.remove()
     popup.remove()
     b.abort()
@@ -99,4 +102,21 @@ it('routes a held menu through capture once, including stopped moves and portal 
     outer.remove()
     portal.remove()
   }
+})
+
+it('rechecks the latest pointer against a scrolled opener without rereading each move', () => {
+  const button = document.createElement('button')
+  const bounds = vi.spyOn(button, 'getBoundingClientRect')
+    .mockReturnValueOnce(new DOMRect(0, 0, 44, 44))
+    .mockReturnValue(new DOMRect(0, 20, 44, 44))
+  const region = pressRegion(button, { clientX: 22, clientY: 22 })
+  expect(region.contains()).toBe(true)
+  expect(region.contains({ clientX: 22, clientY: 12 })).toBe(true)
+  expect(bounds).toHaveBeenCalledTimes(1)
+  region.invalidate()
+  expect(region.contains()).toBe(false)
+  expect(region.contains({ clientX: 22, clientY: 44 })).toBe(true)
+  expect(region.contains({ clientX: 22, clientY: 64 })).toBe(false)
+  expect(bounds).toHaveBeenCalledTimes(2)
+  bounds.mockRestore()
 })

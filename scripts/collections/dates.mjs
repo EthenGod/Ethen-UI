@@ -232,6 +232,34 @@ export async function checkDates({ page, touch, card, click, popup, contained })
   const heightBefore = await popup.evaluate(el => el.offsetHeight)
   if (!touch) {
     await heading.hover()
+    // The year changes position between "12月" and "1月". Pause the first
+    // move so the reverse turn has to start at the painted position.
+    const watchYear = pause => heading.evaluate((el, pause) => {
+      const before = el.textContent
+      const center = () => {
+        const box = el.querySelector('[data-part=year]').getBoundingClientRect()
+        return box.left + box.width / 2 - el.getBoundingClientRect().left
+      }
+      const x = center()
+      el.yearJump = null
+      const observer = new MutationObserver(() => {
+        if (el.textContent === before) return
+        observer.disconnect()
+        const move = el.querySelector('[data-part=year]').getAnimations()[0]
+        if (move) move.currentTime = 0
+        el.yearJump = Math.abs(center() - x)
+        if (move && pause) {
+          move.pause()
+          move.currentTime = 45
+        }
+      })
+      observer.observe(el, { childList: true, subtree: true, characterData: true })
+    }, pause)
+    const checkYear = async () => {
+      const jump = await heading.evaluate(el => el.yearJump)
+      assert(jump != null && jump < 1, 'year jumped by ' + jump + 'px')
+    }
+    await watchYear(true)
     await popup.evaluate(el => {
       const original = el.querySelector('.eu-day[data-selected]').getBoundingClientRect()
       const observer = new MutationObserver(() => {
@@ -255,8 +283,11 @@ export async function checkDates({ page, touch, card, click, popup, contained })
     const { arrival, departure } = await popup.evaluate(el => ({ arrival: el.arrival, departure: el.departure }))
     assert(arrival?.length >= 28 && arrival.every(name => name === 'eu-date-arrive'), 'page turn lost its individual ink')
     assert(departure?.every(([, y]) => Math.abs(y) < 1) && departure[1][0] < -1, JSON.stringify(departure))
+    await checkYear()
+    await watchYear(false)
     await page.mouse.wheel(0, -100)
     await expect(heading).toHaveText('2026年12月')
+    await checkYear()
     await heading.press('Enter')
     await expect(options.last()).toBeFocused()
     await page.keyboard.press('ArrowLeft')

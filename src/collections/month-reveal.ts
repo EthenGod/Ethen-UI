@@ -4,7 +4,6 @@ import { localPixels } from './date-space.js'
 type Origin = {
   folding: boolean
   label: DOMRect
-  year?: DOMRect
   cell: DOMRect
   inset: number
   names: string[]
@@ -98,6 +97,10 @@ export function useMonthTravel(title: string, value: string | undefined, reduced
   return { choose, cancel }
 }
 
+export const revealTiming = (interrupted: boolean) => ({
+  fill: 'backwards' as const, duration: interrupted ? 280 : 420, easing: 'cubic-bezier(.34,.02,.18,1)',
+})
+
 // The title and the year grid use the same two endpoints in either direction.
 // Capture before React changes the title, including a partially travelled label.
 export function useMonthReveal(header: RefObject<HTMLElement | null>, choosing: boolean, value: string | undefined, reduced: boolean) {
@@ -119,17 +122,15 @@ export function useMonthReveal(header: RefObject<HTMLElement | null>, choosing: 
     const box = grid.getBoundingClientRect()
     const to = label.getBoundingClientRect()
     if (!box.width || !box.height) return
-    const timing = { fill: 'backwards' as const, duration: interrupted ? 280 : 420, easing: 'cubic-bezier(.34,.02,.18,1)' }
+    const timing = revealTiming(!!interrupted)
     const unit = localPixels(grid, box)
     const pad = button ? insetOf(button) : source.inset
-    const year = bar.querySelector('[data-part=year]')?.getBoundingClientRect()
     const barHeight = bar.offsetHeight
     const x = (centerX(source.label) - centerX(to)) * unit.x
     const y = (centerY(source.label) - centerY(to)) * unit.y
-    const shift = (node: HTMLElement, x: number, y: number) => node.animate([
+    const moves = [label.animate([
       { transform: `translate(${x}px,${y}px)` }, { transform: 'translate(0,0)' },
-    ], timing)
-    const moves = [shift(label, x, y)]
+    ], timing)]
     if (folding) {
       for (const item of calendar.querySelectorAll<HTMLElement>('.eu-month-options button:not([aria-pressed=true]) span')) {
         moves.push(item.animate([{ opacity: interrupted?.namesAlpha ?? '0' }, { opacity: '1' }], {
@@ -137,14 +138,6 @@ export function useMonthReveal(header: RefObject<HTMLElement | null>, choosing: 
         }))
       }
     }
-    if (year && source.year) {
-      const dx = (source.year.left - year.left) * unit.x
-      const dy = (centerY(source.year) - centerY(year)) * unit.y
-      if (dx || dy) {
-        bar.querySelectorAll<HTMLElement>('[data-part]:not([data-part=month])').forEach(part => moves.push(shift(part, dx, dy)))
-      }
-    }
-
     const edges = [
       (cell.top - box.top) * unit.y, (box.right - cell.right) * unit.x,
       (box.bottom - cell.bottom) * unit.y, (cell.left - box.left) * unit.x,
@@ -211,7 +204,6 @@ export function useMonthReveal(header: RefObject<HTMLElement | null>, choosing: 
       folding: !button,
       cursor: cursor ? { rect: cursor.getBoundingClientRect(), alpha: getComputedStyle(cursor).opacity } : undefined,
       label: label.getBoundingClientRect(),
-      year: bar.querySelector('[data-part=year]')?.getBoundingClientRect(),
       cell: (button ?? grid).getBoundingClientRect(),
       inset: button ? insetOf(button) : 0,
       names: button ? Array.from(button.parentElement!.querySelectorAll('button'), item => item === button ? '' : item.textContent ?? '') : [],

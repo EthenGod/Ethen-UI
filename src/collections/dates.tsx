@@ -13,6 +13,7 @@ import { useWheelStep } from '../lib/wheel-step.js'
 import { useStaticMotion } from '../lib/theme-motion.js'
 import { useDateValues } from './date-values.js'
 import { useDateDigits } from './date-digits.js'
+import { MonthTitle } from './month-title.js'
 import { useDayMotion } from './day-motion.js'
 import { useMonthReveal, useMonthTravel } from './month-reveal.js'
 import { CollectionPopup } from './popup.js'
@@ -194,13 +195,7 @@ function Month() {
           reveal()
           setYear(start)
         }}>
-        <span>{parts.map(({ type, value }, i) => {
-          // Keep the localized month suffix with its number during the lift.
-          if (type === 'literal' && value.trim() && parts[i - 1]?.type === 'month') return null
-          const after = parts[i + 1]
-          const suffix = type === 'month' && after?.type === 'literal' && after.value.trim() ? after.value : ''
-          return <span key={i} data-part={type}><span key={value}>{value}{suffix}</span></span>
-        })}</span>
+        <MonthTitle title={title} parts={parts} choosing={choosing} reduced={reduced} />
       </button>
       {year ? <button type="button" disabled={!next} aria-label={zh ? '下一年' : 'Next year'} onClick={next ?? undefined}>
         <ChevronRight aria-hidden="true" size={16} />

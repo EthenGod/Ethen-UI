@@ -14,6 +14,7 @@ import { checkFocusSearch } from './check-focus-search.mjs'
 import { checkSpotlightPresence } from './check-spotlight-presence.mjs'
 import { checkGallerySearch } from './check-gallery-search.mjs'
 import { checkCollections } from './check-collections.mjs'
+import { checkCivilDates } from './collections/calendar-civil.mjs'
 import { checkNavigationFeedback } from './check-navigation-feedback.mjs'
 import { checkChoiceFeedback } from './check-choice-feedback.mjs'
 import { checkOverlayInput } from './check-overlay-input.mjs'
@@ -566,6 +567,7 @@ try {
     for (const touch of [false, true]) {
       await check(`collections-${skin}-${touch ? 'touch' : 'keyboard'}`, () => checkCollections(browser, baseUrl, skin, touch))
     }
+    await check(`collections-${skin}-civil-day`, () => checkCivilDates(browser, baseUrl, skin))
   }
   await check('navigation-focus-wheel-and-hierarchy', () => checkNavigationFeedback(browser, baseUrl))
   await check('navigation-path-pagination-and-keyboard-hints', async () => {

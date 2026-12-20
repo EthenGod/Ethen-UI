@@ -1,15 +1,16 @@
 'use client'
 
-import { memo, useContext, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useContext, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { endOfMonth, endOfYear, startOfMonth, startOfYear, toCalendar, toCalendarDate, type CalendarDate } from '@internationalized/date'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { I18nProvider, useLocale } from 'react-aria-components/I18nProvider'
-import { Calendar as AriaCalendar, CalendarStateContext, CalendarCell, CalendarGrid, Button } from 'react-aria-components/Calendar'
+import { CalendarStateContext, Button } from 'react-aria-components/Calendar'
 import { DatePicker as AriaPicker, DateInput, DateSegment, FieldError, Group, Label, Text } from 'react-aria-components/DatePicker'
 import { Dialog } from 'react-aria-components/Dialog'
 import { DateFieldStateContext, type DateSegmentProps } from 'react-aria-components/DateField'
 import { useWheelStep } from '../lib/wheel-step.js'
 import { useStaticMotion } from '../lib/theme-motion.js'
+import { CivilCalendar, Days } from './date-grid.js'
 import { useDateValues } from './date-values.js'
 import { useDateDigits } from './date-digits.js'
 import { useMonthGrid } from './month-grid.js'
@@ -54,16 +55,6 @@ function EditableDatePart({ segment }: Pick<DateSegmentProps, 'segment'>) {
     <span className="eu-date-ink" ref={ink} aria-hidden="true" />
   </span>
 }
-
-// Year paging changes only the month buttons. Keep the mounted grid for
-// the reveal, and let CalendarGrid subscribe to date and locale changes.
-const Days = memo(function Days() {
-  return <CalendarGrid className="eu-month-grid" weekdayStyle="narrow">
-    {date => <CalendarCell className="eu-day" date={date}>
-      {({ formattedDate }) => <span key={date.toString()}>{formattedDate}</span>}
-    </CalendarCell>}
-  </CalendarGrid>
-})
 
 function Month({ label }: { label?: string }) {
   const state = useContext(CalendarStateContext)!
@@ -225,9 +216,9 @@ function Month({ label }: { label?: string }) {
 export function Calendar({ label, locale = 'zh-CN', className = '', ...props }: CalendarProps) {
   const { displayLocale, dir, fields } = useDateValues(locale, props)
   return <I18nProvider locale={displayLocale}>
-    <AriaCalendar {...fields} dir={dir} aria-label={label} className={'eu-calendar ' + className}>
+    <CivilCalendar {...fields} dir={dir} aria-label={label} className={'eu-calendar ' + className}>
       <Month label={label} />
-    </AriaCalendar>
+    </CivilCalendar>
   </I18nProvider>
 }
 
@@ -265,7 +256,7 @@ export function DatePicker({ label, locale = 'zh-CN', className = '', name, desc
       {description && <Text slot="description">{description}</Text>}
       <FieldError>{error}</FieldError>
       <CollectionPopup>
-        <Dialog className="eu-date-dialog"><AriaCalendar dir={dir} className="eu-calendar"><Month /></AriaCalendar></Dialog>
+        <Dialog className="eu-date-dialog"><CivilCalendar dir={dir} className="eu-calendar"><Month /></CivilCalendar></Dialog>
       </CollectionPopup>
     </AriaPicker>
   </I18nProvider>

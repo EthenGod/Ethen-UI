@@ -35,7 +35,7 @@
 | src/lib/media.ts、theme-motion.ts | 共享系统偏好订阅、主题减动与集合组件的静态动效判断 |
 | src/collections/menu.tsx、menu-press.ts、popup.tsx | 两套菜单的触发、拖动交接、命令与弹层生命周期 |
 | src/collections/table.tsx、table-motion.tsx | 列、双向稳定排序与选择，行重排前后测量和动画 |
-| src/collections/dates.tsx、date-values.ts、month-grid.ts | 公历值与本地历法、日历层级、月份焦点与读屏导航 |
+| src/collections/dates.tsx、date-values.ts、date-grid.tsx、month-grid.ts | 公历日期与本地历法、跨时区的日格与播报、日历层级与月份焦点 |
 | src/collections/date-space.ts、date-digits.ts、day-motion.ts、month-title.tsx、month-reveal.ts | 局部坐标、数字淡换、日格、标题与月份切换 |
 | src/lib/wheel-step.ts | 日期分段、日历标题与展厅影集的滚轮步进和边界 |
 | src/collections/collections.css、src/glass/collection-material.css | 共用几何与玻璃表面，独立玻璃入口为 src/glass/glass.css |

@@ -1,11 +1,23 @@
 import { useMemo } from 'react'
 import { isRTL } from 'react-aria-components/I18nProvider'
-import { createCalendar, DateFormatter, parseDate, toCalendar, type CalendarIdentifier } from '@internationalized/date'
+import { createCalendar, DateFormatter, parseDate, toCalendar, type CalendarDate, type CalendarIdentifier } from '@internationalized/date'
 import type { CalendarProps } from './dates.js'
 
 // Only four-digit, positive Gregorian years round trip through a date field.
 const firstDay = /* @__PURE__ */ parseDate('0001-01-01')
 const lastDay = /* @__PURE__ */ parseDate('9999-12-31')
+
+// Some engines render an older month on the Julian side of the Gregorian
+// cutover while the date field uses proleptic arithmetic. A value can
+// survive conversion but still label the wrong cell in those engines.
+function roundTrips(date: CalendarDate, local: CalendarDate) {
+  if (local.compare(date)) return false
+  if (date.year > 1582) return true
+  const day = new DateFormatter('en-US', {
+    calendar: local.calendar.identifier, day: 'numeric', timeZone: 'UTC',
+  }).formatToParts(date.toDate('UTC')).find(part => part.type === 'day')
+  return Number(day?.value) === local.day
+}
 
 export function useDateValues(locale: string, {
   value, defaultValue, minValue, maxValue, isDateUnavailable, isReadOnly, isDisabled, onChange,
@@ -30,8 +42,8 @@ export function useDateValues(locale: string, {
     if (!calendar) return { original, local: original }
     const start = toCalendar(min, calendar)
     const end = toCalendar(max, calendar)
-    const exactStart = start.compare(min) === 0
-    const exactEnd = end.compare(max) === 0
+    const exactStart = roundTrips(min, start)
+    const exactEnd = roundTrips(max, end)
     // Built-in civil limits may exceed a local era. Keep those limits
     // intact without forcing every date in the locale to Gregorian.
     const local = (minValue && !exactStart) || (maxValue && !exactEnd) ? null :
@@ -44,7 +56,7 @@ export function useDateValues(locale: string, {
   const { displayLocale, limits } = useMemo(() => {
     const active = dates.value === undefined ? dates.defaultValue : dates.value
     if (!calendar) return { displayLocale: locale, limits: range.original }
-    if (range.local && calendar.identifier !== 'gregory' && (!active || toCalendar(active, calendar).compare(active) === 0)) {
+    if (range.local && calendar.identifier !== 'gregory' && (!active || roundTrips(active, toCalendar(active, calendar)))) {
       return { displayLocale: locale, limits: range.local }
     }
     return {

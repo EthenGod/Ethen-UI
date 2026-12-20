@@ -196,6 +196,15 @@ for (const [name, Month, Picker] of [
     expect(container.querySelector('.eu-day[data-selected]')).toHaveTextContent('29')
   })
 
+  it('keeps the field and selected cell in step before the Gregorian cutover', () => {
+    const { container } = render(<form>
+      <Picker locale="th-TH-u-ca-buddhist-nu-latn" label="วันที่" name="day" value="0001-01-01" isOpen />
+    </form>)
+    expect(new FormData(container.querySelector('form')!).get('day')).toBe('0001-01-01')
+    expect(container.querySelector('.eu-date-part[data-type=day]')).toHaveAttribute('aria-valuenow', '1')
+    expect(document.querySelector('.eu-day[data-selected]')).toHaveTextContent(/^1$/)
+  })
+
   it('aligns a bounded month to the displayed calendar and emits Gregorian dates', () => {
     const choose = vi.fn()
     const { container } = render(<Month label="日期" locale="he-IL-u-ca-hebrew-nu-latn"

@@ -271,19 +271,22 @@
   position:absolute; inset:0; pointer-events:none; display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:1fr;
 }
-.eu-month-departure span { display:grid; place-items:center; animation:eu-month-away 105ms ease-in both; }
+.eu-month-departure span { display:grid; place-items:center; padding:4px; overflow-wrap:anywhere; text-align:center; line-height:1.15; animation:eu-month-away 105ms ease-in both; }
 @keyframes eu-month-away { to { opacity:0; } }
 .eu-month-edge {
   position:absolute; inset:0; opacity:0; background:var(--eu-wash);
 }
-.eu-month-header { position:relative; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:4px; }
+.eu-month-header { position:relative; z-index:1; display:flex; align-items:center; justify-content:space-between; }
 .eu-month-header .eu-month-title {
-  width:auto; min-width:min(122px,50%); display:inline-flex; justify-content:center; gap:7px; padding-inline:6px;
-  font-weight:600; white-space:nowrap;
+  /* Keep both 44px arrows inside the frame. Long localized titles can
+     break between date parts without changing the header's height. */
+  width:auto; min-width:min(122px,100% - 88px); flex-shrink:1;
+  display:inline-flex; justify-content:center; padding-inline:6px;
+  font-weight:600; text-align:center; white-space:normal;
 }
 .eu-month-title [data-part] > span { display:inline-block; white-space:pre; --eu-month-travel:3px; }
 .eu-month-title [data-part] { display:inline-block; }
-.eu-month-title > span { pointer-events:none; }
+.eu-month-title > span { line-height:1.12; pointer-events:none; }
 .eu-calendar:dir(rtl) .eu-month-header button:not(.eu-month-title) svg { scale:-1 1; }
 .eu-month-cursor {
   position:absolute; pointer-events:none; background:var(--eu-wash); border-radius:10px;
@@ -301,6 +304,7 @@
 /* Month ink and fill share a moving layer. The button and hit area stay put. */
 .eu-month-options span {
   position:absolute; inset:0; display:grid; place-items:center; isolation:isolate; pointer-events:none;
+  min-width:0; overflow-wrap:anywhere; text-align:center; line-height:1.15;
 }
 .eu-month-options span::before {
   content:""; position:absolute; inset:0; border-radius:10px; z-index:-1;

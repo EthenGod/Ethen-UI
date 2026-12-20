@@ -4,7 +4,7 @@ import { localPixels } from './date-space.js'
 type Origin = {
   folding: boolean
   label: DOMRect
-  yearLeft?: number
+  year?: DOMRect
   cell: DOMRect
   inset: number
   names: string[]
@@ -122,8 +122,7 @@ export function useMonthReveal(header: RefObject<HTMLElement | null>, choosing: 
     const timing = { fill: 'backwards' as const, duration: interrupted ? 280 : 420, easing: 'cubic-bezier(.34,.02,.18,1)' }
     const unit = localPixels(grid, box)
     const pad = button ? insetOf(button) : source.inset
-    const year = bar.querySelector<HTMLElement>('[data-part=year]')
-    const delta = year && source.yearLeft != null ? (source.yearLeft - year.getBoundingClientRect().left) * unit.x : 0
+    const year = bar.querySelector('[data-part=year]')?.getBoundingClientRect()
     const barHeight = bar.offsetHeight
     const x = (centerX(source.label) - centerX(to)) * unit.x
     const y = (centerY(source.label) - centerY(to)) * unit.y
@@ -138,8 +137,12 @@ export function useMonthReveal(header: RefObject<HTMLElement | null>, choosing: 
         }))
       }
     }
-    if (delta) {
-      bar.querySelectorAll<HTMLElement>('[data-part]:not([data-part=month])').forEach(part => moves.push(shift(part, delta, 0)))
+    if (year && source.year) {
+      const dx = (source.year.left - year.left) * unit.x
+      const dy = (centerY(source.year) - centerY(year)) * unit.y
+      if (dx || dy) {
+        bar.querySelectorAll<HTMLElement>('[data-part]:not([data-part=month])').forEach(part => moves.push(shift(part, dx, dy)))
+      }
     }
 
     const edges = [
@@ -208,7 +211,7 @@ export function useMonthReveal(header: RefObject<HTMLElement | null>, choosing: 
       folding: !button,
       cursor: cursor ? { rect: cursor.getBoundingClientRect(), alpha: getComputedStyle(cursor).opacity } : undefined,
       label: label.getBoundingClientRect(),
-      yearLeft: bar.querySelector('[data-part=year]')?.getBoundingClientRect().left,
+      year: bar.querySelector('[data-part=year]')?.getBoundingClientRect(),
       cell: (button ?? grid).getBoundingClientRect(),
       inset: button ? insetOf(button) : 0,
       names: button ? Array.from(button.parentElement!.querySelectorAll('button'), item => item === button ? '' : item.textContent ?? '') : [],

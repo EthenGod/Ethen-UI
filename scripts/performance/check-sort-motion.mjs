@@ -1,16 +1,13 @@
 import assert from 'node:assert/strict'
 import { chromium, expect } from '@playwright/test'
+import { tableArgs } from './benchmark-args.mjs'
 import { median } from './renderer-metrics.mjs'
 import { sortPaint } from './sort-paint.mjs'
 import { installSortProbe } from './sort-response.mjs'
 import { bundleTable, mountTable, tableOptions } from './table-page.mjs'
 
-// node scripts/performance/check-sort-motion.mjs OLD_DIST NEW_DIST [PAIRS=5] [ROWS=1000] [STYLE=glass] [--paint]
-const [baseline, candidate, pairs = '5', rows = '1000', style = 'glass', option] = process.argv.slice(2)
-assert(!option || option === '--paint')
-const paint = option === '--paint'
-assert(baseline && candidate && Number.isInteger(+pairs) && +pairs > 0 && Number.isInteger(+rows) && +rows > 2)
-assert(['default', 'glass'].includes(style))
+// node scripts/performance/check-sort-motion.mjs OLD_DIST NEW_DIST [PAIRS=5] [ROWS=1000] [--style glass] [--paint]
+const { baseline, candidate, pairs, rows, style, values: { paint } } = tableArgs('motion')
 const versions = { baseline: await bundleTable(baseline), candidate: await bundleTable(candidate) }
 let version
 async function run(files) {
@@ -61,7 +58,7 @@ async function run(files) {
   } finally { await browser.close() }
 }
 const results = []
-for (let pair = 0; pair < +pairs; pair++) {
+for (let pair = 0; pair < pairs; pair++) {
   const row = { pair }
   const sides = Object.entries(versions)
   for (const [side, files] of pair % 2 ? sides.reverse() : sides) row[side] = await run(files)
@@ -83,5 +80,5 @@ for (const scenario of paint ? ['settled'] : ['settled', 'interrupted']) {
     }
   }
 }
-console.log(JSON.stringify({ browser: version, style, rows: +rows, medians, results }, null, 2))
+console.log(JSON.stringify({ browser: version, style, rows, medians, results }, null, 2))
 assert(paint || medians.interrupted.pairs, 'No paired in-flight sorts. Inspect progress and retry on a responsive machine.')

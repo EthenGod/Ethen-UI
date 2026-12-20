@@ -3,15 +3,17 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium, expect } from '@playwright/test'
 import { setCalendarDate } from './collections/calendar-clock.mjs'
+import { comparisonArgs } from './performance/benchmark-args.mjs'
 import { elapsedMs, median, rendererProbe, statKeys } from './performance/renderer-metrics.mjs'
 
 // Run against two already built production galleries, not the development server.
 // node scripts/check-component-performance.mjs BASELINE CANDIDATE [PAIRS=3] [--collections [--legacy-clock]]
-const collections = process.argv.includes('--collections')
-const legacyClock = process.argv.includes('--legacy-clock')
+const { baseline: base, candidate, count, values } = comparisonArgs({ options: {
+  collections: { type: 'boolean', default: false },
+  'legacy-clock': { type: 'boolean', default: false },
+} })
+const { collections, 'legacy-clock': legacyClock } = values
 assert(!legacyClock || collections, '--legacy-clock requires --collections')
-const [base, candidate, count = '3'] = process.argv.slice(2).filter(arg => !['--collections', '--legacy-clock'].includes(arg))
-assert(base && candidate && /^\d+$/.test(count) && +count > 0)
 const launch = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
 const visual = process.env.ETHEN_PERF_SCREENSHOTS
 if (visual) mkdirSync(visual, { recursive: true })
@@ -264,7 +266,7 @@ async function run(root, style, pair, side) {
 }
 try {
   const samples = []
-  for (let pair = 0; pair < +count; pair++) {
+  for (let pair = 0; pair < count; pair++) {
     const row = {}
     const sides = Object.entries({ base, candidate })
     if (pair % 2) sides.reverse()
@@ -281,5 +283,5 @@ try {
     ]))])),
   ]))
   const clock = !collections ? 'native' : legacyClock ? 'playwright' : 'date-only'
-  console.log(JSON.stringify({ browser: browser.version(), pairs: +count, collections, clock, reducedMotion: Boolean(visual), units: 'cumulative renderer milliseconds (ThreadTime is thread CPU time, TaskDuration is elapsed time in tasks), excluding GPU and presentation delay', medianMs, samples }, null, 2))
+  console.log(JSON.stringify({ browser: browser.version(), pairs: count, collections, clock, reducedMotion: Boolean(visual), units: 'cumulative renderer milliseconds (ThreadTime is thread CPU time, TaskDuration is elapsed time in tasks), excluding GPU and presentation delay', medianMs, samples }, null, 2))
 } finally { await browser.close() }

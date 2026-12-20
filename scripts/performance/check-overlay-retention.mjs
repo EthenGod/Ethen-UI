@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict'
 import { chromium, expect } from '@playwright/test'
+import { comparisonArgs } from './benchmark-args.mjs'
 import { setCalendarDate } from '../collections/calendar-clock.mjs'
 
 // Run outside timing tests. Collecting garbage and inspecting the DOM change
 // the very timings we measure in check-component-performance.mjs.
-const [base, candidate, count = '12'] = process.argv.slice(2)
-assert(base && candidate && Number.isSafeInteger(+count) && +count >= 4,
-  'node scripts/performance/check-overlay-retention.mjs BASELINE CANDIDATE [ROUNDS>=4]')
+const { baseline: base, candidate, count } = comparisonArgs({ runs: 12, minimum: 4 })
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
-const checkpoints = new Set([2, Math.ceil(+count / 2), +count])
+const checkpoints = new Set([2, Math.ceil(count / 2), count])
 
 async function run(root, style) {
   const page = await browser.newPage({
@@ -45,7 +44,7 @@ async function run(root, style) {
       await page.keyboard.press('Escape')
       await expect(popup).toHaveCount(0)
     }
-    for (let round = 1; round <= +count; round++) {
+    for (let round = 1; round <= count; round++) {
       await menu.press('ArrowDown')
       await expect(page.getByRole('menuitem').first()).toBeFocused()
       await close()
@@ -73,5 +72,5 @@ try {
     results[style] = { base: await run(base, style), candidate: await run(candidate, style) }
     console.error('completed', style)
   }
-  console.log(JSON.stringify({ browser: browser.version(), rounds: +count, results }, null, 2))
+  console.log(JSON.stringify({ browser: browser.version(), rounds: count, results }, null, 2))
 } finally { await browser.close() }

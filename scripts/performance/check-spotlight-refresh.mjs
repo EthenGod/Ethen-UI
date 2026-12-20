@@ -1,8 +1,7 @@
-import assert from 'node:assert/strict'
+import { comparisonArgs } from './benchmark-args.mjs'
 import { chromium, expect } from '@playwright/test'
 
-const [baseline, candidate, count = '5'] = process.argv.slice(2)
-assert(baseline && candidate && Number.isInteger(+count) && +count > 0)
+const { baseline, candidate, count } = comparisonArgs({ runs: 5 })
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
 const warmup = 5, commits = 40
 async function measure(page) {
@@ -39,7 +38,7 @@ async function run(url, style, n) {
 }
 try {
   const results = []
-  for (let i = 0; i < +count; i++) for (const style of ['default', 'glass']) for (const n of [25, 1500]) {
+  for (let i = 0; i < count; i++) for (const style of ['default', 'glass']) for (const n of [25, 1500]) {
     const row = { style, n, i }
     const sides = Object.entries({ baseline, candidate })
     for (const [side, url] of i % 2 ? sides.reverse() : sides) row[side] = await run(new URL(url), style, n)

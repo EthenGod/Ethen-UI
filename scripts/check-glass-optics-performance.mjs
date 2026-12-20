@@ -1,15 +1,27 @@
 import assert from 'node:assert/strict'
 import { chromium } from '@playwright/test'
+import { comparisonArgs } from './performance/benchmark-args.mjs'
+import { median } from './performance/renderer-metrics.mjs'
 
 // Compare two production previews: node scripts/check-glass-optics-performance.mjs BASELINE CANDIDATE [REPEATS] [--collections]
-const collections = process.argv.includes('--collections')
-const [baseline, candidate, repeatArg = '3'] = process.argv.slice(2).filter(arg => arg !== '--collections')
-const repeats = Number(repeatArg)
-assert(baseline && candidate && Number.isInteger(repeats) && repeats > 0, 'Supply both preview URLs and a positive repeat count.')
+const { baseline, candidate, count: repeats, values: { collections } } = comparisonArgs({
+  options: { collections: { type: 'boolean', default: false } },
+})
 const launch = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
 const browser = await chromium.launch(launch ? { executablePath: launch } : {})
-const median = rows => [...rows].sort((a,b)=>a-b)[Math.floor(rows.length/2)]
 const sum = rows => rows.reduce((n, r) => n + r.ms, 0)
+const raster = work => sum(work.render) + sum(work.encode)
+
+// Keep the values behind each median without retaining the texture bytes.
+function metrics({ startup, warm }) {
+  return {
+    startupMaps: startup.render.length,
+    startupRasterMs: raster(startup),
+    warmRasterMs: warm.map(row => raster(row.work)),
+    warmVisibleMs: warm.map(row => row.visibleMs),
+    warmEncodes: warm.map(row => row.work.encode.length),
+  }
+}
 const key = (color, dpr) => color + '/' + dpr
 function url(root,color,style) {
   const next = new URL(root)
@@ -203,23 +215,18 @@ try {
       lightResults[key(color, dpr)].collectionRasters = { before: a.collections.rasters, after: b.collections.rasters }
     }
   }
-  const pairs=[]
+  const samples = []
   for(let i=0;i<repeats;i++){
     const first=i%2===0?baseline:candidate,second=i%2===0?candidate:baseline
     const a=await run(first,'dark',1,true),b=await run(second,'dark',1,true)
     const [before,after]=i%2===0?[a,b]:[b,a]
     assert.equal(after.cold.uri,before.cold.uri,'Dialog normal-map pixels or encoding changed')
     assert(after.warm.every(w=>w.work.encode.length===0),'Reopening the dialog should not re-encode a normal map')
-    pairs.push({before,after})
+    samples.push({ before: metrics(before), after: metrics(after) })
   }
-  const summary=(side)=>{
-    const rows=pairs.map(o=>o[side])
-    const warm=rows.flatMap(row=>row.warm)
-    return {startupMaps:median(rows.map(r=>r.startup.render.length)),
-      startupRasterMs:median(rows.map(r=>sum(r.startup.render)+sum(r.startup.encode))),
-      warmRasterMs:median(warm.map(r=>sum(r.work.render)+sum(r.work.encode))),
-      warmVisibleMs:median(warm.map(r=>r.visibleMs)),
-      warmEncodes:median(warm.map(r=>r.work.encode.length))}
-  }
-  console.log(JSON.stringify({lightResults,before:summary('before'),after:summary('after'),pairs:repeats},null,2))
+  const summary = side => Object.fromEntries(Object.keys(samples[0][side]).map(name => [
+    name, median(samples.flatMap(sample => sample[side][name])),
+  ]))
+  console.log(JSON.stringify({ browser: browser.version(), collections, lightResults,
+    before: summary('before'), after: summary('after'), pairs: repeats, samples }, null, 2))
 } finally { await browser.close() }

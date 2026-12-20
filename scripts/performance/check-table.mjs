@@ -1,28 +1,16 @@
 import assert from 'node:assert/strict'
-import { parseArgs } from 'node:util'
 import { chromium, expect } from '@playwright/test'
+import { tableArgs } from './benchmark-args.mjs'
 import { bundleTable, mountTable, tableOptions } from './table-page.mjs'
 import { elapsedMs, median, rendererProbe } from './renderer-metrics.mjs'
 
 // Compare compiled public entry points with identical application code, React
 // and Chromium. No fixture, counters or dependencies are added to the gallery.
 // node scripts/performance/check-table.mjs OLD_DIST NEW_DIST [PAIRS=5] [ROWS=1000] [--style glass] [--fresh-browser] [--bulk] [--refresh rows|columns]
-const { positionals, values } = parseArgs({
-  allowPositionals: true,
-  options: {
-    style: { type: 'string' },
-    'fresh-browser': { type: 'boolean', default: false },
-    bulk: { type: 'boolean', default: false },
-    refresh: { type: 'string', default: 'stable' },
-  },
-})
-const [baseline, candidate, pairs = '5', rows = '1000'] = positionals
-const styles = values.style === undefined ? ['default', 'glass'] : [values.style]
-assert(styles.every(style => style === 'glass' || style === 'default'), 'Choose --style glass or --style default')
-assert(['stable', 'rows', 'columns'].includes(values.refresh), 'Choose --refresh stable, rows or columns')
+const { baseline, candidate, pairs, rows, style, values } = tableArgs('renderer')
+const styles = style === undefined ? ['default', 'glass'] : [style]
 const isolate = values['fresh-browser']
 const actions = values.bulk ? ['selectAll', 'clearAll', 'reselectAll'] : ['select', 'repeat', 'sort']
-assert(baseline && candidate && Number.isInteger(+pairs) && +pairs > 0 && Number.isInteger(+rows) && +rows > 2)
 const versions = { baseline: await bundleTable(baseline), candidate: await bundleTable(candidate) }
 const launch = () => chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
 const shared = isolate ? null : await launch()
@@ -54,7 +42,7 @@ async function run(browser, files, style) {
       for (const [index, action] of actions.entries()) {
         results[action] = await sample(() => page.keyboard.press('Space'))
         const checked = action !== 'clearAll'
-        const expected = checked ? Number(rows) - 1 : 0
+        const expected = checked ? rows - 1 : 0
         await expect(checkbox).toBeFocused()
         await expect(checkbox).toBeChecked({ checked })
         await expect(page.locator('tbody tr[data-selected]')).toHaveCount(expected)
@@ -86,7 +74,7 @@ async function run(browser, files, style) {
 }
 try {
   const results = []
-  for (let pair = 0; pair < +pairs; pair++) for (const style of styles) {
+  for (let pair = 0; pair < pairs; pair++) for (const style of styles) {
     const row = { pair, style }
     const sides = Object.entries(versions)
     // A fresh process for each side separates warm-browser effects from
@@ -115,7 +103,7 @@ try {
       }
     }
   }
-  console.log(JSON.stringify({ browser: version, freshBrowser: isolate, pairs: +pairs, rows: +rows, refresh: values.refresh,
+  console.log(JSON.stringify({ browser: version, freshBrowser: isolate, pairs, rows, refresh: values.refresh,
     units: values.bulk ? 'renderer ms and callback counts, each action = one header toggle' :
       'renderer ms and callback counts, repeat = six toggles', medians, results }, null, 2))
 } finally { await shared?.close() }

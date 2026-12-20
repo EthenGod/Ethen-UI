@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { setCalendarDate } from './calendar-clock.mjs'
 
 export async function checkDates({ page, touch, card, click, popup, contained }) {
   const dates = card('dates')
@@ -473,7 +474,7 @@ export async function checkDates({ page, touch, card, click, popup, contained })
   await expect(launch).toHaveAttribute('data-focus-visible', 'true')
   // A newly mounted gallery example starts at local today, including a
   // leap day. The existing field retains the user's own selection.
-  await page.clock.setFixedTime(new Date('2028-02-28T17:00:00Z'))
+  await page.evaluate(setCalendarDate, '2028-02-28T17:00:00Z')
   await click(dates.locator('footer button'))
   const modal = page.getByRole('dialog', { name: '日历与日期选择', exact: true })
   const month = modal.locator('.eu-calendar')

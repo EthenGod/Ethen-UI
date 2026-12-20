@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium, expect } from '@playwright/test'
+import { setCalendarDate } from '../collections/calendar-clock.mjs'
 
 // Run outside timing tests. Collecting garbage and inspecting the DOM change
 // the very timings we measure in check-component-performance.mjs.
@@ -18,7 +19,7 @@ async function run(root, style) {
     const url = new URL(root)
     url.hash = style
     url.searchParams.set('mode', 'dark')
-    await page.clock.setFixedTime(new Date('2026-12-19T10:00:00Z'))
+    await page.addInitScript(setCalendarDate, '2026-12-19T10:00:00Z')
     // Count repeated PNG work without retaining a reference to any canvas.
     await page.addInitScript(() => {
       const encode = HTMLCanvasElement.prototype.toDataURL

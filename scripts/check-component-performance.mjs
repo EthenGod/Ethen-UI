@@ -2,12 +2,15 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium, expect } from '@playwright/test'
+import { setCalendarDate } from './collections/calendar-clock.mjs'
 import { elapsedMs, median, rendererProbe, statKeys } from './performance/renderer-metrics.mjs'
 
 // Run against two already built production galleries, not the development server.
-// node scripts/check-component-performance.mjs BASELINE CANDIDATE [PAIRS=3] [--collections]
+// node scripts/check-component-performance.mjs BASELINE CANDIDATE [PAIRS=3] [--collections [--legacy-clock]]
 const collections = process.argv.includes('--collections')
-const [base, candidate, count = '3'] = process.argv.slice(2).filter(arg => arg !== '--collections')
+const legacyClock = process.argv.includes('--legacy-clock')
+assert(!legacyClock || collections, '--legacy-clock requires --collections')
+const [base, candidate, count = '3'] = process.argv.slice(2).filter(arg => !['--collections', '--legacy-clock'].includes(arg))
 assert(base && candidate && /^\d+$/.test(count) && +count > 0)
 const launch = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
 const visual = process.env.ETHEN_PERF_SCREENSHOTS
@@ -214,7 +217,11 @@ async function run(root, style, pair, side) {
   const context = await browser.newContext({ viewport: { width: 1221, height: 1000 }, colorScheme: 'dark', timezoneId: 'UTC', reducedMotion: visual ? 'reduce' : 'no-preference' })
   try {
     const page = await context.newPage()
-    if (collections) await page.clock.setFixedTime(new Date('2026-12-19T10:00:00Z'))
+    if (collections) {
+      const date = '2026-12-19T10:00:00Z'
+      if (legacyClock) await page.clock.setFixedTime(new Date(date))
+      else await page.addInitScript(setCalendarDate, date)
+    }
     const metrics = await rendererProbe(page)
     const url = new URL(root)
     url.hash = style
@@ -273,5 +280,6 @@ try {
       side, Object.fromEntries(statKeys.map(k => [k, median(samples.map(row => row[side][style][name][k]))])),
     ]))])),
   ]))
-  console.log(JSON.stringify({ browser: browser.version(), pairs: +count, collections, reducedMotion: Boolean(visual), units: 'cumulative renderer milliseconds (ThreadTime is thread CPU time, TaskDuration is elapsed time in tasks), excluding GPU and presentation delay', medianMs, samples }, null, 2))
+  const clock = !collections ? 'native' : legacyClock ? 'playwright' : 'date-only'
+  console.log(JSON.stringify({ browser: browser.version(), pairs: +count, collections, clock, reducedMotion: Boolean(visual), units: 'cumulative renderer milliseconds (ThreadTime is thread CPU time, TaskDuration is elapsed time in tasks), excluding GPU and presentation delay', medianMs, samples }, null, 2))
 } finally { await browser.close() }

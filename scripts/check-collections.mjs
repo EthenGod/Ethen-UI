@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { setCalendarDate } from './collections/calendar-clock.mjs'
 import { checkActionMenu } from './collections/menu.mjs'
 import { checkDataTable } from './collections/table.mjs'
 import { checkDates } from './collections/dates.mjs'
@@ -22,7 +23,7 @@ export async function checkCollections(browser, base, skin, touch = false) {
   }
   try {
     // Local midnight has passed in Shanghai, not UTC.
-    await page.clock.setFixedTime(new Date('2026-12-17T17:00:00Z'))
+    await page.addInitScript(setCalendarDate, '2026-12-17T17:00:00Z')
     await page.goto(base + '?mode=' + (touch ? 'light' : 'dark') + '#' + skin)
     const more = card('menu').getByRole('button', { name: '更多照片操作' })
     await more.waitFor()

@@ -278,7 +278,7 @@
   width:auto; min-width:min(122px,50%); display:inline-flex; justify-content:center; gap:7px; padding-inline:6px;
   font-weight:600; white-space:nowrap;
 }
-.eu-month-title [data-part] > span { display:inline-block; --eu-month-travel:3px; }
+.eu-month-title [data-part] > span { display:inline-block; white-space:pre; --eu-month-travel:3px; }
 .eu-month-title [data-part] { display:inline-block; }
 .eu-month-title > span { pointer-events:none; }
 .eu-calendar:dir(rtl) .eu-month-header button:not(.eu-month-title) svg { scale:-1 1; }

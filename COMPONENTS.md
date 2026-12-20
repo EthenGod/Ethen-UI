@@ -46,7 +46,7 @@
 
 ## 日历与日期选择
 
-`Calendar` 用于常驻月历，`DatePicker` 可直接键入或弹出同一月历。两者共用 `label`、`value` 与 `onChange`，或用 `defaultValue` 初始化。传有效的公历日期字符串 `YYYY-MM-DD`，清空用 `null`。无需转为 UTC 时间戳。`locale` 默认 `zh-CN`。
+`Calendar` 用于常驻月历，`DatePicker` 可直接键入或弹出同一月历。两者共用 `label`、`value` 与 `onChange`，或用 `defaultValue` 初始化。传有效的公历日期字符串 `YYYY-MM-DD`，清空用 `null`。无需转为 UTC 时间戳。`locale` 默认 `zh-CN`。可用日期为 `0001-01-01` 至 `9999-12-31`。界面按地区习惯显示年月日。当地历法无法表示指定日期或上下限时，保留语言和数字格式，改用公历显示。
 
 - `minValue`、`maxValue` 包含边界。`isDateUnavailable(date)` 可排除休息日。两者都支持 `isDisabled` 和 `isReadOnly`。
 - 表单用 `DatePicker` 的 `name`、`isRequired`、`description`、`error`，需要受控弹层时传 `isOpen` 与 `onOpenChange`。点击年月日分段直接编辑，点击框内斜杠、留白或日历图标可展开。方向键移动或调整日期分段，月历中 Enter 选取、Escape 关闭。

@@ -2,7 +2,7 @@
 
 import { memo, useContext, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { parseDate, endOfMonth, toCalendar, toCalendarDate, type CalendarDate } from '@internationalized/date'
+import { endOfMonth, endOfYear, startOfMonth, startOfYear, toCalendar, toCalendarDate, type CalendarDate } from '@internationalized/date'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { I18nProvider, useLocale } from 'react-aria-components/I18nProvider'
 import { Calendar as AriaCalendar, CalendarStateContext, CalendarCell, CalendarGrid, Button } from 'react-aria-components/Calendar'
@@ -11,6 +11,7 @@ import { Dialog } from 'react-aria-components/Dialog'
 import { DateFieldStateContext, type DateSegmentProps } from 'react-aria-components/DateField'
 import { useWheelStep } from '../lib/wheel-step.js'
 import { ThemeMotionContext } from '../lib/theme-motion.js'
+import { useDateValues } from './date-values.js'
 import { useDateDigits } from './date-digits.js'
 import { useDayMotion } from './day-motion.js'
 import { useMonthReveal, useMonthTravel } from './month-reveal.js'
@@ -38,18 +39,6 @@ export interface DatePickerProps extends CalendarProps {
   error?: string
   isOpen?: boolean
   onOpenChange?: (open: boolean) => void
-}
-
-function dateProps({ value, defaultValue, onChange, minValue, maxValue, isDateUnavailable, isDisabled, isReadOnly }: Omit<CalendarProps, 'label'>) {
-  return {
-    value: value == null ? value : parseDate(value),
-    defaultValue: defaultValue == null ? defaultValue : parseDate(defaultValue),
-    minValue: minValue ? parseDate(minValue) : undefined,
-    maxValue: maxValue ? parseDate(maxValue) : undefined,
-    isDisabled, isReadOnly,
-    isDateUnavailable: isDateUnavailable ? (date: { toString(): string }) => isDateUnavailable(date.toString()) : undefined,
-    onChange: (date: { toString(): string } | null) => onChange?.(date?.toString() ?? null),
-  }
 }
 
 function EditableDatePart({ segment }: Pick<DateSegmentProps, 'segment'>) {
@@ -85,13 +74,15 @@ function Month() {
   const [browsed, setYear] = useState<CalendarDate | null>(null)
   // A controlled range can change while the year grid is visible. Never
   // leave keyboard users in a year containing twelve disabled buttons.
-  const first = browsed?.set({ month: 1, day: 1 })
-  const last = browsed && endOfMonth(browsed.set({ month: browsed.calendar.getMonthsInYear(browsed) }))
+  const first = browsed && startOfYear(browsed)
+  const last = browsed && endOfYear(browsed)
   const year = !browsed ? null
+    : browsed.calendar.identifier !== start.calendar.identifier ? start
     : first && state.maxValue && first.compare(state.maxValue) > 0 ? toCalendar(toCalendarDate(state.maxValue), start.calendar)
     : last && state.minValue && last.compare(state.minValue) < 0 ? toCalendar(toCalendarDate(state.minValue), start.calendar)
     : browsed
   useLayoutEffect(() => { if (year !== browsed) setYear(year) }, [year, browsed])
+  const yearStart = year === browsed ? first : year && startOfYear(year)
   const view = year ?? start
   const previous = useRef(view)
   const lastYear = useRef(year)
@@ -115,18 +106,17 @@ function Month() {
     !!((state.minValue && last.compare(state.minValue) < 0) || (state.maxValue && first.compare(state.maxValue) > 0))
   function page(step: number) {
     if (state.isDisabled) return null
-    if (!year) {
+    if (!yearStart) {
       if (step < 0 ? state.isPreviousVisibleRangeInvalid() : state.isNextVisibleRangeInvalid()) return null
       return () => step < 0 ? state.focusPreviousPage() : state.focusNextPage()
     }
-    const next = year.add({ years: step }).set({ month: 1, day: 1 })
-    if (next.era !== year.era || next.year === year.year ||
-      outside(next, endOfMonth(next.set({ month: next.calendar.getMonthsInYear(next) })))) return null
+    const next = startOfYear(yearStart.add({ years: step }))
+    if (next.compare(yearStart) === 0 || outside(next, endOfYear(next))) return null
     return () => setYear(next)
   }
   const titleButton = useWheelStep<HTMLButtonElement>(page)
   function back() {
-    const active = choices.current?.querySelectorAll('button')[start.month - 1]
+    const active = choices.current?.querySelectorAll('button')[start.month - (yearStart?.month ?? 1)]
     if (active) reveal(active)
     travel.cancel()
     setYear(null)
@@ -200,8 +190,9 @@ function Month() {
         }}>
         <span>{parts.map(({ type, value }, i) => {
           // Keep the localized month suffix with its number during the lift.
-          if (type === 'literal' && parts[i - 1]?.type === 'month') return null
-          const suffix = type === 'month' && parts[i + 1]?.type === 'literal' ? parts[i + 1].value : ''
+          if (type === 'literal' && value.trim() && parts[i - 1]?.type === 'month') return null
+          const after = parts[i + 1]
+          const suffix = type === 'month' && after?.type === 'literal' && after.value.trim() ? after.value : ''
           return <span key={i} data-part={type}><span key={value}>{value}{suffix}</span></span>
         })}</span>
       </button>
@@ -209,15 +200,18 @@ function Month() {
         <ChevronRight aria-hidden="true" size={16} />
       </button> : <Button slot="next"><ChevronRight aria-hidden="true" size={16} /></Button>}
     </header>
-    {year && <div className="eu-month-options" role="group" aria-label={title} ref={choices} onKeyDown={navigate}>
-      {Array.from({ length: year.calendar.getMonthsInYear(year) }, (_, i) => {
-        const month = year.set({ month: i + 1, day: 1 })
+    {yearStart && <div className="eu-month-options" role="group" aria-label={title} ref={choices} onKeyDown={navigate}>
+      {/* Setting a month within an era can repeat its first or last month.
+          Walk the calendar instead, including years split across two eras. */}
+      {Array.from({ length: yearStart.calendar.getMonthsInYear(yearStart) - yearStart.month + 1 }, (_, i) => {
+        const month = startOfMonth(yearStart.add({ months: i }))
         return <button type="button" key={i} disabled={state.isDisabled || outside(month, endOfMonth(month))}
           aria-pressed={month.compare(start) === 0} onClick={event => {
             const button = event.currentTarget
             travel.choose(button, () => {
               reveal(button)
-              const target = month.set({ day: state.focusedDate.day })
+              const day = Math.min(state.focusedDate.day, endOfMonth(month).day)
+              const target = month.add({ days: Math.max(0, day - month.day) })
               state.setFocusedDate(state.minValue && target.compare(state.minValue) < 0 ? toCalendar(toCalendarDate(state.minValue), start.calendar) :
                 state.maxValue && target.compare(state.maxValue) > 0 ? toCalendar(toCalendarDate(state.maxValue), start.calendar) : target)
               setYear(null)
@@ -235,8 +229,9 @@ function Month() {
 }
 
 export function Calendar({ label, locale = 'zh-CN', className = '', ...props }: CalendarProps) {
-  return <I18nProvider locale={locale}>
-    <AriaCalendar {...dateProps(props)} aria-label={label} className={'eu-calendar ' + className}>
+  const { displayLocale, fields } = useDateValues(locale, props)
+  return <I18nProvider locale={displayLocale}>
+    <AriaCalendar {...fields} aria-label={label} className={'eu-calendar ' + className}>
       <Month />
     </AriaCalendar>
   </I18nProvider>
@@ -245,8 +240,9 @@ export function Calendar({ label, locale = 'zh-CN', className = '', ...props }: 
 export function DatePicker({ label, locale = 'zh-CN', className = '', name, description, error,
   isRequired, isOpen, onOpenChange, ...props }: DatePickerProps) {
   const outsideTouch = useRef(false)
-  return <I18nProvider locale={locale}>
-    <AriaPicker {...dateProps(props)} className={'eu-date-picker ' + className} granularity="day"
+  const { displayLocale, fields } = useDateValues(locale, props)
+  return <I18nProvider locale={displayLocale}>
+    <AriaPicker {...fields} className={'eu-date-picker ' + className} granularity="day"
       name={name} isRequired={isRequired} isInvalid={error ? true : undefined} isOpen={isOpen} onOpenChange={onOpenChange}>
       <Label>{label}</Label>
       <Group className="eu-date-control" onPointerDownCapture={event => {

@@ -47,10 +47,11 @@ export async function checkDates({ page, touch, card, click, popup, contained })
     await expect(dayPart).toHaveAttribute('aria-valuenow', '10')
     const ink = field.locator('.eu-date-ink').last()
     await expect(ink.locator(':scope > span')).toHaveCount(0)
-    // A scaled or zoomed host must keep the old glyphs aligned with
-    // their actual ink. Measure the outgoing units alongside the tens.
+    // A scaled RTL host must keep the outgoing units aligned with their
+    // original ink, to the right of the tens throughout the blend.
     await ink.evaluate(el => {
       el.parentElement.style.scale = '.8'
+      el.parentElement.dir = 'rtl'
       const text = new Range()
       text.selectNodeContents(el.previousElementSibling)
       el.right = text.getBoundingClientRect().right - el.getBoundingClientRect().left
@@ -79,10 +80,12 @@ export async function checkDates({ page, touch, card, click, popup, contained })
       const error = outgoing.getBoundingClientRect().right - el.getBoundingClientRect().left - el.right
       for (const move of el.getAnimations({ subtree: true })) move.finish()
       const end = left(kept)
+      const ordered = start < left(outgoing) && end < left(incoming)
       el.parentElement.style.removeProperty('scale')
-      return { mid, start, x, end, error }
+      el.parentElement.removeAttribute('dir')
+      return { mid, start, x, end, error, ordered }
     })
-    assert(Math.abs(sample.error) < 1, JSON.stringify(sample))
+    assert(sample.ordered && Math.abs(sample.error) < 1, JSON.stringify(sample))
     assert.equal(sample.mid[0], 1)
     assert(sample.mid.slice(1).every(v => Math.abs(v - .5) < .02), JSON.stringify(sample))
     if (Math.abs(sample.start - sample.end) > .5)

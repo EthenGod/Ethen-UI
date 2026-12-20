@@ -210,6 +210,8 @@
 .eu-date-slot { flex:none; position:relative; }
 .eu-date-slot > .eu-date-part { display:block; }
 .eu-date-ink {
+  /* The field follows its locale. Individual decimal places still run left to right. */
+  direction:ltr;
   position:absolute; inset:0; z-index:2; pointer-events:none; user-select:none; isolation:isolate;
   font-weight:500; line-height:28px; font-variant-numeric:lining-nums proportional-nums;
 }

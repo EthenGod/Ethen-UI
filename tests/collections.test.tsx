@@ -416,3 +416,32 @@ for (const [name, Menu, Trigger, Context, Table, Month, Picker] of [
     expect(value()).toBe('')
   })
 })
+
+it('preserves one animated glyph per decimal place in localized date fields', () => {
+  const previousCSS = Object.getOwnPropertyDescriptor(window, 'CSS')
+  const previousAnimate = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'animate')
+  Object.defineProperty(window, 'CSS', { configurable: true, value: { ...window.CSS, supports: () => true } })
+  Object.defineProperty(HTMLElement.prototype, 'animate', {
+    configurable: true, value: () => ({ cancel() {}, finished: new Promise(() => {}) }),
+  })
+  try {
+    for (const [locale, digits] of [
+      ['ar-EG-u-ca-gregory-nu-arab', '٢٠'], ['zh-CN-u-nu-hanidec', '二〇'], ['en-US-u-nu-mathbold', '𝟐𝟎'],
+    ]) {
+      const field = (day: string) => <DatePicker locale={locale} label="日期" value={'2026-11-' + day} />
+      const { container, rerender, unmount } = render(field('19'))
+      rerender(field('20'))
+      const next = container.querySelector('[data-type=day] + .eu-date-ink > span:last-child')
+      expect(next, locale).toBeInTheDocument()
+      expect(Array.from(next!.children, glyph => glyph.getAttribute('data-digit')), locale).toEqual(Array.from(digits))
+      unmount()
+    }
+  } finally {
+    for (const [host, key, descriptor] of [
+      [window, 'CSS', previousCSS], [HTMLElement.prototype, 'animate', previousAnimate],
+    ] as const) {
+      if (descriptor) Object.defineProperty(host, key, descriptor)
+      else Reflect.deleteProperty(host, key)
+    }
+  }
+})

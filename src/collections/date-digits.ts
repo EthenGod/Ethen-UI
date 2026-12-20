@@ -2,17 +2,22 @@ import { useLayoutEffect, useRef } from 'react'
 import { localPixels } from './date-space.js'
 import { useStaticMotion } from '../lib/theme-motion.js'
 
+// Intl positional numerals are decimal digits or the ten hanidec glyphs.
+// Keep month names, era labels and placeholders in their native text layer.
+const positional = /^[\p{Decimal_Number}〇一二三四五六七八九]+$/u
+
 // The real text stays in place. Only the aria-hidden ink moves.
-function line(host: HTMLElement, value: string, reuse?: HTMLElement | null) {
+function line(host: HTMLElement, value: string[], reuse?: HTMLElement | null, size = value.length) {
   const row = reuse ?? host.ownerDocument.createElement('span')
   row.removeAttribute('data-offset')
-  while (row.childElementCount > value.length) row.lastElementChild!.remove()
-  for (let i = 0; i < value.length; i++) {
+  while (row.childElementCount > size) row.lastElementChild!.remove()
+  for (let i = 0; i < size; i++) {
     const existing = row.children[i] as HTMLElement | undefined
     const glyph = existing ?? host.ownerDocument.createElement('span')
     glyph.removeAttribute('data-retained')
     glyph.removeAttribute('style')
-    if (glyph.dataset.digit !== value[i]) glyph.dataset.digit = value[i]
+    const digit = value[i] ?? ' '
+    if (glyph.dataset.digit !== digit) glyph.dataset.digit = digit
     if (!existing) row.append(glyph)
   }
   if (!row.parentNode) host.append(row)
@@ -43,7 +48,7 @@ export function useDateDigits(text: string, figures: 'proportional' | 'tabular' 
     const before = previous.current
     previous.current = text
     if (!host) return
-    if (reduced || before === text || !/^\d+$/.test(before) || !/^\d+$/.test(text) ||
+    if (reduced || before === text || !positional.test(before) || !positional.test(text) ||
       !host.animate || !CSS.supports('selector(:has(*))')) {
       stop()
       host.replaceChildren()
@@ -51,10 +56,13 @@ export function useDateDigits(text: string, figures: 'proportional' | 'tabular' 
       return
     }
 
+    // Astral digits (such as mathematical bold) still occupy one place.
+    const previousDigits = Array.from(before)
+    const digits = Array.from(text)
     // Sample both sides of an interrupted blend before replacing either.
-    const current = host.lastElementChild as HTMLElement | null ?? line(host, before)
+    const current = host.lastElementChild as HTMLElement | null ?? line(host, previousDigits)
     const outgoing = current.previousElementSibling as HTMLElement | null
-    const next = line(host, text, spare.current)
+    const next = line(host, digits, spare.current)
     // Count fixed-width calendar slots from the right so both layers
     // follow the ones column as the month grows from 9 to 10 or back.
     const tabular = figures === 'tabular'
@@ -81,11 +89,11 @@ export function useDateDigits(text: string, figures: 'proportional' | 'tabular' 
     const moves: Animation[] = []
     // Align decimal places except when typing a prefix (1 → 10).
     const prefix = !tabular && (before.startsWith(text) || text.startsWith(before))
-    const offset = prefix ? 0 : before.length - text.length
+    const offset = prefix ? 0 : previousDigits.length - digits.length
     // Reserve a place for each side, including a digit being retyped (20 → 2 → 21).
     const start = Math.min(0, -offset)
     const returning = prior.map((glyph, j) => {
-      const digit = text[j - offset]
+      const digit = digits[j - offset]
       return digit && digit !== glyph.digit && digit === older[j + previousOffset]?.digit
         ? Number(getComputedStyle(current.children[j]).opacity)
         : 1
@@ -96,14 +104,14 @@ export function useDateDigits(text: string, figures: 'proportional' | 'tabular' 
     playing.current = moves
     outgoing?.remove()
     spare.current = outgoing
-    const old = line(host, before.padEnd(Math.max(before.length, text.length)), current)
+    const old = line(host, previousDigits, current, Math.max(previousDigits.length, digits.length))
     old.dataset.offset = String(-start)
     for (const [index, glyph] of Array.from(old.querySelectorAll('span')).entries()) {
       const i = index + start
       const j = i + offset
       const currentGlyph = prior[j]
       const fadingGlyph = older[j + previousOffset]
-      const digit = text[i]
+      const digit = digits[i]
       // Always retire the immediately preceding value. Repeatedly picking
       // the brightest layer would keep a stale numeral across many steps.
       const retained = currentGlyph?.digit === digit && !!digit

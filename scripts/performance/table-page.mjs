@@ -32,7 +32,7 @@ const fonts = new Set(['NotoSansCJKsc-Regular.otf', 'open-sans-latin.woff2', 'no
 
 export const tableOptions = { colorScheme: 'dark', viewport: { width: 1221, height: 1000 } }
 
-export async function mountTable(page, files, style, rows) {
+export async function mountTable(page, files, style, rows, refresh = 'stable') {
   await page.route('http://table.test/**', route => {
     const path = new URL(route.request().url()).pathname
     if (path.startsWith('/src/fonts/') && fonts.has(path.slice('/src/fonts/'.length))) {
@@ -42,7 +42,7 @@ export async function mountTable(page, files, style, rows) {
     if (path === '/') return route.fulfill({ contentType: 'text/html', body: files[path](style) })
     return route.fulfill({ contentType: path.endsWith('.css') ? 'text/css' : 'text/javascript', body: files[path] })
   })
-  await page.goto('http://table.test/?style=' + style + '&rows=' + rows)
+  await page.goto('http://table.test/?style=' + style + '&rows=' + rows + '&refresh=' + refresh)
   await expect(page.locator('tbody tr')).toHaveCount(+rows)
   await page.evaluate(() => document.fonts.ready)
 }

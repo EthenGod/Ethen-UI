@@ -310,6 +310,7 @@ node scripts/check-typography.mjs http://127.0.0.1:4184/ http://127.0.0.1:4221/ 
 - 用记录键保存选择。检查逐列 `maxWidth`、表头与长内容对齐、张数首次降序、名称默认升序和连续换序。长短行程同时开始，交叉时仍有可读行。点行、拖选文字和点击行内控件分别验证，再按 Tab 正反向走一遍。
 - 核对表头半选、受控宿主拒绝更新、禁用与跨页全选边界以及回调更新。更新行数组并复用已修改的记录对象时，单元格与排序均要刷新。仅切换勾选时，稳定输入不重复渲染单元格和排序。
 - 千行表先用 `node scripts/performance/check-table.mjs ../previous/dist dist 6 1000 --style glass --fresh-browser` 同条件复测。再单独执行 `node scripts/performance/check-sort-motion.mjs ../previous/dist dist 6 1000 glass` 拆解响应，默认风格将 `glass` 换成 `default`。两项均交替执行顺序。诊断页只在测试期间记录原生读写调用，开销不计入前一项。
+- 受控宿主在勾选后可能重建配置。分别给 `check-table.mjs` 增加 `--refresh columns` 和 `--refresh rows`，对照默认的稳定输入。前者重新创建列及渲染和比较函数，后者复制每条记录。两种刷新都保持展示值和键不变。分开检查主线程 CPU、任务耗时、脚本耗时和回调次数，先核对原配置未拖慢。
 - 分开登记静止换向和动画中途换向。中途换向只纳入按键时双方都在动画中的配对，保留未命中样本。分别记录排序前位置读取、移动原生行、排序后首次布局读取与后续读取、规划路径和启动动画。首次读取可能包含样式计算和布局。首个帧回调、捕获到中间进度的回调与浏览器 Event Timing 分别记录，三者都不能证明屏幕实际呈现时间。
 - 批量选择另起进程，运行 `node scripts/performance/check-table.mjs ../previous/dist dist 6 1000 --fresh-browser --bulk`。按空格全选、清空、再全选，每次单独采样。检查两套风格的表头焦点、禁用行、勾选数量、行背景标记和回调次数。不可把批量选择当成一次单行选择，也不可在同轮排序前改变预选数量。
 - 另跑 `node scripts/performance/check-sort-motion.mjs ../previous/dist dist 6 1000 glass --paint` 检查千行整表反向时的 Chromium 合成帧。先通过首行与次行勾选框的蓝红通道差值排除提交后仍排队显示的旧顺序，再对新顺序首帧和末帧的行内容做横向像素差分，排除表头、首行与外框。记录首帧细节与末帧的比值，以及首次达到末帧 25% 的时间，保留逐帧结果。该比例只用于排查行内容短暂空白，不能当作文字可读率、设备显示延迟或 CPU 耗时。

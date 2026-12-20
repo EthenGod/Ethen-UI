@@ -15,16 +15,22 @@ const key = (row: Row) => row.id
 const label = (row: Row) => row.name
 const disabled = (row: Row) => row.id === '2'
 const stats = { renders: 0, comparisons: 0, changes: 0 }
-const columns: DataColumn<Row>[] = [
+const refresh = params.get('refresh')
+const makeColumns = (): DataColumn<Row>[] => [
   { id: 'name', label: '影集', render: row => { stats.renders++; return row.name } },
   { id: 'count', label: '张数', align: 'end',
     render: row => { stats.renders++; return row.count },
     compare: (a, b) => { stats.comparisons++; return a.count - b.count } },
 ]
+const columns = makeColumns()
 function Albums() {
   const [selected, setSelected] = useState<string[]>([])
+  // Refresh identities as a controlled host might, without changing the
+  // displayed contents. Keep the stable-input benchmark as the default.
+  const data = refresh === 'rows' ? rows.map(row => ({ ...row })) : rows
+  const schema = refresh === 'columns' ? makeColumns() : columns
   return <Frame mode="dark">
-    <Table label="影集列表" rows={rows} columns={columns} defaultSort={{ column: 'count' }}
+    <Table label="影集列表" rows={data} columns={schema} defaultSort={{ column: 'count' }}
       getRowKey={key} getRowLabel={label} isRowDisabled={disabled} selectedKeys={selected}
       onSelectionChange={keys => { stats.changes++; setSelected(keys) }} />
   </Frame>

@@ -6,18 +6,20 @@ import { elapsedMs, median, rendererProbe } from './renderer-metrics.mjs'
 
 // Compare compiled public entry points with identical application code, React
 // and Chromium. No fixture, counters or dependencies are added to the gallery.
-// node scripts/performance/check-table.mjs OLD_DIST NEW_DIST [PAIRS=5] [ROWS=1000] [--style glass] [--fresh-browser] [--bulk]
+// node scripts/performance/check-table.mjs OLD_DIST NEW_DIST [PAIRS=5] [ROWS=1000] [--style glass] [--fresh-browser] [--bulk] [--refresh rows|columns]
 const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
     style: { type: 'string' },
     'fresh-browser': { type: 'boolean', default: false },
     bulk: { type: 'boolean', default: false },
+    refresh: { type: 'string', default: 'stable' },
   },
 })
 const [baseline, candidate, pairs = '5', rows = '1000'] = positionals
 const styles = values.style === undefined ? ['default', 'glass'] : [values.style]
 assert(styles.every(style => style === 'glass' || style === 'default'), 'Choose --style glass or --style default')
+assert(['stable', 'rows', 'columns'].includes(values.refresh), 'Choose --refresh stable, rows or columns')
 const isolate = values['fresh-browser']
 const actions = values.bulk ? ['selectAll', 'clearAll', 'reselectAll'] : ['select', 'repeat', 'sort']
 assert(baseline && candidate && Number.isInteger(+pairs) && +pairs > 0 && Number.isInteger(+rows) && +rows > 2)
@@ -29,7 +31,7 @@ async function run(browser, files, style) {
   const page = await browser.newPage(tableOptions)
   try {
     const metrics = await rendererProbe(page)
-    await mountTable(page, files, style, rows)
+    await mountTable(page, files, style, rows, values.refresh)
     const checkbox = page.locator(values.bulk ? 'thead input' : 'tbody input').first()
     await checkbox.focus()
     await page.waitForTimeout(500)
@@ -113,7 +115,7 @@ try {
       }
     }
   }
-  console.log(JSON.stringify({ browser: version, freshBrowser: isolate, pairs: +pairs, rows: +rows,
+  console.log(JSON.stringify({ browser: version, freshBrowser: isolate, pairs: +pairs, rows: +rows, refresh: values.refresh,
     units: values.bulk ? 'renderer ms and callback counts, each action = one header toggle' :
       'renderer ms and callback counts, repeat = six toggles', medians, results }, null, 2))
 } finally { await shared?.close() }

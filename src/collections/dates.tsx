@@ -13,6 +13,7 @@ import { useWheelStep } from '../lib/wheel-step.js'
 import { useStaticMotion } from '../lib/theme-motion.js'
 import { useDateValues } from './date-values.js'
 import { useDateDigits } from './date-digits.js'
+import { useMonthGrid } from './month-grid.js'
 import { MonthTitle } from './month-title.js'
 import { useDayMotion } from './day-motion.js'
 import { useMonthReveal, useMonthTravel } from './month-reveal.js'
@@ -67,44 +68,7 @@ const Days = memo(function Days() {
   </CalendarGrid>
 })
 
-function useMonthFocus(selected: number, disabled: boolean) {
-  const choices = useRef<HTMLDivElement>(null)
-  const enter = useRef(false)
-  const previous = useRef<{ button: HTMLButtonElement, index: number } | null>(null)
-
-  // Deliberately refresh the ref each commit. Its cleanup runs before a
-  // focused arrow is disabled or a leap month disappears from the grid.
-  function watch(button: HTMLButtonElement | null) {
-    if (!button) return
-    return () => {
-      if (!button.matches(':focus')) return
-      const index = Array.from(choices.current?.querySelectorAll('button') ?? []).indexOf(button)
-      previous.current = { button, index }
-    }
-  }
-
-  useLayoutEffect(() => {
-    const grid = choices.current
-    const prior = previous.current
-    previous.current = null
-    const entering = enter.current
-    enter.current = false
-    if (!grid || disabled) return
-    if (!entering) {
-      if (!prior || (prior.button.isConnected && !prior.button.disabled)) return
-      const active = (grid.getRootNode() as Document | ShadowRoot).activeElement
-      if (active && active !== prior.button && active !== grid.ownerDocument.body) return
-    }
-    const buttons = Array.from(grid.querySelectorAll('button'))
-    const index = prior && prior.index >= 0 ? prior.index : selected
-    const enabled = (button: HTMLButtonElement) => !button.disabled
-    const target = buttons.slice(Math.max(0, index)).find(enabled) ?? buttons.reverse().find(enabled)
-    target?.focus({ preventScroll: true })
-  })
-  return { choices, watch, enter }
-}
-
-function Month() {
+function Month({ label }: { label?: string }) {
   const state = useContext(CalendarStateContext)!
   const { locale, direction } = useLocale()
   const start = state.visibleRange.start
@@ -127,8 +91,8 @@ function Month() {
   const yearSlides = useRef<Animation[]>([])
   const reduced = useStaticMotion()
   const header = useRef<HTMLElement>(null)
-  const { choices, watch, enter } = useMonthFocus(start.month - (yearStart?.month ?? 1), state.isDisabled)
   const choosing = !!year
+  const { choices, yearId, watch, enter } = useMonthGrid(choosing, start.month - (yearStart?.month ?? 1), state.isDisabled)
   const formatter = useMemo(() => new Intl.DateTimeFormat(locale, {
     year: 'numeric', month: choosing ? undefined : 'long', timeZone: 'UTC',
   }), [locale, choosing])
@@ -213,11 +177,12 @@ function Month() {
   const monthName = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }), [locale])
   const prev = year && page(-1), next = year && page(1)
   return <>
-    <header ref={header} className="eu-month-header" onKeyDown={cancel}>
+    <header ref={header} role="presentation" className="eu-month-header" onKeyDown={cancel}>
       {year ? <button type="button" ref={watch} disabled={!prev} aria-label={zh ? '上一年' : 'Previous year'} onClick={prev ?? undefined}>
         <ChevronLeft aria-hidden="true" size={16} />
       </button> : <Button slot="previous"><ChevronLeft aria-hidden="true" size={16} /></Button>}
-      <button type="button" ref={titleButton} className="eu-month-title" aria-expanded={choosing} disabled={state.isDisabled}
+      <button type="button" ref={titleButton} className="eu-month-title" aria-label={title}
+        aria-live={choosing ? 'polite' : undefined} aria-atomic={choosing || undefined} aria-expanded={choosing} disabled={state.isDisabled}
         onClick={event => {
           if (year) return back()
           // Keyboard and assistive activations have no pointer click count.
@@ -231,7 +196,8 @@ function Month() {
         <ChevronRight aria-hidden="true" size={16} />
       </button> : <Button slot="next"><ChevronRight aria-hidden="true" size={16} /></Button>}
     </header>
-    {yearStart && <div className="eu-month-options" role="group" aria-label={title} ref={choices} onKeyDown={navigate}>
+    {yearStart && <div id={yearId} className="eu-month-options" role="group"
+      aria-label={label ? label + ', ' + title : title} ref={choices} onKeyDown={navigate}>
       {/* Setting a month within an era can repeat its first or last month.
           Walk the calendar instead, including years split across two eras. */}
       {Array.from({ length: yearStart.calendar.getMonthsInYear(yearStart) - yearStart.month + 1 }, (_, i) => {
@@ -263,7 +229,7 @@ export function Calendar({ label, locale = 'zh-CN', className = '', ...props }: 
   const { displayLocale, dir, fields } = useDateValues(locale, props)
   return <I18nProvider locale={displayLocale}>
     <AriaCalendar {...fields} dir={dir} aria-label={label} className={'eu-calendar ' + className}>
-      <Month />
+      <Month label={label} />
     </AriaCalendar>
   </I18nProvider>
 }

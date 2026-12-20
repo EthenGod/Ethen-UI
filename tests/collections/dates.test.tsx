@@ -66,6 +66,23 @@ for (const [name, Month, Picker] of [
     expect(screen.getByRole('button', { name: '4月' })).toBeDisabled()
   })
 
+  it('only exposes the active calendar level while browsing another year', () => {
+    render(<Month label="月历" defaultValue="2026-12-18" />)
+    const calendar = screen.getByRole('application')
+    const nextPage = () => screen.queryAllByRole('button', { name: '下一页' })
+    const dayControls = nextPage()
+    expect(dayControls.length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: '2026年12月' }))
+    fireEvent.click(screen.getByRole('button', { name: '下一年' }))
+    expect(calendar).toHaveAccessibleName('月历, 2027年')
+    expect(screen.queryByRole('banner')).toBeNull()
+    expect(screen.queryByRole('heading', { name: /12月/ })).toBeNull()
+    expect(nextPage()).toHaveLength(0)
+    fireEvent.keyDown(screen.getByRole('button', { name: '2027年' }), { key: 'Escape' })
+    expect(calendar).toHaveAccessibleName(/2026年12月/)
+    expect(nextPage()).toHaveLength(dayControls.length)
+  })
+
   it('keeps keyboard focus in range when a year arrow or month becomes disabled', async () => {
     const change = vi.fn()
     const view = (min: string, max: string) => <>

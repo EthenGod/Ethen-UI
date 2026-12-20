@@ -102,9 +102,17 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
   // array can carry updated objects, even when the keys have not changed.
   const records = useMemo(() => rows.map(row => ({
     row,
-    cells: columns.map(column => <td key={column.id} data-align={column.align}>
-      <div className="eu-cell-content" data-eu-selectable="" style={{ maxWidth: column.maxWidth }}>{column.render(row)}</div>
-    </td>),
+    cells: columns.map(column => {
+      const content = column.render(row)
+      // Unconstrained plain text can use the native cell's own line box.
+      // Keep a stable content wrapper for rich controls and column limits.
+      if (column.maxWidth == null && (typeof content === 'string' || typeof content === 'number')) {
+        return <td key={column.id} data-align={column.align} className="eu-cell-content" data-eu-selectable="">{content}</td>
+      }
+      return <td key={column.id} data-align={column.align}>
+        <div className="eu-cell-content" data-eu-selectable="" style={{ maxWidth: column.maxWidth }}>{content}</div>
+      </td>
+    }),
   })), [rows, columns])
   // Cache the permutation separately from the rendered cells. Reverse groups,
   // never records within a tie. Source indices also keep the consumer's keys,

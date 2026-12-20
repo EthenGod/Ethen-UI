@@ -117,6 +117,7 @@ export class TableBody extends Component<Props, {}, Snapshot | null> {
       else end = mid
     }
     const paths: RowPath[] = []
+    let allDistant = true
     for (let i = start; i < rows.length; i++) {
       const row = rows[i]
       const rect = row.getBoundingClientRect()
@@ -126,10 +127,22 @@ export class TableBody extends Component<Props, {}, Snapshot | null> {
       const source = before.get(row)
       const delta = (source?.top ?? top) - top
       const near = Math.abs(delta) * scale <= reach
+      if (near) allDistant = false
       paths.push({ row, top, height: rect.height / scale, delta: near ? delta : Math.sign(delta) * 10,
         opacity: near ? source?.opacity ?? 1 : 0, frames: [] })
     }
-    planRowPaths(paths)
+    // If the whole window comes from one distant side, a zero start
+    // alpha leaves a blank table while the compositor catches up. Keep
+    // the full fade duration and travel. Equal-height rows follow the
+    // exact same path and never cross, so plan that path only once.
+    const first = paths[0]
+    if (allDistant && first && paths.every(path => path.delta === first.delta)) {
+      for (const path of paths) path.opacity = .5
+      if (paths.every(path => path.height === first.height)) {
+        planRowPaths([first])
+        for (const path of paths) path.frames = first.frames
+      } else planRowPaths(paths)
+    } else planRowPaths(paths)
     for (const { row, frames } of paths) {
       if (!frames.length) continue
       const move = row.animate(frames, { duration: 305 })

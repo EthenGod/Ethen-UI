@@ -47,7 +47,13 @@ export async function checkDates({ page, touch, card, click, popup, contained })
     await expect(dayPart).toHaveAttribute('aria-valuenow', '10')
     const ink = field.locator('.eu-date-ink').last()
     await expect(ink.locator(':scope > span')).toHaveCount(0)
+    // A scaled or zoomed host must keep the old glyphs aligned with
+    // their actual ink. Measure the outgoing units alongside the tens.
     await ink.evaluate(el => {
+      el.parentElement.style.scale = '.8'
+      const text = new Range()
+      text.selectNodeContents(el.previousElementSibling)
+      el.right = text.getBoundingClientRect().right - el.getBoundingClientRect().left
       const observer = new MutationObserver(() => {
         if (!el.childElementCount) return
         observer.disconnect()
@@ -70,9 +76,13 @@ export async function checkDates({ page, touch, card, click, popup, contained })
       const mid = [alpha(kept), alpha(outgoing), alpha(incoming)]
       const x = left(kept)
       const start = left(fixed)
+      const error = outgoing.getBoundingClientRect().right - el.getBoundingClientRect().left - el.right
       for (const move of el.getAnimations({ subtree: true })) move.finish()
-      return { mid, start, x, end: left(kept) }
+      const end = left(kept)
+      el.parentElement.style.removeProperty('scale')
+      return { mid, start, x, end, error }
     })
+    assert(Math.abs(sample.error) < 1, JSON.stringify(sample))
     assert.equal(sample.mid[0], 1)
     assert(sample.mid.slice(1).every(v => Math.abs(v - .5) < .02), JSON.stringify(sample))
     if (Math.abs(sample.start - sample.end) > .5)
@@ -240,6 +250,8 @@ export async function checkDates({ page, touch, card, click, popup, contained })
   }
   // Capture each direction from rest. The inert day grid stays mounted while
   // the year is open, so wait for the actual view change before seeking.
+  const calendar = popup.locator('.eu-calendar')
+  if (!touch) await calendar.evaluate(el => { el.style.scale = '.84' })
   async function changeView(trigger, folding) {
     await expect(popup.locator('.eu-month-edge')).toHaveCount(0)
     await popup.evaluate((el, folding) => {
@@ -257,6 +269,10 @@ export async function checkDates({ page, touch, card, click, popup, contained })
           return [edge.getBoundingClientRect().width, label.getBoundingClientRect().top, Number(getComputedStyle(grid).opacity)]
         })
         for (const animation of moves) animation.finish()
+        if (folding) {
+          const ink = label.getBoundingClientRect(), target = edge.getBoundingClientRect()
+          el.error = Math.max(...['top', 'right', 'bottom', 'left'].map(side => Math.abs(ink[side] - target[side])))
+        }
       })
       observer.observe(el, { childList: true, subtree: true })
     }, folding)
@@ -265,7 +281,11 @@ export async function checkDates({ page, touch, card, click, popup, contained })
     const frames = await popup.evaluate(el => el.reveal)
     if (touch) return assert.equal(frames, 'instant')
     assert(Array.isArray(frames), 'missing title or current-month transition')
-    if (folding) frames.reverse()
+    if (folding) {
+      const error = await popup.evaluate(el => el.error)
+      assert(error < 1, 'fold missed the selected month by ' + error + 'px')
+      frames.reverse()
+    }
     for (let i = 1; i < frames.length; i++) {
       const [width, y, opacity] = frames[i]
       assert(width > frames[i - 1][0] && y < frames[i - 1][1] && opacity > frames[i - 1][2], JSON.stringify(frames))
@@ -325,6 +345,7 @@ export async function checkDates({ page, touch, card, click, popup, contained })
     await heading.click()
     await expect(popup.locator('.eu-month-edge')).toHaveCount(0)
   }
+  if (!touch) await calendar.evaluate(el => el.style.removeProperty('scale'))
   await options.last().evaluate(el => {
     const observer = new MutationObserver(() => {
       observer.disconnect()
@@ -396,6 +417,7 @@ export async function checkDates({ page, touch, card, click, popup, contained })
     // Freeze the inline selection between cells and turn back before it
     // arrives. Compare the painted pseudo-element, not the cell positions.
     await month.evaluate(grid => {
+      grid.style.scale = '.875'
       grid.handoff = []
       const observer = new MutationObserver(() => {
         const span = grid.querySelector('[data-day-slide]')
@@ -406,7 +428,7 @@ export async function checkDates({ page, touch, card, click, popup, contained })
         const rect = span.getBoundingClientRect()
         const style = getComputedStyle(span, '::before')
         const matrix = new DOMMatrixReadOnly(style.transform)
-        grid.handoff.push([rect.left + matrix.m41, rect.top + matrix.m42, Number(style.opacity)])
+        grid.handoff.push([rect.left + matrix.m41 * .875, rect.top + matrix.m42 * .875, Number(style.opacity)])
         if (grid.handoff.length === 2) {
           observer.disconnect()
           slide.play()
@@ -417,7 +439,10 @@ export async function checkDates({ page, touch, card, click, popup, contained })
     for (const day of ['14', '12']) {
       await month.locator('.eu-day:not([data-outside-month])').filter({ hasText: new RegExp('^' + day + '$') }).click()
     }
-    const [from, to] = await month.evaluate(el => el.handoff)
+    const [from, to] = await month.evaluate(el => {
+      el.style.removeProperty('scale')
+      return el.handoff
+    })
     assert(from && to && Math.hypot(from[0] - to[0], from[1] - to[1]) < 1 &&
       Math.abs(from[2] - to[2]) < .02, JSON.stringify({ from, to }))
     await expect(modal.locator('input[hidden][name=opening]')).toHaveValue('2028-03-12')

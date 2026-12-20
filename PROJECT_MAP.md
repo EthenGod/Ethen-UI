@@ -34,7 +34,7 @@
 | src/components/heroui.css、tests/style-entries.test.ts | 默认控件使用的 HeroUI 样式入口与引用检查 |
 | src/collections/menu.tsx、menu-press.ts、popup.tsx | 两套菜单的触发、拖动交接、命令与弹层生命周期 |
 | src/collections/table.tsx、table-motion.tsx | 列、双向稳定排序与选择，行重排前后测量和动画 |
-| src/collections/dates.tsx、date-values.ts、date-digits.ts、day-motion.ts、month-reveal.ts | 公历值与本地历法、日期分段、数字淡换、日格与月份切换 |
+| src/collections/dates.tsx、date-values.ts、date-space.ts、date-digits.ts、day-motion.ts、month-reveal.ts | 公历值与本地历法、局部坐标、数字淡换、日格与月份切换 |
 | src/collections/collections.css、src/glass/collection-material.css | 共用几何与玻璃表面，独立玻璃入口为 src/glass/glass.css |
 | preview/gallery/collections.tsx、scripts/check-collections.mjs、scripts/collections/ | 三组示例与展厅交互复验，按菜单、表格和日期拆分操作场景 |
 | scripts/check-component-performance.mjs、scripts/performance/check-table.mjs、renderer-metrics.mjs | 展厅分项性能、生产构建大表对照与共用计时口径 |

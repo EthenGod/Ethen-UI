@@ -1,4 +1,5 @@
 import { useContext, useLayoutEffect, useRef, type RefObject } from 'react'
+import { localPixels } from './date-space.js'
 import { ThemeMotionContext } from '../lib/theme-motion.js'
 
 // Cache the selected day in calendar coordinates before another month
@@ -52,12 +53,13 @@ export function useDayMotion(header: RefObject<HTMLElement | null>, value: strin
       // Only delay digits directly behind the retiring tile. In a six-week
       // month its old center can straddle two new rows.
       const rect = tile.getBoundingClientRect()
+      const margin = 6 / localPixels(calendar).y
       const covered = Array.from(calendar.querySelectorAll<HTMLElement>('.eu-month-grid .eu-day > span'))
         .filter(span => {
           const cell = span.parentElement!.getBoundingClientRect()
           const x = cell.left + cell.width / 2
           const y = cell.top + cell.height / 2
-          return x >= rect.left && x <= rect.right && y >= rect.top - 6 && y <= rect.bottom + 6
+          return x >= rect.left && x <= rect.right && y >= rect.top - margin && y <= rect.bottom + margin
         })
       for (const span of covered) {
         span.animate([{ opacity: 0 }, { offset: .48, opacity: 0 }, { opacity: 1 }], { duration: 165 })
@@ -68,10 +70,11 @@ export function useDayMotion(header: RefObject<HTMLElement | null>, value: strin
       return remove
     }
     if (!next || prior.node === next || !prior.node.isConnected) return
+    const unit = localPixels(calendar)
     const from = prior.node.getBoundingClientRect()
     const to = next.getBoundingClientRect()
-    next.style.setProperty('--eu-day-x', from.left - to.left + (offset?.x ?? 0) + 'px')
-    next.style.setProperty('--eu-day-y', from.top - to.top + (offset?.y ?? 0) + 'px')
+    next.style.setProperty('--eu-day-x', (from.left - to.left) * unit.x + (offset?.x ?? 0) + 'px')
+    next.style.setProperty('--eu-day-y', (from.top - to.top) * unit.y + (offset?.y ?? 0) + 'px')
     if (offset) next.style.setProperty('--eu-day-opacity', offset.opacity)
     next.dataset.daySlide = ''
     // An inline calendar stays mounted. Restore ordinary hover transitions

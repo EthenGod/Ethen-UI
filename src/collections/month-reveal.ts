@@ -1,4 +1,5 @@
 import { useContext, useLayoutEffect, useRef, type RefObject } from 'react'
+import { localPixels } from './date-space.js'
 import { ThemeMotionContext } from '../lib/theme-motion.js'
 
 type Origin = {
@@ -6,6 +7,7 @@ type Origin = {
   label: DOMRect
   yearLeft?: number
   cell: DOMRect
+  inset: number
   names: string[]
   cursor?: { rect: DOMRect; alpha: string }
   interrupted?: { edge: DOMRect; alpha: string; namesAlpha: string; clipPath: string; opacity: string }
@@ -13,6 +15,23 @@ type Origin = {
 
 const centerX = (r: DOMRect) => r.left + r.width / 2
 const centerY = (r: DOMRect) => r.top + r.height / 2
+
+// Layout widths stay stable through spring motion and year slides.
+// At fractional zoom, the actual padding box can differ from clientLeft.
+function insetOf(button: HTMLElement) {
+  const face = button.querySelector('span')!
+  return (parseFloat(getComputedStyle(button).width) - parseFloat(getComputedStyle(face).width)) / 2 || 0
+}
+
+// Map one inset box onto another around their centres. The pad belongs
+// to the stationary hit target, never the moving cursor or departure layer.
+function fit(from: DOMRect, to: DOMRect, unit: ReturnType<typeof localPixels>, fromPad: number, toPad: number) {
+  const dx = (centerX(from) - centerX(to)) * unit.x
+  const dy = (centerY(from) - centerY(to)) * unit.y
+  const sx = (from.width * unit.x - fromPad * 2) / (to.width * unit.x - toPad * 2)
+  const sy = (from.height * unit.y - fromPad * 2) / (to.height * unit.y - toPad * 2)
+  return `translate(${dx}px,${dy}px) scale(${sx},${sy})`
+}
 
 const instant = () => window.matchMedia?.('(prefers-reduced-motion: reduce), (forced-colors: active)').matches
 
@@ -43,24 +62,25 @@ export function useMonthTravel(title: string, value: string | undefined, disable
     const previous = pending.current?.marker ?? grid.parentElement?.querySelector('.eu-month-edge')
     const from = previous?.getBoundingClientRect() ?? selected?.querySelector('span')?.getBoundingClientRect()
     const alpha = previous ? getComputedStyle(previous).opacity : from ? '1' : '0'
+    const box = grid.getBoundingClientRect()
+    const unit = localPixels(grid, box)
+    const to = button.getBoundingClientRect()
+    const pad = insetOf(button)
+    const width = to.width * unit.x - 2 * pad
+    const height = to.height * unit.y - 2 * pad
     cancel()
+    if (width <= 0 || height <= 0) return open()
     const marker = document.createElement('div')
     marker.className = 'eu-month-cursor'
     marker.setAttribute('aria-hidden', 'true')
     grid.setAttribute('data-moving', '')
     grid.append(marker)
-    const box = grid.getBoundingClientRect()
-    const to = button.getBoundingClientRect()
-    const pad = button.clientLeft
-    const width = to.width - 2 * pad
-    const height = to.height - 2 * pad
     Object.assign(marker.style, {
-      left: to.left - box.left + pad + 'px', top: to.top - box.top + pad + 'px',
+      left: (to.left - box.left) * unit.x + pad + 'px',
+      top: (to.top - box.top) * unit.y + pad + 'px',
       width: width + 'px', height: height + 'px',
     })
-    const transform = from
-      ? `translate(${centerX(from) - centerX(to)}px,${centerY(from) - centerY(to)}px) scale(${from.width / width},${from.height / height})`
-      : 'none'
+    const transform = from ? fit(from, to, unit, 0, pad) : 'none'
     const move = marker.animate([
       { transform, opacity: alpha }, { transform: 'none', opacity: '1' },
     ], { duration: previous ? 135 : 155, easing: 'cubic-bezier(.24,.65,.25,1)', fill: 'both' })
@@ -101,8 +121,13 @@ export function useMonthReveal(header: RefObject<HTMLElement | null>, choosing: 
     const to = label.getBoundingClientRect()
     if (!box.width || !box.height) return
     const timing = { fill: 'backwards' as const, duration: interrupted ? 280 : 420, easing: 'cubic-bezier(.34,.02,.18,1)' }
-    const x = centerX(source.label) - centerX(to)
-    const y = centerY(source.label) - centerY(to)
+    const unit = localPixels(grid, box)
+    const pad = button ? insetOf(button) : source.inset
+    const year = bar.querySelector<HTMLElement>('[data-part=year]')
+    const delta = year && source.yearLeft != null ? (source.yearLeft - year.getBoundingClientRect().left) * unit.x : 0
+    const barHeight = bar.offsetHeight
+    const x = (centerX(source.label) - centerX(to)) * unit.x
+    const y = (centerY(source.label) - centerY(to)) * unit.y
     const shift = (node: HTMLElement, x: number, y: number) => node.animate([
       { transform: `translate(${x}px,${y}px)` }, { transform: 'translate(0,0)' },
     ], timing)
@@ -114,14 +139,15 @@ export function useMonthReveal(header: RefObject<HTMLElement | null>, choosing: 
         }))
       }
     }
-    const year = bar.querySelector<HTMLElement>('[data-part=year]')
-    if (year && source.yearLeft != null) {
-      const delta = source.yearLeft - year.getBoundingClientRect().left
+    if (delta) {
       bar.querySelectorAll<HTMLElement>('[data-part]:not([data-part=month])').forEach(part => moves.push(shift(part, delta, 0)))
     }
 
-    const edges = [cell.top - box.top, box.right - cell.right, box.bottom - cell.bottom, cell.left - box.left]
-    const inset = edges.map(n => Math.max(0, n + 4) + 'px').join(' ')
+    const edges = [
+      (cell.top - box.top) * unit.y, (box.right - cell.right) * unit.x,
+      (box.bottom - cell.bottom) * unit.y, (cell.left - box.left) * unit.x,
+    ]
+    const inset = edges.map(n => Math.max(0, n + pad) + 'px').join(' ')
     const small = { clipPath: `inset(${inset} round 10px)`, opacity: '0' }
     const large = { clipPath: 'inset(-2px round 0px)', opacity: '1' }
     const start = interrupted ? { clipPath: interrupted.clipPath, opacity: interrupted.opacity } : folding ? large : small
@@ -143,14 +169,14 @@ export function useMonthReveal(header: RefObject<HTMLElement | null>, choosing: 
     const edge = document.createElement('div')
     edge.className = 'eu-month-edge'
     layer.append(edge)
-    layer.style.top = bar.offsetHeight + 'px'
+    layer.style.top = barHeight + 'px'
     calendar.append(layer)
     if (folding) calendar.dataset.folding = ''
-    const surface = (rect: DOMRect, pad: number, opacity: string) => ({
-      transform: `translate(${centerX(rect) - centerX(box)}px,${centerY(rect) - centerY(box)}px) scale(${(rect.width - pad) / box.width},${(rect.height - pad) / box.height})`,
-      borderRadius: pad ? '32px / 47px' : '12px', opacity,
+    const surface = (rect: DOMRect, inset: number, opacity: string) => ({
+      transform: fit(rect, box, unit, inset, 0),
+      borderRadius: inset ? '32px / 47px' : '12px', opacity,
     })
-    const tile = surface(cell, 8, '1')
+    const tile = surface(cell, pad, '1')
     const full = surface(box, 0, '0')
     const initial = source.cursor ? surface(source.cursor.rect, 0, source.cursor.alpha)
       : interrupted ? surface(interrupted.edge, 0, interrupted.alpha) : folding ? full : tile
@@ -184,6 +210,7 @@ export function useMonthReveal(header: RefObject<HTMLElement | null>, choosing: 
       label: label.getBoundingClientRect(),
       yearLeft: bar.querySelector('[data-part=year]')?.getBoundingClientRect().left,
       cell: (button ?? grid).getBoundingClientRect(),
+      inset: button ? insetOf(button) : 0,
       names: button ? Array.from(button.parentElement!.querySelectorAll('button'), item => item === button ? '' : item.textContent ?? '') : [],
       interrupted: edge ? {
         namesAlpha: sibling ? getComputedStyle(sibling).opacity : '0',

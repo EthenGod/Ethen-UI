@@ -1,4 +1,5 @@
 import { useContext, useLayoutEffect, useRef } from 'react'
+import { localPixels } from './date-space.js'
 import { ThemeMotionContext } from '../lib/theme-motion.js'
 
 // The real text stays in place. Only the aria-hidden ink moves.
@@ -18,10 +19,10 @@ function line(host: HTMLElement, value: string, reuse?: HTMLElement | null) {
   return row
 }
 
-function sample(row: Element, origin: number, tabular: boolean) {
+function sample(row: Element, origin: DOMRect | null, unit: number) {
   return Array.from(row.children, (el, index) => ({
     digit: el.getAttribute('data-digit') ?? '',
-    x: tabular ? index - row.childElementCount : el.getBoundingClientRect().left - origin,
+    x: origin ? (el.getBoundingClientRect().left - origin.left) * unit : index - row.childElementCount,
   }))
 }
 
@@ -58,10 +59,11 @@ export function useDateDigits(text: string, figures: 'proportional' | 'tabular' 
     // follow the ones column as the month grows from 9 to 10 or back.
     const tabular = figures === 'tabular'
     const unit = tabular ? 'ch' : 'px'
-    const origin = tabular ? 0 : host.getBoundingClientRect().left
-    const prior = sample(current, origin, tabular)
-    const older = outgoing ? sample(outgoing, origin, tabular) : []
-    const targets = sample(next, origin, tabular)
+    const origin = tabular ? null : host.getBoundingClientRect()
+    const pixel = origin ? localPixels(host, origin).x : 1
+    const prior = sample(current, origin, pixel)
+    const older = outgoing ? sample(outgoing, origin, pixel) : []
+    const targets = sample(next, origin, pixel)
     // Keep most of the new shape readable at wheel speed, but leave room
     // for a visible blend. As input slows, return to the full transition.
     const now = Number(host.ownerDocument.timeline?.currentTime ?? performance.now())

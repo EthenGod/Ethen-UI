@@ -349,6 +349,49 @@ for (const [name, Menu, Trigger, Context, Table, Month, Picker] of [
     expect(screen.getByRole('button', { name: '4月' })).toBeDisabled()
   })
 
+  it('keeps keyboard focus in range when a year arrow or month becomes disabled', async () => {
+    const change = vi.fn()
+    const view = (min: string, max: string) => <>
+      <Month label="月历" defaultValue="2026-06-19" minValue={min} maxValue={max} onChange={change} />
+      <button type="button">外部</button>
+    </>
+    const { rerender } = render(view('2025-10-01', '2027-03-31'))
+    const button = (name: string) => screen.getByRole('button', { name })
+    button('2026年6月').focus()
+    await userEvent.keyboard('{Enter}')
+    expect(button('6月')).toHaveFocus()
+    button('下一年').focus()
+    await userEvent.keyboard('{Enter}')
+    expect(button('下一年')).toBeDisabled()
+    expect(button('3月')).toHaveFocus()
+
+    rerender(view('2026-05-08', '2026-07-22'))
+    expect(button('5月')).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(button('2026年6月')).toHaveFocus()
+    await userEvent.keyboard('{Enter}{End}')
+    expect(button('7月')).toHaveFocus()
+    button('外部').focus()
+    rerender(view('2026-06-01', '2026-06-30'))
+    expect(button('外部')).toHaveFocus()
+    expect(change).not.toHaveBeenCalled()
+  })
+
+  it('returns to the last available month when the focused leap month disappears', async () => {
+    const fixture = (locale: string) => <Month label="月历" locale={locale} value="2024-02-29" />
+    const { container, rerender } = render(fixture('he-IL-u-ca-hebrew'))
+    container.querySelector<HTMLButtonElement>('.eu-month-title')!.focus()
+    await userEvent.keyboard('{Enter}{End}')
+    const months = container.querySelectorAll('.eu-month-options button')
+    expect(months).toHaveLength(13)
+    expect(months[12]).toHaveFocus()
+
+    rerender(fixture('zh-CN'))
+    expect(screen.getByRole('button', { name: '12月' })).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('button', { name: '2024年2月' })).toHaveFocus()
+  })
+
   it('keeps the month grid navigable when new bounds exclude the displayed year', () => {
     const fixture = (min?: string, max?: string) => <Month label="月历" defaultValue="2026-01-12"
       minValue={min} maxValue={max} />

@@ -30,3 +30,27 @@ it('keeps row washes near the viewport and clears bulk hints on interruption and
   unmount()
   expect(far).not.toHaveAttribute('data-bulk-offscreen')
 })
+
+it('recognizes unchanged bulk layouts on a controlled refresh and leaves every row animated after layout changes', () => {
+  const rows = Array.from({ length: 80 }, (_, i) => String(i))
+  const key = (name: string) => name
+  const table = (keys: readonly string[], values = rows, heading = '名称', disabled = '1', render = key) =>
+    <DataTable label="文件" rows={[...values]} getRowKey={key} getRowLabel={name => name}
+      columns={[{ id: 'name', label: heading, render }]}
+      selectedKeys={keys} isRowDisabled={name => name === disabled} />
+  const { container, rerender } = render(table([]))
+  const far = container.querySelector('tbody')!.rows[79]
+  const distant = vi.spyOn(far, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 10000, 200, 45))
+  rerender(table(rows))
+  expect(far).toHaveAttribute('data-bulk-offscreen')
+  expect(distant).toHaveBeenCalledOnce()
+  rerender(table([], [...rows].reverse()))
+  expect(far).not.toHaveAttribute('data-bulk-offscreen')
+  rerender(table(rows))
+  rerender(table([], rows, '不同长度的列标题'))
+  rerender(table(rows, rows, '不同长度的列标题', '2'))
+  rerender(table([], rows, '不同长度的列标题', '2', name => name === '10' ? '更新' : name))
+  expect(distant).toHaveBeenCalledOnce()
+  expect(far).not.toHaveAttribute('data-bulk-offscreen')
+  expect(container.querySelector('tbody')!.rows[10]).toHaveTextContent('更新')
+})

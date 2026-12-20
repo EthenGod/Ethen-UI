@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react'
 import { TableBody } from './table-motion.js'
 import { useStaticMotion } from '../lib/theme-motion.js'
 
@@ -99,6 +99,20 @@ function equalRow(a: RowProps, b: RowProps) {
   }))
 }
 
+type TableLayout = {
+  className: string
+  headings: readonly { label: string; sortable: boolean }[]
+  data: readonly { normal: ReactElement<RowProps> }[]
+}
+
+// Screen-distance hints are safe when a parent has recreated the same
+// rows and headings. Include disabled rows, which still take up space.
+function sameLayout(a: TableLayout, b: TableLayout) {
+  if (a.className !== b.className || a.data.length !== b.data.length || a.headings.length !== b.headings.length) return false
+  return a.headings.every((col, i) => col.label === b.headings[i].label && col.sortable === b.headings[i].sortable) &&
+    (a.data === b.data || a.data.every(({ normal }, i) => equalRow(normal.props, b.data[i].normal.props)))
+}
+
 const DataRow = memo(function DataRow({ cells, rowKey, label, selected, disabled, selectOnRowClick, onToggle }: RowProps) {
   const content = useMemo(() => cells.map(renderCell), [cells])
   const clickable = label !== undefined && selectOnRowClick && !disabled
@@ -186,6 +200,8 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
     const order = direction === 1 ? indices?.ascending : indices?.descending
     return order ? order.map(i => entries[i]) : entries
   }, [direction, indices, entries])
+  // Keep heading values rather than references to consumer-owned columns.
+  const headings = columns.map(({ label, compare }) => ({ label, sortable: !!compare }))
   const eligible = useMemo(() => getRowLabel ? data.filter(item => !item.disabled).map(item => item.key) : [],
     [data, getRowLabel])
   let count = 0
@@ -219,7 +235,7 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
           </th>
         })}
       </tr></thead>
-      <TableBody reduced={reduced} eligible={eligible} selectedCount={count}
+      <TableBody reduced={reduced} layout={{ className, headings, data }} sameLayout={sameLayout} selectedCount={count}
         column={compare ? order?.column : undefined} direction={compare ? order?.direction : undefined}>
         {data.map(({ key, normal, checked }) => checked && selected.has(key) ? checked : normal)}
         {!data.length && <tr><td className="eu-table-empty" colSpan={columns.length + Number(!!getRowLabel)}>{emptyContent}</td></tr>}

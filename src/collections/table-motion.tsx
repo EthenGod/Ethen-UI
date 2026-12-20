@@ -43,12 +43,13 @@ function planRowPaths(paths: RowPath[]) {
   }
 }
 
-type Props = {
+type Props<Layout> = {
   children: ReactNode
   column?: string
   direction?: string
   reduced: boolean
-  eligible: readonly string[]
+  layout: Layout
+  sameLayout: (a: Layout, b: Layout) => boolean
   selectedCount: number
 }
 
@@ -80,7 +81,7 @@ function rowSpace(body: HTMLTableSectionElement) {
 
 // Sort paths use the same tbody origin before and after React moves nodes.
 // A reflow, a wrapped label or a running sort can invalidate cached offsets.
-export class TableBody extends Component<Props, {}, Snapshot | null> {
+export class TableBody<Layout> extends Component<Props<Layout>, {}, Snapshot | null> {
   private body = createRef<HTMLTableSectionElement>()
   private clearBulk?: () => void
   private moves = new Map<HTMLTableRowElement, Animation>()
@@ -108,14 +109,15 @@ export class TableBody extends Component<Props, {}, Snapshot | null> {
     let frame = win.requestAnimationFrame(() => { frame = win.requestAnimationFrame(clear) })
   }
 
-  getSnapshotBeforeUpdate(previous: Props) {
+  getSnapshotBeforeUpdate(previous: Props<Layout>) {
     const body = this.body.current!
     const win = body.ownerDocument.defaultView!
     if (this.props.reduced) return null
     const sorting = this.props.column !== previous.column || this.props.direction !== previous.direction
     // Only a large change to a stable set of rows justifies a scan.
-    if (!sorting && (this.moves.size || this.props.eligible !== previous.eligible ||
-        Math.abs(this.props.selectedCount - previous.selectedCount) < 64 || !win.requestAnimationFrame)) return null
+    if (!sorting && (this.moves.size || !win.requestAnimationFrame ||
+        Math.abs(this.props.selectedCount - previous.selectedCount) < 64 ||
+        !this.props.sameLayout(this.props.layout, previous.layout))) return null
     // A host may portal the table into a different window.
     if (win !== window && win.matchMedia?.(staticMotionQuery).matches) return null
     if (!sorting) return distantRows(body, win.innerHeight)
@@ -131,7 +133,7 @@ export class TableBody extends Component<Props, {}, Snapshot | null> {
     return before
   }
 
-  componentDidUpdate(previous: Props, _state: unknown, before?: Snapshot | null) {
+  componentDidUpdate(previous: Props<Layout>, _state: unknown, before?: Snapshot | null) {
     this.clearBulk?.()
     if (previous.children !== this.props.children) {
       for (const [row, animation] of this.moves) {

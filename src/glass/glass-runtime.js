@@ -2,7 +2,7 @@
  * From commit 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. Press targets and edge reflection adapted; see SOURCES.md. */
 
 import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
-import { subscribePointerMoves } from './pointer-moves.js'
+import { menuDrags, subscribeDragMoves, subscribePointerMoves } from './pointer-moves.js'
 import { imageWords, littleEndian, packRGBA, peakRefraction, renderNormals } from './glass-raster.js'
 import { normalMapsFor } from './normal-maps.js'
 import { mountSwitchWash } from './switch-wash.js'
@@ -28,29 +28,6 @@ function reorderedRows(changes) {
 
 // Mount independent surface maps and input feedback for one theme container.
 let nextFilterId = 0
-// A menu and its opener can live in separate theme roots. Share just the
-// primary mouse drag, scoped to its document. Native release still picks the action.
-const menuDrags = new WeakMap()
-function menuDragTarget(drag, event) {
-  const { button } = drag
-  if (button) {
-    if (!button.isConnected || button.getAttribute('aria-expanded') !== 'true') return null
-    const box = drag.box ??= button.getBoundingClientRect()
-    if (event.clientX >= box.left && event.clientX < box.right &&
-      event.clientY >= box.top && event.clientY < box.bottom) return button
-    if (!drag.popup) {
-      const id = button.getAttribute('aria-controls')
-      const menu = id && button.ownerDocument.getElementById(id)
-      if (menu && menu.matches('.eu-commands')) drag.popup = menu.closest('.eu-collection-popup')
-    }
-  }
-  const { popup } = drag
-  if (!popup?.isConnected || popup.hasAttribute('data-exiting')) return null
-  const row = event.target.closest?.('.eu-command')
-  if (row && popup.contains(row)) return row.hasAttribute('data-disabled') ? null : row
-  return popup
-}
-
 // Share only the last painted bitmap of each kind in this document. The
 // canvases already belong to live themes. No extra pixel buffers or input
 // state are retained across surfaces or after their owner unmounts.
@@ -995,32 +972,24 @@ export function mountGlass(root, animate = true) {
   function clearMenuDrag(event) {
     if (!event || menuDrags.get(document)?.id === event.pointerId) menuDrags.delete(document)
   }
-  on(window, 'pointermove', (event) => {
-    if (pointerPressInterrupted(event, window)) {
-      clearMenuDrag(event)
-      endMotion(event, true)
-      return
-    }
-    const drag = menuDrags.get(document)
-    if (drag?.id === event.pointerId && event.buttons === 1 && event.isPrimary) {
-      const next = menuDragTarget(drag, event)
-      if (next !== gesture?.menuTarget) {
-        if (gesture?.menuTarget) endMotion(event, true)
-        if (next && owns(next)) {
-          let x = event.clientX, y = event.clientY
-          // Start the pull at the crossed edge, even if a fast move
-          // skipped the padding. Read geometry only on hand-off.
-          if (next === drag.popup) {
-            const rect = next.getBoundingClientRect()
-            x = bound(x, rect.left, rect.right)
-            y = bound(y, rect.top, rect.bottom)
-          }
-          beginMotion(next, event.pointerId, event.pointerType, x, y)
+  subscribeDragMoves(root, signal, (event, interrupted, next, popup) => {
+    if (interrupted) return endMotion(event, true)
+    if (next !== undefined && next !== gesture?.menuTarget) {
+      if (gesture?.menuTarget) endMotion(event, true)
+      if (next) {
+        let x = event.clientX, y = event.clientY
+        // Start the pull at the crossed edge, even if a fast move
+        // skipped the padding. Read geometry only on hand-off.
+        if (next === popup) {
+          const rect = next.getBoundingClientRect()
+          x = bound(x, rect.left, rect.right)
+          y = bound(y, rect.top, rect.bottom)
         }
+        beginMotion(next, event.pointerId, event.pointerType, x, y)
       }
     }
     moveMotion(event, event.pointerId)
-  }, { passive: true, capture: true })
+  })
   on(window, 'pointerout', (event) => {
     if (pointerLeftViewport(event, window)) {
       clearMenuDrag(event)

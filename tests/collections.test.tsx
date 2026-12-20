@@ -46,6 +46,22 @@ for (const [name, Menu, Trigger, Context, Table, Month, Picker] of [
     expect(choose).not.toHaveBeenCalled()
   })
 
+  it.each(['blur', 'cancel', 'right click'])('allows a fresh virtual click after %s without a new pointerdown', async reason => {
+    const choose = vi.fn()
+    render(<Menu label="文件操作" items={actions} trigger={<Trigger>文件</Trigger>} onAction={choose} />)
+    await userEvent.click(screen.getByRole('button'))
+    const item = await screen.findByRole('menuitem', { name: '保存' })
+    const pointer = { isPrimary: true, pointerId: 1, pointerType: 'mouse' }
+    if (reason === 'blur') fireEvent.blur(window)
+    else if (reason === 'cancel') fireEvent.pointerCancel(item, pointer)
+    else {
+      fireEvent.pointerDown(item, { ...pointer, button: 2, buttons: 2 })
+      fireEvent.pointerUp(item, { ...pointer, button: 2, buttons: 0 })
+    }
+    fireEvent.click(item, { detail: 0 })
+    expect(choose).toHaveBeenCalledExactlyOnceWith('save')
+  })
+
   it('restores command activation on a fresh press after a cancelled drag', async () => {
     const choose = vi.fn()
     render(<Menu label="文件操作" items={actions} trigger={<Trigger>文件</Trigger>} onAction={choose} />)

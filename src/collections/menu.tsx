@@ -30,7 +30,7 @@ function Commands({ label, items, onAction, close, exiting }: Actions & { close?
   // The action may immediately change its own label. Keep the outgoing command
   // visible until the popup closes, without delaying the action itself.
   const menu = useRef<HTMLDivElement>(null)
-  const { previous, interrupted } = useMenuPress(menu)
+  const { previous, cancelRelease } = useMenuPress(menu)
   const visible = useRef(items)
   useLayoutEffect(() => { if (!exiting) visible.current = items }, [exiting, items])
   const commands = exiting ? visible.current : items
@@ -39,7 +39,10 @@ function Commands({ label, items, onAction, close, exiting }: Actions & { close?
     onClose={close} onAction={key => {
       // Let React Aria finish its press lifecycle even when a mouse re-enters
       // after a window exit. Its release must not invoke the command.
-      if (interrupted.current) return
+      if (cancelRelease.current) {
+        cancelRelease.current = false
+        return
+      }
       close?.()
       onAction(String(key))
     }}>

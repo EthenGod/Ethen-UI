@@ -5,12 +5,13 @@ import { pointerBeyondViewport, pointerLeftViewport, pointerPressInterrupted } f
 // Leaving the list allows re-entry. Leaving the window cancels this press.
 export function useMenuPress(menu: RefObject<HTMLElement | null>) {
   const previous = useRef<HTMLElement | null>(null)
-  const interrupted = useRef(false)
+  const cancelRelease = useRef(false)
   useLayoutEffect(() => {
     const list = menu.current
     const doc = list?.ownerDocument
     const win = doc?.defaultView
     if (!list || !doc || !win) return
+    let interrupted = false
     let held: HTMLElement | null = null
     // Scrolling or rerendering an open menu can move an item without
     // sending pointerout until release. Recheck only during a mouse hold
@@ -31,9 +32,12 @@ export function useMenuPress(menu: RefObject<HTMLElement | null>) {
     const interrupt = () => {
       release()
       previous.current = null
-      interrupted.current = true
+      interrupted = true
     }
-    const reset = () => { interrupted.current = false }
+    const reset = () => {
+      interrupted = false
+      cancelRelease.current = false
+    }
     const rowFor = (target: EventTarget | null) => {
       const row = target instanceof win.Element ? target.closest<HTMLElement>('.eu-command') : null
       return row && list.contains(row) && !row.hasAttribute('data-disabled') ? row : null
@@ -41,7 +45,7 @@ export function useMenuPress(menu: RefObject<HTMLElement | null>) {
     const track = (event: PointerEvent) => {
       if (!event.isPrimary || (event.pointerType !== 'mouse' && event.type !== 'pointerdown')) return
       const row = rowFor(event.target)
-      if (interrupted.current || event.buttons !== 1 || !row) return release()
+      if (interrupted || event.buttons !== 1 || !row) return release()
       if (held === row) {
         if (point) { point.x = event.clientX; point.y = event.clientY }
         return
@@ -92,14 +96,17 @@ export function useMenuPress(menu: RefObject<HTMLElement | null>) {
       if (!event.isPrimary) return
       // React Aria can synthesize a click on the release target. WebKit
       // may report the boundary change only at pointerup.
-      const row = event.pointerType === 'mouse' ? rowFor(event.target) : null
-      if (pointerBeyondViewport(event, win) || (row && row !== held)) interrupt()
+      const row = rowFor(event.target)
+      if (pointerBeyondViewport(event, win) || (event.pointerType === 'mouse' && row && row !== held)) interrupt()
       else release()
+      // Only suppress the action associated with this physical release.
+      // A later virtual click has no corresponding pointerdown to reset it.
+      cancelRelease.current = interrupted && event.button === 0 && !!row
     }, options)
     doc.addEventListener('pointercancel', event => { if (event.isPrimary) interrupt() }, options)
     win.addEventListener('blur', interrupt, { signal: controller.signal })
     doc.addEventListener('visibilitychange', () => { if (doc.hidden) interrupt() }, options)
     return () => { controller.abort(); release() }
   }, [menu])
-  return { previous, interrupted }
+  return { previous, cancelRelease }
 }

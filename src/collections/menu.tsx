@@ -106,9 +106,13 @@ export function ContextMenu({ children, className = '', ...actions }: ContextMen
       const origin = event.target as HTMLElement
       if (event.defaultPrevented || !actions.items.length || origin.isContentEditable ||
         origin.closest('input,textarea,[contenteditable=""],[contenteditable=true],[contenteditable=plaintext-only]')) return
+      // Portal events bubble through the React tree. A command can receive
+      // a second right click, but it is never a new point on the target.
+      const inside = event.currentTarget.contains(origin)
+      if (!inside && !(open && origin.closest('.eu-collection-popup'))) return
       event.preventDefault()
       event.stopPropagation()
-      show(event.currentTarget, event.clientX, event.clientY)
+      if (inside) show(event.currentTarget, event.clientX, event.clientY)
     }}
     onKeyDown={event => {
       if (event.target !== event.currentTarget || !actions.items.length) return

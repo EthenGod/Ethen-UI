@@ -149,8 +149,16 @@ export async function checkActionMenu({ page, skin, touch, card, click, popup, c
     const x = Math.round(hit.x + 34), y = Math.round(hit.y + 49)
     await page.mouse.click(x, y, { button: 'right' })
     await contained()
-    const point = await card('menu').locator('.eu-context-point').boundingBox()
+    const anchor = card('menu').locator('.eu-context-point')
+    const point = await anchor.boundingBox()
     assert(Math.abs(point.x - x) <= 1.5 && Math.abs(point.y - y) <= 1.5, JSON.stringify({ x, y, point }))
+    // A second right click in the portalled list must not relocate the
+    // anchor. The jump would otherwise appear on the next reposition.
+    const localPoint = () => anchor.evaluate(node => [node.offsetLeft, node.offsetTop])
+    const before = await localPoint()
+    await popup.getByRole('menuitem').last().click({ button: 'right' })
+    await expect(popup.getByRole('menuitem')).toHaveCount(2)
+    assert.deepEqual(await localPoint(), before)
     await page.keyboard.press('Escape')
     await expect(popup).toHaveCount(0)
     await area.evaluate((el, [box, image]) => {

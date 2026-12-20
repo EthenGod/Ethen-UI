@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { createPortal } from 'react-dom'
 import userEvent from '@testing-library/user-event'
 import { ActionMenu, Button, ContextMenu, DataTable, Calendar, DatePicker, type DataColumn } from '../src/index.js'
 import { GlassActionMenu, GlassButton, GlassContextMenu, GlassDataTable, GlassCalendar, GlassDatePicker } from '../src/glass/index.js'
@@ -61,7 +62,15 @@ for (const [name, Menu, Trigger, Context, Table, Month, Picker] of [
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
-  it('anchors a context menu to the visible hit within a scrolled and scaled target', () => {
+  it('leaves unrelated portals outside the context target alone', () => {
+    render(<Context label="操作" items={actions} onAction={vi.fn()}>
+      {createPortal(<button type="button">其他浮层</button>, document.body)}
+    </Context>)
+    expect(fireEvent.contextMenu(screen.getByRole('button', { name: '其他浮层' }))).toBe(true)
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
+  it('keeps the context anchor on the scrolled and scaled target after a second right click in the menu', async () => {
     const { container } = render(<Context label="操作" items={actions} onAction={vi.fn()}>正文</Context>)
     const target = screen.getByRole('group', { name: '操作' })
     // A 200×100 scrollport with a two-pixel border, painted at 1.5×.
@@ -73,7 +82,11 @@ for (const [name, Menu, Trigger, Context, Table, Month, Picker] of [
     })
     vi.spyOn(target, 'getBoundingClientRect').mockReturnValue(new DOMRect(12, 18, 306, 156))
     fireEvent.contextMenu(target, { clientX: 90, clientY: 54 })
-    expect(container.querySelector('.eu-context-point')).toHaveStyle({ left: '90px', top: '102px' })
+    const anchor = container.querySelector('.eu-context-point')
+    expect(anchor).toHaveStyle({ left: '90px', top: '102px' })
+    const save = await screen.findByRole('menuitem', { name: '保存' })
+    expect(fireEvent.contextMenu(save, { clientX: 112, clientY: 106 })).toBe(false)
+    expect(anchor).toHaveStyle({ left: '90px', top: '102px' })
   })
 
   it('uses a column’s starting direction on entry, toggles it and respects an explicit table direction', () => {

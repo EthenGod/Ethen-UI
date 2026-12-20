@@ -196,6 +196,25 @@ for (const [name, Month, Picker] of [
     expect(container.querySelector('.eu-day[data-selected]')).toHaveTextContent('29')
   })
 
+  it('aligns a bounded month to the displayed calendar and emits Gregorian dates', () => {
+    const choose = vi.fn()
+    const { container } = render(<Month label="日期" locale="he-IL-u-ca-hebrew-nu-latn"
+      value="2026-12-02" minValue="2026-12-02" onChange={choose} />)
+    const available = container.querySelectorAll('.eu-day:not([data-disabled],[data-outside-month])')
+    expect(container.querySelector('.eu-day[data-selected]')).toHaveTextContent(/^22$/)
+    expect(available).toHaveLength(9)
+    fireEvent.click(available[8])
+    expect(choose).toHaveBeenCalledWith('2026-12-10')
+  })
+
+  it('uses the calendar month containing the maximum inside a date picker', () => {
+    const { container } = render(<form><Picker label="日期" name="opening" locale="he-IL-u-ca-hebrew-nu-latn"
+      value="2026-12-27" maxValue="2026-12-27" isOpen /></form>)
+    expect(document.querySelector('.eu-day[data-selected]')).toHaveTextContent(/^17$/)
+    expect(document.querySelectorAll('.eu-day:not([data-disabled],[data-outside-month])')).toHaveLength(17)
+    expect(new FormData(container.querySelector('form')!).get('opening')).toBe('2026-12-27')
+  })
+
   it('keeps every month reachable when the Japanese era changes in May', () => {
     const { container } = render(<Month label="日付" locale="ja-JP-u-ca-japanese" defaultValue="2019-05-19" />)
     const title = container.querySelector<HTMLButtonElement>('.eu-month-title')!

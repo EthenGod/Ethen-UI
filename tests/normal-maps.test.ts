@@ -1,5 +1,19 @@
 import { expect, it, vi } from 'vitest'
+import { peakRefraction } from '../src/glass/glass-raster.js'
 import { normalMapsFor } from '../src/glass/normal-maps.js'
+
+it('samples the curved profile once even when independent roots request it', () => {
+  const sample = vi.spyOn(Math, 'asin')
+  try {
+    const peak = peakRefraction()
+    expect(peak).toBeGreaterThan(0)
+    expect(sample).toHaveBeenCalledTimes(513)
+    expect(peakRefraction()).toBe(peak)
+    expect(sample).toHaveBeenCalledTimes(513)
+  } finally {
+    sample.mockRestore()
+  }
+})
 
 it('shares geometry across theme roots, never across documents, and counts every live user', () => {
   const a = normalMapsFor(document)

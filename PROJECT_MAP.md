@@ -56,7 +56,8 @@
 | src/glass/controls.tsx、src/glass/slider.tsx | 玻璃输入控件、浮层与滑块 |
 | src/glass/overlay-lifecycle.ts | 等待真实进入/退出动画，持有滚动锁到卸载 |
 | src/glass/glass.css、material.css、glass-runtime.js | 玻璃样式入口、材质与可选运行时 |
-| src/glass/normal-maps.js、pointer-moves.js | 同一文档内的法线图复用与指针移动分发 |
+| src/glass/glass-raster.js、normal-maps.js | 折射曲线和栅格计算、同一文档内法线图复用与释放 |
+| src/glass/pointer-moves.js | 同一文档内的指针移动分发 |
 | src/glass/SOURCES.md | 原库固定来源、迁移与适配记录 |
 | src/layout/ | 默认分栏适配 |
 | src/recipes/ | 默认风格的完整页面组合 |

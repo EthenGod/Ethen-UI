@@ -83,6 +83,28 @@ async function openDialog(p) {
   await p.waitForTimeout(160)
   return {uri,visibleMs}
 }
+// Compare the actual encoded maps and optical parameters installed by the
+// runtime. Different surfaces may share a map but keep independent filters.
+async function normalMaps(page, selectors) {
+  await page.waitForFunction(selectors => Object.values(selectors).every(selector =>
+    [...document.querySelectorAll(selector)].some(el => el.style.getPropertyValue('--dk-glass-optics'))), selectors)
+  return page.evaluate(async selectors => {
+    const output = {}
+    for (const [name, selector] of Object.entries(selectors)) {
+      const surface = [...document.querySelectorAll(selector)].find(el => el.style.getPropertyValue('--dk-glass-optics'))
+      const id = surface.style.getPropertyValue('--dk-glass-optics').match(/#([^)]*)/)?.[1]
+      const filter = document.getElementById(id)
+      const images = [...filter.querySelectorAll('feImage')].map(el => el.getAttribute('href'))
+      if (!images.length || images.some(image => !image)) throw Error('Missing map for ' + name)
+      const bytes = new TextEncoder().encode(images.join('\n'))
+      const digest = await crypto.subtle.digest('SHA-256', bytes)
+      const { profile, bezel, refraction } = filter.dataset
+      output[name] = { profile, bezel, refraction, tiles: images.length, digest: Array.from(new Uint8Array(digest)) }
+    }
+    return output
+  }, selectors)
+}
+
 // Read the mounted canvases too. A copied texture doesn't pass through
 // putImageData, and the rendered pixels can differ from raw source data.
 async function collectionTextures(page) {
@@ -112,7 +134,14 @@ async function collectionTextures(page) {
     assert.equal(hashes[selector].length, 3)
   }
   const work = await take(page, 'collections')
-  return { hashes, rasters: work.render.filter(entry => entry.pointer).length }
+  const maps = await normalMaps(page, { table: '.eu-table-frame', field: '.eu-date-control' })
+  for (const [name, trigger] of [['menu', '.eu-photo-more'], ['calendar', '.eu-date-open']]) {
+    await page.locator(trigger).first().click()
+    Object.assign(maps, await normalMaps(page, { [name]: '.eu-collection-popup' }))
+    await page.keyboard.press('Escape')
+    await page.locator('.eu-collection-popup').waitFor({ state: 'detached' })
+  }
+  return { hashes, maps, rasters: work.render.filter(entry => entry.pointer).length }
 }
 async function run(root,color,dpr,includeDialog) {
   const context=await browser.newContext({viewport:{width:1221,height:1000},deviceScaleFactor:dpr,colorScheme:color,reducedMotion:'no-preference'})
@@ -136,23 +165,11 @@ async function run(root,color,dpr,includeDialog) {
     // Offscreen gallery cards defer their optical surfaces until visible.
     await setStage(p,'controls')
     await p.locator('[data-component="glass-slider"]').scrollIntoViewIfNeeded()
-    await p.waitForFunction(() => document.querySelector('.eu-slider-optical-plane')?.style.getPropertyValue('--dk-glass-optics'))
-    const controls = await p.evaluate(async () => {
-      const output = {}
-      for (const [name,selector] of [
-        ['slider','.eu-slider-optical-plane'],
-        ['switch','.dk-switch .dk-thumb'],
-        ['navigation','.eu-suite-glass .dk-glass-surface'],
-      ]) {
-        const surface = [...document.querySelectorAll(selector)].find(el=>el.style.getPropertyValue('--dk-glass-optics'))
-        const id = surface?.style.getPropertyValue('--dk-glass-optics').match(/#([^)]*)/)?.[1]
-        const maps = id && [...document.getElementById(id).querySelectorAll('feImage')]
-        const data = maps && maps.map(el=>el.getAttribute('href')).join('\n')
-        output[name] = data && Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data))))
-      }
-      return output
+    const controls = await normalMaps(p, {
+      slider: '.eu-slider-optical-plane',
+      switch: '.dk-switch .dk-thumb',
+      navigation: '.eu-suite-glass .dk-glass-surface',
     })
-    assert(Object.values(controls).every(Boolean), 'Slider, switch and navigation must expose their real normal maps')
     const out={startup,light,textures,lightDelay,controls}
     if (collections && !includeDialog) out.collections = await collectionTextures(p)
     if(includeDialog){
@@ -181,6 +198,8 @@ try {
     lightResults[key(color,dpr)]={before:sum(a.light.render),after:sum(b.light.render),beforeDelay:a.lightDelay,afterDelay:b.lightDelay,pixelEqual:true}
     if (collections) {
       assert.deepEqual(b.collections.hashes, a.collections.hashes, 'Copied light pixels changed at ' + key(color, dpr))
+      assert.deepEqual(b.collections.maps, a.collections.maps, 'Table, date field, menu or calendar optics changed at ' + key(color, dpr))
+      lightResults[key(color, dpr)].collectionMaps = Object.keys(a.collections.maps)
       lightResults[key(color, dpr)].collectionRasters = { before: a.collections.rasters, after: b.collections.rasters }
     }
   }

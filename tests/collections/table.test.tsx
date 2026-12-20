@@ -148,6 +148,33 @@ for (const [name, Table] of [
     expect(current).toHaveBeenLastCalledWith([])
   })
 
+  it('updates geometry and rich controls independently when equal data is refreshed', () => {
+    const before = vi.fn(), after = vi.fn()
+    const detail = <button onClick={before}>查看</button>
+    const action: DataColumn<RecordRow> = { id: 'detail', label: '详情', render: () => detail }
+    const table = (...columns: DataColumn<RecordRow>[]) =>
+      <Table {...props} rows={[{ ...records[0] }]} columns={columns} />
+    const { rerender } = render(table(columns[0], action))
+    const original = screen.getByText('查看')
+    const aligned = { ...columns[0], align: 'end' } as const
+    rerender(table(aligned, action))
+    expect(screen.getByText('a').closest('td')).toHaveAttribute('data-align', 'end')
+    const limited = { ...aligned, maxWidth: '7ch' }
+    rerender(table(limited, action))
+    expect(screen.getByText('a').style.maxWidth).toBe('7ch')
+    const next = <button onClick={after}>查看</button>
+    const updated = { ...action, render: () => next }
+    rerender(table(limited, updated))
+    expect(screen.getByText('查看')).toBe(original)
+    fireEvent.click(original)
+    expect(before).not.toHaveBeenCalled()
+    expect(after).toHaveBeenCalledOnce()
+    rerender(table(limited, { ...updated, id: 'other' }))
+    expect(screen.getByText('查看')).not.toBe(original)
+    rerender(table(limited))
+    expect(screen.queryByText('查看')).toBeNull()
+  })
+
   it('updates both order and displayed content when a new array reuses a changed row', () => {
     const rows = records.map(record => ({ ...record }))
     const options = { ...props, defaultSort: { column: 'count' } }

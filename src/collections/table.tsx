@@ -61,10 +61,46 @@ function Selection({ label, checked, disabled, onChange }: {
   </label>
 }
 
-const DataRow = memo(function DataRow({ cells, rowKey, label, selected, disabled, selectOnRowClick, onToggle }: {
-  cells: ReactNode; rowKey: string; label?: string
-  selected: boolean; disabled: boolean; selectOnRowClick: boolean; onToggle: (key: string) => void
-}) {
+type CellValue = Pick<DataColumn<unknown>, 'id' | 'align' | 'maxWidth'> & {
+  content: ReactNode
+}
+
+function renderCell({ id, align, maxWidth, content }: CellValue) {
+  // Native cells wrap plain text directly. Rich or constrained content
+  // needs a stable inner box, including during a sort.
+  if (maxWidth == null && (typeof content === 'string' || typeof content === 'number')) {
+    return <td key={id} data-align={align} className="eu-cell-content" data-eu-selectable="">{content}</td>
+  }
+  return <td key={id} data-align={align}>
+    <div className="eu-cell-content" data-eu-selectable="" style={{ maxWidth }}>{content}</div>
+  </td>
+}
+
+type RowProps = {
+  cells: CellValue[]
+  rowKey: string
+  label?: string
+  selected: boolean
+  disabled: boolean
+  selectOnRowClick: boolean
+  onToggle: (key: string) => void
+}
+
+// A controlled selection can arrive with a fresh row or column array.
+// Compare the new render results, never mutable source records or labels
+// alone. A new React element must commit even if its text looks identical.
+function equalRow(a: RowProps, b: RowProps) {
+  if (a.rowKey !== b.rowKey || a.label !== b.label || a.selected !== b.selected ||
+      a.disabled !== b.disabled || a.selectOnRowClick !== b.selectOnRowClick || a.onToggle !== b.onToggle) return false
+  return a.cells === b.cells || (a.cells.length === b.cells.length && a.cells.every((cell, i) => {
+    const next = b.cells[i]
+    return cell.id === next.id && cell.align === next.align && cell.maxWidth === next.maxWidth &&
+      Object.is(cell.content, next.content)
+  }))
+}
+
+const DataRow = memo(function DataRow({ cells, rowKey, label, selected, disabled, selectOnRowClick, onToggle }: RowProps) {
+  const content = useMemo(() => cells.map(renderCell), [cells])
   const clickable = label !== undefined && selectOnRowClick && !disabled
   function selectRow(event: React.MouseEvent<HTMLTableRowElement>) {
     const target = event.target as Element
@@ -82,9 +118,9 @@ const DataRow = memo(function DataRow({ cells, rowKey, label, selected, disabled
     onClick={clickable ? selectRow : undefined}>
     {label !== undefined && <td className="eu-check-cell"><Selection label={'选择' + label} checked={selected}
       disabled={disabled} onChange={() => onToggle(rowKey)} /></td>}
-    {cells}
+    {content}
   </tr>
-})
+}, equalRow)
 
 export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultSort, onSortChange,
   getRowLabel, selectOnRowClick = false, selectedKeys, defaultSelectedKeys, onSelectionChange, isRowDisabled,
@@ -102,17 +138,9 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
   // array can carry updated objects, even when the keys have not changed.
   const records = useMemo(() => rows.map(row => ({
     row,
-    cells: columns.map(column => {
-      const content = column.render(row)
-      // Unconstrained plain text can use the native cell's own line box.
-      // Keep a stable content wrapper for rich controls and column limits.
-      if (column.maxWidth == null && (typeof content === 'string' || typeof content === 'number')) {
-        return <td key={column.id} data-align={column.align} className="eu-cell-content" data-eu-selectable="">{content}</td>
-      }
-      return <td key={column.id} data-align={column.align}>
-        <div className="eu-cell-content" data-eu-selectable="" style={{ maxWidth: column.maxWidth }}>{content}</div>
-      </td>
-    }),
+    cells: columns.map(column => ({
+      id: column.id, align: column.align, maxWidth: column.maxWidth, content: column.render(row),
+    })),
   })), [rows, columns])
   // Cache the permutation separately from the rendered cells. Reverse groups,
   // never records within a tie. Source indices also keep the consumer's keys,

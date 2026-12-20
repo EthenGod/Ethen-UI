@@ -1,0 +1,254 @@
+import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Calendar, DatePicker } from '../../src/index.js'
+import { GlassCalendar, GlassDatePicker } from '../../src/glass/index.js'
+
+for (const [name, Month, Picker] of [
+  ['default', Calendar, DatePicker],
+  ['glass', GlassCalendar, GlassDatePicker],
+] as const) describe(name + ' dates', () => {
+  it('respects unavailable dates and both bounds across leap day', async () => {
+    const choose = vi.fn()
+    const user = userEvent.setup()
+    const { container } = render(<Month label="月历" defaultValue="2024-02-28" onChange={choose}
+      minValue="2024-02-25" maxValue="2024-02-29" isDateUnavailable={date => date === '2024-02-27'} />)
+    const days = Array.from(container.querySelectorAll<HTMLElement>('.eu-day:not([data-outside-month])'))
+    expect(days).toHaveLength(29)
+    expect(days[23]).toHaveAttribute('data-disabled')
+    expect(days[26]).toHaveAttribute('data-unavailable')
+    await user.click(days[26])
+    expect(choose).not.toHaveBeenCalled()
+    await user.click(days[28])
+    expect(choose).toHaveBeenCalledExactlyOnceWith('2024-02-29')
+    expect(container.querySelector('.eu-month-header button:last-child')).toBeDisabled()
+  })
+
+  it('keeps the hidden day grid idle while paging years and refreshes it for the chosen month', () => {
+    const unavailable = vi.fn((date: string) => date === '2027-02-03')
+    const { container } = render(<Month label="月历" defaultValue="2026-01-19" isDateUnavailable={unavailable} />)
+    fireEvent.click(screen.getByRole('button', { name: '2026年1月' }))
+    unavailable.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: '下一年' }))
+    expect(unavailable).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: '2月' }))
+    expect(unavailable).toHaveBeenCalledWith('2027-02-03')
+    expect(container.querySelector('.eu-day[data-unavailable]')).toHaveTextContent('3')
+  })
+
+  it('browses months without committing and limits the year view to the available range', async () => {
+    const choose = vi.fn()
+    const user = userEvent.setup()
+    const { container } = render(<Month label="月历" defaultValue="2024-01-31" onChange={choose}
+      minValue="2024-01-10" maxValue="2024-03-15" />)
+    await user.click(screen.getByRole('button', { name: '2024年1月' }))
+    expect(screen.getByRole('button', { name: '上一年' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '下一年' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '3月' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: '4月' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: '2月' }))
+    expect(choose).not.toHaveBeenCalled()
+    const last = container.querySelectorAll<HTMLElement>('.eu-day:not([data-outside-month])')[28]
+    expect(last).toHaveTextContent('29')
+    await user.click(last)
+    expect(choose).toHaveBeenCalledExactlyOnceWith('2024-02-29')
+  })
+
+  it('disables the open month grid immediately and honors updated bounds when re-enabled', () => {
+    const month = (disabled: boolean, max = '2026-12-31') =>
+      <Month label="月历" defaultValue="2026-01-12" isDisabled={disabled} maxValue={max} />
+    const { container, rerender } = render(month(false))
+    fireEvent.click(screen.getByRole('button', { name: '2026年1月' }))
+    rerender(month(true))
+    expect(container.querySelectorAll('.eu-month-options button:disabled')).toHaveLength(12)
+    rerender(month(false, '2026-03-19'))
+    expect(screen.getByRole('button', { name: '3月' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: '4月' })).toBeDisabled()
+  })
+
+  it('keeps keyboard focus in range when a year arrow or month becomes disabled', async () => {
+    const change = vi.fn()
+    const view = (min: string, max: string) => <>
+      <Month label="月历" defaultValue="2026-06-19" minValue={min} maxValue={max} onChange={change} />
+      <button type="button">外部</button>
+    </>
+    const { rerender } = render(view('2025-10-01', '2027-03-31'))
+    const button = (name: string) => screen.getByRole('button', { name })
+    button('2026年6月').focus()
+    await userEvent.keyboard('{Enter}')
+    expect(button('6月')).toHaveFocus()
+    button('下一年').focus()
+    await userEvent.keyboard('{Enter}')
+    expect(button('下一年')).toBeDisabled()
+    expect(button('3月')).toHaveFocus()
+
+    rerender(view('2026-05-08', '2026-07-22'))
+    expect(button('5月')).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(button('2026年6月')).toHaveFocus()
+    await userEvent.keyboard('{Enter}{End}')
+    expect(button('7月')).toHaveFocus()
+    button('外部').focus()
+    rerender(view('2026-06-01', '2026-06-30'))
+    expect(button('外部')).toHaveFocus()
+    expect(change).not.toHaveBeenCalled()
+  })
+
+  it('returns to the last available month when the focused leap month disappears', async () => {
+    const fixture = (locale: string) => <Month label="月历" locale={locale} value="2024-02-29" />
+    const { container, rerender } = render(fixture('he-IL-u-ca-hebrew'))
+    container.querySelector<HTMLButtonElement>('.eu-month-title')!.focus()
+    await userEvent.keyboard('{Enter}{End}')
+    const months = container.querySelectorAll('.eu-month-options button')
+    expect(months).toHaveLength(13)
+    expect(months[12]).toHaveFocus()
+
+    rerender(fixture('zh-CN'))
+    expect(screen.getByRole('button', { name: '12月' })).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('button', { name: '2024年2月' })).toHaveFocus()
+  })
+
+  it('keeps the month grid navigable when new bounds exclude the displayed year', () => {
+    const fixture = (min?: string, max?: string) => <Month label="月历" defaultValue="2026-01-12"
+      minValue={min} maxValue={max} />
+    const { rerender, container } = render(fixture())
+    fireEvent.click(screen.getByRole('button', { name: '2026年1月' }))
+    fireEvent.click(screen.getByRole('button', { name: '下一年' }))
+    rerender(fixture('2025-06-01', '2025-08-18'))
+    expect(container.querySelector('.eu-month-title')).toHaveTextContent('2025年')
+    expect(container.querySelectorAll('.eu-month-options button:enabled')).toHaveLength(3)
+    rerender(fixture('2028-11-14', '2029-04-03'))
+    expect(container.querySelector('.eu-month-title')).toHaveTextContent('2028年')
+    expect(screen.getByRole('button', { name: '11月' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: '10月' })).toBeDisabled()
+  })
+
+  it('does not cross into BC and return a different civil date from the first day', () => {
+    const { container } = render(<Month label="日期" defaultValue="0001-01-01" />)
+    const first = container.querySelector<HTMLElement>('.eu-day[data-selected]')!
+    fireEvent.keyDown(first, { key: 'ArrowLeft' })
+    expect(container.querySelector('.eu-day[data-selected]')).toBe(first)
+    expect(container.querySelector('.eu-month-header button:first-child')).toBeDisabled()
+  })
+
+  it('keeps the supplied civil date when the local calendar would clamp its year', () => {
+    const { container, rerender } = render(<form>
+      <Picker label="日期" name="opening" locale="ja-JP-u-ca-japanese" value="1800-01-01" />
+    </form>)
+    const value = () => new FormData(container.querySelector('form')!).get('opening')
+    expect(value()).toBe('1800-01-01')
+    rerender(<form><Picker label="日期" name="opening" locale="th-TH" value="9999-12-31" /></form>)
+    expect(value()).toBe('9999-12-31')
+    rerender(<form><Picker key="new" label="日期" name="opening" locale="fa-IR" defaultValue="0001-01-01" /></form>)
+    expect(value()).toBe('0001-01-01')
+  })
+
+  it('keeps month titles and cells on the same calendar, including after bound changes', () => {
+    const month = (locale: string, maxValue?: string) =>
+      <Month label="日期" locale={locale} value="2024-02-29" maxValue={maxValue} />
+    const { container, rerender } = render(month('th-TH-u-ca-buddhist'))
+    const title = () => container.querySelector('.eu-month-title')!.textContent
+    expect(title()).toContain('2567')
+    rerender(month('th-TH-u-ca-buddhist', '9999-12-31'))
+    expect(title()).toContain('2024')
+    rerender(month('zh-CN-u-ca-chinese'))
+    expect(title()).toBe('2024年2月')
+    expect(container.querySelector('.eu-day[data-selected]')).toHaveTextContent('29')
+  })
+
+  it('keeps every month reachable when the Japanese era changes in May', () => {
+    const { container } = render(<Month label="日付" locale="ja-JP-u-ca-japanese" defaultValue="2019-05-19" />)
+    const title = container.querySelector<HTMLButtonElement>('.eu-month-title')!
+    fireEvent.click(title)
+    const buttons = container.querySelectorAll<HTMLButtonElement>('.eu-month-options button')
+    expect(Array.from(buttons, button => button.textContent)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1 + '月'))
+    expect(Array.from(buttons).filter(button => button.getAttribute('aria-pressed') === 'true')).toEqual([buttons[4]])
+    fireEvent.click(buttons[3])
+    expect(title).toHaveTextContent('4月')
+    expect(container.querySelector('.eu-day[data-selected]')).toBeNull()
+    fireEvent.click(title)
+    const next = container.querySelector('.eu-month-header button:last-child')!
+    expect(next).toBeEnabled()
+    fireEvent.click(next)
+    expect(title).toHaveTextContent('令和2年')
+  })
+
+  it('prevents navigation beyond the latest four-digit civil year', () => {
+    const { container } = render(<Month label="日期" locale="en-US" defaultValue="9999-12-31" />)
+    const last = container.querySelector<HTMLElement>('.eu-day[data-selected]')!
+    expect(last).toHaveTextContent('31')
+    fireEvent.keyDown(last, { key: 'ArrowRight' })
+    expect(container.querySelector('.eu-day[data-selected]')).toBe(last)
+    expect(container.querySelector('.eu-month-header button:last-child')).toBeDisabled()
+  })
+
+  it('matches the grid and editing direction to the calendar locale inside an opposite-direction host', () => {
+    const fixture = (locale: string, dir: string) => <div dir={dir}>
+      <Month label="日历" locale={locale} value="2026-05-13" />
+      <Picker label="日期" locale={locale} value="2026-05-13" />
+    </div>
+    const { container, rerender } = render(fixture('ar-EG', 'ltr'))
+    for (const [locale, host, calendar] of [['ar-EG', 'ltr', 'rtl'], ['zh-CN', 'rtl', 'ltr']]) {
+      rerender(fixture(locale, host))
+      expect(container.querySelector('.eu-calendar')).toHaveAttribute('dir', calendar)
+      expect(container.querySelector('.eu-date-control')).toHaveAttribute('dir', calendar)
+      fireEvent.click(container.querySelector('.eu-month-title')!)
+      const months = container.querySelectorAll('.eu-month-options button')
+      fireEvent.keyDown(months[4], { key: 'ArrowRight' })
+      expect(months[calendar === 'rtl' ? 3 : 5]).toHaveFocus()
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    }
+  })
+
+  it('keeps the open month grid in the active calendar when the locale changes', () => {
+    const month = (locale: string) => <Month label="日期" locale={locale} value="2024-02-29" />
+    const { container, rerender } = render(month('th-TH-u-ca-buddhist'))
+    const title = container.querySelector<HTMLButtonElement>('.eu-month-title')!
+    fireEvent.click(title)
+    expect(title).toHaveTextContent('2567')
+    rerender(month('zh-CN'))
+    expect(title).toHaveTextContent('2024年')
+    expect(container.querySelectorAll('.eu-month-options [aria-pressed=true]')).toHaveLength(1)
+    fireEvent.click(container.querySelector('.eu-month-options button')!)
+    expect(title).toHaveTextContent('2024年1月')
+  })
+
+  it('submits civil dates unchanged across locales and clears a controlled date', () => {
+    const form = (date: string | null) => <form><Picker label="日期" locale="en-US" value={date} name="opening" isReadOnly /></form>
+    const { container, rerender } = render(form('2024-02-29'))
+    const value = () => new FormData(container.querySelector('form')!).get('opening')
+    expect(value()).toBe('2024-02-29')
+    rerender(form(null))
+    expect(value()).toBe('')
+  })
+})
+
+it('preserves one animated glyph per decimal place in localized date fields', () => {
+  const previousCSS = Object.getOwnPropertyDescriptor(window, 'CSS')
+  const previousAnimate = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'animate')
+  Object.defineProperty(window, 'CSS', { configurable: true, value: { ...window.CSS, supports: () => true } })
+  Object.defineProperty(HTMLElement.prototype, 'animate', {
+    configurable: true, value: () => ({ cancel() {}, finished: new Promise(() => {}) }),
+  })
+  try {
+    for (const [locale, digits] of [
+      ['ar-EG-u-ca-gregory-nu-arab', '٢٠'], ['zh-CN-u-nu-hanidec', '二〇'], ['en-US-u-nu-mathbold', '𝟐𝟎'],
+    ]) {
+      const field = (day: string) => <DatePicker locale={locale} label="日期" value={'2026-11-' + day} />
+      const { container, rerender, unmount } = render(field('19'))
+      rerender(field('20'))
+      const next = container.querySelector('[data-type=day] + .eu-date-ink > span:last-child')
+      expect(next, locale).toBeInTheDocument()
+      expect(Array.from(next!.children, glyph => glyph.getAttribute('data-digit')), locale).toEqual(Array.from(digits))
+      unmount()
+    }
+  } finally {
+    for (const [host, key, descriptor] of [
+      [window, 'CSS', previousCSS], [HTMLElement.prototype, 'animate', previousAnimate],
+    ] as const) {
+      if (descriptor) Object.defineProperty(host, key, descriptor)
+      else Reflect.deleteProperty(host, key)
+    }
+  }
+})

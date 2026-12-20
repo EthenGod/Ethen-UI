@@ -290,7 +290,7 @@ node scripts/check-typography.mjs http://127.0.0.1:4184/ http://127.0.0.1:4221/ 
 
 两套入口共用 `src/collections/` 的行为，各自提供颜色与材质。接口和受控边界见[组件手册](../COMPONENTS.md#操作菜单)。修改 `preview/gallery/collections.tsx` 时一起检查卡片、展开预览和可复制代码。
 
-先运行 `npm test -- tests/collections.test.tsx`，再用 `npm run test:browser` 中的 `collections-*` 检查两套展厅的键盘、窄屏触控和减动效路径。下列项目也用于人工复查中间帧。性能复验分别使用 `scripts/check-component-performance.mjs` 的 `--collections` 和 `scripts/performance/check-table.mjs`。玻璃像素用 `scripts/check-glass-optics-performance.mjs` 的 `--collections`，测量口径见[验证索引](../VALIDATION.md)。
+先运行 `npm test -- tests/collections/`，再用 `npm run test:browser` 中的 `collections-*` 检查两套展厅的键盘、窄屏触控和减动效路径。下列项目也用于人工复查中间帧。性能复验分别使用 `scripts/check-component-performance.mjs` 的 `--collections` 和 `scripts/performance/check-table.mjs`。玻璃像素用 `scripts/check-glass-optics-performance.mjs` 的 `--collections`，测量口径见[验证索引](../VALIDATION.md)。
 
 日期样例和七项性能复验只固定浏览器的日历日期，保留原生计时器、`performance.now()` 与动画帧。检查输出里的 `clock`，同一轮基线和候选都要用同一脚本、同一种时钟。复跑旧数据才用 `--collections --legacy-clock`（Playwright 时钟）。两种时钟送出的拖动帧数可能不同，不能跨口径算组件提速。
 

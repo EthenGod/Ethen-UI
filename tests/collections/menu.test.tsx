@@ -11,6 +11,71 @@ for (const [name, Menu, Trigger, Context] of [
   ['default', ActionMenu, Button, ContextMenu],
   ['glass', GlassActionMenu, GlassButton, GlassContextMenu],
 ] as const) describe(name + ' menu', () => {
+  it('keeps an empty menu closed and requires a fresh press after a refill', async () => {
+    const user = userEvent.setup()
+    const choose = vi.fn()
+    const change = vi.fn()
+    const menu = (items: typeof actions) => <Menu label="文件操作" items={items} trigger={<Trigger>文件</Trigger>}
+      onAction={choose} onOpenChange={change} />
+    const view = render(menu([]))
+    const trigger = screen.getByRole('button')
+    trigger.focus()
+    await user.keyboard('{ArrowDown}')
+    expect(trigger).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(change).not.toHaveBeenCalled()
+    view.rerender(menu(actions))
+    expect(trigger).not.toHaveAttribute('aria-disabled', 'true')
+    await user.keyboard('{ArrowDown}')
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: '保存' })).toHaveFocus())
+    view.rerender(menu([]))
+    await waitFor(() => expect(trigger).toHaveFocus())
+    expect(change.mock.calls).toEqual([[true], [false]])
+    view.rerender(menu(actions))
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(choose).not.toHaveBeenCalled()
+    await user.keyboard('{ArrowDown}{Enter}')
+    expect(choose).toHaveBeenCalledExactlyOnceWith('save')
+  })
+
+  it('notifies a controlled owner only when a visible menu empties', async () => {
+    const choose = vi.fn()
+    const change = vi.fn()
+    const menu = (items: typeof actions, open = true) => <Menu label="文件操作" items={items} trigger={<Trigger>文件</Trigger>}
+      isOpen={open} onOpenChange={change} onAction={choose} />
+    const view = render(menu([]))
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(change).not.toHaveBeenCalled()
+    view.rerender(menu(actions))
+    await screen.findByRole('menu')
+    view.rerender(menu([]))
+    view.rerender(menu([]))
+    expect(change).toHaveBeenCalledExactlyOnceWith(false)
+    expect(screen.queryByRole('menu')).toBeNull()
+    view.rerender(menu(actions))
+    await screen.findByRole('menu')
+    view.rerender(menu([], false))
+    expect(change).toHaveBeenCalledTimes(1)
+    expect(choose).not.toHaveBeenCalled()
+  })
+
+  it('releases context focus and leaves an empty target to the native menu', async () => {
+    const user = userEvent.setup()
+    const choose = vi.fn()
+    const menu = (items: typeof actions) => <Context label="文件操作" items={items} onAction={choose}>文件</Context>
+    const view = render(menu(actions))
+    const target = screen.getByRole('group')
+    target.focus()
+    await user.keyboard('{Shift>}{F10}{/Shift}')
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: '保存' })).toHaveFocus())
+    view.rerender(menu([]))
+    await waitFor(() => expect(target).toHaveFocus())
+    expect(fireEvent.contextMenu(target)).toBe(true)
+    view.rerender(menu(actions))
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(choose).not.toHaveBeenCalled()
+  })
+
   it('skips disabled commands and submits just once', async () => {
     const user = userEvent.setup()
     const choose = vi.fn()

@@ -55,7 +55,11 @@ export async function checkDataTable({ page, touch, card, click }) {
         const visible = rows.some(row => Number(getComputedStyle(row).opacity) > .8)
         if (!visible || tops.some((top, i) => i && top - tops[i - 1] < 20)) node.readable = false
       }
-      for (const move of moves) move.currentTime = 0
+      node.rowMoves = moves
+      for (const move of moves) {
+        move.pause()
+        move.currentTime = 80
+      }
     })
     observer.observe(node, { subtree: true, attributes: true, attributeFilter: ['aria-sort'] })
   }, !touch)
@@ -67,6 +71,16 @@ export async function checkDataTable({ page, touch, card, click }) {
     assert.equal(movingRows, 4)
     assert(await table.evaluate(node => node.startError < .1), 'sorting started from stale row positions')
     assert(await table.evaluate(node => node.readable), 'sorting eclipsed or stacked row labels')
+    // Hold the actual transforms while entering forced colours. Rows must
+    // settle into the new DOM order and never resume these old moves.
+    try {
+      await page.emulateMedia({ forcedColors: 'active' })
+      await expect.poll(() => table.evaluate(node => node.rowMoves.every(move => move.playState === 'idle'))).toBe(true)
+      await expect(first).toHaveText('街景32')
+    } finally {
+      await page.emulateMedia({ forcedColors: 'none' })
+      await table.evaluate(node => { delete node.rowMoves })
+    }
     await table.evaluate(node => {
       node.style.removeProperty('scale')
       for (const row of node.tBodies[0].rows) row.style.removeProperty('height')

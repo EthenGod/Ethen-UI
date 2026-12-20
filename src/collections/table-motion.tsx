@@ -1,4 +1,5 @@
 import { Component, createRef, type ReactNode } from 'react'
+import { staticMotionQuery } from '../lib/media.js'
 
 interface RowPath {
   row: HTMLTableRowElement
@@ -78,8 +79,9 @@ export class TableBody extends Component<Props, {}, Snapshot | null> {
     const body = this.body.current!
     const win = body.ownerDocument.defaultView!
     if ((this.props.column === previous.column && this.props.direction === previous.direction) ||
-        this.props.reduced || !body.animate ||
-        win.matchMedia?.('(prefers-reduced-motion: reduce), (forced-colors: active)').matches) return null
+        this.props.reduced || !body.animate) return null
+    // A host may portal the table into a different window.
+    if (win !== window && win.matchMedia?.(staticMotionQuery).matches) return null
     const before: Snapshot = new Map()
     const { origin, scale } = rowSpace(body)
     for (const row of body.rows) {

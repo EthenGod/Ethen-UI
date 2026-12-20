@@ -359,6 +359,22 @@ export async function checkDates({ page, touch, card, click, popup, contained })
     await page.keyboard.press('Escape')
     await expect(cursor).toHaveCount(0)
     await expect(heading).toHaveText('2026年10月')
+    // Turning off motion should honour a choice, unlike an explicit Escape.
+    // Freeze it in flight to prevent a slow renderer finishing it first.
+    await heading.click()
+    await expect(popup.locator('.eu-month-edge')).toHaveCount(0)
+    await freeze(55)
+    await options.nth(3).press('Enter')
+    await expect(cursor).toHaveCount(1)
+    try {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await expect(heading).toHaveText('2026年4月')
+      await expect(cursor).toHaveCount(0)
+      await expect(popup.locator('.eu-month-edge')).toHaveCount(0)
+      await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2026-12-18')
+    } finally {
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+    }
     await heading.click()
     await options.last().click()
     await expect(heading).toHaveText('2026年12月')

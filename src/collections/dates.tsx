@@ -10,7 +10,7 @@ import { DatePicker as AriaPicker, DateInput, DateSegment, FieldError, Group, La
 import { Dialog } from 'react-aria-components/Dialog'
 import { DateFieldStateContext, type DateSegmentProps } from 'react-aria-components/DateField'
 import { useWheelStep } from '../lib/wheel-step.js'
-import { ThemeMotionContext } from '../lib/theme-motion.js'
+import { useStaticMotion } from '../lib/theme-motion.js'
 import { useDateValues } from './date-values.js'
 import { useDateDigits } from './date-digits.js'
 import { useDayMotion } from './day-motion.js'
@@ -87,7 +87,7 @@ function Month() {
   const previous = useRef(view)
   const lastYear = useRef(year)
   const yearSlides = useRef<Animation[]>([])
-  const reduced = useContext(ThemeMotionContext)
+  const reduced = useStaticMotion()
   const header = useRef<HTMLElement>(null)
   const choices = useRef<HTMLDivElement>(null)
   const focusMonth = useRef(false)
@@ -98,7 +98,7 @@ function Month() {
   const parts = useMemo(() => formatter.formatToParts(view.toDate('UTC')), [formatter, view])
   const title = parts.map(part => part.value).join('')
   const selected = state.value?.toString()
-  const travel = useMonthTravel(title, selected, state.isDisabled, state.minValue?.toString(), state.maxValue?.toString())
+  const travel = useMonthTravel(title, selected, reduced, state.isDisabled, state.minValue?.toString(), state.maxValue?.toString())
   const zh = locale.startsWith('zh')
   const outside = (first: CalendarDate, last: CalendarDate) =>
     !!((state.minValue && last.compare(state.minValue) < 0) || (state.maxValue && first.compare(state.maxValue) > 0))
@@ -137,8 +137,8 @@ function Month() {
     else if (sign) calendar.dataset.paging = year ? 'year' : 'month'
     if (sign) calendar.style.setProperty('--eu-month-step', String(sign))
   }, [view, year])
-  const reveal = useMonthReveal(header, choosing, selected)
-  useDayMotion(header, selected, title)
+  const reveal = useMonthReveal(header, choosing, selected, reduced)
+  useDayMotion(header, selected, title, reduced)
   // The same months remain visible across years. Keep their nodes, so
   // reversing mid-page can continue both position and selection opacity.
   useLayoutEffect(() => {
@@ -150,8 +150,7 @@ function Month() {
     const from = interrupted && labels?.length && !reduced ? getComputedStyle(labels[0]).translate : 'none'
     for (const slide of yearSlides.current) slide.cancel()
     yearSlides.current = []
-    if (!year || !prior || !grid?.animate || !labels || reduced ||
-      window.matchMedia?.('(prefers-reduced-motion: reduce), (forced-colors: active)').matches) return
+    if (!year || !prior || !grid?.animate || !labels || reduced) return
     const step = Math.sign(year.compare(prior)) * (direction === 'rtl' ? -1 : 1)
     if (!step) return
     yearSlides.current = Array.from(labels, label => label.animate([

@@ -1,6 +1,6 @@
-import { useContext, useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { localPixels } from './date-space.js'
-import { ThemeMotionContext } from '../lib/theme-motion.js'
+import { useStaticMotion } from '../lib/theme-motion.js'
 
 // The real text stays in place. Only the aria-hidden ink moves.
 function line(host: HTMLElement, value: string, reuse?: HTMLElement | null) {
@@ -27,7 +27,7 @@ function sample(row: Element, origin: DOMRect | null, unit: number) {
 }
 
 export function useDateDigits(text: string, figures: 'proportional' | 'tabular' = 'proportional') {
-  const reduced = useContext(ThemeMotionContext)
+  const reduced = useStaticMotion()
   const ref = useRef<HTMLSpanElement>(null)
   const previous = useRef(text)
   const playing = useRef<Animation[]>([])
@@ -44,7 +44,7 @@ export function useDateDigits(text: string, figures: 'proportional' | 'tabular' 
     previous.current = text
     if (!host) return
     if (reduced || before === text || !/^\d+$/.test(before) || !/^\d+$/.test(text) ||
-      !host.animate || !CSS.supports('selector(:has(*))') || window.matchMedia?.('(prefers-reduced-motion: reduce), (forced-colors: active)').matches) {
+      !host.animate || !CSS.supports('selector(:has(*))')) {
       stop()
       host.replaceChildren()
       spare.current = null

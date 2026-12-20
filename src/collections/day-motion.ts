@@ -1,6 +1,5 @@
-import { useContext, useLayoutEffect, useRef, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { localPixels } from './date-space.js'
-import { ThemeMotionContext } from '../lib/theme-motion.js'
 
 // Cache the selected day in calendar coordinates before another month
 // replaces its week rows. Use fractions so a scaling popover has no effect.
@@ -18,8 +17,7 @@ function dayTile(node: HTMLSpanElement, calendar: HTMLElement) {
 
 // Slide only the selection surface. The date text and today's dot stay put.
 // The popup can finish the same motion during its non-interactive exit.
-export function useDayMotion(header: RefObject<HTMLElement | null>, value: string | undefined, title: string) {
-  const reduced = useContext(ThemeMotionContext)
+export function useDayMotion(header: RefObject<HTMLElement | null>, value: string | undefined, title: string, reduced: boolean) {
   const interrupted = useRef<{ x: number; y: number; opacity: string } | null>(null)
   const last = useRef<{ node: HTMLSpanElement; month: string; tile: ReturnType<typeof dayTile> } | null>(null)
   useLayoutEffect(() => {
@@ -31,8 +29,7 @@ export function useDayMotion(header: RefObject<HTMLElement | null>, value: strin
     last.current = calendar && next && !next.closest('[inert]') && !reduced ? {
       node: next, month: title, tile: dayTile(next, calendar),
     } : null
-    if (!calendar || !prior || reduced || calendar.querySelector('.eu-month-options') ||
-      window.matchMedia?.('(prefers-reduced-motion: reduce), (forced-colors: active)').matches) return
+    if (!calendar || !prior || reduced || calendar.querySelector('.eu-month-options')) return
     // Only move between dates within the same month. The previous calendar
     // row may have been reused at a different height by the next month.
     if (prior.month !== title) {

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AnimatedNumber, BorderBeam, ContentTransition, MotionProvider, Reveal, StaggerList, useReducedMotionPreference } from '../src/motion/index.js'
 import { GlassTheme } from '../src/glass/index.js'
 import { Theme } from '../src/theme.js'
+import { useStaticMotion } from '../src/lib/theme-motion.js'
 
 beforeEach(() => {
   Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: (media: string) => ({ media, matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }) })
@@ -23,7 +24,7 @@ function mediaPreferences() {
       act(() => { media.matches = matches; for (const notify of media.listeners) notify() })
     },
     // Motion also owns a process-wide preference listener; count this kit's per-mount query.
-    activeListeners: () => queries.get('(prefers-reduced-motion: reduce)')?.listeners.size ?? 0,
+    activeListeners: (query = '(prefers-reduced-motion: reduce)') => queries.get(query)?.listeners.size ?? 0,
   }
 }
 
@@ -104,6 +105,29 @@ describe('optional motion', () => {
     await waitFor(() => expect(screen.getByTestId('revealed')).not.toHaveStyle({ opacity: '0' }))
     view.unmount()
     expect(media.activeListeners()).toBe(0)
+  })
+
+  it('shares and releases the collection motion query across roots and live preference changes', () => {
+    const media = mediaPreferences()
+    function State() {
+      return <output>{useStaticMotion() ? '静止' : '动态'}</output>
+    }
+    const query = '(prefers-reduced-motion: reduce), (forced-colors: active)'
+    const first = render(<State />)
+    const second = render(<GlassTheme effects={false}><State /><State /></GlassTheme>)
+    expect(media.activeListeners(query)).toBe(1)
+    media.change(query, true)
+    expect(screen.getAllByText('静止')).toHaveLength(3)
+    first.unmount()
+    media.change(query, false)
+    expect(screen.getAllByText('动态')).toHaveLength(2)
+    second.rerender(<GlassTheme effects={false} motion="reduced"><State /><State /></GlassTheme>)
+    expect(screen.getAllByText('静止')).toHaveLength(2)
+    expect(media.activeListeners(query)).toBe(0)
+    second.rerender(<GlassTheme effects={false}><State /></GlassTheme>)
+    expect(media.activeListeners(query)).toBe(1)
+    second.unmount()
+    expect(media.activeListeners(query)).toBe(0)
   })
 
   it('removes the outgoing state synchronously with motion reduced', () => {

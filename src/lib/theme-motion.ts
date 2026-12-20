@@ -1,5 +1,5 @@
 import { createContext, useContext, useLayoutEffect, useRef } from 'react'
-import { useSystemReducedMotion } from './media.js'
+import { useSystemReducedMotion, useSystemStaticMotion } from './media.js'
 
 // Only the motion preference crosses theme boundaries. Colors, density and
 // portal roots still belong to each theme, including nested themes of one kind.
@@ -9,6 +9,14 @@ export function useThemeReducedMotion(requested: boolean) {
   const inherited = useContext(ThemeMotionContext)
   const system = useSystemReducedMotion(!requested && !inherited)
   return requested || inherited || system
+}
+
+// Scripted cell and digit transitions must respect the same gates as CSS,
+// including a preference change while an animation is in progress.
+export function useStaticMotion() {
+  const reduced = useContext(ThemeMotionContext)
+  const system = useSystemStaticMotion(!reduced)
+  return reduced || system
 }
 
 // A zero duration stops future transitions. Complete ones already running

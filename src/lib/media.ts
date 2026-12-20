@@ -30,3 +30,5 @@ function mediaPreference(query: string) {
 
 export const useSystemDark = mediaPreference('(prefers-color-scheme: dark)')
 export const useSystemReducedMotion = mediaPreference('(prefers-reduced-motion: reduce)')
+export const staticMotionQuery = '(prefers-reduced-motion: reduce), (forced-colors: active)'
+export const useSystemStaticMotion = mediaPreference(staticMotionQuery)

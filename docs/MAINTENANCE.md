@@ -288,6 +288,8 @@ node scripts/check-typography.mjs http://127.0.0.1:4184/ http://127.0.0.1:4221/ 
 
 先运行 `npm test -- tests/collections.test.tsx`，再用 `npm run test:browser` 中的 `collections-*` 检查两套展厅的键盘、窄屏触控和减动效路径。下列项目也用于人工复查中间帧。性能复验分别使用 `scripts/check-component-performance.mjs` 的 `--collections` 和 `scripts/performance/check-table.mjs`。玻璃像素用 `scripts/check-glass-optics-performance.mjs` 的 `--collections`，测量口径见[验证索引](../VALIDATION.md)。
 
+脚本驱动的行、日格、月格和数字动画共用 `useStaticMotion`，跟随主题、系统减动和强制颜色。动画中途开启任一静态设置时，立刻显示已提交的结果。试在选框移向另一月时切换设置，有效点击要进入目标月，已被取消、禁用或超出新范围的目标不能生效。恢复动态时不补播旧动画。测系统切换时等待媒体查询实际发出变化通知，不能假定固定帧数。
+
 ### 操作菜单
 
 - 先滚动到照片，依次试更多按钮、右键和 Shift + F10。在有边框、缩放和内部滚动的容器里，右键落点应和弹层锚点一致。菜单向上、向下打开时各试中途按 Escape、回焦和重开。

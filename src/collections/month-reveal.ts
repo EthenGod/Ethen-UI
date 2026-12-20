@@ -1,6 +1,5 @@
-import { useContext, useLayoutEffect, useRef, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { localPixels } from './date-space.js'
-import { ThemeMotionContext } from '../lib/theme-motion.js'
 
 type Origin = {
   folding: boolean
@@ -33,13 +32,10 @@ function fit(from: DOMRect, to: DOMRect, unit: ReturnType<typeof localPixels>, f
   return `translate(${dx}px,${dy}px) scale(${sx},${sy})`
 }
 
-const instant = () => window.matchMedia?.('(prefers-reduced-motion: reduce), (forced-colors: active)').matches
-
 // Keep the real month buttons above the inert days until the selection
 // reaches its destination. A second choice can then take over mid-flight.
-export function useMonthTravel(title: string, value: string | undefined, disabled: boolean, min?: string, max?: string) {
-  const reduced = useContext(ThemeMotionContext)
-  const pending = useRef<{ move: Animation; marker: HTMLElement } | null>(null)
+export function useMonthTravel(title: string, value: string | undefined, reduced: boolean, disabled: boolean, min?: string, max?: string) {
+  const pending = useRef<{ move: Animation; marker: HTMLElement; finish: () => void } | null>(null)
   function cancel() {
     if (!pending.current) return
     const { move, marker } = pending.current
@@ -49,12 +45,17 @@ export function useMonthTravel(title: string, value: string | undefined, disable
     marker.parentElement?.removeAttribute('data-moving')
     marker.remove()
   }
-  useLayoutEffect(() => cancel, [title, value, reduced, disabled, min, max])
+  useLayoutEffect(() => cancel, [title, value, disabled, min, max])
+  // Disabling motion commits a still-valid choice immediately. A changed
+  // range, value, disabled state or view has already cancelled it above.
+  useLayoutEffect(() => {
+    if (reduced) pending.current?.finish()
+  }, [reduced])
 
   function choose(button: HTMLButtonElement, open: () => void) {
     const grid = button.parentElement!
     const selected = grid.querySelector('button[aria-pressed=true]')
-    if (!button.animate || reduced || instant() || (!pending.current && selected === button)) {
+    if (!button.animate || reduced || (!pending.current && selected === button)) {
       cancel()
       open()
       return
@@ -84,26 +85,27 @@ export function useMonthTravel(title: string, value: string | undefined, disable
     const move = marker.animate([
       { transform, opacity: alpha }, { transform: 'none', opacity: '1' },
     ], { duration: previous ? 135 : 155, easing: 'cubic-bezier(.24,.65,.25,1)', fill: 'both' })
-    pending.current = { move, marker }
-    move.onfinish = () => {
+    const finish = () => {
       if (pending.current?.move !== move) return
       if (!button.isConnected || button.disabled || button.closest('[data-exiting]')) return cancel()
       // Keep the last frame painted until React commits the new grid.
+      move.onfinish = null
       open()
     }
+    pending.current = { move, marker, finish }
+    move.onfinish = finish
   }
   return { choose, cancel }
 }
 
 // The title and the year grid use the same two endpoints in either direction.
 // Capture before React changes the title, including a partially travelled label.
-export function useMonthReveal(header: RefObject<HTMLElement | null>, choosing: boolean, value: string | undefined) {
-  const reduced = useContext(ThemeMotionContext)
+export function useMonthReveal(header: RefObject<HTMLElement | null>, choosing: boolean, value: string | undefined, reduced: boolean) {
   const origin = useRef<Origin | null>(null)
   useLayoutEffect(() => {
     const source = origin.current
     origin.current = null
-    if (!source || reduced || instant()) return
+    if (!source || reduced) return
     const bar = header.current
     const calendar = bar?.parentElement
     const grid = calendar?.querySelector<HTMLElement>('.eu-month-grid')
@@ -192,7 +194,7 @@ export function useMonthReveal(header: RefObject<HTMLElement | null>, choosing: 
   }, [header, reduced, choosing, value])
 
   return (button?: HTMLButtonElement) => {
-    if (reduced || instant()) return
+    if (reduced) return
     const bar = header.current
     const calendar = bar?.parentElement
     const grid = calendar?.querySelector<HTMLElement>('.eu-month-grid')

@@ -1,8 +1,8 @@
 'use client'
 
-import { memo, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { TableBody } from './table-motion.js'
-import { ThemeMotionContext } from '../lib/theme-motion.js'
+import { useStaticMotion } from '../lib/theme-motion.js'
 
 export interface DataColumn<Row> {
   id: string
@@ -129,7 +129,7 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
     }
     return { ascending, descending }
   }, [rows, compare])
-  const reduced = useContext(ThemeMotionContext)
+  const reduced = useStaticMotion()
   const selected = new Set(selectedKeys ?? localKeys)
   function toggle(keys: string[], remove: boolean) {
     const next = new Set(selected)

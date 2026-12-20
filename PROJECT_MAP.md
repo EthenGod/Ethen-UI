@@ -32,6 +32,7 @@
 | scripts/stage-gallery.mjs | 按构建记录准备两站静态文件并核对实际下载包 |
 | src/index.ts、src/components/index.ts | 默认风格公共入口、HeroUI 与默认组合 |
 | src/components/heroui.css、tests/style-entries.test.ts | 默认控件使用的 HeroUI 样式入口与引用检查 |
+| src/lib/media.ts、theme-motion.ts | 共享系统偏好订阅、主题减动与集合组件的静态动效判断 |
 | src/collections/menu.tsx、menu-press.ts、popup.tsx | 两套菜单的触发、拖动交接、命令与弹层生命周期 |
 | src/collections/table.tsx、table-motion.tsx | 列、双向稳定排序与选择，行重排前后测量和动画 |
 | src/collections/dates.tsx、date-values.ts、date-space.ts、date-digits.ts、day-motion.ts、month-reveal.ts | 公历值与本地历法、局部坐标、数字淡换、日格与月份切换 |

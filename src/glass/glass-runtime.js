@@ -6,25 +6,7 @@ import { menuDrags, subscribeDragMoves, subscribePointerMoves } from './pointer-
 import { imageWords, littleEndian, packRGBA, peakRefraction, renderNormals } from './glass-raster.js'
 import { normalMapsFor } from './normal-maps.js'
 import { mountSwitchWash } from './switch-wash.js'
-
-// React moves keyed table rows in their original tbody. Do not rescan a
-// subtree already registered with this root. A new row, a transfer across
-// bodies, and separate mutations inside any moved row still get processed.
-function reorderedRows(changes) {
-  let moved, added
-  for (const change of changes) {
-    if (change.target.localName !== 'tbody') continue
-    for (const node of change.removedNodes) {
-      if (node.localName === 'tr' && node.parentNode === change.target && !added?.has(node)) {
-        (moved ??= new Set()).add(node)
-      }
-    }
-    // A row inserted and immediately moved for the first time still needs
-    // registration. Child mutations have their own records.
-    for (const node of change.addedNodes) if (!moved?.has(node)) (added ??= new Set()).add(node)
-  }
-  return moved
-}
+import { surfaceChanges } from './surface-changes.js'
 
 // Mount independent surface maps and input feedback for one theme container.
 let nextFilterId = 0
@@ -404,20 +386,19 @@ export function mountGlass(root, animate = true) {
     }
     const opticsSelector = glassSelector + ',.dk-picker-size'
     root.querySelectorAll(opticsSelector).forEach(register)
-    optics = { pressure }
-    watch(root, { childList: true, subtree: true, attributeFilter: ['data-variant'] }, (changes) => {
-      const moved = reorderedRows(changes)
+    optics = { pressure, update }
+    function update(changes) {
       for (const change of changes) {
         // A button can keep its DOM node and focus while its material changes.
         if (change.type === 'attributes') {
           const el = change.target
-          if (!el.matches('.dk-button')) continue
+          if (change.attributeName !== 'data-variant' || !el.matches('.dk-button')) continue
           if (el.matches(glassSelector)) register(el)
           else unregister(el)
           continue
         }
         for (const node of change.addedNodes) {
-          if (!(node instanceof HTMLElement) || moved?.has(node)) continue
+          if (!(node instanceof HTMLElement)) continue
           if (node.matches(opticsSelector)) register(node)
           if (node.childElementCount) node.querySelectorAll(opticsSelector).forEach(register)
         }
@@ -426,7 +407,7 @@ export function mountGlass(root, animate = true) {
       if (!changes.some(change => change.removedNodes.length)) return
       for (const el of records.keys())
         if (!owns(el) || !root.contains(el)) unregister(el)
-    })
+    }
     cleanup.push(() => {
       observer.disconnect()
       cancelAnimationFrame(pressureFrame)
@@ -1084,13 +1065,20 @@ export function mountGlass(root, animate = true) {
   })
   on(reduced, 'change', () => clearMotion())
   let switchWash
-  watch(root, { childList: true, subtree: true, attributeFilter: ['data-held'] }, (changes) => {
+  // Optics and switch masks see the same row reorders. Share the child
+  // mutation records and classify each move only once within this root.
+  const attributeFilter = optics ? ['data-held', 'data-variant'] : ['data-held']
+  watch(root, { childList: true, subtree: true, attributeFilter }, (records) => {
+    const changes = surfaceChanges(records)
+    if (!changes.length) return switchWash?.invalidate()
+    optics?.update(changes)
+    if (changes.every(change => change.attributeName === 'data-variant')) return
     // Scrolling can release a stationary command without a pointermove.
     // Retire its spring, keeping the drag live for a deliberate re-entry.
     const command = gesture?.menuTarget
     if (command && changes.some(c => c.attributeName === 'data-held' && c.target === command) &&
         command.matches('.eu-command:not([data-held])')) endMotion(null, true)
-    switchWash?.update(changes, reorderedRows(changes))
+    switchWash?.update(changes)
     if (!changes.some((change) => change.removedNodes.length)) return
     pointer?.prune()
     if (!states.size) return

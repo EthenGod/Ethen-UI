@@ -86,11 +86,11 @@ export function mountSwitchWash(root, wash, size, owns, queue) {
     if (node.childElementCount) node.querySelectorAll(trackSelector).forEach(callback)
   }
   visit(root, add)
-  function update(records, moved) {
+  function update(records) {
     for (const record of records) {
       if (record.target instanceof Element && record.target.matches(trackSelector)) add(record.target)
-      for (const node of record.addedNodes) if (!moved?.has(node)) visit(node, add)
-      for (const node of record.removedNodes) if (!moved?.has(node)) visit(node, track => {
+      for (const node of record.addedNodes) visit(node, add)
+      for (const node of record.removedNodes) visit(node, track => {
         if (!owns(track) || !track.isConnected) remove(track)
       })
     }

@@ -10,6 +10,7 @@ import {
   type ButtonProps as AriaButtonProps, type TooltipProps as AriaTooltipProps,
 } from 'react-aria-components'
 import { ButtonContext } from 'react-aria-components/Button'
+import { guardDisabledSwitch } from '../lib/switch-guard.js'
 import { useButtonActions } from '../lib/button-actions.js'
 import { OverlayScrollLock, useDialogEntryEscape, useOverlayInput } from '../lib/overlay-input.js'
 import { usePortalReady } from '../lib/portal-host.js'
@@ -356,7 +357,7 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       stopMoving()
     }
   }, [])
-  return <AriaSwitch ref={control} id={id} aria-label={label} isSelected={checked} defaultSelected={defaultChecked}
+  return <AriaSwitch ref={control} id={id} onPointerDownCapture={guardDisabledSwitch} aria-label={label} isSelected={checked} defaultSelected={defaultChecked}
     onChange={onCheckedChange} isDisabled={disabled || pending} name={name} value={value}
     aria-busy={pending || undefined} className={classes('eu-glass-switch', className)}>
     {state => <span className="dk-switch" data-checked={state.isSelected || undefined}

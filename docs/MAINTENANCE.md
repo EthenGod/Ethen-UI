@@ -158,6 +158,8 @@ Theme 与 GlassTheme 各自通过 PortalProvider 将浮层放入当前主题根�
 
 上述生命周期须结合实际样式与目标浏览器检查，jsdom 不能验证折射帧、GPU 表现或真实 WebKit 行为。HeroUI 禁用/等待样式含 pointer-events:none，无样式测试里人为构造的指针路径可能在浏览器中不可达；原生和键盘禁用测试之外，还需检查恢复后的首击。
 
+多个主题根共用系统明暗和动效偏好。每种查询只注册一个变化监听器，用另一个 `MediaQueryList` 读取实时值。复查系统变化与其中一个根重新渲染同时发生时，其他根也收到更新。最后一个订阅者离开时释放监听器和查询引用。
+
 一个节点的同一动画属性只由一个机制管理。连续效果响应系统和应用偏好，在隐藏、离屏或卸载时停止并清理监听与观察器。`GlassTheme effects={false}` 关闭可选光学/输入运行时，保留静态 CSS 材质；减少动画保留可操作结果。
 
 增强选择器的菜单与外部选择框独立交互，不支持 base-select 时保留原生选择器。两枚结构 hr 默认使用 inline display:none；不能重新添加 hidden 属性，避免 Tailwind preflight 的 important 隐藏规则压住支持分支的镜片。尺寸层仍需隐藏视觉内容并保留 aria-hidden。光学与增强下拉依赖目标浏览器，未经实际验收不能取消 glass 的 experimental 标记。

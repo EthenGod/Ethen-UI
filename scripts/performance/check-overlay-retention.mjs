@@ -6,8 +6,11 @@ import { setCalendarDate } from '../collections/calendar-clock.mjs'
 // Run outside timing tests. Collecting garbage and inspecting the DOM change
 // the very timings we measure in check-component-performance.mjs.
 const { baseline: base, candidate, count, values } = comparisonArgs({
-  runs: 12, minimum: 4, options: { switch: { type: 'boolean', default: false } },
+  runs: 12, minimum: 4, options: {
+    switch: { type: 'boolean', default: false }, hover: { type: 'boolean', default: false },
+  },
 })
+assert(!values.hover || !values.switch, 'Choose --hover or --switch')
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
 const checkpoints = new Set([2, Math.ceil(count / 2), count])
 
@@ -43,6 +46,31 @@ async function switchGalleries(page, cdp) {
   return samples
 }
 
+// Moving the pointer after Escape would redraw the light and mask a stale
+// dialog reference. Inspect weak references without asking DevTools to
+// enumerate detached trees, which can itself pin the most recent dialog.
+async function dismissHoveredCalendar(page, cdp, calendar, popup) {
+  const samples = []
+  await page.evaluate(() => { window.oldPopups = [] })
+  for (let round = 1; round <= count; round++) {
+    await calendar.click()
+    await popup.locator('.eu-month-header button').last().hover()
+    await popup.evaluate(el => {
+      window.oldPopups.push(new WeakRef(el))
+      return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    })
+    await page.keyboard.press('Escape')
+    await expect(popup).toHaveCount(0)
+    if (!checkpoints.has(round)) continue
+    await page.waitForTimeout(500)
+    const counters = await collect(cdp)
+    const retainedPopups = await page.evaluate(() =>
+      window.oldPopups.filter(ref => ref.deref()?.isConnected === false).length)
+    samples.push({ round, ...counters, retainedPopups })
+  }
+  return samples
+}
+
 async function run(root, style) {
   const page = await browser.newPage({
     viewport: { width: 1143, height: 1261 }, colorScheme: 'dark', reducedMotion: 'no-preference',
@@ -54,7 +82,7 @@ async function run(root, style) {
     url.searchParams.set('mode', 'dark')
     await page.addInitScript(setCalendarDate, '2026-12-19T10:00:00Z')
     // Count repeated PNG work without retaining a reference to any canvas.
-    if (style !== 'switch') await page.addInitScript(() => {
+    if (style !== 'switch' && !values.hover) await page.addInitScript(() => {
       const encode = HTMLCanvasElement.prototype.toDataURL
       let encodes = 0
       HTMLCanvasElement.prototype.toDataURL = function (...args) {
@@ -76,6 +104,7 @@ async function run(root, style) {
     await calendar.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }))
     await page.evaluate(() => document.fonts.ready)
     await page.waitForTimeout(600)
+    if (values.hover) return await dismissHoveredCalendar(page, cdp, calendar, popup)
     const startupEncodes = await page.evaluate(() => window.readCanvasEncodes())
     await cdp.send('DOM.enable')
     const samples = []

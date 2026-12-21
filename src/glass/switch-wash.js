@@ -11,10 +11,15 @@ export function mountSwitchWash(root, wash, size, owns, queue) {
   const tracks = new Map()
   const visible = new Set()
   const hostCounts = new Map()
-  let bounds = [], dirty = true, maskCount = 0, sizes = '', positions = ''
+  const bounds = []
+  let dirty = true, maskCount = 0, sizes = '', positions = ''
   let paintedBoundary = null
 
   function invalidate() {
+    // A keyboard dismissal can stop the light without another paint.
+    // Release any cached dialog and detached lenses on invalidation.
+    paintedBoundary = null
+    bounds.length = 0
     dirty = true
     if (tracks.size || maskCount) queue()
   }
@@ -94,13 +99,13 @@ export function mountSwitchWash(root, wash, size, owns, queue) {
         if (!owns(track) || !track.isConnected) remove(track)
       })
     }
-    if (tracks.size || bounds.length) invalidate()
+    invalidate()
   }
 
   function measure(boundary) {
     dirty = false
     paintedBoundary = boundary
-    bounds = []
+    bounds.length = 0
     for (const track of visible) {
       if (track.closest(boundarySelector) !== boundary || track.closest('[inert],[hidden],[aria-hidden=true]')) continue
       const rect = track.getBoundingClientRect()

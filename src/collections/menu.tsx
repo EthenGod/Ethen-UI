@@ -30,7 +30,7 @@ function Commands({ label, items, onAction, close, exiting }: Actions & { close?
   // The action may immediately change its own label. Keep the outgoing command
   // visible until the popup closes, without delaying the action itself.
   const menu = useRef<HTMLDivElement>(null)
-  const { previous, cancelRelease } = useMenuPress(menu)
+  const { follow, cancelRelease } = useMenuPress(menu, exiting)
   const visible = useRef(items)
   useLayoutEffect(() => { if (!exiting) visible.current = items }, [exiting, items])
   const commands = exiting ? visible.current : items
@@ -48,16 +48,7 @@ function Commands({ label, items, onAction, close, exiting }: Actions & { close?
     }}>
     {commands.map(item => <MenuItem key={item.id} id={item.id} textValue={item.label}
       onFocus={event => {
-        // Follow adjacent commands only. Home / End can span a scrolled menu.
-        if (exiting) return
-        const row = event.currentTarget
-        if (!(row instanceof HTMLElement)) return
-        const prior = previous.current
-        const offset = prior?.isConnected ? prior.offsetTop - row.offsetTop : 0
-        const follow = offset !== 0 && (prior === row.previousElementSibling || prior === row.nextElementSibling)
-        row.toggleAttribute('data-follow', follow)
-        if (follow) row.style.setProperty('--eu-command-from', offset + 'px')
-        previous.current = row
+        if (!exiting && event.currentTarget instanceof HTMLElement) follow(event.currentTarget)
       }}
       onPointerMove={event => {
         // A keyboard move can leave the pointer inside the previous item.

@@ -390,7 +390,7 @@
 }
 @property --eu-command-travel { syntax:"<length>"; inherits:false; initial-value:0px; }
 @keyframes eu-command-follow {
-  from { translate:0 var(--eu-command-from,0px); }
+  from { transform:var(--eu-command-from,none); }
 }
 @keyframes eu-sort-in { from { opacity:0; translate:0 var(--eu-sort-enter,-3px); } }
 @keyframes eu-collection-in { from { opacity:0; scale:.975; } }
@@ -464,6 +464,10 @@
   }
   .eu-command:where([data-focused][data-follow]):where(:hover,[data-focus-visible],[data-held])::before {
     transition-property:outline-color;
+  }
+  /* Keep the position readable through pointerout and focusout until
+     the next command takes over. Only the active wash gets colour. */
+  .eu-command:where([data-follow])::before {
     animation:eu-command-follow 145ms cubic-bezier(.2,.7,.3,1);
   }
   .eu-day > span::before, .eu-date-part::before, :is(.eu-command-content > span,.eu-data-table tbody tr,.eu-date-control,.eu-date-open > span,.eu-date-part,.eu-column-sort,.eu-column-sort svg,.eu-month-header button,.eu-month-options button) {

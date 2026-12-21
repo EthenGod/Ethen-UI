@@ -2,16 +2,22 @@ import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { observePosition } from '../lib/observe-position.js'
 import { pointerBeyondViewport, pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
 
+function clearFollow(row: HTMLElement) {
+  if (!row.hasAttribute('data-follow')) return
+  row.removeAttribute('data-follow')
+  row.style.removeProperty('--eu-command-from')
+}
+
 // A mouse press can start on the opener, which lives outside the menu portal.
 // Leaving the list allows re-entry. Leaving the window cancels this press.
-export function useMenuPress(menu: RefObject<HTMLElement | null>) {
+export function useMenuPress(menu: RefObject<HTMLElement | null>, exiting: boolean) {
   const previous = useRef<HTMLElement | null>(null)
   const cancelRelease = useRef(false)
   useLayoutEffect(() => {
     const list = menu.current
     const doc = list?.ownerDocument
     const win = doc?.defaultView
-    if (!list || !doc || !win) return
+    if (exiting || !list || !doc || !win) return
     let interrupted = false
     let held: HTMLElement | null = null
     // Scrolling or rerendering an open menu can move an item without
@@ -42,9 +48,13 @@ export function useMenuPress(menu: RefObject<HTMLElement | null>) {
       held.removeAttribute('data-held')
       held = null
     }
+    const forget = () => {
+      if (previous.current) clearFollow(previous.current)
+      previous.current = null
+    }
     const interrupt = () => {
       release()
-      previous.current = null
+      forget()
       interrupted = true
     }
     const reset = () => {
@@ -78,9 +88,7 @@ export function useMenuPress(menu: RefObject<HTMLElement | null>) {
       const to = rowFor(event.relatedTarget)
       if (!from || from === to) return
       if (from === held) release()
-      from.removeAttribute('data-follow')
-      from.style.removeProperty('--eu-command-from')
-      if (!to) previous.current = null
+      if (!to) forget()
     }
     const controller = new win.AbortController()
     const options = { capture: true, signal: controller.signal }
@@ -124,7 +132,36 @@ export function useMenuPress(menu: RefObject<HTMLElement | null>) {
     doc.addEventListener('pointercancel', event => { if (event.isPrimary) interrupt() }, options)
     win.addEventListener('blur', interrupt, { signal: controller.signal })
     doc.addEventListener('visibilitychange', () => { if (doc.hidden) interrupt() }, options)
-    return () => { controller.abort(); release() }
-  }, [menu])
-  return { previous, cancelRelease }
+    // The portal can return without a fresh mount. Its old slide must
+    // not replay when the outgoing pseudo-element is restored.
+    return () => {
+      controller.abort()
+      release()
+      forget()
+      cancelRelease.current = false
+    }
+  }, [menu, exiting])
+  function follow(row: HTMLElement) {
+    const prior = previous.current
+    previous.current = row
+    if (!prior || row === prior) return
+    // Home and End can cross an entire scrolled menu. Only hand off
+    // between neighbours, starting where the wash is actually painted.
+    if (prior !== row.previousElementSibling && prior !== row.nextElementSibling) return clearFollow(prior)
+    const wash = getComputedStyle(prior, '::before')
+    const pose = wash.animationName === 'eu-command-follow' && wash.transform !== 'none'
+      ? new DOMMatrixReadOnly(wash.transform) : null
+    const y = prior.offsetTop - row.offsetTop + (prior.offsetHeight - row.offsetHeight) / 2 + (pose?.m42 ?? 0)
+    // A wrapped label can be taller than the entire remaining menu.
+    // Match both edges without stretching the label or the hit area.
+    const from = parseFloat(wash.height) * (pose?.m22 ?? 1)
+    const to = parseFloat(getComputedStyle(row, '::before').height)
+    const scale = from > 0 && to > 0 ? from / to : 1
+    clearFollow(prior)
+    if (y || scale !== 1) {
+      row.style.setProperty('--eu-command-from', `translateY(${y}px) scaleY(${scale})`)
+      row.setAttribute('data-follow', '')
+    }
+  }
+  return { follow, cancelRelease }
 }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { holdExit, resumePopup } from './popup.mjs'
 import { setCalendarDate } from './calendar-clock.mjs'
 
 export async function checkDates({ page, touch, card, click, popup, contained }) {
@@ -472,26 +473,7 @@ export async function checkDates({ page, touch, card, click, popup, contained })
   await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2026-12-19')
   await click(calendarIcon)
   await expect(popup).toBeVisible()
-  // Hold only the shell so even a slow browser can reuse the same portal
-  // after a day has finished moving. Descendants keep their normal timing.
-  const holdExit = () => popup.evaluate(async el => {
-    await Promise.allSettled(el.getAnimations().map(a => a.finished))
-    el.dataset.resuming = ''
-    el.style.setProperty('animation-duration', '5s', 'important')
-    el.style.setProperty('transition-duration', '5s', 'important')
-  })
-  const resume = async () => {
-    await expect(popup).toHaveAttribute('data-exiting')
-    await click(calendarIcon)
-    await expect(popup).toHaveAttribute('data-resuming')
-    await expect(popup).not.toHaveAttribute('data-exiting')
-    await popup.evaluate(el => {
-      delete el.dataset.resuming
-      el.style.removeProperty('animation-duration')
-      el.style.removeProperty('transition-duration')
-    })
-  }
-  if (!touch) await holdExit()
+  if (!touch) await holdExit(popup)
   await popup.evaluate(el => {
     const observer = new MutationObserver(() => {
       if (!el.isConnected || !el.hasAttribute('data-exiting')) return
@@ -506,7 +488,7 @@ export async function checkDates({ page, touch, card, click, popup, contained })
   if (!touch) {
     await expect(popup).toHaveAttribute('data-exiting')
     await expect(popup.locator('[data-day-slide]')).toHaveCount(0)
-    await resume()
+    await resumePopup(popup, calendarIcon)
     await expect(selected).toBeFocused()
     const hover = popup.locator('.eu-day:not([data-outside-month]) > span').filter({ hasText: /^17$/ })
     assert.match(await hover.evaluate(el => getComputedStyle(el, '::before').transitionProperty), /background-color/)
@@ -525,9 +507,9 @@ export async function checkDates({ page, touch, card, click, popup, contained })
     await page.keyboard.press('ArrowRight')
     const next = popup.locator('.eu-day[tabindex="0"]')
     await expect(next).toHaveText('17')
-    await holdExit()
+    await holdExit(popup)
     await page.keyboard.press('Escape')
-    await resume()
+    await resumePopup(popup, calendarIcon)
     await expect(next).toBeFocused()
     await expect(next).toHaveText('17')
   }

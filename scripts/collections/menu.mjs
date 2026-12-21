@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { holdExit, resumePopup } from './popup.mjs'
 
 export async function checkActionMenu({ page, skin, touch, card, click, popup, contained, more }) {
   const area = card('menu').getByRole('group', { name: '照片操作' })
@@ -30,10 +31,40 @@ export async function checkActionMenu({ page, skin, touch, card, click, popup, c
   if (!touch) {
     await expect(favorite).toBeFocused()
     const pin = page.getByRole('menuitem', { name: '置顶照片' })
+    // Freeze the first move before it reaches the second row. The reverse
+    // move must start at that painted position, even across input methods.
+    await popup.evaluate(el => {
+      // Constrain one label so a handoff changes the height as well.
+      const label = el.querySelector('.eu-command-content > span:last-child')
+      label.style.inlineSize = '1.1em'
+      el.washes = []
+      const observer = new MutationObserver(() => {
+        const row = el.querySelector('.eu-command[data-focused][data-follow]')
+        const move = row?.getAnimations({ subtree: true }).find(a => a.animationName === 'eu-command-follow')
+        if (!move || move.playState === 'paused') return
+        move.pause()
+        move.currentTime = el.washes.length ? 0 : 20
+        const wash = getComputedStyle(row, '::before')
+        const matrix = new DOMMatrixReadOnly(wash.transform)
+        const center = row.offsetTop + row.offsetHeight / 2 + matrix.m42
+        const height = parseFloat(wash.height) * matrix.m22
+        const list = row.parentElement
+        el.washes.push({ center, height, overflow: list.scrollHeight - list.clientHeight })
+        if (el.washes.length === 2) {
+          observer.disconnect()
+          move.finish()
+          label.style.removeProperty('inline-size')
+        }
+      })
+      observer.observe(el, { subtree: true, attributes: true, attributeFilter: ['data-focused', 'data-follow', 'data-focus-visible'] })
+    })
     await pin.hover()
     await expect(pin).toBeFocused()
     await page.keyboard.press('ArrowUp')
     await expect(favorite).toBeFocused()
+    const [from, to] = await popup.evaluate(el => el.washes)
+    assert(from && to && Math.abs(to.center - from.center) < 1 && Math.abs(to.height - from.height) < 1 &&
+      from.overflow <= 1 && to.overflow <= 1, JSON.stringify({ from, to }))
     // The pointer is still on the second command. Only the first has a wash.
     await expect(pin).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     await pin.hover({ position: { x: 18, y: 19 } })
@@ -46,10 +77,22 @@ export async function checkActionMenu({ page, skin, touch, card, click, popup, c
     // row-to-row slide. Check the first frame rather than the resting wash.
     const reentry = await favorite.evaluate(el => {
       const move = el.getAnimations({ subtree: true }).find(a => a.animationName === 'eu-command-follow')
-      if (move) move.currentTime = 0
-      return getComputedStyle(el, '::before').translate
+      return !!move
     })
-    assert(['none', '0px', '0px 0px'].includes(reentry), reentry)
+    assert(!reentry, 'Re-entering a command replayed its old move')
+
+    // Reuse a closing menu after moving focus with the keyboard. Restore
+    // the active command without replaying its earlier handoff.
+    await popup.hover({ position: { x: 3, y: 20 } })
+    await holdExit(popup)
+    await page.keyboard.press('ArrowDown')
+    await expect(pin).toBeFocused()
+    await page.keyboard.press('ArrowUp')
+    await expect(favorite).toBeFocused()
+    await page.keyboard.press('Escape')
+    await resumePopup(popup, more)
+    await expect(favorite).toBeFocused()
+    await expect(popup.locator('[data-follow]')).toHaveCount(0)
   }
   await popup.evaluate(el => {
     const observer = new MutationObserver(() => {

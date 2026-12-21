@@ -7,15 +7,19 @@ interface RowPath {
   height: number
   delta: number
   opacity: number
+  distant: boolean
   frames: Keyframe[]
 }
 
 // Plan once, without frame callbacks or layout reads. Give fixed rows and
 // checked records priority at crossings. Fade rows only at crossings.
-function planRowPaths(paths: RowPath[], allDistant: boolean) {
+function planRowPaths(paths: RowPath[]) {
   const rank = (path: RowPath) => !path.delta && path.opacity === 1 ? 3 :
     path.opacity * (path.row.hasAttribute('data-selected') ? 2 : 1)
-  paths.sort((a, b) => rank(b) - rank(a) || Math.abs(b.delta) - Math.abs(a.delta))
+  // Retain the ink already in flight. Distant replacements yield to those
+  // paths, even if the incoming row is checked or the old one is fading.
+  paths.sort((a, b) => Number(a.distant) - Number(b.distant) ||
+    rank(b) - rank(a) || Math.abs(b.delta) - Math.abs(a.delta))
   for (let frame = 0; frame <= 36; frame++) {
     const t = frame / 36
     const occupied: { center: number; height: number }[] = []
@@ -38,7 +42,7 @@ function planRowPaths(paths: RowPath[], allDistant: boolean) {
       }
       // Nearby rows resume their exact painted state. New distant rows
       // also need crossing protection on the very first frame.
-      if (frame === 0 && !allDistant) alpha = opacity
+      if (frame === 0 && !path.distant) alpha = opacity
       occupied.push({ center, height })
       path.frames.push({ transform: 'translateY(' + offset + 'px)', opacity: alpha })
     }
@@ -175,17 +179,15 @@ export class TableBody<Layout> extends Component<Props<Layout>, {}, Snapshot | n
       const near = Math.abs(delta) * scale <= reach
       if (near) allDistant = false
       paths.push({ row, top, height: rect.height / scale, delta: near ? delta : Math.sign(delta) * 10,
-        opacity: near ? source?.opacity ?? 1 : 0, frames: [] })
+        distant: !near, opacity: near ? source?.opacity ?? 1 : .5, frames: [] })
     }
-    // A fully replaced viewport needs visible ink from the first frame,
-    // even when distant rows arrive from opposite sides. Equal-height
-    // rows arriving from the same side can share a single trajectory.
+    // A nearby path can itself be offscreen. Only use the whole range
+    // for sharing one trajectory, never to decide first-frame visibility.
     const first = paths[0]
-    if (allDistant) for (const path of paths) path.opacity = .5
     if (allDistant && first && paths.every(path => path.delta === first.delta && path.height === first.height)) {
-      planRowPaths([first], true)
+      planRowPaths([first])
       for (const path of paths) path.frames = first.frames
-    } else planRowPaths(paths, allDistant)
+    } else planRowPaths(paths)
     for (const { row, frames } of paths) {
       if (!frames.length) continue
       const move = row.animate(frames, { duration: 305 })

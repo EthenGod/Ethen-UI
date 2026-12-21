@@ -55,9 +55,7 @@ it('recognizes unchanged bulk layouts on a controlled refresh and leaves every r
   expect(container.querySelector('tbody')!.rows[10]).toHaveTextContent('更新')
 })
 
-it('keeps ink on the first sort frame when the visible rows arrive from opposite sides', () => {
-  const rows = ['a', 'b', 'c', 'd']
-  const order = ['b', 'd', 'a', 'c']
+function sortPaths(rows: string[], order: string[], tops: number[]) {
   const compare = (a: string, b: string) => order.indexOf(a) - order.indexOf(b)
   const key = (value: string) => value
   const { container, getByRole } = render(<DataTable label="文件" rows={rows} getRowKey={key}
@@ -68,15 +66,36 @@ it('keeps ink on the first sort frame when the visible rows arrive from opposite
   vi.spyOn(body, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -800, 200, 2845))
   for (const row of Array.from(body.rows)) {
     vi.spyOn(row, 'getBoundingClientRect').mockImplementation(() =>
-      new DOMRect(0, [-800, 20, 65, 2000][row.sectionRowIndex], 200, 45))
+      new DOMRect(0, tops[row.sectionRowIndex], 200, 45))
     Object.defineProperty(row, 'animate', { value: (frames: Keyframe[]) => {
       paths.push(frames)
       return { cancel: vi.fn() }
     } })
   }
   fireEvent.click(getByRole('button', { name: '名称' }))
+  return paths
+}
+
+it.each([false, true])('keeps ink on distant arrivals with a fixed overscan row: %s', fixed => {
+  const rows = ['a', 'b', 'c', 'd']
+  const order = ['b', 'd', 'a', 'c']
+  const tops = [-800, 20, 65, 2000]
+  if (fixed) {
+    // A nearby offscreen row must not blank every visible row.
+    rows.splice(1, 0, 'fixed')
+    order.splice(1, 0, 'fixed')
+    tops.splice(1, 0, -120)
+  }
+  const paths = sortPaths(rows, order, tops)
   expect(paths).toHaveLength(2)
   expect(new Set(paths.map(path => path[0].transform))).toEqual(new Set(['translateY(-10px)', 'translateY(10px)']))
   expect(Math.max(...paths.map(path => Number(path[0].opacity)))).toBe(.5)
   expect(paths.every(path => path.at(-1)?.opacity === 1)).toBe(true)
+})
+
+it('keeps a nearby row in front when a distant row arrives over its former position', () => {
+  const paths = sortPaths(['a', 'b', 'c', 'd'], ['c', 'a', 'b', 'd'], [-800, 20, 65, 2000])
+  const first = new Map(paths.map(path => [path[0].transform, path[0].opacity]))
+  expect(first.get('translateY(-45px)')).toBe(1)
+  expect(first.get('translateY(-10px)')).toBe(0)
 })

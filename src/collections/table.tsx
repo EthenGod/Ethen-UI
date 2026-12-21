@@ -214,8 +214,27 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
     if (sort === undefined) setSort(next)
     onSortChange?.(next)
   }
+  // Space may be released on a different checkbox or sort button
+  // during a pointer press. Only the pointer should activate that target.
+  const spaceOwner = useRef<EventTarget | null>(null)
+  function handleSpace(event: React.KeyboardEvent<HTMLTableElement>) {
+    if (event.key !== ' ' || event.repeat) return
+    const target = event.target as Element
+    if (target.closest('table') !== event.currentTarget) return
+    if (event.type === 'keydown') spaceOwner.current = target
+    else {
+      if (spaceOwner.current && spaceOwner.current !== target && target.matches('.eu-row-check input,.eu-column-sort')) {
+        event.preventDefault()
+      }
+      spaceOwner.current = null
+    }
+  }
   return <div className={'eu-table-frame ' + className}>
-    <table className="eu-data-table" aria-label={label} data-sortable={headings.some(col => col.sortable) || undefined}>
+    <table className="eu-data-table" aria-label={label} data-sortable={headings.some(col => col.sortable) || undefined}
+      onKeyDown={handleSpace} onKeyUp={handleSpace}
+      onBlur={event => {
+        if (!event.relatedTarget?.nodeType || !event.currentTarget.contains(event.relatedTarget)) spaceOwner.current = null
+      }}>
       <thead><tr>
         {getRowLabel && <th scope="col" className="eu-check-cell"><Selection label="选择全部可用行" checked={all || (count ? 'mixed' : false)}
           disabled={!eligible.length} onChange={() => toggle(eligible, all)} /></th>}

@@ -84,6 +84,25 @@ for (const [name, Table] of [
     expect(key).not.toHaveBeenCalled()
   })
 
+  it('does not transfer a held Space to another control or cancel the consumer’s own keys', () => {
+    render(<Table {...props} getRowLabel={props.getRowKey}
+      columns={[columns[1], { id: 'note', label: '备注', render: row => <input aria-label={'备注' + row.id} /> }]} />)
+    const check = screen.getByRole('checkbox', { name: '选择a' })
+    const sort = screen.getByRole('button', { name: '张数' })
+    const note = screen.getByRole('textbox', { name: '备注a' })
+    const space = { key: ' ', code: 'Space' }
+    fireEvent.keyDown(check, space)
+    fireEvent.keyDown(sort, { ...space, repeat: true })
+    expect(fireEvent.keyUp(sort, space)).toBe(false)
+    fireEvent.keyDown(sort, space)
+    expect(fireEvent.keyUp(sort, space)).toBe(true)
+    fireEvent.keyDown(check, space)
+    expect(fireEvent.keyUp(note, space)).toBe(true)
+    fireEvent.keyDown(check, space)
+    fireEvent.blur(check, { relatedTarget: document.body })
+    expect(fireEvent.keyUp(sort, space)).toBe(true)
+  })
+
   it('honors a disabled fieldset when activating a selectable table cell', () => {
     const onSelectionChange = vi.fn()
     render(<fieldset disabled><Table {...props} getRowLabel={props.getRowKey}

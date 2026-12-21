@@ -136,7 +136,8 @@
   display:inline-flex; align-items:center; justify-content:flex-start; gap:5px;
   position:relative; isolation:isolate; outline:none; box-sizing:border-box;
   min-height:44px; min-width:44px; width:calc(100% + 12px); white-space:normal; text-align:inherit;
-  padding-inline:6px; margin-inline:-6px; border-radius:10px;
+  /* Keep wrapped headings inside the inset hover and keyboard surface. */
+  padding:10px 6px; margin-inline:-6px; border-radius:10px;
 }
 .eu-column-sort::after {
   content:""; position:absolute; inset:6px 0; border-radius:9px; z-index:-1; pointer-events:none;

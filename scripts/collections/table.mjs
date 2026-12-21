@@ -166,5 +166,24 @@ export async function checkDataTable({ page, touch, card, click }) {
   }
   await click(table.getByLabel('选择街景'))
   await expect(table.locator('tbody input:checked')).toHaveCount(0)
+  const wrapped = await count.evaluate(button => {
+    const line = button.parentElement
+    const previous = line.style.maxWidth
+    try {
+      line.style.maxWidth = '40px'
+      const range = document.createRange()
+      range.selectNodeContents(button.firstChild)
+      const hit = button.getBoundingClientRect()
+      const ink = range.getBoundingClientRect()
+      const surface = getComputedStyle(button, '::after')
+      return {
+        lines: range.getClientRects().length,
+        contained: ink.top - hit.top > parseFloat(surface.top) && hit.bottom - ink.bottom > parseFloat(surface.bottom),
+      }
+    } finally {
+      line.style.maxWidth = previous
+    }
+  })
+  assert(wrapped.lines > 1 && wrapped.contained, 'Wrapped heading must stay inside its focus surface')
   return movingRows
 }

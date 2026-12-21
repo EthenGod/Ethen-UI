@@ -2,7 +2,11 @@
 
 ## 操作菜单、数据表格与日历
 
-[千行表格诊断和交互回归](docs/verification/collections-2026-12-21.md)拆分了移动行、重新布局、启动行动画和捕获新画面。静止换向与动画中途换向分列。另列受控表格刷新、弹层退场中断、日期外部更新和移位后的按压。[连续操作和焦点交接](docs/verification/collections-2026-12-21.md#连续操作和焦点交接)记录到 `9c96774`。[关闭后的回收与中断](docs/verification/collections-2026-12-21.md#关闭后的回收与中断)覆盖换页、静止鼠标下的日历卸载和多处动效交接，记录到 `20380a4`。[退场途中重开与宿主更新](docs/verification/collections-2026-12-21.md#退场途中重开与宿主更新)记录到 `6ad9a2c`。
+[第三轮复验](docs/verification/collections-2026-12-21.md)从 `ac8704d` 接续。
+
+- [千行表格诊断](docs/verification/collections-2026-12-21.md#千行玻璃表格为何慢)对照静止和中途换向，分开看移动行、重新布局、启动动画与捕获新画面。
+- [连续操作和焦点交接](docs/verification/collections-2026-12-21.md#连续操作和焦点交接)、[关闭后的回收与中断](docs/verification/collections-2026-12-21.md#关闭后的回收与中断)及[退场途中重开与宿主更新](docs/verification/collections-2026-12-21.md#退场途中重开与宿主更新)覆盖键盘、指针、焦点和脱离页面的节点。
+- [输入草稿时的日期组件](docs/verification/collections-2026-12-21.md#输入草稿时的日期组件)列出 `cd9113f` 的局部收益。[改选日期后立即重开](docs/verification/collections-2026-12-21.md#改选日期后立即重开)和[菜单高光折返](docs/verification/collections-2026-12-21.md#菜单高光折返)分别验证 `5f9cb51` 和 `09c7984`。
 
 [第二轮复验](docs/verification/collections-2026-12-20.md)对照 `e170371` 和 `ff177c9`。两套入口的七项操作中，五组默认风格的主线程 CPU 中位数下降 1.6%，液态玻璃上升 13.2%。另与 v39 直接对照 3 组，七项 CPU 比值为 2.19× 和 3.39×。千行排序、弹层卸载和跨引擎拖动另列。
 

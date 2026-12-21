@@ -182,6 +182,27 @@ for (const [name, Table] of [
     expect(current).toHaveBeenLastCalledWith([])
   })
 
+  it('retains focus through unrelated edits but observes replacement keys and the latest callback', () => {
+    const selected = ['a', 'other']
+    const first = vi.fn(), current = vi.fn()
+    const table = (keys: string[], onSelectionChange: typeof first) => <Table {...props}
+      columns={columns.map(column => ({ ...column }))} getRowLabel={props.getRowKey}
+      selectedKeys={keys} onSelectionChange={onSelectionChange} />
+    const { rerender } = render(table(selected, first))
+    const a = screen.getByLabelText('选择a'), b = screen.getByLabelText('选择b')
+    a.focus()
+    rerender(table(['other', 'a'], current))
+    expect(a).toHaveFocus()
+    fireEvent.click(b)
+    expect(first).not.toHaveBeenCalled()
+    expect(current).toHaveBeenCalledExactlyOnceWith(['other', 'a', 'b'])
+    rerender(table(selected, current))
+    selected[0] = 'b'
+    rerender(table(selected, current))
+    expect(a).not.toBeChecked()
+    expect(b).toBeChecked()
+  })
+
   it('updates geometry and rich controls independently when equal data is refreshed', () => {
     const before = vi.fn(), after = vi.fn()
     const detail = <button onClick={before}>查看</button>

@@ -25,6 +25,7 @@ export function tableArgs(kind, args = process.argv.slice(2)) {
   } : {
     'fresh-browser': { type: 'boolean', default: false },
     bulk: { type: 'boolean', default: false },
+    edit: { type: 'boolean', default: false },
     refresh: { type: 'string', default: 'stable' },
   }
   const { baseline, candidate, count: pairs, values, rest } = comparisonArgs({
@@ -35,6 +36,7 @@ export function tableArgs(kind, args = process.argv.slice(2)) {
   assert(positionalStyle === undefined || values.style === undefined, 'Specify the style only once')
   const style = positionalStyle ?? values.style ?? (motion ? 'glass' : undefined)
   assert(style === undefined || style === 'glass' || style === 'default', 'Choose --style glass or --style default')
+  assert(!values.edit || !values.bulk, 'Choose --edit or --bulk')
   if (!motion) assert(['stable', 'rows', 'columns'].includes(values.refresh), 'Choose --refresh stable, rows or columns')
   return { baseline, candidate, pairs, rows: integer(rows, 3, 'Rows'), style, values }
 }

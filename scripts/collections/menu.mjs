@@ -366,13 +366,37 @@ export async function checkActionMenu({ page, skin, touch, card, click, popup, c
       await expect(card('menu').getByLabel('已收藏')).toHaveCount(0)
       await expect(card('menu').getByLabel('已置顶')).toHaveCount(0)
     }
-    // A page scroll can move the opener away without a single pointermove.
-    // A real move onto its new position should resume the same drag.
     await more.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
     await more.hover()
     await page.mouse.down()
     await contained()
     await expect(more).toHaveAttribute('data-held', '')
+    // A sibling can move the opener without scrolling or resizing.
+    // Recheck the original position, then drag to its new position.
+    const beforeShift = await more.boundingBox()
+    const padding = await more.evaluate(button => {
+      const row = button.parentElement
+      const value = row.style.paddingInlineEnd
+      row.style.paddingInlineEnd = '76px'
+      return value
+    })
+    try {
+      await expect(more).not.toHaveAttribute('data-held')
+      await expect(more).not.toHaveAttribute('data-dk-glass-contact')
+      const shifted = await more.boundingBox()
+      assert(beforeShift.x - shifted.x > beforeShift.width)
+      await page.mouse.move(beforeShift.x + beforeShift.width / 2 + 1, beforeShift.y + beforeShift.height / 2)
+      await expect(more).not.toHaveAttribute('data-held')
+      await moveTo(more)
+      await expect(more).toHaveAttribute('data-held', '')
+      if (skin === 'glass') await expect(more).toHaveAttribute('data-dk-glass-contact', '')
+    } finally {
+      await more.evaluate((button, value) => { button.parentElement.style.paddingInlineEnd = value }, padding)
+    }
+    await expect(more).not.toHaveAttribute('data-held')
+    await moveTo(more)
+    await expect(more).toHaveAttribute('data-held', '')
+    // Scrolling should release the opener and allow the same drag to resume too.
     const beforeScroll = await more.boundingBox()
     await page.evaluate(() => window.scrollBy({ top: -66, behavior: 'instant' }))
     await expect(more).not.toHaveAttribute('data-held')

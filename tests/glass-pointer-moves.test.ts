@@ -120,3 +120,58 @@ it('rechecks the latest pointer against a scrolled opener without rereading each
   expect(bounds).toHaveBeenCalledTimes(2)
   bounds.mockRestore()
 })
+
+it.each(['pointerup', 'pointercancel', 'blur', 'pointerout', 'pointermove', 'detach'])(
+  'shares an opener position watch and retires it on %s', reason => {
+    const Observer = window.IntersectionObserver
+    const entries: Array<(left: number) => void> = []
+    const disconnected = vi.fn()
+    vi.stubGlobal('IntersectionObserver', class extends Observer {
+      constructor(notify: IntersectionObserverCallback, options: IntersectionObserverInit) {
+        super(notify, options)
+        entries.push(left => notify([
+          { boundingClientRect: new DOMRect(left, 0, 44, 44) } as IntersectionObserverEntry,
+        ], this))
+      }
+      disconnect = disconnected
+    })
+    const button = document.createElement('button')
+    document.body.append(button)
+    const bounds = vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 44, 44))
+    const start = { clientX: 22, clientY: 22, pointerId: 1 }
+    const release = vi.fn()
+    const send = (type: string, pointerId = 1) => document.documentElement.dispatchEvent(
+      Object.assign(new Event(type, { bubbles: true }), { pointerId, buttons: 0, relatedTarget: null }))
+    try {
+      button.dataset.held = ''
+      const press = pressRegion(button, start)
+      expect(pressRegion(button, start, release)).toBe(press)
+      expect(entries).toHaveLength(1)
+      button.dispatchEvent(new Event('blur'))
+      send('pointerup', 2)
+      entries[0](.25)
+      expect(disconnected).not.toHaveBeenCalled()
+      entries[0](80)
+      expect(release).toHaveBeenCalledTimes(1)
+      expect(button.hasAttribute('data-held')).toBe(false)
+      expect(press.contains()).toBe(false)
+      expect(press.contains({ clientX: 102, clientY: 22 })).toBe(true)
+      entries[0](0)
+      expect(entries).toHaveLength(2)
+      expect(press.contains()).toBe(true)
+      expect(bounds).toHaveBeenCalledTimes(1)
+      if (reason === 'detach') {
+        button.remove()
+        entries[1](0)
+      } else if (reason === 'blur') window.dispatchEvent(new Event('blur'))
+      else send(reason)
+      expect(disconnected).toHaveBeenCalledTimes(2)
+      entries[1](160)
+      expect(entries).toHaveLength(2)
+    } finally {
+      send('pointercancel')
+      button.remove()
+      vi.stubGlobal('IntersectionObserver', Observer)
+    }
+  },
+)

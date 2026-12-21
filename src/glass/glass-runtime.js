@@ -875,7 +875,7 @@ export function mountGlass(root, animate = true) {
       menuDrags.set(document, {
         id: event.pointerId,
         button,
-        region: button && pressRegion(button, event),
+        region: button && pressRegion(button, event, () => releaseMovedOpener(button)),
         popup: button ? null : target.closest('.eu-collection-popup'),
       })
     }
@@ -950,6 +950,11 @@ export function mountGlass(root, animate = true) {
       paintMotion(s)
     }
   }
+  function releaseMovedOpener(button) {
+    if (signal.aborted || gesture?.menuTarget !== button) return
+    endMotion(null, true)
+    pointer?.releaseOpener(button)
+  }
   function clearMenuDrag(event) {
     if (!event || menuDrags.get(document)?.id === event.pointerId) menuDrags.delete(document)
   }
@@ -1003,10 +1008,7 @@ export function mountGlass(root, animate = true) {
     const drag = menuDrags.get(document)
     if (drag?.button && owns(drag.button)) {
       drag.region.invalidate()
-      if (gesture?.menuTarget === drag.button && !drag.region.contains()) {
-        endMotion(null, true)
-        pointer?.releaseOpener(drag.button)
-      }
+      if (gesture?.menuTarget === drag.button && !drag.region.contains()) releaseMovedOpener(drag.button)
     }
     if (!gesture?.touchPan) return
     const origin = gesture.panOrigin

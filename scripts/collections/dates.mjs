@@ -525,6 +525,20 @@ export async function checkDates({ page, touch, card, click, popup, contained })
       Math.abs(from[2] - to[2]) < .02, JSON.stringify({ from, to }))
     await expect(modal.locator('input[hidden][name=opening]')).toHaveValue('2028-03-12')
   }
+  // The field can update the mounted calendar too. Its tab stop follows
+  // the new date without moving focus away from the segment being edited.
+  for (const [unit, key, iso, title] of [
+    ['day', 'ArrowUp', '2028-03-13', '2028年3月'],
+    ['month', 'ArrowDown', '2028-02-13', '2028年2月'],
+    ['year', 'ArrowDown', '2027-02-13', '2027年2月'],
+  ]) {
+    const part = modal.locator('.eu-date-part[data-type=' + unit + ']')
+    await part.press(key)
+    await expect(modal.locator('input[hidden][name=opening]')).toHaveValue(iso)
+    await expect(month.locator('.eu-month-title')).toHaveAccessibleName(title)
+    await expect(month.locator('.eu-day[tabindex="0"][data-selected]')).toHaveText('13')
+    await expect(part).toBeFocused()
+  }
   await click(modal.locator('.eu-date-open svg'))
   await contained()
   await page.keyboard.press('Escape')

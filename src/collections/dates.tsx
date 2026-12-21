@@ -87,6 +87,12 @@ function Month({ label }: { label?: string }) {
   const parts = useMemo(() => formatter.formatToParts(view.toDate('UTC')), [formatter, view])
   const title = parts.map(part => part.value).join('')
   const selected = state.value?.toString()
+  // A field can change the displayed year while the month chooser is open.
+  const previousSelection = useRef(selected)
+  useLayoutEffect(() => {
+    if (choosing && selected && selected !== previousSelection.current) setYear(start)
+    previousSelection.current = selected
+  }, [selected, choosing, start])
   const travel = useMonthTravel(title, selected, reduced, state.isDisabled, state.minValue?.toString(), state.maxValue?.toString())
   const zh = locale.startsWith('zh')
   const outside = (first: CalendarDate, last: CalendarDate) =>

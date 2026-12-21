@@ -1,7 +1,7 @@
 'use client'
 
 import { memo, useContext, useMemo, useState } from 'react'
-import { DateFormatter, endOfMonth, fromDate, getLocalTimeZone, isSameDay, toCalendarDate, ZonedDateTime,
+import { DateFormatter, endOfMonth, fromDate, getLocalTimeZone, isSameDay, toCalendarDate, today, ZonedDateTime,
   type CalendarDate } from '@internationalized/date'
 import { useLocale } from 'react-aria-components/I18nProvider'
 import { Calendar, CalendarContext, CalendarStateContext, CalendarCell, CalendarGrid,
@@ -36,11 +36,25 @@ export function CivilCalendar(props: CalendarProps<CalendarDate>) {
   const [local, setLocal] = useState(defaultValue ?? null)
   const date = value === undefined ? local : value
   const display = useMemo(() => displayDate(date), [date])
-  return <Calendar<CalendarDate | ZonedDateTime> {...other} ref={ref} slot={null} value={display} onChange={next => {
-    const civil = toCalendarDate(next)
-    if (value === undefined) setLocal(civil)
-    onChange?.(civil)
-  }} />
+  // Selection and navigation are independent until a different value
+  // arrives from the field. Resolve the tab stop in that same render,
+  // before the old focused cell can restore itself during a locale change.
+  const [focus, setFocus] = useState(() => ({
+    source: date, day: date ?? other.defaultFocusedValue ?? today(getLocalTimeZone()),
+  }))
+  const changed = date && focus.source ? !isSameDay(date, focus.source) : date !== focus.source
+  if (changed) {
+    setFocus({ source: date, day: date ?? focus.day })
+  }
+  return <Calendar<CalendarDate | ZonedDateTime> {...other} ref={ref} slot={null} value={display}
+    focusedValue={focus.day} onFocusChange={day => {
+      if (day.compare(focus.day)) setFocus({ source: date, day })
+      other.onFocusChange?.(day)
+    }} onChange={next => {
+      const civil = toCalendarDate(next)
+      if (value === undefined) setLocal(civil)
+      onChange?.(civil)
+    }} />
 }
 
 // Civil dates still exist when a zone jumps over a local midnight by an

@@ -8,6 +8,46 @@ for (const [name, Month, Picker] of [
   ['default', Calendar, DatePicker],
   ['glass', GlassCalendar, GlassDatePicker],
 ] as const) describe(name + ' dates', () => {
+  it('follows a new external date without stealing focus or undoing page navigation', async () => {
+    const choose = vi.fn()
+    const view = (value: string | null) => <>
+      <button>外部</button>
+      <Month label="月历" value={value} onChange={choose} />
+    </>
+    const { container, rerender } = render(view('2026-12-19'))
+    const external = screen.getByRole('button', { name: '外部' })
+    const title = container.querySelector('.eu-month-title')!
+    const focused = () => container.querySelector('.eu-day[tabindex="0"]')
+    external.focus()
+    rerender(view('2026-12-20'))
+    expect(focused()).toHaveTextContent('20')
+    rerender(view('2025-11-20'))
+    expect(title).toHaveAccessibleName('2025年11月')
+    expect(focused()).toHaveAttribute('data-selected')
+    expect(external).toHaveFocus()
+    await userEvent.click(container.querySelector<HTMLButtonElement>('.eu-month-header button')!)
+    rerender(view('2025-11-20'))
+    expect(title).toHaveAccessibleName('2025年10月')
+    rerender(view(null))
+    expect(title).toHaveAccessibleName('2025年10月')
+    rerender(view('2024-02-29'))
+    expect(title).toHaveAccessibleName('2024年2月')
+    expect(focused()).toHaveTextContent('29')
+    expect(choose).not.toHaveBeenCalled()
+  })
+
+  it('keeps the current level and updates its destination on an external change', async () => {
+    const { container, rerender } = render(<Month label="月历" value="2026-12-18" />)
+    const title = container.querySelector<HTMLButtonElement>('.eu-month-title')!
+    await userEvent.click(title)
+    rerender(<Month label="月历" value="2027-02-01" />)
+    expect(title).toHaveAccessibleName('2027年')
+    expect(screen.getByRole('button', { name: '2月' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(title)
+    expect(title).toHaveAccessibleName('2027年2月')
+    expect(container.querySelector('.eu-day[data-selected]')).toHaveTextContent('1')
+  })
+
   it('applies discrete wheel steps to the latest month or year and releases at the bounds', async () => {
     const choose = vi.fn()
     const { container } = render(<Month label="月历" defaultValue="2024-11-15"
@@ -194,6 +234,17 @@ for (const [name, Month, Picker] of [
     rerender(month('zh-CN-u-ca-chinese'))
     expect(title()).toBe('2024年2月')
     expect(container.querySelector('.eu-day[data-selected]')).toHaveTextContent('29')
+  })
+
+  it('follows a new date when an open picker leaves the Gregorian fallback', () => {
+    const change = vi.fn()
+    const field = (date: string) => <Picker label="日期" locale="ja-JP-u-ca-japanese" value={date}
+      isOpen onChange={change} />
+    const { rerender } = render(field('1800-01-17'))
+    expect(document.querySelector('.eu-day[tabindex="0"]')).toHaveTextContent(/^17$/)
+    rerender(field('2019-05-01'))
+    expect(document.querySelector('.eu-day[tabindex="0"][data-selected]')).toHaveTextContent(/^1$/)
+    expect(change).not.toHaveBeenCalled()
   })
 
   it('keeps the field and selected cell in step before the Gregorian cutover', () => {

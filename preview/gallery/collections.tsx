@@ -107,7 +107,7 @@ const albums = [
 ]
 const columns: DataColumn<typeof albums[number]>[] = [
   { id: 'name', label: '影集', maxWidth: '18em', render: row => row.name, compare: (a, b) => a.name.localeCompare(b.name, 'zh-CN') },
-  { id: 'count', label: '张数', maxWidth: '10ch', render: row => row.count, align: 'end', defaultSortDirection: 'descending', compare: (a, b) => a.count - b.count },
+  { id: 'count', label: '张数', maxWidth: '10ch', render: row => row.count, isQuantity: true, compare: (a, b) => a.count - b.count },
 ]
 
 export function TablePreview() {

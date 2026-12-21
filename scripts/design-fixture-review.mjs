@@ -295,6 +295,14 @@ async function exercise(page, id, shot, touch, size, mode) {
     const trigger = button('小巴哈马浅滩')
     await press(trigger); await expect(dialog).toBeVisible(); await shoot(page, shot + '-drawer'); await close(); await expect(trigger).toBeFocused()
     const state = role('combobox', '测试列表状态')
+    const current = await trigger.elementHandle()
+    await state.selectOption('refreshing')
+    await expect(content.locator('.eu-data-results')).toHaveAttribute('aria-busy', 'true')
+    await expect(trigger).toBeVisible()
+    await state.selectOption('ready')
+    await expect(content.locator('.eu-data-results')).toHaveAttribute('aria-busy', 'false')
+    assert(await trigger.evaluate((row, before) => row === before, current))
+    await current.dispose()
     for (const value of ['loading','empty','error']) {
       await state.selectOption(value); await shoot(page, shot + '-' + value)
     }

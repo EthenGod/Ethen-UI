@@ -30,6 +30,8 @@ export interface DataListPageProps<T> {
   selectedKey?: string | null
   onSelect: (item: T) => void
   loading?: boolean
+  /** The current items remain valid and actionable while more data arrives. */
+  refreshing?: boolean
   error?: string
   onRetry?: () => void
   actions?: ReactNode
@@ -39,7 +41,7 @@ export interface DataListPageProps<T> {
   className?: string
 }
 
-export function DataListPage<T>({ title, description, items, getKey, getSearchText, renderItem, search, onSearchChange, filter, selectedKey, onSelect, loading = false, error, onRetry, actions, listHeader, emptyTitle = '这里还没有内容', emptyDescription = '添加第一条记录，开始整理你的工作。', className }: DataListPageProps<T>) {
+export function DataListPage<T>({ title, description, items, getKey, getSearchText, renderItem, search, onSearchChange, filter, selectedKey, onSelect, loading = false, refreshing = false, error, onRetry, actions, listHeader, emptyTitle = '这里还没有内容', emptyDescription = '添加第一条记录，开始整理你的工作。', className }: DataListPageProps<T>) {
   const query = search.trim().toLocaleLowerCase()
   const allValue = filter?.allValue ?? 'all'
   const hasFilter = Boolean(query || (filter && filter.value !== allValue))
@@ -64,6 +66,12 @@ export function DataListPage<T>({ title, description, items, getKey, getSearchTe
     }
   }, [])
 
+  // Never cache old items here. The caller owns their validity and identity.
+  const blocking = loading || (refreshing && !items.length && !error)
+  const updating = refreshing && !blocking && !error
+  const summary = blocking ? '正在加载…' : error ? '载入失败' :
+    `显示 ${filtered.length} 项，共 ${items.length} 项${updating ? ' · 正在更新…' : ''}`
+
   const clearFilters = () => {
     onSearchChange('')
     filter?.onChange(allValue)
@@ -76,9 +84,9 @@ export function DataListPage<T>({ title, description, items, getKey, getSearchTe
         <SearchInput ref={searchField} label={`搜索${title}`} placeholder="搜索名称或关键词…" value={search} onValueChange={onSearchChange} />
         {filter && <SelectField label={filter.label ?? '筛选状态'} items={[...filter.options]} value={filter.value} onValueChange={value => filter.onChange(value ?? allValue)} />}
       </div>
-      <div className="eu-data-summary" role="status">{loading ? '正在加载…' : error ? '载入失败' : `显示 ${filtered.length} 项，共 ${items.length} 项`}</div>
-      <div className="eu-data-results" aria-busy={loading}>
-        {loading ? (
+      <div className="eu-data-summary" role="status">{summary}</div>
+      <div className="eu-data-results" aria-busy={blocking || updating}>
+        {blocking ? (
           <div className="eu-data-skeleton" aria-label="正在加载列表">
             {Array.from({ length: Math.min(filtered.length || 4, 4) }, (_, index) => <div key={index}
               className="eu-data-skeleton-row" aria-hidden="true" data-eu-skeleton-sweep="" data-eu-skeleton-active=""

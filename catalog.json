@@ -1374,7 +1374,7 @@
       "styles": [
         "@ethengod/ui/styles.css"
       ],
-      "useWhen": "常规数据列表，文本搜索、单字段筛选和状态 list search filter",
+      "useWhen": "常规数据列表，文本搜索、单字段筛选、后台刷新 list search filter refreshing",
       "source": {
         "name": "Ethen UI",
         "version": "0.1.0",

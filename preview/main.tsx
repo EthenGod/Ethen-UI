@@ -1,5 +1,5 @@
 import { hasLocalFonts } from './local-fonts.js'
-import { StrictMode, Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Activity, StrictMode, Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { headerPairs } from './shell/glass-gesture-policy.json'
 import { createRoot } from 'react-dom/client'
 import { Link } from 'react-aria-components/Link'
@@ -61,15 +61,29 @@ function ActiveSkin({ library, children }: { library: LibraryStyle; children: Re
 }
 
 
+// Keep a visited example alive only within this dialog session. React hides
+// its DOM and disconnects effects while the user reads the source.
+function InspectorContent({ item, tab, onTab }: { item: ShowcaseItem; tab: InspectMode; onTab: (tab: InspectMode) => void }) {
+  const [visited, setVisited] = useState(tab === 'preview')
+  const Preview = item.Preview
+  function switchTab(value: string) {
+    if (value === 'preview') setVisited(true)
+    onTab(value as InspectMode)
+  }
+  return <>
+    <div className="eu-suite-inspector-toolbar"><ShellSegmented label="详情视图" className="eu-suite-view-tabs" value={tab} options={viewOptions} onChange={switchTab} />{tab === 'code' && <CopyCode code={item.code} />}</div>
+    {visited && <Activity mode={tab === 'preview' ? 'visible' : 'hidden'}>
+      <div className={'eu-show-stage eu-suite-enlarged ' + (item.stageClassName ?? '')}><Preview enlarged /></div>
+    </Activity>}
+    {tab === 'code' && <ScrollArea label={item.name + ' 最小用法'} className="eu-scroll-code" viewport={<pre className="eu-suite-code" onDragStart={event => event.preventDefault()} />} content={<code />}>{item.code}</ScrollArea>}
+    {tab === 'preview' && <p className="eu-suite-inspector-note" data-eu-selectable=""><ReflowCopy>{item.description}</ReflowCopy></p>}
+  </>
+}
+
 function Inspector({ item, open, tab, onTab, onOpenChange }: { item: ShowcaseItem | null; open: boolean; tab: InspectMode; onTab: (tab: InspectMode) => void; onOpenChange: (open: boolean) => void }) {
-  const Preview = item?.Preview
   // The last item stays mounted until the actual overlay completes its own exit.
   return <ShellDialog open={open} onOpenChange={onOpenChange} title={item?.title ?? ''} description={item?.name} closeLabel="关闭组件详情">
-    <div className="eu-suite-inspector-toolbar"><ShellSegmented label="详情视图" className="eu-suite-view-tabs" value={tab} options={viewOptions} onChange={value => onTab(value as InspectMode)} />{tab === 'code' && item && <CopyCode code={item.code} />}</div>
-    {tab === 'preview' && Preview
-      ? <div className={'eu-show-stage eu-suite-enlarged ' + (item?.stageClassName ?? '')}><Preview enlarged /></div>
-      : <ScrollArea label={(item?.name ?? '') + ' 最小用法'} className="eu-scroll-code" viewport={<pre className="eu-suite-code" onDragStart={event => event.preventDefault()} />} content={<code />}>{item?.code}</ScrollArea>}
-    {tab === 'preview' && <p className="eu-suite-inspector-note" data-eu-selectable=""><ReflowCopy>{item?.description ?? ''}</ReflowCopy></p>}
+    {item && <InspectorContent key={item.id} item={item} tab={tab} onTab={onTab} />}
   </ShellDialog>
 }
 function UsageGuide({ library, open, onOpenChange }: { library: LibraryStyle; open: boolean; onOpenChange: (open: boolean) => void }) {

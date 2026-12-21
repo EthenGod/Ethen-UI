@@ -229,7 +229,7 @@ export function AlbumsTable({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
       getRowLabel={row => row.name} selectOnRowClick selectedKeys={keys} onSelectionChange={setKeys}
       columns={[
         { id: 'album', label: '影集', render: row => row.name, compare: (a, b) => a.name.localeCompare(b.name, 'zh-CN') },
-        { id: 'size', label: '张数', align: 'end', defaultSortDirection: 'descending', render: row => row.count, compare: (a, b) => a.count - b.count },
+        { id: 'size', label: '张数', isQuantity: true, render: row => row.count, compare: (a, b) => a.count - b.count },
       ]} />
   </GlassTheme>
 }` },

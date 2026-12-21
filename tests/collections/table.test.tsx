@@ -101,6 +101,21 @@ for (const [name, Table] of [
     fireEvent.keyDown(check, space)
     fireEvent.blur(check, { relatedTarget: document.body })
     expect(fireEvent.keyUp(sort, space)).toBe(true)
+    // Space may be held outside the table when the host moves focus.
+    fireEvent.focus(sort)
+    expect(fireEvent.keyUp(sort, space)).toBe(false)
+    // A pointer can take over with or without a keydown in this table.
+    fireEvent.pointerDown(check, { button: 0 })
+    expect(fireEvent.keyUp(check, space)).toBe(false)
+    fireEvent.keyDown(sort, space)
+    fireEvent.pointerDown(sort, { button: 0 })
+    fireEvent.pointerUp(sort, { button: 0 })
+    expect(fireEvent.keyUp(sort, space)).toBe(false)
+    fireEvent.keyDown(check, space)
+    fireEvent.pointerDown(check, { button: 2 })
+    expect(fireEvent.keyUp(check, space)).toBe(true)
+    fireEvent.pointerDown(note, { button: 0 })
+    expect(fireEvent.keyUp(note, space)).toBe(true)
   })
 
   it('honors a disabled fieldset when activating a selectable table cell', () => {

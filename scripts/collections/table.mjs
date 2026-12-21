@@ -167,21 +167,28 @@ export async function checkDataTable({ page, touch, card, click }) {
   await click(table.getByLabel('选择街景'))
   await expect(table.locator('tbody input:checked')).toHaveCount(0)
   if (!touch) {
-    // A Space press started on a row cannot activate Select All on keyup.
-    // A normal pointer click there must still select all exactly once.
-    await table.getByLabel('选择街景').focus()
-    await page.keyboard.down('Space')
-    try {
+    // Space can start in the table, outside it, or on the same checkbox.
+    // Pointer takeover must never produce an extra activation on keyup.
+    const row = table.getByLabel('选择街景')
+    const outside = page.getByRole('switch', { name: '减少动态效果' })
+    for (const start of [row, outside, all]) {
+      await start.focus()
+      await page.keyboard.down('Space')
       try {
-        await all.hover()
-        await page.mouse.down()
-      } finally { await page.keyboard.up('Space') }
-      assert.equal(await table.locator('tbody input:checked').count(), 0)
-    } finally { await page.mouse.up() }
-    await expect(table.locator('tbody input:checked')).toHaveCount(4)
-    await all.focus()
-    await page.keyboard.press('Space')
-    await expect(table.locator('tbody input:checked')).toHaveCount(0)
+        try {
+          await all.hover()
+          await page.mouse.down()
+        } finally { await page.keyboard.up('Space') }
+        assert.equal(await table.locator('tbody input:checked').count(), 0)
+        if (start === all) await row.hover()
+      } finally { await page.mouse.up() }
+      if (start !== all) {
+        await expect(table.locator('tbody input:checked')).toHaveCount(4)
+        await all.focus()
+        await page.keyboard.press('Space')
+      }
+      await expect(table.locator('tbody input:checked')).toHaveCount(0)
+    }
   }
   if (await page.evaluate(() => CSS.supports('overflow-anchor', 'none'))) {
     await expect(table.locator('tbody')).toHaveCSS('overflow-anchor', 'none')

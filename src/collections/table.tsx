@@ -218,9 +218,11 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
     if (sort === undefined) setSort(next)
     onSortChange?.(next)
   }
-  // Space may be released on a different checkbox or sort button
-  // during a pointer press. Only the pointer should activate that target.
-  const spaceOwner = useRef<EventTarget | null>(null)
+  // Entering the table or pressing with the pointer can interrupt Space
+  // held elsewhere, even if the pointer reaches the original control.
+  // Some browsers synthesize a click on keyup even after pointerup.
+  const spaceOwner = useRef<EventTarget | 'interrupted' | null>(null)
+  function interruptSpace() { spaceOwner.current = 'interrupted' }
   function handleSpace(event: React.KeyboardEvent<HTMLTableElement>) {
     if (event.key !== ' ' || event.repeat) return
     const target = event.target as Element
@@ -236,6 +238,8 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
   return <div className={'eu-table-frame ' + className}>
     <table className="eu-data-table" aria-label={label} data-sortable={headings.some(col => col.sortable) || undefined}
       onKeyDown={handleSpace} onKeyUp={handleSpace}
+      onFocus={interruptSpace}
+      onPointerDown={event => { if (event.button === 0) interruptSpace() }}
       onBlur={event => {
         if (!event.relatedTarget?.nodeType || !event.currentTarget.contains(event.relatedTarget)) spaceOwner.current = null
       }}>

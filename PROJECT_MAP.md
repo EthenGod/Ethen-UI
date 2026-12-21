@@ -45,7 +45,7 @@
 | tests/collections/ | 按菜单、表格和日期拆分两套公开入口的行为测试 |
 | scripts/performance/check-overlay-retention.mjs | 展厅菜单与日期弹层反复开关后的节点和监听器计数 |
 | src/components/button.tsx、src/lib/button-actions.ts、src/lib/form-activation.tsx | 默认按钮入口、两套按钮的插槽与松手回调、空格触发表单的处理 |
-| src/components/collection-popover.tsx、src/lib/overlay-input.tsx | 选择和组合框的关闭、重开、焦点与滚动 |
+| src/components/collection-popover.tsx、src/lib/overlay-input.tsx、overlay-exit.ts | 浮层的关闭、动画中断、重开、焦点与滚动 |
 | src/components/tooltip.tsx、tooltip-group.tsx、tooltip-focus.tsx、tooltip-placement.ts、tooltip-target.ts | 两套提示的键盘滚动、相邻交接与定位 |
 | src/search/choice.ts、inline.tsx、spotlight.tsx、spotlight-results.tsx | 两套搜索入口的选择、滚动与更新 |
 | src/components/tabs.tsx、tabs.css、accordion.tsx | 页签行程、溢出与可中断的折叠 |

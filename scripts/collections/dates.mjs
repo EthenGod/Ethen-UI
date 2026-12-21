@@ -587,5 +587,17 @@ export async function checkDates({ page, touch, card, click, popup, contained })
       assert(await launch.evaluate(button => button.travelled && !button.closest('[inert]')),
         'early pick did not animate or release the background after ' + delay + 'ms')
     }
+    // Changing the system preference can cancel a pending exit. The
+    // confirmed value must survive and leave the background interactive.
+    await click(calendarIcon)
+    await click(popup.locator('.eu-day:not([data-outside-month])').filter({ hasText: /^30$/ }))
+    try {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await expect(popup).toHaveCount(0)
+      await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2027-05-30')
+      assert(await launch.evaluate(node => !node.closest('[inert]') && document.documentElement.style.overflow !== 'hidden'))
+    } finally {
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+    }
   }
 }

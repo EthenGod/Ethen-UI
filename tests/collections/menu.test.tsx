@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createPortal } from 'react-dom'
 import userEvent from '@testing-library/user-event'
 import { ActionMenu, Button, ContextMenu } from '../../src/index.js'
@@ -11,6 +11,35 @@ for (const [name, Menu, Trigger, Context] of [
   ['default', ActionMenu, Button, ContextMenu],
   ['glass', GlassActionMenu, GlassButton, GlassContextMenu],
 ] as const) describe(name + ' menu', () => {
+  it.each([false, true])('waits for the replacement exit and respects reopening (%s)', async reopen => {
+    const change = vi.fn()
+    const menu = (open: boolean) => <Menu label="文件操作" items={actions} trigger={<Trigger>文件</Trigger>}
+      isOpen={open} onOpenChange={change} onAction={vi.fn()} />
+    const view = render(menu(true))
+    const popup = (await screen.findByRole('menu')).closest<HTMLElement>('.eu-collection-popup')!
+    let cancel!: () => void, finish!: () => void
+    const original = new Promise<void>((_, reject) => { cancel = () => reject(new Error('replaced')) })
+    const replacement = new Promise<void>(resolve => { finish = resolve })
+    let active = [original]
+    Object.defineProperty(popup, 'getAnimations', { value: () => popup.hasAttribute('data-exiting')
+      ? active.map(finished => ({ playState: 'running', finished })) : [] })
+    view.rerender(menu(false))
+    expect(popup).toHaveAttribute('data-exiting')
+    active = [replacement]
+    await act(async () => cancel())
+    expect(popup).toBeInTheDocument()
+    if (reopen) view.rerender(menu(true))
+    active = []
+    await act(async () => finish())
+    if (reopen) {
+      expect(popup).not.toHaveAttribute('data-exiting')
+      expect(screen.getByRole('menu').closest('.eu-collection-popup')).toBe(popup)
+      view.rerender(menu(false))
+    }
+    await waitFor(() => expect(popup).not.toBeInTheDocument())
+    expect(change).not.toHaveBeenCalled()
+  })
+
   it('keeps an empty menu closed and requires a fresh press after a refill', async () => {
     const user = userEvent.setup()
     const choose = vi.fn()

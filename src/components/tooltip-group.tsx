@@ -3,6 +3,7 @@
 import { Component, createContext, createRef, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Tooltip, TooltipContext, TooltipTrigger, TooltipTriggerStateContext, type TooltipProps } from 'react-aria-components/Tooltip'
 import { useSlottedContext } from 'react-aria-components/slots'
+import { finishInterruptedExit } from '../lib/overlay-exit.js'
 import { TooltipFocus } from './tooltip-focus.js'
 import { useTheme } from '../theme.js'
 import { bubbleSize, measureGroup } from './tooltip-placement.js'
@@ -72,7 +73,8 @@ class MovingTooltip extends Component<MovingProps> {
     const node = this.bubble.current
     const { item } = this.props
     if (node?.getAnimations && previous.item.state.isOpen && !item.state.isOpen && this.movement?.playState === 'running') {
-      void this.finishInterruptedExit(node, item)
+      void finishInterruptedExit(node, () => this.props.item === item && this.bubble.current === node,
+        () => this.props.clear(item.triggerRef))
     }
     if (!node || !before) return
     this.movement?.cancel()
@@ -87,20 +89,6 @@ class MovingTooltip extends Component<MovingProps> {
       { translate: '0px 0px', scale: '1 1', transformOrigin: '0 0' },
     ], options)
     this.lettering = this.label.current?.animate(letteringFrames(sx, sy), options)
-  }
-
-  // WebKit can replace the exit transitions when the handoff finishes.
-  // A cancelled transition rejects React Aria's exit promise. Let any
-  // replacement finish, then release only the same still-closing bubble.
-  private async finishInterruptedExit(node: HTMLDivElement, item: Active) {
-    const running = () => node.getAnimations().filter(a => a.playState === 'running')
-    const result = await Promise.allSettled(running().map(a => a.finished))
-    if (!result.some(a => a.status === 'rejected')) return
-    while (this.props.item === item && this.bubble.current === node && node.hasAttribute('data-exiting')) {
-      const active = running()
-      if (!active.length) return this.props.clear(item.triggerRef)
-      await Promise.allSettled(active.map(a => a.finished))
-    }
   }
 
   componentWillUnmount() {

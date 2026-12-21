@@ -45,6 +45,29 @@ export async function checkGlassPointerLight(page) {
     const b = el.getBoundingClientRect()
     return { x: Math.floor(b.x + b.width / 2), y: Math.floor(b.y + b.height / 2), scroll: scrollY }
   })
+  // Moving on one surface should update the light, without toggling its visibility.
+  const watch = await overlay.evaluateHandle(el => {
+    let count = 0
+    const observer = new MutationObserver(records => { count += records.length })
+    observer.observe(el, { subtree: true, attributes: true, attributeFilter: ['data-on'] })
+    return () => {
+      observer.disconnect()
+      return count
+    }
+  })
+  try {
+    await page.mouse.move(center.x + 5, center.y, { steps: 3 })
+    await page.mouse.move(center.x, center.y, { steps: 3 })
+    await expect.poll(() => lens.evaluate((el, { x, y }) => {
+      const rect = el.getBoundingClientRect()
+      const [dx, dy] = el.querySelector('.dk-light-sheen').style.translate.split(' ').map(parseFloat)
+      return Math.hypot(x - rect.x - dx, y - rect.y - dy)
+    }, center)).toBeLessThan(1)
+  } finally {
+    const changes = await watch.evaluate(stop => stop())
+    await watch.dispose()
+    assert.equal(changes, 0, 'The light stayed on the same button')
+  }
   const clip = { x: center.x - 8, y: center.y + center.scroll - 8, width: 16, height: 16 }
   const lit = await page.screenshot({ clip, caret: 'hide' })
   const mask = await page.addStyleTag({ content: '.dk-light-overlay { visibility:hidden !important; }' })

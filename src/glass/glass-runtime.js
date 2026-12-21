@@ -1237,17 +1237,21 @@ export function mountGlass(root, animate = true) {
     }
     modal = next
   }
-  function placeGlass(target, x, y, pressed = false) {
-    if (!target?.isConnected) {
+  function measureGlass(target) {
+    if (!target?.isConnected) return null
+    return { target, bounds: target.getBoundingClientRect(), radius: getComputedStyle(target).borderRadius }
+  }
+  function placeGlass(measured, x, y, pressed) {
+    if (!measured) {
       glass.removeAttribute('data-on')
       return
     }
-    const r = target.getBoundingClientRect()
+    const { target, bounds: r, radius } = measured
     Object.assign(glass.style, {
       translate: r.left + 'px ' + r.top + 'px',
       width: r.width + 'px',
       height: r.height + 'px',
-      borderRadius: getComputedStyle(target).borderRadius,
+      borderRadius: radius,
     })
     sheen.style.translate = (x - r.left) + 'px ' + (y - r.top) + 'px'
     // The shared selection pane owns the highlight from press through
@@ -1256,7 +1260,7 @@ export function mountGlass(root, animate = true) {
       || (target.matches(pageControl) && target.querySelector('.eu-page-number') !== null)
     const covered = choice && (pressed || target.matches('[aria-selected=true],[aria-checked=true],[aria-pressed=true],[aria-current=page]'))
     glass.toggleAttribute('data-covered', covered)
-    glass.setAttribute('data-on', '')
+    glass.toggleAttribute('data-on', true)
     return r
   }
   function locateSpread(r, x, y) {
@@ -1296,23 +1300,24 @@ export function mountGlass(root, animate = true) {
     }
     buildTextures()
     lift(activeTarget)
+    // Read the target before moving the wash. Otherwise every light frame
+    // has to flush those writes to compute the same target's geometry.
+    const next = contact?.surface || lightSurface(activeTarget)
+    const measured = measureGlass(next)
     if (mouse && fine.matches && point) {
       switchWash?.paint(point, modal)
       wash.style.transform =
         'translate3d(' + point.x + 'px,' + point.y + 'px,0)'
-      host.setAttribute('data-on', '')
+      host.toggleAttribute('data-on', true)
     } else host.removeAttribute('data-on')
-    const next = contact?.surface || lightSurface(activeTarget)
     if (next !== material && wave && next !== pulseTarget) {
       wave.cancel()
       wave = null
       pulseTarget = null
     }
     material = next
-    if (material) {
-      const bounds = placeGlass(material, pos.x, pos.y, !!contact)
-      if (contact && bounds) locateSpread(bounds, pos.x, pos.y)
-    } else glass.removeAttribute('data-on')
+    const bounds = placeGlass(measured, pos.x, pos.y, !!contact)
+    if (contact && bounds) locateSpread(bounds, pos.x, pos.y)
   }
   function queue() {
     if (
@@ -1346,7 +1351,7 @@ export function mountGlass(root, animate = true) {
     }
     buildTextures()
     lift(target)
-    const bounds = placeGlass(surface, x, y, true)
+    const bounds = placeGlass(measureGlass(surface), x, y, true)
     if (!bounds) return null
     locateSpread(bounds, x, y)
     pulseTarget = surface

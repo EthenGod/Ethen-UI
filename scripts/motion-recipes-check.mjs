@@ -108,6 +108,7 @@ try {
           await expect(drawer).toBeVisible()
           await page.keyboard.press('Escape')
           await expect(drawer).toHaveCount(0)
+          await expect(page.locator('.eu-detail-backdrop')).toHaveCount(0)
           await expect(first).toBeFocused()
         }
         await listState.selectOption('ready')

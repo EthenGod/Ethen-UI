@@ -1,18 +1,21 @@
-/* Restrict gesture chrome, never the whole theme or a form wrapper. */
+/* Theme roots include overlay portals. Keep controls inside copyable
+   content inert to text selection, too. */
+:where(.eu-theme, .eu-glass-theme),
 :where(.eu-theme, .eu-glass-theme) :is(
-  button, [role="button"], [role="tab"], [role="option"], [role="menuitem"],
+  button, a[href], [role="button"], [role="tab"], [role="option"], [role="menuitem"],
+  [role="checkbox"], [role="switch"], [role="radio"], [role="slider"],
   .eu-resizable-handle, .slider__track, .dk-slider-control, .eu-glass-switch
 ) {
   -webkit-user-select: none;
   user-select: none;
 }
 
-/* A draggable glass surface may also contain a selectable article or example. */
+/* Opt in the content itself, leaving surrounding drag handles and gaps alone. */
 :where(.eu-theme, .eu-glass-theme) :is(
   input:is(:not([type]), [type="text"], [type="search"], [type="email"], [type="url"],
     [type="tel"], [type="password"], [type="number"]),
   textarea, [contenteditable]:not([contenteditable="false" i]),
-  .dk-glass-surface :where(p, pre, code, blockquote, article)
+  pre, blockquote, [data-eu-selectable]
 ) {
   -webkit-user-select: text;
   user-select: text;

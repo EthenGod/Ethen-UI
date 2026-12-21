@@ -74,7 +74,10 @@ export async function checkGlassContentPose(browser, base) {
       await host.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }))
       await checkPose(id, host, host.locator('h2'), [
         ':scope > .eu-suite-material-layer', 'h2', '.eu-suite-card-foot code',
-        '.eu-suite-stage :is(button,input,select,svg):not([hidden])',
+        // The clipped native autofill input is fixed to the viewport until its
+        // ancestor transforms. Measure the actual editable date segments instead.
+        '.eu-suite-stage :is(button,input,select,svg):not([hidden],[aria-hidden=true] > input[type=date])',
+        '.eu-date-part', '.eu-example-tearoff', '.eu-data-table td', '.eu-context-area img',
       ])
     }
 

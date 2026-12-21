@@ -20,6 +20,7 @@ import { TextFieldContext } from "react-aria-components/TextField";
 import { fieldMessage } from "./field-message.js";
 import { ScrollArea } from "./scroll-area.js";
 import { Select } from "./select.js";
+import { guardDisabledSwitch } from "../lib/switch-guard.js";
 import { cn } from "../lib/cn.js";
 
 export interface FieldProps
@@ -144,7 +145,7 @@ export function ToggleField({
       className={cn("eu-toggle-field", className)}
       isInvalid={Boolean(error) || isInvalid}
     >
-      <Switch.Content className="eu-toggle-field__control">
+      <Switch.Content className="eu-toggle-field__control" onPointerDownCapture={guardDisabledSwitch}>
         <Label className="eu-toggle-field__label">{label}</Label>
         <Switch.Control>
           <Switch.Thumb />

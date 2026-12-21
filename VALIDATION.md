@@ -1,5 +1,17 @@
 # 验证状态与证据
 
+## 操作菜单、数据表格与日历
+
+[第三轮验收](docs/verification/collections-2026-12-21.md#分支验收)的组件源码 `09c7984` 通过 326 项单测、122 项浏览器检查和安装包消费构建。与 v39 的[七项展厅操作](docs/verification/collections-2026-12-21.md#七项展厅操作)相比，主线程 CPU 中位数比值为默认 1.71×、液态玻璃 3.33×。相对 `ac8704d`，[千行玻璃表格](docs/verification/collections-2026-12-21.md#千行表格的收尾对照)换向任务耗时从 464.4 降至 219.4 ms，首个新顺序画面没有稳定提前。
+
+- [千行表格诊断](docs/verification/collections-2026-12-21.md#千行玻璃表格为何慢)对照静止和中途换向，分开看移动行、重新布局、启动动画与捕获新画面。
+- [连续操作和焦点交接](docs/verification/collections-2026-12-21.md#连续操作和焦点交接)、[关闭后的回收与中断](docs/verification/collections-2026-12-21.md#关闭后的回收与中断)及[退场途中重开与宿主更新](docs/verification/collections-2026-12-21.md#退场途中重开与宿主更新)覆盖键盘、指针、焦点和脱离页面的节点。
+- [输入草稿时的日期组件](docs/verification/collections-2026-12-21.md#输入草稿时的日期组件)列出 `cd9113f` 的局部收益。[改选日期后立即重开](docs/verification/collections-2026-12-21.md#改选日期后立即重开)和[菜单高光折返](docs/verification/collections-2026-12-21.md#菜单高光折返)分别验证 `5f9cb51` 和 `09c7984`。
+
+[第二轮复验](docs/verification/collections-2026-12-20.md)对照 `e170371` 和 `ff177c9`。两套入口的七项操作中，五组默认风格的主线程 CPU 中位数下降 1.6%，液态玻璃上升 13.2%。另与 v39 直接对照 3 组，七项 CPU 比值为 2.19× 和 3.39×。千行排序、弹层卸载和跨引擎拖动另列。
+
+[性能对照、交互回归和复跑方法](docs/verification/collections-2026-12-19.md)记录私有预览 v39 的 `411c3d4` 与工作分支源码 `741a522`。五组交替测量中，七项展厅交互合计的主线程 CPU 用时在默认风格与液态玻璃下分别降至原来的 43% 和 29%，整体仍未达到 10 倍目标。千行玻璃表格反向排序的任务耗时增加，详见[响应与动画](docs/verification/collections-2026-12-19.md#反向排序的响应与动画)。
+
 ## 分页与键盘焦点
 
 [键盘逐项记录](docs/verification/keyboard-focus-2026-12-16.md)覆盖两套风格的公开入口、列表收缩和路径过渡。

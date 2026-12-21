@@ -1,0 +1,150 @@
+/* The field, track, picker and selection pane paint live with their
+   counterparts in adapters.css and material.css. Keep only geometry and
+   the mapping from collection states to those materials here. */
+@scope (.eu-glass-theme) to ([data-dk-theme]) {
+  :scope .eu-collection-popup, :scope .eu-calendar, :scope .eu-date-picker, :scope .eu-table-frame {
+    --dk-glass-optics:initial;
+    --eu-nav-hover:var(--dk-glass-hover-fill,var(--dk-hover));
+    --eu-wash:var(--dk-glass-selected-fill,var(--dk-selected));
+    --eu-selected-text:var(--dk-glass-selected-text,var(--dk-accent));
+  }
+
+  .eu-calendar:where(:not(.eu-collection-popup *)) { border-color:var(--dk-border); }
+  :scope .eu-calendar:where(:not(.eu-collection-popup *)) {
+    --eu-calendar-pad:8px;
+    border-width:1px;
+    border-style:solid;
+    border-radius:var(--dk-panel-radius);
+    padding:var(--eu-calendar-pad);
+  }
+  .eu-month-departure,.eu-day-view[inert] { margin:var(--eu-calendar-pad,0); }
+  /* Resolve the material once at the frame. Keep row selectors local to the
+     shared table skin even when all the native rows change order. */
+  :scope .eu-table-frame {
+    --eu-table-head:transparent;
+    --eu-table-rule:color-mix(in srgb,var(--dk-border) 32%,transparent);
+    --eu-check-edge:var(--dk-control-border);
+    --eu-check-fill:var(--dk-solid);
+    --eu-check-ink:var(--dk-solid-ink);
+  }
+
+  .eu-day:is([data-selected],[data-departing]) > span::before { background:var(--eu-wash); }
+  :scope .eu-day:is([data-selected],[data-departing]) { color:var(--eu-selected-text); }
+  :scope .eu-month-options span::before,
+  :scope .eu-day > span::before, :scope .eu-month-cursor { border-radius:var(--dk-radius); }
+  :scope .eu-month-options button { border-radius:calc(var(--dk-radius) + 4px); }
+  :scope .eu-date-picker[data-invalid] { --dk-field-ring:var(--eu-glass-error,var(--eu-collection-error)); }
+  :scope .eu-date-control .eu-date-part:focus[data-focus-visible]::before {
+    outline:1px solid var(--dk-muted);
+    outline-offset:-1px;
+  }
+
+  /* Keep native hits still. Ink, the today dot and the selection surface
+     ride together, without putting a second transform on the background. */
+  .eu-row-check[data-dk-glass-motion] > span, .eu-day > span, .eu-month-options button > span,
+  :scope .eu-command[data-dk-glass-motion]::before,
+  :scope .eu-command[data-dk-glass-motion] > .eu-command-content {
+    translate:var(--eu-cell-pull,none);
+    scale:var(--eu-cell-scale,none);
+    pointer-events:none;
+  }
+  /* Press alone does not commit a date. Only the selected tile is tinted. */
+  :scope .eu-day[data-dk-glass-contact]:not([data-selected]) > span::before,
+  :scope .eu-month-header button[data-pressed],
+  :scope .eu-month-options button[aria-pressed=false] span::before {
+    background:var(--eu-nav-hover);
+  }
+  :scope .eu-month-options:not([data-moving]) button[aria-pressed=false][data-dk-glass-contact] span::before {
+    opacity:1;
+  }
+  @media (any-hover:hover) {
+    :scope .eu-month-options:not([data-moving]) button:enabled:hover:not([aria-pressed=true],[data-eu-touch] *) {
+      background:transparent;
+    }
+    :scope .eu-month-options:not([data-moving]) button:enabled:hover:not([aria-pressed=true],[data-eu-touch] *) span::before {
+      opacity:1;
+    }
+  }
+  .eu-row-check[data-dk-glass-contact] input:not(:checked) + span {
+    color:var(--dk-accent);
+    background:var(--eu-nav-hover);
+  }
+
+  :scope .eu-commands {
+    scroll-padding-block:var(--dk-picker-padding);
+    padding:var(--dk-picker-padding);
+    font:var(--dk-menu-item-size)/1.4 var(--dk-font);
+  }
+  :scope .eu-command-content { padding:6px 10px; gap:8px; }
+  :scope .eu-command::before { inset:0; border-radius:var(--dk-radius); }
+  /* Keep the native release zones fixed at the panel edge. The visible
+     labels and washes still travel with the lens as the pointer leaves. */
+  .eu-collection-popup[data-dk-glass-motion] > .eu-commands {
+    transform-origin:inherit;
+    transform:var(--eu-menu-hit,none);
+  }
+  /* Use the exact row box during a panel pull. The rounded device-pixel
+     bounds of a transformed layer can reach into the adjacent padding. */
+  .eu-collection-popup[data-dk-glass-motion] .eu-command:not([data-dk-glass-contact]) { clip-path:inset(0); }
+  .eu-collection-popup[data-dk-glass-motion] .eu-command-content,
+  .eu-collection-popup[data-dk-glass-motion] .eu-command::before {
+    transform:var(--eu-menu-face,none);
+  }
+  /* The spring already interpolates the whole pressed row. The keyboard
+     highlight can still travel between commands when no pointer is down. */
+  :scope .eu-command[data-dk-glass-motion]::before {
+    transition-property:background-color,box-shadow,outline-color;
+    animation:none;
+  }
+  :scope .eu-command[data-dk-glass-motion] > .eu-command-content { transition:none; }
+
+  /* The native picker fades its paint and foreground independently. Never
+     isolate the lens from its backdrop by fading the entire popup. */
+  :scope .eu-collection-popup {
+    --dk-glass-blur:var(--dk-glass-panel-blur);
+    --eu-glass-popup-strength:1;
+    opacity:var(--eu-glass-popup-strength);
+    border-radius:var(--dk-panel-radius);
+    transform-origin:center top;
+  }
+  :scope .eu-collection-popup[data-placement=top] { transform-origin:center bottom; }
+  @media (max-height:690px) {
+    :scope .eu-collection-popup[data-trigger=DatePicker] { transform-origin:center; }
+  }
+  @media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+    :scope:not([data-eu-glass-reduced]) .eu-collection-popup {
+      transition:transform var(--dk-enter) var(--dk-spring), --eu-glass-popup-strength var(--dk-enter) linear;
+    }
+    :scope:not([data-eu-glass-reduced]) .eu-collection-popup:is([data-entering],[data-exiting]) {
+      --eu-glass-popup-strength:0;
+      transform:scale(.98);
+    }
+    @starting-style {
+      :scope:not([data-eu-glass-reduced]) .eu-collection-popup {
+        --eu-glass-popup-strength:0;
+        transform:scale(.98);
+      }
+    }
+    :scope:not([data-eu-glass-reduced]) .eu-collection-popup[data-exiting] {
+      transition-duration:var(--dk-exit);
+      transition-timing-function:ease-in;
+    }
+    /* A selection can precede the first frame of entry. Wait for the day
+       slide and any existing lens transition before animating the same
+       properties. Cancelling a transition already awaited by React Aria
+       can leave an invisible popup mounted in WebKit. */
+    @keyframes eu-glass-day-exit {
+      to { --eu-glass-popup-strength:0; transform:scale(.98); }
+    }
+    :scope:not([data-eu-glass-reduced]) .eu-collection-popup[data-exiting][data-day-exit] {
+      --eu-glass-popup-strength:1;
+      transform:none;
+      animation:eu-glass-day-exit var(--dk-exit) ease-in forwards;
+      animation-delay:max(205ms, var(--dk-enter), var(--dk-exit));
+    }
+    :scope .eu-collection-popup[data-exiting][style*="clip-path: inset(50%)"] { transition:none; }
+    :scope .eu-day > span::before, :scope .eu-month-header button, :scope .eu-date-control {
+      transition-property:outline-color,background-color,color,border-color,box-shadow;
+    }
+  }
+}

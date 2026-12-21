@@ -11,14 +11,39 @@ async function opticalFrame(page, surface) {
     const strength = Number(paint.getPropertyValue('--eu-glass-popup-strength'))
     if (strength < .25 || strength > .75) return false
     const lens = picker ? getComputedStyle(node.querySelector('.dk-picker-glass'), '::before') : paint
-    return { strength, filter: lens.backdropFilter, hostOpacity: Number(paint.opacity) }
+    const foreground = node.querySelector(picker ? ':scope > :is(option, optgroup)' : ':scope > :is(.eu-commands, .eu-date-dialog)')
+    if (!foreground && (picker || node.matches('.eu-collection-popup'))) throw new Error('Missing foreground')
+    const ink = foreground ? Number(getComputedStyle(foreground).opacity) : null
+    return { strength, filter: lens.backdropFilter, hostOpacity: Number(paint.opacity), ink }
   }, surface, { timeout: 6000 })
   const sample = await frame.jsonValue()
   assert.equal(sample.hostOpacity, 1)
+  if (sample.ink !== null) {
+    assert(Math.abs(sample.ink - sample.strength) < .01, 'Options and commands must follow the lens fade')
+  }
   assert.match(sample.filter, /url\(/)
   const opticalOpacity = Number(/opacity\(([\d.]+)\)/.exec(sample.filter)?.[1])
   assert(Math.abs(opticalOpacity - sample.strength) < .01, 'The live lens must follow the popup through its transition')
   return sample.strength
+}
+
+// The optics observer is installed before this probe. Sample the first
+// non-empty delivery rather than waiting for a later, already warm frame.
+async function watchFirstLens(page) {
+  await page.evaluate(() => {
+    const insertion = new MutationObserver(() => {
+      const popup = document.querySelector('.eu-collection-popup')
+      if (!popup) return
+      insertion.disconnect()
+      const size = new ResizeObserver(([{ contentRect }]) => {
+        if (!contentRect.width || !contentRect.height) return
+        size.disconnect()
+        popup.firstLens = getComputedStyle(popup).backdropFilter
+      })
+      size.observe(popup)
+    })
+    insertion.observe(document.body, { childList: true, subtree: true })
+  })
 }
 
 export async function checkGlassPopupPresence(page) {
@@ -57,7 +82,24 @@ export async function checkGlassPopupPresence(page) {
     await page.keyboard.press('Escape')
     const hintExit = await opticalFrame(page, bubble)
     await expect(tip).toHaveCount(0)
-    return { enter, exit, reopened, hintExit }
+    const collections = []
+    for (const trigger of [page.locator('.eu-photo-more'), page.locator('.eu-date-open')]) {
+      await session.send('Animation.setPlaybackRate', { playbackRate: 1 })
+      await trigger.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+      await session.send('Animation.setPlaybackRate', { playbackRate: .12 })
+      await watchFirstLens(page)
+      await trigger.click()
+      const popup = page.locator('.eu-collection-popup')
+      const panel = await popup.elementHandle()
+      const opening = await opticalFrame(page, panel)
+      assert.match(await panel.evaluate(el => el.firstLens), /url\(/, 'The first popup frame needs a live lens')
+      await expect(popup).toHaveCSS('--eu-glass-popup-strength', '1')
+      await page.keyboard.press('Escape')
+      const closing = await opticalFrame(page, panel)
+      await expect(popup).toHaveCount(0)
+      collections.push({ opening, closing })
+    }
+    return { enter, exit, reopened, hintExit, collections }
   } finally {
     await session.send('Animation.setPlaybackRate', { playbackRate: 1 })
     await session.detach()

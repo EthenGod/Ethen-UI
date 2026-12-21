@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { pauseBeforeInput } from './browser-animation-sampling.mjs'
 
 function position() {
   const rail = document.querySelector('.eu-document-scrollbar')
@@ -63,7 +64,7 @@ export async function checkDocumentRailMotion(browser, base) {
       await expect.poll(async () => Math.abs((await state()).y - destination)).toBeLessThan(2)
       // Set the scripted seek clock between real input events. This avoids
       // testing a wheel fired after seek completion on constrained runners.
-      await p.clock.pauseAt(await p.evaluate(() => Date.now() + 1500))
+      await pauseBeforeInput(p)
       await p.evaluate(() => document.addEventListener('wheel', () => { window.railWheelStart = scrollY }, { once: true, capture: true }))
       await p.mouse.move(x, high)
       await p.mouse.down()
@@ -90,7 +91,7 @@ export async function checkDocumentRailMotion(browser, base) {
       // Native scroll events run independently of Playwright's frame clock.
       // Wait for delivery, then sample the first frame and the same 195ms tail
       // even if the renderer stalls between two driver calls.
-      await p.clock.pauseAt(await p.evaluate(() => Date.now() + 1000))
+      await pauseBeforeInput(p)
       const y = await p.evaluate(() => {
         const extent = document.documentElement.scrollHeight - document.documentElement.clientHeight
         const y = Math.round(extent * .35)

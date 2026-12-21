@@ -13,6 +13,8 @@ import { checkSpotlightInput } from './check-spotlight-input.mjs'
 import { checkFocusSearch } from './check-focus-search.mjs'
 import { checkSpotlightPresence } from './check-spotlight-presence.mjs'
 import { checkGallerySearch } from './check-gallery-search.mjs'
+import { checkCollections } from './check-collections.mjs'
+import { checkCivilDates } from './collections/calendar-civil.mjs'
 import { checkNavigationFeedback } from './check-navigation-feedback.mjs'
 import { checkChoiceFeedback } from './check-choice-feedback.mjs'
 import { checkOverlayInput } from './check-overlay-input.mjs'
@@ -52,7 +54,7 @@ import { sampleAnimation, samplingRate } from './browser-animation-sampling.mjs'
 // Tests the shipped component gallery, never the Vite development server.
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const previewRoot = join(projectRoot, 'out')
-const artifactRoot = join(projectRoot, 'artifacts')
+const artifactRoot = process.env.ETHEN_BROWSER_ARTIFACTS ? resolve(process.env.ETHEN_BROWSER_ARTIFACTS) : join(projectRoot, 'artifacts')
 const offlinePath = join(previewRoot, 'Ethen-UI-Preview.html')
 assert(existsSync(join(previewRoot, 'index.html')), 'Run npm run build before browser verification.')
 assert(existsSync(offlinePath), 'The standalone offline preview is missing. Run npm run build:preview.')
@@ -561,6 +563,12 @@ try {
   await check('search-and-theme-without-web-animations', () => checkMotionFallbacks(browser, baseUrl))
   await check('controls-without-layout-observers', () => checkObserverFallbacks(browser, baseUrl))
   await check('choice-hover-yields-to-selection', () => checkChoiceFeedback(browser, baseUrl))
+  for (const skin of ['default', 'glass']) {
+    for (const touch of [false, true]) {
+      await check(`collections-${skin}-${touch ? 'touch' : 'keyboard'}`, () => checkCollections(browser, baseUrl, skin, touch))
+    }
+    await check(`collections-${skin}-civil-day`, () => checkCivilDates(browser, baseUrl, skin))
+  }
   await check('navigation-focus-wheel-and-hierarchy', () => checkNavigationFeedback(browser, baseUrl))
   await check('navigation-path-pagination-and-keyboard-hints', async () => {
     for (const skin of ['default', 'glass']) {
@@ -856,8 +864,8 @@ try {
     await expect(trigger).toBeFocused()
     await expect(card('popover').getByRole('status')).toHaveText('当前选择：绿色')
     const heading = card('card').getByRole('heading', { name: 'Ethen', exact: true })
-    await expect(heading).toHaveCSS('font-size', '17px')
-    await expect(heading).toHaveCSS('font-weight', '650')
+    await expect(heading).toHaveCSS('font-size', '21px')
+    await expect(heading).toHaveCSS('font-weight', '680')
     await expect(heading).toHaveCSS('overflow-wrap', 'anywhere')
     const follow = card('card').getByRole('button', { name: '关注', exact: true })
     await follow.click()
@@ -1089,6 +1097,24 @@ try {
   await check('glass-popup-optics-and-reversal', async () => {
     await fresh(1226, 1180, baseUrl + '#glass')
     return checkGlassPopupPresence(page)
+  })
+
+  await check('glass-picker-alone-suspends-document-handle', async () => {
+    await fresh(1226, 950, baseUrl + '#glass')
+    const picker = page.locator('[data-component=glass-select] select').first()
+    const rail = page.locator('.eu-document-scrollbar')
+    await picker.hover()
+    await expect(rail).toHaveCSS('opacity', '1')
+    for (const input of ['pointer', 'keyboard']) {
+      if (input === 'pointer') await picker.click()
+      else await picker.press('Space')
+      await expect.poll(() => picker.evaluate(node => node.matches(':open'))).toBe(true)
+      await expect(rail).toHaveCSS('visibility', 'hidden')
+      await page.keyboard.press('Escape')
+      await expect(rail).toHaveCSS('opacity', '1')
+      await page.keyboard.press('Tab')
+      await expect(page.locator('html')).not.toHaveAttribute('data-eu-picker-target')
+    }
   })
 
   await check('glass-native-picker-dismisses-before-its-sheet', async () => {

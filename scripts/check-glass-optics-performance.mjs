@@ -1,14 +1,27 @@
 import assert from 'node:assert/strict'
 import { chromium } from '@playwright/test'
+import { comparisonArgs } from './performance/benchmark-args.mjs'
+import { median } from './performance/renderer-metrics.mjs'
 
-// Compare two production previews: node scripts/check-glass-optics-performance.mjs BASELINE CANDIDATE [REPEATS]
-const [baseline, candidate, repeatArg = '3'] = process.argv.slice(2)
-const repeats = Number(repeatArg)
-assert(baseline && candidate && Number.isInteger(repeats) && repeats > 0, 'Supply both preview URLs and a positive repeat count.')
+// Compare two production previews: node scripts/check-glass-optics-performance.mjs BASELINE CANDIDATE [REPEATS] [--collections]
+const { baseline, candidate, count: repeats, values: { collections } } = comparisonArgs({
+  options: { collections: { type: 'boolean', default: false } },
+})
 const launch = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
 const browser = await chromium.launch(launch ? { executablePath: launch } : {})
-const median = rows => [...rows].sort((a,b)=>a-b)[Math.floor(rows.length/2)]
 const sum = rows => rows.reduce((n, r) => n + r.ms, 0)
+const raster = work => sum(work.render) + sum(work.encode)
+
+// Keep the values behind each median without retaining the texture bytes.
+function metrics({ startup, warm }) {
+  return {
+    startupMaps: startup.render.length,
+    startupRasterMs: raster(startup),
+    warmRasterMs: warm.map(row => raster(row.work)),
+    warmVisibleMs: warm.map(row => row.visibleMs),
+    warmEncodes: warm.map(row => row.work.encode.length),
+  }
+}
 const key = (color, dpr) => color + '/' + dpr
 function url(root,color,style) {
   const next = new URL(root)
@@ -32,7 +45,7 @@ async function init(page) {
       if(start!==undefined){
         times.delete(this)
         const {width,height}=image, stage=state.stage
-        state.render.push({stage,width,height,ms:performance.now()-start})
+        state.render.push({stage,width,height,ms:performance.now()-start,pointer:!!this.canvas.closest('.dk-light-overlay')})
         if(state.capture) state.hashes.push(crypto.subtle.digest('SHA-256',image.data).then(bytes=>({
           stage,width,height,hash:Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
         })))
@@ -82,6 +95,66 @@ async function openDialog(p) {
   await p.waitForTimeout(160)
   return {uri,visibleMs}
 }
+// Compare the actual encoded maps and optical parameters installed by the
+// runtime. Different surfaces may share a map but keep independent filters.
+async function normalMaps(page, selectors) {
+  await page.waitForFunction(selectors => Object.values(selectors).every(selector =>
+    [...document.querySelectorAll(selector)].some(el => el.style.getPropertyValue('--dk-glass-optics'))), selectors)
+  return page.evaluate(async selectors => {
+    const output = {}
+    for (const [name, selector] of Object.entries(selectors)) {
+      const surface = [...document.querySelectorAll(selector)].find(el => el.style.getPropertyValue('--dk-glass-optics'))
+      const id = surface.style.getPropertyValue('--dk-glass-optics').match(/#([^)]*)/)?.[1]
+      const filter = document.getElementById(id)
+      const images = [...filter.querySelectorAll('feImage')].map(el => el.getAttribute('href'))
+      if (!images.length || images.some(image => !image)) throw Error('Missing map for ' + name)
+      const bytes = new TextEncoder().encode(images.join('\n'))
+      const digest = await crypto.subtle.digest('SHA-256', bytes)
+      const { profile, bezel, refraction } = filter.dataset
+      output[name] = { profile, bezel, refraction, tiles: images.length, digest: Array.from(new Uint8Array(digest)) }
+    }
+    return output
+  }, selectors)
+}
+
+// Read the mounted canvases too. A copied texture doesn't pass through
+// putImageData, and the rendered pixels can differ from raw source data.
+async function collectionTextures(page) {
+  await page.setViewportSize({ width: 1143, height: 1261 })
+  await page.mouse.move(2, 2)
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
+  await setStage(page, 'collections')
+  const hashes = {}
+  for (const selector of ['.eu-photo-more', '.eu-row-check', '.eu-date-open']) {
+    const control = page.locator(selector).first()
+    // Effects are attached by IntersectionObserver. The very first hover
+    // must arrive after this particular card has mounted its light overlay.
+    await page.waitForFunction(selector =>
+      document.querySelector(selector)?.closest('.eu-lg-theme')?.querySelector(':scope > .dk-light-overlay'), selector)
+    await control.hover()
+    await page.waitForFunction(selector =>
+      document.querySelector(selector)?.closest('.eu-lg-theme')
+        ?.querySelector(':scope > .dk-light-overlay[data-on] .dk-light-sheen')?.width >= 400, selector)
+    hashes[selector] = await control.evaluate(async element => {
+      const overlay = element.closest('.eu-lg-theme').querySelector(':scope > .dk-light-overlay')
+      return Promise.all(Array.from(overlay.querySelectorAll('canvas'), async canvas => {
+        const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+        const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', data))
+        return [canvas.width, canvas.height, Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')]
+      }))
+    })
+    assert.equal(hashes[selector].length, 3)
+  }
+  const work = await take(page, 'collections')
+  const maps = await normalMaps(page, { table: '.eu-table-frame', field: '.eu-date-control' })
+  for (const [name, trigger] of [['menu', '.eu-photo-more'], ['calendar', '.eu-date-open']]) {
+    await page.locator(trigger).first().click()
+    Object.assign(maps, await normalMaps(page, { [name]: '.eu-collection-popup' }))
+    await page.keyboard.press('Escape')
+    await page.locator('.eu-collection-popup').waitFor({ state: 'detached' })
+  }
+  return { hashes, maps, rasters: work.render.filter(entry => entry.pointer).length }
+}
 async function run(root,color,dpr,includeDialog) {
   const context=await browser.newContext({viewport:{width:1221,height:1000},deviceScaleFactor:dpr,colorScheme:color,reducedMotion:'no-preference'})
   try {
@@ -104,24 +177,13 @@ async function run(root,color,dpr,includeDialog) {
     // Offscreen gallery cards defer their optical surfaces until visible.
     await setStage(p,'controls')
     await p.locator('[data-component="glass-slider"]').scrollIntoViewIfNeeded()
-    await p.waitForFunction(() => document.querySelector('.eu-slider-optical-plane')?.style.getPropertyValue('--dk-glass-optics'))
-    const controls = await p.evaluate(async () => {
-      const output = {}
-      for (const [name,selector] of [
-        ['slider','.eu-slider-optical-plane'],
-        ['switch','.dk-switch .dk-thumb'],
-        ['navigation','.eu-suite-glass .dk-glass-surface'],
-      ]) {
-        const surface = [...document.querySelectorAll(selector)].find(el=>el.style.getPropertyValue('--dk-glass-optics'))
-        const id = surface?.style.getPropertyValue('--dk-glass-optics').match(/#([^)]*)/)?.[1]
-        const maps = id && [...document.getElementById(id).querySelectorAll('feImage')]
-        const data = maps && maps.map(el=>el.getAttribute('href')).join('\n')
-        output[name] = data && Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data))))
-      }
-      return output
+    const controls = await normalMaps(p, {
+      slider: '.eu-slider-optical-plane',
+      switch: '.dk-switch .dk-thumb',
+      navigation: '.eu-suite-glass .dk-glass-surface',
     })
-    assert(Object.values(controls).every(Boolean), 'Slider, switch and navigation must expose their real normal maps')
     const out={startup,light,textures,lightDelay,controls}
+    if (collections && !includeDialog) out.collections = await collectionTextures(p)
     if(includeDialog){
       await setStage(p,'cold')
       out.cold=await openDialog(p)
@@ -146,24 +208,25 @@ try {
     assert.deepEqual(b.textures,a.textures,'Pointer pixels changed at '+key(color,dpr))
     assert.deepEqual(b.controls,a.controls,'Slider, switch or navigation maps changed at '+key(color,dpr))
     lightResults[key(color,dpr)]={before:sum(a.light.render),after:sum(b.light.render),beforeDelay:a.lightDelay,afterDelay:b.lightDelay,pixelEqual:true}
+    if (collections) {
+      assert.deepEqual(b.collections.hashes, a.collections.hashes, 'Copied light pixels changed at ' + key(color, dpr))
+      assert.deepEqual(b.collections.maps, a.collections.maps, 'Table, date field, menu or calendar optics changed at ' + key(color, dpr))
+      lightResults[key(color, dpr)].collectionMaps = Object.keys(a.collections.maps)
+      lightResults[key(color, dpr)].collectionRasters = { before: a.collections.rasters, after: b.collections.rasters }
+    }
   }
-  const pairs=[]
+  const samples = []
   for(let i=0;i<repeats;i++){
     const first=i%2===0?baseline:candidate,second=i%2===0?candidate:baseline
     const a=await run(first,'dark',1,true),b=await run(second,'dark',1,true)
     const [before,after]=i%2===0?[a,b]:[b,a]
     assert.equal(after.cold.uri,before.cold.uri,'Dialog normal-map pixels or encoding changed')
     assert(after.warm.every(w=>w.work.encode.length===0),'Reopening the dialog should not re-encode a normal map')
-    pairs.push({before,after})
+    samples.push({ before: metrics(before), after: metrics(after) })
   }
-  const summary=(side)=>{
-    const rows=pairs.map(o=>o[side])
-    const warm=rows.flatMap(row=>row.warm)
-    return {startupMaps:median(rows.map(r=>r.startup.render.length)),
-      startupRasterMs:median(rows.map(r=>sum(r.startup.render)+sum(r.startup.encode))),
-      warmRasterMs:median(warm.map(r=>sum(r.work.render)+sum(r.work.encode))),
-      warmVisibleMs:median(warm.map(r=>r.visibleMs)),
-      warmEncodes:median(warm.map(r=>r.work.encode.length))}
-  }
-  console.log(JSON.stringify({lightResults,before:summary('before'),after:summary('after'),pairs:repeats},null,2))
+  const summary = side => Object.fromEntries(Object.keys(samples[0][side]).map(name => [
+    name, median(samples.flatMap(sample => sample[side][name])),
+  ]))
+  console.log(JSON.stringify({ browser: browser.version(), collections, lightResults,
+    before: summary('before'), after: summary('after'), pairs: repeats, samples }, null, 2))
 } finally { await browser.close() }

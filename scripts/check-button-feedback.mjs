@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { pauseBeforeInput } from './browser-animation-sampling.mjs'
 
 const measure = button => button.evaluate(el => el.getBoundingClientRect().width)
 
@@ -58,7 +59,7 @@ export async function checkButtonFeedback(browser, baseUrl) {
       const start = await measure(button)
       let active
       if (glass) {
-        await page.clock.pauseAt(await page.evaluate(() => Date.now() + 300))
+        await pauseBeforeInput(page)
         await page.keyboard.press('Space')
         await page.clock.runFor(32)
         active = await measure(button)

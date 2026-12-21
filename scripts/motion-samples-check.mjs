@@ -187,7 +187,7 @@ async function formMotion(lib, width, mode) {
       // The document rail's entry changes the whole form width on narrow screens.
       // Compare the caption at the same settled gutter in both button states.
       await new Promise(requestAnimationFrame)
-      const gutter = button.ownerDocument.documentElement.getAnimations()
+      const gutter = button.ownerDocument.getAnimations()
         .filter(animation => animation.transitionProperty === '--eu-doc-reveal')
       await Promise.allSettled(gutter.map(animation => animation.finished))
       const text = document.createTreeWalker(button, NodeFilter.SHOW_TEXT).nextNode()

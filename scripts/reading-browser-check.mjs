@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
-import { sampleAnimation, samplingRate } from './browser-animation-sampling.mjs'
+import { pauseBeforeInput, sampleAnimation, samplingRate } from './browser-animation-sampling.mjs'
 
 // Hit the actual close control on the frame where the scrim is partially
 // visible. Clicking after Playwright waits for a settled modal misses this case.
@@ -93,7 +93,7 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
         await trigger.focus()
         // Hold the two frames React Aria uses to place a touch popup. Send
         // real keys inside that interval, then let focus restoration run.
-        await mobile.clock.pauseAt(await mobile.evaluate(() => Date.now() + 1000))
+        await pauseBeforeInput(mobile)
         await mobile.keyboard.press('Space')
         assert.equal(await popup.evaluate(node => getComputedStyle(node).opacity), '0')
         if (key === 'Enter') await mobile.keyboard.press('End')

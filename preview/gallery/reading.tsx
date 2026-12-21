@@ -36,9 +36,9 @@ function DefaultFields({ settings, update, layout }: ReadingFieldsProps) {
 function Proof({ settings, expanded = false, imageDraggable, ref }: { settings: ReadingSettings; expanded?: boolean; imageDraggable?: boolean; ref?: Ref<HTMLElement> }) {
   return <article ref={ref} className="eu-reading-proof" aria-label="排版样张">
     <figure><img src={photo} draggable={imageDraggable} alt="巴哈马浅滩上交错的沙脊与海水" />
-      <figcaption aria-hidden={!settings.caption || undefined}>NASA / Little Bahama Bank</figcaption>
+      <figcaption data-eu-selectable="" aria-hidden={!settings.caption || undefined}>NASA / Little Bahama Bank</figcaption>
     </figure>
-    <div className="eu-reading-text" data-eu-glass-static=""><h3><span className="eu-reflow-text">{settings.title.trim() || '未命名文档'}</span></h3>
+    <div className="eu-reading-text" data-eu-selectable=""><h3><span className="eu-reflow-text">{settings.title.trim() || '未命名文档'}</span></h3>
       <div style={{ fontSize: Number(settings.size), lineHeight: Number(settings.spacing) }}>
         <p><span className="eu-reflow-text">浅色的沙脊在水下延伸，海水从薄荷绿过渡到深蓝。隔着海面，仍能看见潮流留下的纹路。</span></p>
         {expanded && <p>这幅影像记录了巴哈马浅滩。浅水处的海床清晰可辨，向外延伸的深水区则显出更深的蓝色。</p>}

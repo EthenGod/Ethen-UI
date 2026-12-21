@@ -106,6 +106,24 @@ function SearchPage() {
 }
 createRoot(document.getElementById('root')!).render(<SearchPage />);
 `)
+  // Compile both public entry points against the installed declarations, including
+  // generic inference and the controlled event signatures used in applications.
+  for (const skin of ['', 'Glass']) {
+    const source = skin ? '@ethengod/ui/glass' : '@ethengod/ui'
+    const names = ['ActionMenu', 'ContextMenu', 'DataTable', 'Calendar', 'DatePicker', 'Button']
+    const bindings = names.map(name => skin ? skin + name + ' as ' + name : name)
+    writeFileSync(join(work, skin + 'Collections.tsx'), `import {${bindings.join(',')}} from '${source}';
+const commands = { label: '文件', items: [{ id: 'save', label: '保存' }], onAction: (key: string) => key };
+const date = { label: '日期', value: '2024-02-29', onChange: (day: string | null) => day };
+export const suite = <>
+  <ActionMenu {...commands} trigger={<Button>操作</Button>} />
+  <ContextMenu {...commands}>文件</ContextMenu>
+  <DataTable label="文件" rows={[{id: 'one', n: 2}]} getRowKey={row => row.id}
+    getRowLabel={row => row.id} columns={[{ id: 'n', label: '数量', render: row => row.n, compare: (a, b) => a.n - b.n }]} />
+  <Calendar {...date} /><DatePicker {...date} name="opening" />
+</>;
+`)
+  }
   const groups = Object.groupBy(catalog.entries, item => item.import)
   const imports = Object.entries(groups).map(([path, entries]) => `import {${entries.map(item => item.name).join(',')}} from '${path}';`).join('\n')
   writeFileSync(join(work, 'api-check.tsx'), imports + '\nexport const publicExports = {' + catalog.entries.map(item => item.name).join(',') + '};\n')
@@ -148,7 +166,7 @@ createRoot(document.getElementById('root')!).render(<SearchPage />);
   const glassStyles = readFileSync(join(installed, 'dist/glass.css'), 'utf8')
   if (/@import\s+["']/.test(glassStyles)) throw new Error('Glass CSS still has external imports')
   for (const [file, css] of [['styles.css', styles], ['glass.css', glassStyles]]) {
-    for (const selector of ['.eu-pages', '.eu-crumbs', '.eu-kbd', '.eu-motion-sr-only', '.eu-animated-number', '.eu-content-transition', '.eu-stagger-list', '.eu-border-beam-light']) {
+    for (const selector of ['.eu-commands', '.eu-data-table', '.eu-calendar', '.eu-date-control', '.eu-pages', '.eu-crumbs', '.eu-kbd', '.eu-motion-sr-only', '.eu-animated-number', '.eu-content-transition', '.eu-stagger-list', '.eu-border-beam-light']) {
       if (!css.includes(selector)) throw new Error(`Missing compiled style ${selector} in ${file}`)
     }
   }

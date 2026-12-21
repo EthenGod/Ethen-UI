@@ -131,7 +131,8 @@
   transition: border-color var(--dk-fast) ease-out, background-color var(--dk-fast) ease-out,
     box-shadow var(--dk-fast) ease-out;
 }
-.dk-field :is(input, select):enabled:is(:focus, :open) {
+.dk-field :is(input, select):enabled:is(:focus, :open),
+  :scope .eu-date-picker:is([data-open],:has(:where(.eu-date-part:focus,.eu-date-open[data-focus-visible]))) .eu-date-control {
   --dk-field-focus: var(--dk-field-ring, color-mix(in oklab,
     var(--eu-glass-environment, var(--dk-muted)) 54%, var(--dk-text)));
   outline: none;
@@ -141,25 +142,27 @@
     0 0 9px 1px color-mix(in srgb, var(--dk-field-focus) 24%, transparent);
 }
 @media (prefers-contrast: more), (forced-colors: active) {
-  .dk-field :is(input, select):enabled:is(:focus, :open) {
+  .dk-field :is(input, select):enabled:is(:focus, :open),
+  :scope .eu-date-picker:is([data-open],:has(:where(.eu-date-part:focus,.eu-date-open[data-focus-visible]))) .eu-date-control {
     outline: 2px solid var(--dk-field-ring, var(--dk-text));
     outline-offset: -2px;
     box-shadow: none;
   }
 }
 @media (forced-colors: active) {
-  .dk-field :is(input, select):enabled:is(:focus, :open) { outline-color: Highlight; }
+  .dk-field :is(input, select):enabled:is(:focus, :open),
+  :scope .eu-date-picker:is([data-open],:has(:where(.eu-date-part:focus,.eu-date-open[data-focus-visible]))) .eu-date-control { outline-color: Highlight; }
 }
 .dk-field input::placeholder { color: var(--dk-muted); }
 .dk-field input[aria-invalid="true"] { border-color: var(--red-9); }
 .dk-field :disabled { opacity: .6; }
 .dk-error { color: var(--red-11); font-size: var(--dk-caption); }
 
+:scope { --dk-picker-padding: 4px; }
 /* Keep native labels, options, form values and keyboard navigation. */
 @supports (appearance: base-select) and selector(::picker(select)) {
   select[data-dk-picker], select[data-dk-picker]::picker(select) { appearance: base-select; }
   select[data-dk-picker] {
-    --dk-picker-padding: 4px;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
@@ -452,39 +455,6 @@
   border-radius: var(--dk-segment-radius);
   background: var(--dk-subtle);
 }
-.dk-segments[data-positioned]::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  inline-size: var(--dk-segment-w);
-  block-size: var(--dk-segment-h);
-  transform: translate(var(--dk-segment-x), var(--dk-segment-y));
-  border-radius: calc(var(--dk-segment-radius) - 3px);
-  background: var(--dk-selected);
-  pointer-events: none;
-  transition: transform var(--dk-slide) var(--dk-spring), inline-size var(--dk-slide) var(--dk-spring),
-    block-size var(--dk-slide) var(--dk-spring), background-color var(--dk-fast) ease-out;
-}
-.dk-segments label { position: relative; max-width: 100%; min-width: 0; }
-.dk-segments label > span {
-  display: grid;
-  place-items: center;
-  min-height: 30px;
-  padding: 5px var(--dk-segment-inset, 12px);
-  border-radius: calc(var(--dk-segment-radius) - 3px);
-  font-size: var(--dk-caption);
-  line-height: 18px;
-  color: var(--dk-muted);
-  overflow-wrap: anywhere;
-  cursor: pointer;
-  transition: background-color var(--dk-fast) ease-out, color var(--dk-fast) ease-out;
-}
-.dk-segments label:hover:not(:where([data-eu-touch] *)) input:not(:checked, :disabled) + span { background: var(--dk-hover); color: var(--dk-text); }
-.dk-segments input:checked + span { background: var(--dk-selected); color: var(--dk-accent); }
-.dk-segments[data-positioned] input:checked + span { background: transparent; }
-.dk-segments input:focus-visible + span { position: relative; z-index: 1; outline-offset: -2px; }
-.dk-segments input:disabled + span { opacity: .5; cursor: default; }
 
 .dk-range {
   min-inline-size: 0;
@@ -511,36 +481,9 @@
 }
 .dk-range > output > span { grid-area: 1 / 1; align-self: center; }
 .dk-range > .dk-slider-control { min-inline-size: 0; }
-.dk-range-control {
-  display: flex;
-  align-items: center;
-  min-block-size: 32px;
-  margin-inline: 9px;
-  touch-action: pan-y;
-  user-select: none;
-  cursor: pointer;
-}
-.dk-range-track { width: 100%; height: 5px; border-radius: 5px; background: var(--dk-control-border); }
-.dk-range-fill { border-radius: inherit; background: var(--dk-accent); }
-.dk-range-thumb {
-  box-sizing: border-box;
-  width: 18px;
-  height: 18px;
-  border: 2px solid var(--dk-accent);
-  border-radius: 50%;
-  background: var(--dk-surface);
-  transition: box-shadow var(--dk-fast) ease-out;
-}
-.dk-range-thumb:has(:focus-visible) { outline: 2px solid var(--dk-focus); outline-offset: 3px; }
-.dk-range[data-dragging] .dk-range-thumb { box-shadow: 0 0 0 4px var(--dk-accent-bg); }
 .dk-range[data-disabled] { opacity: .55; }
-.dk-range[data-disabled] .dk-range-control { cursor: default; }
 @media (forced-colors: active) {
-  .dk-range-track { background: ButtonBorder; }
-  .dk-range-fill, .dk-range-thumb { background: Highlight; }
-  .dk-range-track, .dk-range-thumb { forced-color-adjust: none; }
   .dk-range[data-disabled] { color: GrayText; opacity: 1; }
-  .dk-range[data-disabled] :is(.dk-range-fill, .dk-range-thumb) { background: GrayText; }
 }
 
 .dk-backdrop {
@@ -575,8 +518,6 @@
 .dk-dialog-header h2 { margin: 0; font-size: var(--dk-body); line-height: 1.4; font-weight: 600; }
 .dk-dialog-header p { margin: 4px 0 0; color: var(--dk-muted); font-size: var(--dk-caption); }
 .dk-dialog-body { min-block-size: min(2.5rem, 15dvh); }
-.dk-dialog-body > .dk-scroll { max-block-size: none; border-radius: 0; }
-.dk-dialog-body > .dk-scroll > .dk-scroll-content { padding: 0 20px 12px; }
 .dk-dialog-actions {
   flex: none;
   display: flex;
@@ -600,7 +541,6 @@
 .dk-dialog[data-variant="sheet"] .dk-dialog-header { padding: 20px var(--dk-sheet-inset, 24px) 16px; }
 .dk-dialog[data-variant="sheet"] .dk-dialog-header h2 { font-size: var(--dk-title); }
 .dk-dialog[data-variant="sheet"] .dk-dialog-body { flex: 1 1 auto; }
-.dk-dialog[data-variant="sheet"] .dk-dialog-body > .dk-scroll > .dk-scroll-content { padding-inline: var(--dk-sheet-inset, 24px); }
 .dk-dialog[data-variant="sheet"] .dk-dialog-actions {
   margin-block-start: auto;
   padding: 14px var(--dk-sheet-inset, 24px);
@@ -618,7 +558,6 @@
 .dk-backdrop:is([data-starting-style], [data-ending-style]) { opacity: 0; }
 :is(.dk-dialog, .dk-backdrop)[data-ending-style] { transition-duration: var(--dk-exit); transition-timing-function: ease-in; }
 
-.dk-tooltip-positioner { z-index: 30; max-width: min(260px, calc(100vw - 32px)); }
 .dk-tooltip {
   padding: 6px 10px;
   border: 1px solid var(--dk-control-border);

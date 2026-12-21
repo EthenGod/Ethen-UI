@@ -1,4 +1,5 @@
 import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { MenuPreview, TablePreview, DatesPreview } from './collections.js'
 import { NavigationPreview } from './navigation.js'
 import { LevelIcon } from './level-icon.js'
 import { SuccessIcon } from './success-icon.js'
@@ -195,6 +196,58 @@ export const glassDemos: ShowcaseItem[] = [
   { id:'glass-skeleton', title:'骨架加载', name:'GlassSkeleton', description:'低对比度软扫光，静态模式保留玻璃色的占位形状。',
     source:'Ethen UI', tags:['骨架','加载','占位','skeleton'], Preview:LoadingPreview,
     code:codeFor('GlassSkeleton','<section aria-label="封面" aria-busy="true">\n  <GlassSkeleton style={{ width: 68, height: 68, borderRadius: 9 }} />\n</section>') },
+  { id: 'glass-menu', name: 'GlassActionMenu', title: '操作菜单', description: '点更多或右键点击照片。键盘聚焦照片后按 Shift + F10。',
+    source: 'Ethen UI', tags: ['下拉操作', '右键', 'context menu', 'GlassContextMenu', 'dropdown'], Preview: () => <GlassScene><MenuPreview /></GlassScene>,
+    code: `import { useState } from 'react'
+import { GlassTheme, type GlassThemeProps, GlassActionMenu, GlassContextMenu, GlassButton } from '@ethengod/ui/glass'
+import '@ethengod/ui/glass.css'
+
+export function PhotoActions({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
+  const [saved, setSaved] = useState(false)
+  const actions = {
+    label: '照片操作',
+    items: [{ id: 'star', label: saved ? '取消收藏' : '收藏照片' }],
+    onAction: () => setSaved(value => !value),
+  }
+  return <GlassTheme mode={mode}>
+    <GlassContextMenu {...actions}>{saved ? '已收藏浅滩' : '浅滩'}</GlassContextMenu>
+    <GlassActionMenu {...actions} trigger={<GlassButton>更多</GlassButton>} />
+  </GlassTheme>
+}` },
+  { id: 'glass-table', name: 'GlassDataTable', title: '数据表格', description: '按列排序，选择的影集在重新排序后仍保持勾选。',
+    source: 'Ethen UI', tags: ['表格', '行选择', '排序', 'table', 'sort'], Preview: () => <GlassScene><TablePreview /></GlassScene>, stageClassName: 'eu-show-table',
+    code: `import { useState } from 'react'
+import { GlassTheme, type GlassThemeProps, GlassDataTable } from '@ethengod/ui/glass'
+import '@ethengod/ui/glass.css'
+
+export function AlbumsTable({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
+  const rows = [{ id: 'a', name: '山野', count: 18 }, { id: 'b', name: '海岸', count: 7 }]
+  const [keys, setKeys] = useState<string[]>([])
+  return <GlassTheme mode={mode}>
+    <GlassDataTable label="影集" defaultSort={{ column: 'album' }} rows={rows} getRowKey={row => row.id}
+      getRowLabel={row => row.name} selectOnRowClick selectedKeys={keys} onSelectionChange={setKeys}
+      columns={[
+        { id: 'album', label: '影集', render: row => row.name, compare: (a, b) => a.name.localeCompare(b.name, 'zh-CN') },
+        { id: 'size', label: '张数', align: 'end', defaultSortDirection: 'descending', render: row => row.count, compare: (a, b) => a.count - b.count },
+      ]} />
+  </GlassTheme>
+}` },
+  { id: 'glass-dates', name: 'GlassDatePicker', title: '日历与日期选择', description: '可直接键入年月日，或用方向键在月历上选取日期。',
+    source: 'Ethen UI', tags: ['日期选择器', '日历', 'GlassCalendar', 'date picker'], Preview: ({ enlarged }) => <GlassScene><DatesPreview enlarged={enlarged} Tearoff={GlassSurface} /></GlassScene>,
+    code: `import { useState } from 'react'
+import { GlassTheme, type GlassThemeProps, GlassCalendar, GlassDatePicker } from '@ethengod/ui/glass'
+import '@ethengod/ui/glass.css'
+
+export function Schedule({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
+  const [date, setDate] = useState<string | null>(() => {
+    const now = new Date()
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
+  })
+  return <GlassTheme mode={mode}>
+    <GlassDatePicker label="展览日期" name="opening" value={date} onChange={setDate} />
+    <GlassCalendar label="展览月历" value={date} onChange={setDate} />
+  </GlassTheme>
+}` },
   { id: 'glass-navigation', name: 'GlassPagination', title: '分页导航', description: '返回上级影集，按页浏览照片，用键帽提示键盘操作。',
     source: 'Ethen UI', tags: ['面包屑', '路径', '导航', '快捷键', '键帽', 'GlassBreadcrumb', 'GlassKbd', 'pagination'], Preview: () => <GlassScene><NavigationPreview glass /></GlassScene>,
     code: `import { useState } from 'react'

@@ -1,3 +1,5 @@
+import { observePosition } from '../lib/observe-position.js'
+
 type Bounds = Pick<DOMRectReadOnly, 'left' | 'right' | 'top' | 'bottom'>
 
 const gutter = 12
@@ -40,7 +42,6 @@ export function placeSuggestions(menu: HTMLElement, list: HTMLElement, field: DO
 /** An inserted sibling can move a region without resizing it or scrolling.
  * Watch its resting box and reuse the veil's frame during movement. */
 export function watchPosition(node: HTMLElement, queue: () => void) {
-  const root = node.ownerDocument.documentElement
   const Observer = node.ownerDocument.defaultView?.IntersectionObserver
   let watch: IntersectionObserver | undefined
   let last: DOMRectReadOnly | undefined
@@ -56,12 +57,9 @@ export function watchPosition(node: HTMLElement, queue: () => void) {
     last = box
     if (moving) { queue(); return }
     if (watch || !box.width || !box.height) return
-    const rootMargin = [box.top, root.clientWidth - box.right, root.clientHeight - box.bottom, box.left]
-      .map(distance => (1 - Math.floor(distance)) + 'px').join(' ')
-    watch = new Observer(([entry], current) => {
-      if (watch === current && changed(entry.boundingClientRect)) { disconnect(); queue() }
-    }, { rootMargin, threshold: 1 })
-    watch.observe(node)
+    watch = observePosition(node, box, (_, current) => {
+      if (watch === current) { disconnect(); queue() }
+    })
   }
   function measure() {
     const box = node.getBoundingClientRect()

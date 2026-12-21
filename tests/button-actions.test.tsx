@@ -1,11 +1,11 @@
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Dialog, DialogTrigger, Popover } from 'react-aria-components'
 import { ButtonContext } from 'react-aria-components/Button'
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Button, ButtonGroup } from '../src/index.js'
-import { GlassButton } from '../src/glass/index.js'
+import { Button, ButtonGroup, ToggleField } from '../src/index.js'
+import { GlassButton, GlassSwitch } from '../src/glass/index.js'
 
 describe.each(['default', 'glass'])('%s button during a key press', skin => {
   it.each(['Space', 'Enter'])('releases %s without activating and allows the next press', async code => {
@@ -118,5 +118,33 @@ describe.each(['default', 'glass'])('%s button during a key press', skin => {
     await user.keyboard('[Space]')
     expect(slot.onClick).toHaveBeenCalledTimes(1)
     expect(slot.onPress).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe.each(['default', 'glass', 'pending'])('%s switch during a disabled press', skin => {
+  it('cannot replay the disabled pointer input after re-enabling', async () => {
+    const change = vi.fn()
+    const view = (blocked: boolean) => skin === 'default'
+      ? <ToggleField label="同步" isSelected isDisabled={blocked} onChange={change} />
+      : <GlassSwitch label="同步" checked disabled={skin === 'glass' && blocked}
+        pending={skin === 'pending' && blocked} onCheckedChange={change} />
+    const { rerender } = render(view(true))
+    const input = screen.getByRole('switch')
+    expect(input).toBeDisabled()
+    const event = { button: 0, isPrimary: true, pointerType: 'mouse', pointerId: 1 }
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      fireEvent.pointerDown(input, { ...event, buttons: 1 })
+      fireEvent.pointerUp(input, { ...event, buttons: 0 })
+      rerender(view(false))
+      act(() => { vi.advanceTimersByTime(120) })
+      expect(change).not.toHaveBeenCalled()
+      expect(input).not.toHaveFocus()
+    } finally {
+      vi.useRealTimers()
+    }
+    input.focus()
+    await userEvent.keyboard(' ')
+    expect(change).toHaveBeenCalledExactlyOnceWith(false)
   })
 })

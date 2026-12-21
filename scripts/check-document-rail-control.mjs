@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { pauseBeforeInput } from './browser-animation-sampling.mjs'
 
 function pageRailState() {
   const root = document.documentElement
@@ -10,7 +11,7 @@ function pageRailState() {
     const { x, width } = node.getBoundingClientRect()
     return x + width / 2
   }
-  const style = getComputedStyle(root)
+  const style = getComputedStyle(rail)
   return {
     width: innerWidth, gap: parseFloat(style.getPropertyValue('--eu-doc-reveal')) * parseFloat(style.getPropertyValue('--eu-doc-rail')),
     alpha: Number(getComputedStyle(rail).opacity), hit: !rail.inert,
@@ -43,11 +44,13 @@ export async function checkDocumentRailControl(browser, base) {
       await p.mouse.move(-12, 180)
       await expect.poll(async () => (await state()).hit).toBe(false)
       const exit = await p.evaluate(() => {
-        const animation = document.documentElement.getAnimations().find(a => a.transitionProperty === '--eu-doc-reveal')
+        const rail = document.querySelector('.eu-document-scrollbar')
+        const owner = document.documentElement.dataset.euDocumentLayout === 'reserve' ? document.documentElement : rail
+        const animation = owner.getAnimations().find(a => a.transitionProperty === '--eu-doc-reveal')
         if (!animation) throw new Error('No document gutter exit')
         animation.pause()
         animation.currentTime = animation.effect.getTiming().duration / 2
-        return Number(getComputedStyle(document.documentElement).getPropertyValue('--eu-doc-reveal'))
+        return Number(getComputedStyle(rail).getPropertyValue('--eu-doc-reveal'))
       })
       const middle = await state()
       assert(exit > 0 && exit < 1)
@@ -86,7 +89,7 @@ export async function checkDocumentRailControl(browser, base) {
       // Keep the JavaScript idle deadline still while the real wheel input
       // and native CSS transition run. Then advance the deadline and check
       // that the gutter hides again without regaining pointer/focus control.
-      await p.clock.pauseAt(await p.evaluate(() => Date.now() + 120))
+      await pauseBeforeInput(p)
       let inactiveWheel
       try {
         await inactiveInput.send('Input.dispatchMouseEvent', {

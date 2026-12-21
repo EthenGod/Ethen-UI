@@ -162,7 +162,7 @@
 }
 .eu-proof-code-head { align-self: end; width: 100%; margin-top: 10px; }
 .eu-proof-code-head h3 { font-size: var(--eu-preview-heading); }
-.eu-proof-sources pre { width: 100%; overflow: auto; margin: 0; border-radius: inherit; font: 12px/1.6 var(--eu-font-mono); user-select: text; }
+.eu-proof-sources pre { width: 100%; overflow: auto; margin: 0; border-radius: inherit; font: 12px/1.6 var(--eu-font-mono); }
 .eu-proof-glass .eu-proof-sources > .eu-scroll-code { background: color-mix(in srgb, var(--dk-bg) 73%, transparent); }
 @media (max-width: 770px) {
   .eu-proof-page { --eu-proof-page-inset:40px; }

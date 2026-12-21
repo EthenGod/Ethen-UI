@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AnimatedNumber, BorderBeam, ContentTransition, MotionProvider, Reveal, StaggerList, useReducedMotionPreference } from '../src/motion/index.js'
 import { GlassTheme } from '../src/glass/index.js'
 import { Theme } from '../src/theme.js'
+import { useStaticMotion } from '../src/lib/theme-motion.js'
 
 beforeEach(() => {
   Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: (media: string) => ({ media, matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }) })
@@ -23,7 +24,7 @@ function mediaPreferences() {
       act(() => { media.matches = matches; for (const notify of media.listeners) notify() })
     },
     // Motion also owns a process-wide preference listener; count this kit's per-mount query.
-    activeListeners: () => queries.get('(prefers-reduced-motion: reduce)')?.listeners.size ?? 0,
+    activeListeners: (query = '(prefers-reduced-motion: reduce)') => queries.get(query)?.listeners.size ?? 0,
   }
 }
 
@@ -104,6 +105,67 @@ describe('optional motion', () => {
     await waitFor(() => expect(screen.getByTestId('revealed')).not.toHaveStyle({ opacity: '0' }))
     view.unmount()
     expect(media.activeListeners()).toBe(0)
+  })
+
+  it('delivers a queued system change when another root renders before the change event', () => {
+    let darkAndReduced = false
+    const waiting = new Set<() => void>()
+    vi.spyOn(window, 'matchMedia').mockImplementation(media => {
+      // Model Chromium. A .matches read advances this list's last value
+      // before the browser checks whether to dispatch its change event.
+      let last = darkAndReduced
+      const listeners = new Set<() => void>()
+      function dispatch() {
+        if (last === darkAndReduced) return
+        last = darkAndReduced
+        for (const listener of listeners) listener()
+      }
+      return {
+        media,
+        get matches() { return last = darkAndReduced },
+        addEventListener(_type: string, fn: () => void) { listeners.add(fn); waiting.add(dispatch) },
+        removeEventListener(_type: string, fn: () => void) {
+          listeners.delete(fn)
+          if (!listeners.size) waiting.delete(dispatch)
+        },
+      } as unknown as MediaQueryList
+    })
+    const first = render(<Theme mode="system" />)
+    const second = render(<GlassTheme mode="system" effects={false} data-testid="sibling" />)
+    const sibling = screen.getByTestId('sibling')
+    for (const value of [true, false]) {
+      darkAndReduced = value
+      first.rerender(<Theme mode="system" />)
+      act(() => { for (const dispatch of waiting) dispatch() })
+      expect(sibling.dataset.dkMode).toBe(value ? 'dark' : 'light')
+      expect(sibling.hasAttribute('data-eu-glass-reduced')).toBe(value)
+    }
+    first.unmount()
+    second.unmount()
+    expect(waiting.size).toBe(0)
+  })
+
+  it('shares and releases the collection motion query across roots and live preference changes', () => {
+    const media = mediaPreferences()
+    function State() {
+      return <output>{useStaticMotion() ? '静止' : '动态'}</output>
+    }
+    const query = '(prefers-reduced-motion: reduce), (forced-colors: active)'
+    const first = render(<State />)
+    const second = render(<GlassTheme effects={false}><State /><State /></GlassTheme>)
+    expect(media.activeListeners(query)).toBe(1)
+    media.change(query, true)
+    expect(screen.getAllByText('静止')).toHaveLength(3)
+    first.unmount()
+    media.change(query, false)
+    expect(screen.getAllByText('动态')).toHaveLength(2)
+    second.rerender(<GlassTheme effects={false} motion="reduced"><State /><State /></GlassTheme>)
+    expect(screen.getAllByText('静止')).toHaveLength(2)
+    expect(media.activeListeners(query)).toBe(0)
+    second.rerender(<GlassTheme effects={false}><State /></GlassTheme>)
+    expect(media.activeListeners(query)).toBe(1)
+    second.unmount()
+    expect(media.activeListeners(query)).toBe(0)
   })
 
   it('removes the outgoing state synchronously with motion reduced', () => {

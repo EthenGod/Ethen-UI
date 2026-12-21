@@ -49,12 +49,12 @@ export async function checkOverlayInput(browser, baseUrl) {
       const trigger = page.getByRole('button', { name: label, exact: true })
       if (repeat === 'click') {
         // Enter the page before taking the reference position. The first
-        // pointer movement intentionally reserves the document rail.
+        // pointer movement reveals the document rail.
         await page.mouse.move(32, 170)
         await expect.poll(() => page.evaluate(() => {
           const root = document.documentElement
           return !root.hasAttribute('data-eu-document-rail') ||
-            Number(getComputedStyle(root).getPropertyValue('--eu-doc-reveal')) === 1
+            Number(getComputedStyle(document.querySelector('.eu-document-scrollbar')).getPropertyValue('--eu-doc-reveal')) === 1
         })).toBe(true)
       }
       await trigger.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))

@@ -133,6 +133,12 @@ export async function checkNavigationFeedback(browser, baseUrl) {
       for (let i = 0; i < 4; i++) await button('下一页').press('Enter')
       await expect(current).toHaveText('5')
       assert.deepEqual(await dispatch(120), [true])
+      // Several full wheel notches can arrive before the next frame.
+      // The final event at either boundary belongs to the document.
+      for (const sign of [-1, 1]) {
+        assert.deepEqual(await dispatch(sign * 120, {}, 5), [false, false, false, false, true])
+        await expect(current).toHaveText(sign < 0 ? '1' : '5')
+      }
       await card.getByRole('status').hover()
       const before = await scroll()
       await page.mouse.wheel(0, -110)

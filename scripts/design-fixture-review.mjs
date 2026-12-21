@@ -186,6 +186,32 @@ async function exercise(page, id, shot, touch, size, mode) {
     await page.keyboard.press('Tab'); await button('组件信息').focus(); await expect(page.getByRole('tooltip')).toBeVisible()
   } else if (id === 'glass-glass-surface') {
     await expect(content.getByText('灵感随时可得')).toBeVisible()
+  } else if (id.endsWith('-menu')) {
+    await press(button('更多'))
+    await press(page.getByRole('menuitem', { name: '收藏照片' }))
+    await expect(page.locator('.eu-collection-popup')).toHaveCount(0)
+    await expect(button('更多')).toBeFocused()
+    const area = role('group', '照片操作')
+    await expect(area).toHaveText('已收藏浅滩')
+    await area.press('Shift+F10')
+    await expect(page.getByRole('menuitem', { name: '取消收藏' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(area).toBeFocused()
+  } else if (id.endsWith('-table')) {
+    await press(role('checkbox', '选择海岸'))
+    await press(button('张数'))
+    await expect(content.locator('tbody tr').first()).toHaveText('海岸7')
+    await expect(role('checkbox', '选择海岸')).toBeChecked()
+  } else if (id.endsWith('-dates')) {
+    const calendar = content.locator('.eu-calendar')
+    const field = content.locator('input[hidden][name=opening]')
+    const month = (await field.inputValue()).slice(0, 7)
+    await press(calendar.locator('.eu-day:not([data-outside-month])').filter({ hasText: /^19$/ }))
+    await expect(field).toHaveValue(month + '-19')
+    await press(content.locator('.eu-date-open'))
+    await expect(page.locator('.eu-collection-popup .eu-day[data-selected]')).toHaveText('19')
+    await page.keyboard.press('Escape')
+    await expect(content.locator('.eu-date-open')).toBeFocused()
   } else if (id.endsWith('-navigation')) {
     await expect(role('link', '影集')).toHaveAttribute('href', '/albums')
     await button('下一页').press('Enter')

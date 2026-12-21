@@ -135,7 +135,7 @@
   background-color: var(--eu-page-fill, color-mix(in srgb, var(--eu-nav-tint) 14%, transparent));
   box-shadow: var(--eu-nav-shadow);
 }
-.eu-page-number { position: relative; pointer-events: none; }
+.eu-page-number { position: relative; pointer-events: none; font-variant-numeric: lining-nums proportional-nums; }
 .eu-pages [aria-current="page"] {
   color: color-mix(in srgb, var(--eu-nav-tint) 65%, var(--eu-nav-text));
   font-weight: 650;

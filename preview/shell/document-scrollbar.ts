@@ -1,4 +1,5 @@
 import { observeRailBackdrop } from './document-rail-backdrop.js'
+import { releaseDetachedTransitions } from '../../src/lib/detached-transitions.js'
 import { scrollActivity } from '../../src/lib/scroll-activity.js'
 import { pointerBeyondViewport, pointerLeftViewport, pointerPressInterrupted } from '../../src/lib/pointer-boundary.js'
 
@@ -424,6 +425,16 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     paint(win.scrollY)
   }
   function hidden() { if (doc.hidden) blur(); else if (doc.hasFocus()) focus() }
+  // Only arm the document-wide :has(select:open) rule while a native
+  // picker can be active. Otherwise every focus/hover change in a card
+  // invalidates all of the document's scrollbar pseudo-elements.
+  function pickerCandidate(event?: Event) {
+    const target = event?.target ?? doc.activeElement
+    root.toggleAttribute('data-eu-picker-target', target instanceof win.Element && !!target.closest('select'))
+  }
+  pickerCandidate()
+  doc.addEventListener('focusin', pickerCandidate, true)
+  doc.addEventListener('pointerdown', pickerCandidate, true)
   win.addEventListener('pointermove', checkMove, { capture: true, passive: true })
   win.addEventListener('pointerover', checkMove, { capture: true, passive: true })
   win.addEventListener('pointerout', checkExit, { capture: true, passive: true })
@@ -454,6 +465,9 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     stopMotion()
     releaseScrollPresence()
     win.cancelAnimationFrame(resizeFrame)
+    doc.removeEventListener('focusin', pickerCandidate, true)
+    doc.removeEventListener('pointerdown', pickerCandidate, true)
+    root.removeAttribute('data-eu-picker-target')
     win.removeEventListener('pointermove', checkMove, true)
     win.removeEventListener('pointerover', checkMove, true)
     win.removeEventListener('pointerout', checkExit, true)
@@ -467,7 +481,15 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     win.removeEventListener('touchstart', noteScrollInput, true)
     win.removeEventListener('touchmove', noteScrollInput, true)
     win.removeEventListener('scroll', onScroll)
+    rail.removeEventListener('focus', setRailFocus)
+    rail.removeEventListener('blur', setRailFocus)
+    rail.removeEventListener('pointerdown', start)
+    rail.removeEventListener('pointermove', toPointer)
+    rail.removeEventListener('pointerup', finish)
+    rail.removeEventListener('pointercancel', finish)
+    rail.removeEventListener('lostpointercapture', finish)
     rail.remove()
+    releaseDetachedTransitions()
     root.removeAttribute('data-eu-document-gap')
     root.removeAttribute('data-eu-document-rail')
   }

@@ -1,0 +1,101 @@
+import { expect, it, vi } from 'vitest'
+import { fireEvent, render } from '@testing-library/react'
+import { DataTable } from '../src/index.js'
+
+it('keeps row washes near the viewport and clears bulk hints on interruption and unmount', () => {
+  const rows = Array.from({ length: 100 }, (_, i) => String(i))
+  const key = (name: string) => name
+  const { container, unmount } = render(<DataTable label="文件" rows={rows} getRowKey={key} getRowLabel={key}
+    columns={[{ id: 'name', label: '名称', render: key }]} />)
+  const body = container.querySelector('tbody')!
+  const all = container.querySelector('thead input')!
+  const far = body.rows[99]
+  const near = body.rows[0]
+  const visible = vi.spyOn(near, 'getBoundingClientRect').mockReturnValue(new DOMRect(-8000, 25, 9000, 45))
+  const distant = vi.spyOn(far, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 10000, 200, 45))
+  fireEvent.click(near.querySelector('input')!)
+  expect(distant).not.toHaveBeenCalled()
+  fireEvent.click(all)
+  expect(visible).toHaveBeenCalledTimes(1)
+  expect(near).not.toHaveAttribute('data-bulk-offscreen')
+  expect(far).toHaveAttribute('data-bulk-offscreen')
+  expect(far.querySelector('input')).toBeChecked()
+  fireEvent.click(far.querySelector('input')!)
+  expect(far).not.toHaveAttribute('data-bulk-offscreen')
+  expect(far.querySelector('input')).not.toBeChecked()
+  expect(distant).toHaveBeenCalledTimes(1)
+  fireEvent.click(all)
+  fireEvent.click(all)
+  expect(far).toHaveAttribute('data-bulk-offscreen')
+  unmount()
+  expect(far).not.toHaveAttribute('data-bulk-offscreen')
+})
+
+it('recognizes unchanged bulk layouts on a controlled refresh and leaves every row animated after layout changes', () => {
+  const rows = Array.from({ length: 80 }, (_, i) => String(i))
+  const key = (name: string) => name
+  const table = (keys: readonly string[], values = rows, heading = '名称', disabled = '1', render = key) =>
+    <DataTable label="文件" rows={[...values]} getRowKey={key} getRowLabel={name => name}
+      columns={[{ id: 'name', label: heading, render }]}
+      selectedKeys={keys} isRowDisabled={name => name === disabled} />
+  const { container, rerender } = render(table([]))
+  const far = container.querySelector('tbody')!.rows[79]
+  const distant = vi.spyOn(far, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 10000, 200, 45))
+  rerender(table(rows))
+  expect(far).toHaveAttribute('data-bulk-offscreen')
+  expect(distant).toHaveBeenCalledOnce()
+  rerender(table([], [...rows].reverse()))
+  expect(far).not.toHaveAttribute('data-bulk-offscreen')
+  rerender(table(rows))
+  rerender(table([], rows, '不同长度的列标题'))
+  rerender(table(rows, rows, '不同长度的列标题', '2'))
+  rerender(table([], rows, '不同长度的列标题', '2', name => name === '10' ? '更新' : name))
+  expect(distant).toHaveBeenCalledOnce()
+  expect(far).not.toHaveAttribute('data-bulk-offscreen')
+  expect(container.querySelector('tbody')!.rows[10]).toHaveTextContent('更新')
+})
+
+function sortPaths(rows: string[], order: string[], tops: number[]) {
+  const compare = (a: string, b: string) => order.indexOf(a) - order.indexOf(b)
+  const key = (value: string) => value
+  const { container, getByRole } = render(<DataTable label="文件" rows={rows} getRowKey={key}
+    columns={[{ id: 'name', label: '名称', render: key, compare }]} />)
+  const body = container.querySelector('tbody')!
+  const paths: Keyframe[][] = []
+  body.animate = vi.fn()
+  vi.spyOn(body, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -800, 200, 2845))
+  for (const row of Array.from(body.rows)) {
+    vi.spyOn(row, 'getBoundingClientRect').mockImplementation(() =>
+      new DOMRect(0, tops[row.sectionRowIndex], 200, 45))
+    Object.defineProperty(row, 'animate', { value: (frames: Keyframe[]) => {
+      paths.push(frames)
+      return { cancel: vi.fn() }
+    } })
+  }
+  fireEvent.click(getByRole('button', { name: '名称' }))
+  return paths
+}
+
+it.each([false, true])('keeps ink on distant arrivals with a fixed overscan row: %s', fixed => {
+  const rows = ['a', 'b', 'c', 'd']
+  const order = ['b', 'd', 'a', 'c']
+  const tops = [-800, 20, 65, 2000]
+  if (fixed) {
+    // A nearby offscreen row must not blank every visible row.
+    rows.splice(1, 0, 'fixed')
+    order.splice(1, 0, 'fixed')
+    tops.splice(1, 0, -120)
+  }
+  const paths = sortPaths(rows, order, tops)
+  expect(paths).toHaveLength(2)
+  expect(new Set(paths.map(path => path[0].transform))).toEqual(new Set(['translateY(-10px)', 'translateY(10px)']))
+  expect(Math.max(...paths.map(path => Number(path[0].opacity)))).toBe(.5)
+  expect(paths.every(path => path.at(-1)?.opacity === 1)).toBe(true)
+})
+
+it('keeps a nearby row in front when a distant row arrives over its former position', () => {
+  const paths = sortPaths(['a', 'b', 'c', 'd'], ['c', 'a', 'b', 'd'], [-800, 20, 65, 2000])
+  const first = new Map(paths.map(path => [path[0].transform, path[0].opacity]))
+  expect(first.get('translateY(-45px)')).toBe(1)
+  expect(first.get('translateY(-10px)')).toBe(0)
+})

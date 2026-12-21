@@ -1,5 +1,5 @@
 @import "tailwindcss" source(none);
-@import "@heroui/styles";
+@import "./components/heroui.css";
 @import "./fonts.css";
 @import "./typography.css";
 @import "./components/device-layout.css";
@@ -15,6 +15,7 @@
 @import "./components/skeleton-wave.css";
 @import "./components/icon-actions.css";
 @import "./navigation/navigation.css";
+@import "./collections/collections.css";
 @import './search/inline.css';
 @import './search/spotlight.css';
 @import './search/choice.css';

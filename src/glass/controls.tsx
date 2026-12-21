@@ -10,8 +10,9 @@ import {
   type ButtonProps as AriaButtonProps, type TooltipProps as AriaTooltipProps,
 } from 'react-aria-components'
 import { ButtonContext } from 'react-aria-components/Button'
+import { guardDisabledSwitch } from '../lib/switch-guard.js'
 import { useButtonActions } from '../lib/button-actions.js'
-import { OverlayScrollLock, useOverlayInput } from '../lib/overlay-input.js'
+import { OverlayScrollLock, useDialogEntryEscape, useOverlayInput } from '../lib/overlay-input.js'
 import { usePortalReady } from '../lib/portal-host.js'
 import { SharedTooltip, SharedTooltipGroup } from '../components/tooltip-group.js'
 import { fieldMessage } from '../components/field-message.js'
@@ -356,7 +357,7 @@ export function GlassSwitch({ id, label, checked, defaultChecked, onCheckedChang
       stopMoving()
     }
   }, [])
-  return <AriaSwitch ref={control} id={id} aria-label={label} isSelected={checked} defaultSelected={defaultChecked}
+  return <AriaSwitch ref={control} id={id} onPointerDownCapture={guardDisabledSwitch} aria-label={label} isSelected={checked} defaultSelected={defaultChecked}
     onChange={onCheckedChange} isDisabled={disabled || pending} name={name} value={value}
     aria-busy={pending || undefined} className={classes('eu-glass-switch', className)}>
     {state => <span className="dk-switch" data-checked={state.isSelected || undefined}
@@ -442,6 +443,7 @@ export function GlassDialog({ trigger, title, description, children, actions, va
     onOpenChange?.(next)
   }
   const hasTrigger = trigger != null
+  const dialogRef = useDialogEntryEscape(() => changeOpen(false))
   const overlayRef = useOverlayInput<HTMLDivElement>()
   const overlay = usePortalReady(portalContainer) && <ModalOverlay ref={overlayRef} className="eu-glass-overlay" isDismissable onEnter={onEnter} onExit={onExit}
     UNSTABLE_portalContainer={portalContainer ?? undefined}
@@ -449,7 +451,7 @@ export function GlassDialog({ trigger, title, description, children, actions, va
       <OverlayScrollLock />
       <div className="eu-glass-shade" aria-hidden="true" />
       <Modal className={classes('dk-dialog', className)} data-variant={variant}>
-        <AriaDialog className="eu-glass-dialog-content" aria-describedby={description ? descriptionId : undefined}>
+        <AriaDialog ref={dialogRef} className="eu-glass-dialog-content" aria-describedby={description ? descriptionId : undefined}>
           {({ close }) => <>
             <header className="dk-dialog-header">
               <div><Heading slot="title" tabIndex={-1}>{title}</Heading>{description && <p id={descriptionId}>{description}</p>}</div>

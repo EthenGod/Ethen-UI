@@ -32,7 +32,6 @@
   --dk-switch-off-hover: var(--gray-8);
   --dk-switch-on: var(--blue-9);
   --dk-switch-on-hover: var(--blue-10);
-  --dk-thumb-press: 1.12;
   --eu-thumb-lens-blur: .65px;
   --eu-thumb-lens-saturation: 145%;
   --dk-switch-checked-ink: white;
@@ -46,10 +45,6 @@
   --dk-rail-width: 12px;
   --dk-rail-inset: 8px;
   --dk-scroll-gutter: 12px;
-  --dk-idle-scroll-gutter: 0px;
-  --dk-idle-scroll-opacity: 0;
-  --dk-input-ring-width: 1px;
-  --dk-input-outline-width: 0px;
   --dk-segment-border: transparent;
   --dk-segment-radius: 11px;
 
@@ -61,12 +56,6 @@
   --dk-panel-radius: 12px;
   --dk-overlay-radius: 16px;
   --dk-control-height: 36px;
-  --dk-row-height: 40px;
-  --dk-row-padding: 8px;
-  --dk-row-inset: 16px;
-  --dk-row-gap: 16px;
-  --dk-row-divider: 0px;
-  --dk-panel-row-padding: 4px;
 
   --dk-fast: 150ms;
   --dk-enter: 250ms;
@@ -117,9 +106,6 @@
   --dk-radius: 12px;
   --dk-panel-radius: 16px;
   --dk-control-height: 40px;
-  --dk-row-height: 52px;
-  --dk-row-padding: 12px;
-  --dk-row-divider: 1px;
 }
 
 :where(.eu-glass-theme[data-dk-theme="graphite-sky"][data-dk-mode="dark"]) {
@@ -127,33 +113,20 @@
 }
 
 @scope (.eu-glass-theme) to ([data-dk-theme]) {
-:where(.dk-theme, .dk-tabs, .dk-range, .dk-disclosure, .dk-button, .dk-section, .dk-row, .dk-field, .dk-segmented,
-  .dk-badge, .dk-notice, .dk-scroll, .dk-dialog, .dk-tooltip) {
+/* Separate zero-specificity selectors keep these scoped defaults indexed
+   by class or tag. A single multi-branch :where() visits every descendant. */
+:where(.dk-theme), :where(.dk-range), :where(.dk-button), :where(.dk-field),
+:where(.dk-segmented), :where(.dk-dialog), :where(.dk-tooltip) {
   color: var(--dk-text);
   font: var(--dk-body)/1.5 var(--dk-font);
 }
-:where(.dk-button, .dk-panel, .dk-row, .dk-switch, .dk-thumb, .dk-field input,
-  .dk-field select, .dk-segments, .dk-segments span, .dk-badge, .dk-notice,
-  .dk-dialog, .dk-tooltip) {
+:where(.dk-button), :where(.dk-switch), :where(.dk-thumb),
+:where(.dk-field input), :where(.dk-field select), :where(.dk-segments),
+:where(.dk-segments span), :where(.dk-dialog), :where(.dk-tooltip) {
   box-sizing: border-box;
 }
-:where(.dk-button, .dk-switch, .dk-field input, .dk-field select, .dk-scroll):focus-visible,
-.dk-segments input:focus-visible + span {
+:where(.dk-button, .dk-switch, .dk-field input, .dk-field select):focus-visible {
   outline: 2px solid var(--dk-focus);
   outline-offset: var(--dk-focus-offset);
 }
-
-.dk-segments input, .dk-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-
 }

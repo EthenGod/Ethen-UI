@@ -1,4 +1,17 @@
-/* The standalone glass entry owns its fonts. The gallery already loads
-   them via styles.css, so its lazy chunks only import collection.css. */
+/* Standalone consumers need the shared rules. The gallery loads these
+   once via styles.css, then lazy-loads only the material in collection.css. */
 @import '../fonts.css';
+@import '../typography.css';
+@import "../components/device-layout.css";
+@import '../components/inline-direction.css';
+@import '../components/text-selection.css';
+@import '../components/scroll-area.css';
+@import '../components/icon-actions.css';
+@import "../navigation/navigation.css";
+@import "../collections/collections.css";
+@import '../search/inline.css';
+@import '../search/spotlight.css';
+@import '../search/choice.css';
+@import '../components/skeleton-wave.css';
+@import '../motion/motion.css';
 @import './collection.css';

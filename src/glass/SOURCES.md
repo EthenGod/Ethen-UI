@@ -8,6 +8,8 @@
 - `glass-runtime.d.ts`：源自原声明，增加内部输入模式参数，原 blob `c1e3921d2470208eebfd6460a91d5af8631f6c9f`。
 - `glass-surface.css`：保留原 `src/components/glass-surface.css`，blob `c5e8bf3d447ebc20b3588a5b73557befa7f6b155`。实际构建用 `material.css`，增加独立根选择器作用域、React Aria 的 pending 状态映射与下拉镜片的重置样式兼容，不重新设计材质。
 - `upstream-theme.css`：保留原 `src/theme.css`，blob `465a966bed9bec0a7f76e6c727d987162ef3b3c1`。实际构建用 `theme.css`，去除无关主题与全局根规则，保留原玻璃 token 值。
+- `theme.css`、`material.css` 与 `adapters.css` 在现有主题边界内按类名、标签拆分匹配范围较大的选择器。保留原优先级、输入区选字、颜色与折射参数，避免浮层开合时逐个检查无关后代。
+- 构建入口 `collection.css` 使用当前分段按钮、滑块、滚动区和提示浮层的结构。已去掉旧输入结构、折叠区和面板等未接入的样式，原始对照文件不参与构建。复核时保留 `GlassSelection` 支持的 `.dk-tab-list` 和无特效、强制配色分支。
 - `glass.tsx`：移植原 `src/theme.tsx` 与 `src/components/glass-surface.tsx`。独立导出 GlassTheme、GlassSurface、GlassSelection，增加 effects 开关，并响应 Ethen UI 的减少动画设置。
 - 玻璃光学运行时沿用原控件的材质 DOM。浮层中的滚动区域沿用 Desktop UI Kit 配套的 Base UI ScrollArea。出处与许可见 [THIRD-PARTY.md](../../THIRD-PARTY.md)。
 
@@ -18,7 +20,9 @@
 - 使用 gray、slate、blue 的明暗 CSS，保留原 sRGB 和 Display-P3 色值，只将选择器限制在 `.eu-glass-theme`。
 - 完整声明：`RADIX-COLORS-LICENSE.txt`。
 
-运行时在每个 GlassTheme 内复用光学参数与几何尺寸一致的法线图，保留独立的 SVG 滤镜、按压状态和引用释放。阅读展示框以同一宿主移动装饰镜片与内容。中心玻璃浮层分别调整文字与材质的出入进度。
+`glass-media.js` 也从上述 GPL-3.0-only 运行时拆出。同一文档内的主题共用偏好查询，按压时同步读取与变更监听各自独立，避免丢失切换反馈。监听随各主题卸载释放。
+
+`pointer-moves.js` 负责同文档多主题的指针移动分发。捕获阶段统一判定拖动中断和菜单命中，冒泡阶段分发光照，各主题保留独立接触与回弹状态。它、`glass-raster.js` 和 `normal-maps.js` 从上述 GPL-3.0-only 运行时拆出。栅格模块按需计算一次与文档无关的 513 点折射曲线，不持有画布或文档。`normal-maps.js`在同一文档内跨 GlassTheme 复用光学参数与几何尺寸一致的法线图，保留独立的 SVG 滤镜、按压状态和引用释放。菜单触发器和玻璃运行时共用 `src/lib/pointer-boundary.ts` 的命中区。布局移动时由 `src/lib/observe-position.ts` 通知按压结束，保留指针重新进入时的拖动交接。九片共用一个临时画布，逐片从同一份像素数据写入，保留原分辨率。阅读展示框以同一宿主移动装饰镜片与内容。中心玻璃浮层分别调整文字与材质的出入进度。
 
 仅显式导入 glass 入口时加载运行时；仅导入 glass.css 时加载材质样式。无法判读减少透明度媒体特性时使用现有不透明回退，运行时跳过没有使用方的光学图。CSS 降级为普通半透明/不透明表面；曲面折射取决于浏览器的 SVG backdrop-filter 支持。强制颜色、高对比度和减少透明度沿用原始回退。带装饰的搜索框把镜片、输入和图标交给同一材质弹簧，直接按清空键仍能独立响应。减少动画时停用输入动效。
 
@@ -41,6 +45,8 @@
 
 `overlay-lifecycle.ts` 使用 React Aria Components 1.22.1 的公开 onEnter/onExit Promise 接口。核对的已安装实现为 `react-aria-components/dist/private/Modal.mjs` 与 `react-aria@3.53.1/dist/private/utils/animation.mjs`：上游分别检测 ModalOverlay 与 Modal 的 running 动画，不能依靠它发现尚为 pending 的 WebKit 动画或任意后代节点。
 
+`src/lib/overlay-input.tsx` 内的 `useDialogEntryEscape` 适配虚拟焦点延迟。核对 `react-aria/dist/private/interactions/focusSafely.mjs` 与 `react-aria/dist/private/dialog/useDialog.mjs` 后，保留上游的聚焦时机。只在焦点尚未进入弹窗时处理落在原控制项或正文上的 Escape，首次聚焦或卸载即清除监听。
+
 本层参考已采用的 `@heroui/react@3.2.8/dist/utils/use-overlay-exit-hold.js` 的原生动画等待策略。遮罩为独立 aria-hidden 节点，等待范围仅包括它和实际玻璃 Modal；同时接受 pending 状态，若浏览器下一帧才提供动画对象，则等待下一帧与实际结束信号。两层都完成后才释放退出 Promise，使用原生 finished Promise 与 React Aria 自身的同步卸载；CSS fill-mode 保持 both，不给镜片加 opacity=0。重新打开或卸载时释放旧等待与监听。
 
 Portal 实际挂载期间另外持有公开 usePreventScroll 的计数锁，因为上游 useModalOverlay 在 open=false 时就解除自己的滚动锁。这样页面与背景在最后一帧材质退出前保持稳定。抽屉适配还明确覆盖原 Base UI 规则的 transform transition，避免与 React Aria 的 keyframe 叠加；原始材质和四边留空规则不变。
@@ -52,6 +58,12 @@ Portal 实际挂载期间另外持有公开 usePreventScroll 的计数锁，因�
 ## 作用域与级联
 
 新增的材质根前缀使用 `:where(.eu-glass-theme)`，不增加原 `.dk-*` 选择器的优先级。否则基础不透明背景会压住 `@scope` 内的透明材质，基础 position 也会压住使用者的定位类。调色板选择器同样使用 `:where()`；主题 token 选择器已为零优先级。`@scope` 的根选择器不计入内部规则优先级。明确的减少动画规则保留必要的强制覆盖。
+
+## 指针光照画布
+
+`glass-runtime.js` 保留原光照函数与像素采样。Ethen UI 将鼠标环境光与按压光分开按需生成，同文档中明暗和像素比一致时，从仍挂载的同类画布复制纹理。仅复用生成的光照像素，底图和控件内容仍按每个表面独立绘制。
+
+Ethen UI 在 `glass-runtime.js` 中让光学表面、开关光罩和按压清理共用同一组子树变动记录。`surface-changes.js` 只省略同一表体内同一行相邻的一次移除与插入。`switch-wash.js` 仍会更新光罩位置，行内增删与材质变更独立处理。
 
 ## 大表面的边缘折射
 

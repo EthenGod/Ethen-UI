@@ -45,6 +45,29 @@ export async function checkGlassPointerLight(page) {
     const b = el.getBoundingClientRect()
     return { x: Math.floor(b.x + b.width / 2), y: Math.floor(b.y + b.height / 2), scroll: scrollY }
   })
+  // Moving on one surface should update the light, without toggling its visibility.
+  const watch = await overlay.evaluateHandle(el => {
+    let count = 0
+    const observer = new MutationObserver(records => { count += records.length })
+    observer.observe(el, { subtree: true, attributes: true, attributeFilter: ['data-on'] })
+    return () => {
+      observer.disconnect()
+      return count
+    }
+  })
+  try {
+    await page.mouse.move(center.x + 5, center.y, { steps: 3 })
+    await page.mouse.move(center.x, center.y, { steps: 3 })
+    await expect.poll(() => lens.evaluate((el, { x, y }) => {
+      const rect = el.getBoundingClientRect()
+      const [dx, dy] = el.querySelector('.dk-light-sheen').style.translate.split(' ').map(parseFloat)
+      return Math.hypot(x - rect.x - dx, y - rect.y - dy)
+    }, center)).toBeLessThan(1)
+  } finally {
+    const changes = await watch.evaluate(stop => stop())
+    await watch.dispose()
+    assert.equal(changes, 0, 'The light stayed on the same button')
+  }
   const clip = { x: center.x - 8, y: center.y + center.scroll - 8, width: 16, height: 16 }
   const lit = await page.screenshot({ clip, caret: 'hide' })
   const mask = await page.addStyleTag({ content: '.dk-light-overlay { visibility:hidden !important; }' })
@@ -68,7 +91,116 @@ export async function checkGlassPointerLight(page) {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await button.hover({ position: { x: 8, y: 12 } })
   await expect(overlay).toHaveAttribute('data-on', '')
+  const input = page.getByRole('checkbox', { name: '选择海岸', exact: true })
+  const tableLight = page.locator('.eu-lg-theme').filter({ has: input }).locator(':scope > .dk-light-overlay .dk-light-spread')
+  await checkInterruptedRelease(page, input, tableLight)
+  await checkKeyContact(page, input, tableLight)
+  await checkTableLens(page, input, tableLight)
   return { difference, release: true, livePreference: true }
+}
+
+// A finish event can already be queued when a second press takes over.
+// Complete the first release in that exact input turn, without wall-clock races.
+async function checkInterruptedRelease(page, input, spread) {
+  const selected = await input.isChecked()
+  await input.hover()
+  await expect(spread).toBeAttached()
+  const held = () => spread.evaluate(el => el.getAnimations().some(a => a.playState === 'finished'))
+  await page.mouse.down()
+  await expect.poll(held).toBe(true)
+  await spread.evaluate(el => {
+    window.addEventListener('pointerup', () => {
+      const [release] = el.getAnimations()
+      release.pause()
+      window.addEventListener('pointerdown', () => release.finish(), { once: true, capture: true })
+    }, { once: true, capture: true })
+  })
+  await page.mouse.up()
+  assert(await spread.evaluate(el => el.getAnimations().some(a => a.playState === 'paused')))
+  await page.mouse.down()
+  await expect.poll(held).toBe(true)
+  await expect(spread).toHaveCSS('opacity', '1')
+  await page.mouse.up()
+  await expect.poll(() => spread.evaluate(el => el.getAnimations().length)).toBe(0)
+  await expect(spread).toHaveCSS('opacity', '0')
+  assert.equal(await input.isChecked(), selected)
+}
+
+// A modifier does not end a Space press. Moving focus away while
+// Space is still down must release both the spring and the light.
+async function checkKeyContact(page, input, spread) {
+  const row = page.locator('.eu-row-check').filter({ has: input })
+  const selected = await input.isChecked()
+  await input.focus()
+  await page.keyboard.down('Space')
+  try {
+    await expect(row).toHaveAttribute('data-dk-glass-contact', '')
+    await expect(spread).toHaveCSS('opacity', '1')
+    await page.keyboard.press('Shift')
+    await expect(spread).toHaveCSS('opacity', '1')
+    await page.keyboard.press('Tab')
+    await expect(input).not.toBeFocused()
+    await expect(row).not.toHaveAttribute('data-dk-glass-contact', '')
+    await expect(spread).toHaveCSS('opacity', '0')
+  } finally { await page.keyboard.up('Space') }
+  assert.equal(await input.isChecked(), selected)
+
+  // A pointer on another row takes over. Releasing Space must not
+  // release the new contact, even though both use the same light.
+  const other = page.getByRole('checkbox', { name: '选择街景', exact: true })
+  const initial = await other.isChecked()
+  await input.focus()
+  await page.keyboard.down('Space')
+  try {
+    try {
+      await other.hover()
+      await page.mouse.down()
+    } finally { await page.keyboard.up('Space') }
+    await expect.poll(() => spread.evaluate(el => el.getAnimations().some(a => a.playState === 'finished'))).toBe(true)
+  } finally {
+    await page.mouse.move(4, 4)
+    await page.mouse.up()
+  }
+  await expect(spread).toHaveCSS('opacity', '0')
+  assert.equal(await other.isChecked(), initial)
+  assert.equal(await input.isChecked(), selected)
+}
+
+async function checkTableLens(page, input, spread) {
+  await input.focus()
+  const filter = await input.evaluate(el => el.closest('.eu-table-frame')
+    .style.getPropertyValue('--dk-glass-optics').match(/#([^")]+)/)?.[1])
+  if (!filter) return // CSS fallback has no pressure map.
+  const lens = page.locator('#' + filter + ' feDisplacementMap').first()
+  const scale = async () => Number(await lens.getAttribute('scale'))
+  const idle = await scale()
+  assert(idle > 0)
+  const writes = await input.evaluate(async (el, id) => {
+    let changes = 0
+    const observer = new MutationObserver(records => { changes += records.length })
+    observer.observe(document.getElementById(id), { subtree: true, attributeFilter: ['scale'] })
+    try {
+      // A press and release before the next frame must cancel the tween
+      // without invalidating the unchanged displacement map.
+      for (const type of ['keydown', 'keyup']) {
+        el.dispatchEvent(new KeyboardEvent(type, { key: ' ', code: 'Space', bubbles: true }))
+      }
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+      return changes
+    } finally { observer.disconnect() }
+  }, filter)
+  assert.equal(writes, 0)
+  await page.keyboard.down('Space')
+  try {
+    await expect.poll(scale).toBe(idle * 1.04)
+    await page.emulateMedia({ contrast: 'more' })
+    await expect.poll(scale).toBe(idle)
+    await expect(spread).toHaveCSS('opacity', '0')
+    await page.keyboard.press('Tab')
+  } finally {
+    await page.keyboard.up('Space')
+    await page.emulateMedia({ contrast: 'no-preference' })
+  }
 }
 
 // Hide only the glyph fill; measure the same pixels of its actual lit backing.

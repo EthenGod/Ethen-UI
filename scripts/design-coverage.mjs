@@ -2,7 +2,13 @@ import { collections } from './gallery-inventory.mjs'
 // Map public exports to the actual rendered program used for inspection.
 // Keep cases explicit so adding an export cannot silently skip visual review.
 export const coverage = [
+  ['default-menu','点更多或右键点击照片。键盘聚焦照片后按 Shift + F10。','ActionMenu ContextMenu'],
+  ['default-table','按列排序，选择的影集在重新排序后仍保持勾选。','DataTable'],
+  ['default-dates','可直接键入年月日，或用方向键在月历上选取日期。','Calendar DatePicker'],
   ['default-navigation','层级链接、键盘提示与受控翻页','Breadcrumb Pagination Kbd'],
+  ['glass-glass-menu','点更多或右键点击照片。键盘聚焦照片后按 Shift + F10。','GlassActionMenu GlassContextMenu'],
+  ['glass-glass-table','按列排序，选择的影集在重新排序后仍保持勾选。','GlassDataTable'],
+  ['glass-glass-dates','可直接键入年月日，或用方向键在月历上选取日期。','GlassCalendar GlassDatePicker'],
   ['glass-glass-navigation','玻璃层级链接、键盘提示与受控翻页','GlassBreadcrumb GlassPagination GlassKbd'],
   ['inline-and-global','页内筛选、全局搜索与回焦','FocusSearch SpotlightSearch'],
   ['glass-inline-and-global','羽化开口、双表面搜索与结果选择','GlassFocusSearch GlassSpotlightSearch'],
@@ -45,7 +51,7 @@ export const cases = {
   'default-cover-sample':'默认影集表单','glass-cover-sample':'玻璃影集表单',
 }
 const titles = { buttons:'按钮', fields:'字段', selection:'选择控件', select:'下拉选择', tabs:'页签', slider:'滑块', card:'卡片与头像', popover:'提示与浮层',
-  modal:'弹窗', feedback:'反馈', accordion:'折叠项', resizable:'可调分栏', switch:'开关', segmented:'分段选择', surface:'材质卡片', dialog:'玻璃弹窗', sheet:'浮动抽屉', tooltip:'提示', skeleton:'骨架加载', navigation:'分页导航' }
+  modal:'弹窗', feedback:'反馈', accordion:'折叠项', resizable:'可调分栏', switch:'开关', segmented:'分段选择', surface:'材质卡片', dialog:'玻璃弹窗', sheet:'浮动抽屉', tooltip:'提示', skeleton:'骨架加载', menu:'操作菜单', table:'数据表格', dates:'日历与日期选择', navigation:'分页导航' }
 for (const [skin, collection] of Object.entries(collections)) {
   for (const id of collection.ids) {
     cases[skin + '-' + id] = (skin === 'glass' ? '玻璃' : '默认') + ' · ' + titles[id.replace(/^glass-/, '')]

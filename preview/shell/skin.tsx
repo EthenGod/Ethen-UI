@@ -1,5 +1,6 @@
 import { createContext, useContext, type ComponentPropsWithRef, type ComponentType, type CSSProperties, type ReactNode, type Ref } from 'react'
-import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
+import { ToggleButton } from '@heroui/react/toggle-button'
+import { ToggleButtonGroup } from '@heroui/react/toggle-button-group'
 import type { ButtonProps as AriaButtonProps } from 'react-aria-components'
 import { Button, Card, DialogPanel, Field, FocusSearch, SpotlightSearch, ToggleField, Tooltip } from '../../src/components/index.js'
 

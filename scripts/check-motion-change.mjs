@@ -6,6 +6,10 @@ const overlays = [
   ['controls&drawer=left', '打开抽屉', '.drawer__backdrop'],
   ['default-select', /远山蓝/, '.select__popover'],
   ['default-popover', '点开浮层', '.popover'],
+  ['default-menu', '更多', '.eu-collection-popup'],
+  ['default-dates', /日历/, '.eu-collection-popup'],
+  ['glass-glass-menu', '更多', '.eu-collection-popup'],
+  ['glass-glass-dates', /日历/, '.eu-collection-popup'],
   ['glass-glass-dialog', '新建项目', '.dk-dialog'],
   ['glass-glass-sheet', '打开偏好', '.dk-dialog'],
 ]

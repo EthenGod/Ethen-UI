@@ -1,8 +1,9 @@
 'use client'
 
-import { mergeRefs } from '@react-aria/utils'
-import { useMemo, type ReactNode, type Ref } from 'react'
+import { mergeRefs, useEffectEvent } from '@react-aria/utils'
+import { useCallback, useMemo, type ReactNode, type Ref } from 'react'
 import { usePreventScroll } from 'react-aria/usePreventScroll'
+import { releaseDetachedTransitions } from './detached-transitions.js'
 
 /** Keep the original lock through the last visible frame of the portal. */
 export function OverlayScrollLock() {
@@ -15,6 +16,49 @@ export function withScrollLock<T>(children: ReactNode | ((values: T) => ReactNod
     <OverlayScrollLock />
     {typeof children === 'function' ? children(values) : children}
   </>
+}
+
+// React Aria can defer virtual focus across a transition. While the modal
+// is already visible, Escape can still land on its trigger (or the body).
+// Stop bridging as soon as focus arrives. In-panel controls and nested
+// popovers then have their usual keyboard handling, including Escape.
+export function useDialogEntryEscape(onDismiss: () => void) {
+  const dismiss = useEffectEvent(onDismiss)
+  return useCallback((dialog: HTMLElement | null) => {
+    if (!dialog) return
+    const doc = dialog.ownerDocument
+    const origin = doc.activeElement
+    if (dialog.contains(origin)) return
+    let dismissed = false
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.isComposing || event.keyCode === 229 || event.defaultPrevented ||
+          (event.target !== origin && event.target !== doc.body) ||
+          !dialog.isConnected || dialog.closest('[data-exiting], [inert], [hidden], [aria-hidden="true"]')) return
+      event.preventDefault()
+      event.stopPropagation()
+      dismissed = true
+      dismiss()
+    }
+    const stop = () => {
+      doc.removeEventListener('keydown', escape, true)
+      dialog.removeEventListener('focusin', stop, true)
+    }
+    doc.addEventListener('keydown', escape, true)
+    dialog.addEventListener('focusin', stop, true)
+    return () => {
+      stop()
+      // Inert can have displaced the opener before FocusScope became
+      // active. Give normal restoration priority and never steal focus.
+      const win = doc.defaultView
+      if (!dismissed || !win || !(origin instanceof win.HTMLElement) || origin === doc.body) return
+      win.requestAnimationFrame(() => {
+        if (!dialog.isConnected && origin.isConnected && doc.activeElement === doc.body &&
+            !origin.closest('[data-exiting], [inert], [hidden], [aria-hidden="true"]')) {
+          origin.focus({ preventScroll: true })
+        }
+      })
+    }
+  }, [dismiss])
 }
 
 // An inline consumer ref can be replaced midway through the same exit.
@@ -35,9 +79,11 @@ function focusFor(shell: HTMLElement, HtmlElement: typeof HTMLElement) {
   return targets
 }
 
+type ResumeFocus = (shell: HTMLElement, previous?: HTMLElement) => HTMLElement | null
+
 // Keep the shell in place for the exit animation and hit testing. The controls
 // it contains can no longer accept a press or submit their old form.
-function watchExit(shell: HTMLElement) {
+function watchExit(shell: HTMLElement, resume?: ResumeFocus) {
   const doc = shell.ownerDocument
   const HtmlElement = doc.defaultView?.HTMLElement ?? HTMLElement
   const muted = new Set<HTMLElement>()
@@ -60,13 +106,23 @@ function watchExit(shell: HTMLElement) {
     for (const child of muted) child.inert = false
     muted.clear()
   }
+  // The focus scope can blur its active descendant in the same commit
+  // that marks the panel as exiting, before the observer can read it.
+  function remember(event: FocusEvent) {
+    if (shell.hasAttribute('data-exiting') && event.target instanceof HtmlElement && event.target !== shell) {
+      focus.previous ??= event.target
+    }
+  }
   function sync() {
     if (!shell.hasAttribute('data-exiting')) {
-      reset()
       const { previous } = focus
+      const reopening = muted.size > 0 || !!previous
+      reset()
       delete focus.previous
-      if (previous && shell.contains(previous) && (doc.activeElement === doc.body || doc.activeElement === shell)) {
-        previous.focus({ preventScroll: true })
+      const active = doc.activeElement
+      if (reopening && (active === doc.body || active === shell || active?.closest('[inert]'))) {
+        const target = resume ? resume(shell, previous) : previous
+        if (target && shell.contains(target)) target.focus({ preventScroll: true })
       }
       return
     }
@@ -93,11 +149,14 @@ function watchExit(shell: HTMLElement) {
       if (active !== shell && doc.activeElement === active) active.blur()
     }
   }
+  shell.addEventListener('focusout', remember)
   const observer = new MutationObserver(sync)
   observer.observe(shell, { attributes: true, attributeFilter: ['data-exiting'], childList: true })
   sync()
   return () => {
     observer.disconnect()
+    shell.removeEventListener('focusout', remember)
+    releaseDetachedTransitions()
     // An outer dialog's delayed entry focus can run before the next-frame
     // focus restoration. Hand control back after detachment if it is still free.
     const parentTrigger = focus.parent
@@ -113,6 +172,6 @@ function watchExit(shell: HTMLElement) {
   }
 }
 
-export function useOverlayInput<T extends HTMLElement>(ref?: Ref<T>) {
-  return useMemo(() => mergeRefs<T>(ref, node => node ? watchExit(node) : undefined), [ref])
+export function useOverlayInput<T extends HTMLElement>(ref?: Ref<T>, resume?: ResumeFocus) {
+  return useMemo(() => mergeRefs<T>(ref, node => node ? watchExit(node, resume) : undefined), [ref, resume])
 }

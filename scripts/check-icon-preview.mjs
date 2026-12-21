@@ -64,7 +64,7 @@ async function verify(skin) {
     await expect(page.locator('aside h2 span')).toHaveText(original.width + ' px')
   }
   await page.getByRole('button', { name:/本轮调整 \d+/ }).click()
-  const count = skin === 'glass' ? 11 : 14
+  const count = skin === 'glass' ? 14 : 17
   await expect(items).toHaveCount(count)
   await expect(items.locator('.eu-icon-dot')).toHaveCount(count)
   await expect(page.locator('[data-icon=repository]')).toBeVisible()

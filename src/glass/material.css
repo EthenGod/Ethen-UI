@@ -1,7 +1,7 @@
 /*! Desktop-UI-Kit 6e2c8a657069e7e8a73dc69a2fae6f25241def5b; GPL-3.0-only. Original material rules; root selectors scoped. */
 @property --eu-glass-popup-strength {
   syntax: '<number>';
-  inherits: true;
+  inherits: false;
   initial-value: 1;
 }
 @property --eu-glass-slider-follow {
@@ -127,7 +127,8 @@
     translate: var(--dk-picker-translate, none);
     scale: var(--dk-picker-scale, none);
   }
-  :is(input, textarea, [contenteditable=''], [contenteditable='true' i], [contenteditable='plaintext-only' i]) {
+  :scope :where(input), :scope :where(textarea),
+  [contenteditable=''], [contenteditable='true' i], [contenteditable='plaintext-only' i] {
     user-select: text;
   }
   .dk-glass-surface {
@@ -214,17 +215,6 @@
       height 250ms ease-out,
       background-color 250ms ease-out;
   }
-  .dk-tab-page:not([hidden], [inert]) {
-    animation: dk-glass-page 250ms ease-out;
-  }
-  @keyframes dk-glass-page {
-    from {
-      opacity: 0.72;
-    }
-    to {
-      opacity: 1;
-    }
-  }
   .dk-button[data-variant='primary'][data-size='default'] {
     min-height: 44px;
     padding: 9px 18px;
@@ -257,84 +247,11 @@
     user-select: none;
     touch-action: pan-y pinch-zoom;
   }
-  .dk-disclosure {
-    border: 1px solid var(--dk-border);
-    border-radius: 16px;
-    background: var(--dk-surface);
-  }
-  .dk-details-summary {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 16px;
-    align-items: center;
-    gap: 12px;
-    min-height: 58px;
-    box-sizing: border-box;
-    padding: 12px 20px;
-    list-style: none;
-    color: var(--dk-text);
-    border-radius: 15px;
-    cursor: pointer;
-    transition: background-color 160ms ease;
-  }
-  .dk-details-summary::-webkit-details-marker {
-    display: none;
-  }
-  .dk-details-summary:hover:not(:where([data-eu-touch] *)) {
-    background: var(--dk-subtle);
-  }
-  .dk-details-summary > strong {
-    font-size: 16px;
-    font-weight: 600;
-  }
-  .dk-details-summary > svg {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.65;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    color: var(--dk-muted);
-    transition: transform 200ms ease;
-  }
-  .dk-details-summary[aria-expanded='true'] > svg {
-    transform: rotate(180deg);
-  }
-  .dk-details-summary:focus-visible {
-    outline: 2px solid var(--dk-focus);
-    outline-offset: -2px;
-  }
-  .dk-details-summary[aria-disabled='true'] {
-    opacity: 0.55;
-    cursor: default;
-  }
-  .dk-details-body {
-    overflow: hidden;
-  }
-  .dk-details-inner {
-    padding: 0 24px 24px;
-  }
-  @media (max-width: 600px) {
-    .dk-details-inner {
-      padding: 0 14px 18px;
-    }
-  }
-  @media (max-width: 500px) {
-    .dk-details-summary {
-      padding: 12px 14px;
-      gap: 8px;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .dk-details-summary,
-    .dk-details-summary > svg {
-      transition: none;
-    }
-  }
   .dk-slider-control {
     position: relative;
     max-width: none;
   }
   .dk-slider-input {
-    --dk-range-progress: 100%;
     display: block;
     appearance: none;
     -webkit-appearance: none;
@@ -504,6 +421,8 @@
         --dk-glass-control-tint: 36%;
         --dk-glass-tint: var(--dk-glass-panel-tint);
       }
+      :scope .eu-table-frame,
+      :scope .eu-calendar:where(:not(.eu-collection-popup *)),
       .dk-glass-surface,
       .dk-segments,
       .dk-tab-list,
@@ -525,6 +444,27 @@
           0 2px 5px #00000008,
           0 10px 28px var(--dk-glass-cast);
       }
+      :scope .eu-collection-popup:has(.eu-commands,.eu-calendar) {
+        opacity: 1;
+      }
+      :scope .eu-collection-popup > .eu-commands,
+      :scope .eu-collection-popup > .eu-date-dialog {
+        /* Only the panel paints the fade. Keep every option and day cell
+           out of the animated property's inheritance chain. */
+        --eu-glass-popup-strength: inherit;
+        opacity: var(--eu-glass-popup-strength);
+      }
+      .dk-picker-glass::before,
+      :scope .eu-collection-popup {
+        background: color-mix(in srgb, var(--dk-surface) calc(var(--dk-glass-panel-tint) * var(--eu-glass-popup-strength)), transparent);
+        backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-panel-blur))) saturate(145%) opacity(var(--eu-glass-popup-strength));
+      }
+      @supports not ((appearance: base-select) and selector(::picker(select))) {
+        :scope .eu-collection-popup:has(.eu-commands,.eu-calendar) {
+          border-color: color-mix(in srgb, var(--dk-border) calc(32% * var(--eu-glass-popup-strength)), transparent);
+          box-shadow: inset 0 0 0 1px var(--dk-glass-edge), 0 8px 28px var(--dk-glass-cast);
+        }
+      }
       @supports (appearance: base-select) and selector(::picker(select)) {
         /* Fading the popup isolates its lens from the page behind it. */
         select[data-dk-picker] {
@@ -534,12 +474,15 @@
            presentation strength. Keep the host opaque throughout a reversal. */
         select[data-dk-picker]::picker(select) {
           --eu-glass-popup-strength: 0;
-          --eu-popup-paint: calc(100% * var(--eu-glass-popup-strength));
+          --eu-picker-strength: var(--eu-glass-popup-strength);
           background: transparent;
-          border-color: color-mix(in srgb, var(--dk-border) calc(32% * var(--eu-glass-popup-strength)), transparent);
-          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dk-glass-edge) var(--eu-popup-paint), transparent),
-            0 8px 28px color-mix(in srgb, var(--dk-glass-cast) var(--eu-popup-paint), transparent);
           transition-property: opacity, transform, display, overlay, --eu-glass-popup-strength;
+        }
+        select[data-dk-picker]::picker(select),
+        :scope .eu-collection-popup:has(.eu-commands,.eu-calendar) {
+          border-color: color-mix(in srgb, var(--dk-border) calc(32% * var(--eu-glass-popup-strength)), transparent);
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dk-glass-edge) calc(100% * var(--eu-glass-popup-strength)), transparent),
+            0 8px 28px color-mix(in srgb, var(--dk-glass-cast) calc(100% * var(--eu-glass-popup-strength)), transparent);
         }
         select[data-dk-picker]:open::picker(select) { --eu-glass-popup-strength: 1; }
         @starting-style {
@@ -573,16 +516,15 @@
           overflow: visible;
         }
         .dk-picker-glass::before {
+          --eu-glass-popup-strength: var(--eu-picker-strength, 1);
           content: '';
           position: absolute;
           inset: calc(0px - var(--dk-picker-padding)) 0 auto;
           height: var(--dk-picker-height, min(20rem, 50dvh));
           border-radius: var(--dk-panel-radius);
-          background: color-mix(in srgb, var(--dk-surface) calc(var(--dk-glass-panel-tint) * var(--eu-glass-popup-strength)), transparent);
-          backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-panel-blur))) saturate(145%) opacity(var(--eu-glass-popup-strength));
         }
         select[data-dk-picker] > :is(option, optgroup) {
-          opacity: var(--eu-glass-popup-strength);
+          opacity: var(--eu-picker-strength, 1);
           transition: background-color var(--dk-fast) ease-out;
         }
         select[data-dk-picker] option:enabled:not(:checked):is(:hover:not(:where([data-eu-touch] *)), :focus-visible) {
@@ -592,9 +534,6 @@
           background: var(--dk-glass-selected-fill);
           color: var(--dk-glass-selected-text);
         }
-      }
-      .dk-panel, .dk-disclosure {
-        border-color: color-mix(in srgb, var(--dk-border) 55%, transparent);
       }
       .dk-dialog[data-variant='sheet'] {
         background: transparent;
@@ -649,7 +588,10 @@
         backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-blur)))
           saturate(145%);
       }
-      :is(.dk-segments, .dk-tab-list) {
+      :scope .eu-table-frame,
+      :scope .eu-calendar:where(:not(.eu-collection-popup *)),
+      .dk-segments, .dk-tab-list {
+        --dk-glass-tint: var(--dk-glass-control-tint);
         --dk-glass-blur: var(--dk-glass-control-blur);
         box-shadow: var(--dk-glass-control-shadow);
       }
@@ -658,8 +600,7 @@
         --dk-glass-tint: var(--dk-glass-panel-tint);
         --dk-glass-blur: var(--dk-glass-panel-blur);
       }
-      .dk-glass-surface,
-      :is(.dk-segments, .dk-tab-list) {
+      .dk-glass-surface {
         --dk-glass-tint: var(--dk-glass-control-tint);
       }
       .dk-button:not([data-variant='ghost']),
@@ -823,7 +764,11 @@
         > button:is([aria-selected='true'], [aria-checked='true']) {
         color: var(--dk-glass-selected-text);
       }
-      .dk-selection-pane {
+      .dk-selection-pane,
+      :scope .eu-day:is([data-selected],[data-departing]) > span::before,
+      :scope .eu-month-options button[aria-pressed=true] span::before,
+      :scope .eu-month-cursor, :scope .eu-month-edge,
+      :scope .eu-date-control .eu-date-part:focus::before {
         background: var(--dk-glass-selected-fill);
         border-color: var(--dk-glass-selected-edge);
         box-shadow: inset 0 0 0 1px
@@ -869,9 +814,6 @@
     .dk-slider-control.is-scrubbing .dk-slider-thumb {
       scale: 1;
     }
-    .dk-tab-page:not([hidden], [inert]) {
-      animation: none;
-    }
   }
   @media (prefers-contrast: more) and (forced-colors: none) {
     /* A thin remainder and a full-height fill also differ in silhouette. */
@@ -909,4 +851,3 @@
     display: none !important;
   }
 }
-

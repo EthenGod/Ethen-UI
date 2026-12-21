@@ -1,9 +1,7 @@
-import assert from 'node:assert/strict'
+import { comparisonArgs } from './benchmark-args.mjs'
 import {chromium,expect} from '@playwright/test'
 // Pass the full production fixture URLs built by both revisions.
-const [baseline, candidate, pairsArg = '3'] = process.argv.slice(2)
-const pairs = Number(pairsArg)
-assert(baseline && candidate && Number.isInteger(pairs) && pairs > 0)
+const { baseline, candidate, count: pairs } = comparisonArgs()
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
 const browser = await chromium.launch(executablePath ? { executablePath } : {})
 async function sample(side, style, n) {

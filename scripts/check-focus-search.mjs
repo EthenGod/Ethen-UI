@@ -93,7 +93,7 @@ async function pickerThreshold(browser, url) {
   return { quiet: 127, shown: 128 }
 }
 
-async function sampleOpening(page, veil, mode, expectsPopup) {
+async function sampleOpening(veil, mode, expectsPopup) {
   await expect(veil).toHaveCSS('opacity', '1')
   await expect(veil.locator('mask g > rect')).toHaveCount(1)
   const sample = () => veil.evaluate(el => {
@@ -192,26 +192,26 @@ export async function checkFocusSearch(browser, base) {
       await field.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
       await field.focus()
       await expect(cards).toHaveCount(total)
-      const unfiltered = await sampleOpening(page, veil, mode, false)
+      const unfiltered = await sampleOpening(veil, mode, false)
       const beforeScroll = await page.evaluate(() => window.scrollY)
       await page.evaluate(() => window.scrollBy({ top: 64, behavior: 'instant' }))
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(beforeScroll + 64)
       await expect.poll(() => veil.locator('mask g > rect').evaluate(node => node.y.baseVal.value)).toBeCloseTo(unfiltered.rect.top - 64, 0)
-      const scrolled = await sampleOpening(page, veil, mode, false)
+      const scrolled = await sampleOpening(veil, mode, false)
       await page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), beforeScroll)
       await field.fill('态')
       await expect(list).toBeVisible()
       const found = await cards.count()
       assert(found > 1 && found < total, JSON.stringify({ skin, found, total }))
-      const multiple = await sampleOpening(page, veil, mode, true)
+      const multiple = await sampleOpening(veil, mode, true)
       await field.fill('x404y')
       await expect(grid.getByRole('heading', { name: '没有找到组件' })).toBeVisible()
       await expect(cards).toHaveCount(0)
-      const noResults = await sampleOpening(page, veil, mode, false)
+      const noResults = await sampleOpening(veil, mode, false)
       await field.fill('输入')
       await expect(list).toBeVisible()
       await expect(cards).toHaveCount(1)
-      const single = await sampleOpening(page, veil, mode, true)
+      const single = await sampleOpening(veil, mode, true)
       await field.press('Escape')
       await expect(veil).toHaveCount(0)
       await expect(field).toHaveValue('输入')

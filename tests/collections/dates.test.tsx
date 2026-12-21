@@ -334,6 +334,39 @@ for (const [name, Month, Picker] of [
     expect(title).toHaveTextContent('2024年1月')
   })
 
+  it('honors new calendar listeners and availability without resetting the view', async () => {
+    const user = userEvent.setup()
+    const old = vi.fn(), current = vi.fn()
+    const date = '2026-04-16'
+    const { container, rerender } = render(<Month label="日期" value={date} onChange={old} />)
+    const day = (n: number) => container.querySelectorAll<HTMLElement>('.eu-day:not([data-outside-month])')[n - 1]
+    const target = day(17)
+    rerender(<Month label="日期" value={date} onChange={current} />)
+    await user.click(target)
+    expect(old).not.toHaveBeenCalled()
+    expect(current).toHaveBeenCalledExactlyOnceWith('2026-04-17')
+    rerender(<Month label="日期" value={date} onChange={current} isDateUnavailable={d => d === '2026-04-17'} />)
+    expect(day(17)).toHaveAttribute('data-unavailable')
+    await user.click(day(17))
+    expect(current).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps editing focus while replacing both picker callbacks', async () => {
+    const user = userEvent.setup()
+    const old = vi.fn(), current = vi.fn(), open = vi.fn()
+    const props = { label: '日期', value: '2026-04-16' }
+    const { container, rerender } = render(<Picker {...props} onChange={old} onOpenChange={old} />)
+    const day = container.querySelector<HTMLElement>('.eu-date-part[data-type=day]')!
+    day.focus()
+    rerender(<Picker {...props} onChange={current} onOpenChange={open} />)
+    expect(day).toHaveFocus()
+    await user.keyboard('{ArrowUp}')
+    await user.click(container.querySelector<HTMLButtonElement>('.eu-date-open')!)
+    expect(old).not.toHaveBeenCalled()
+    expect(current).toHaveBeenCalledExactlyOnceWith('2026-04-17')
+    expect(open).toHaveBeenCalledExactlyOnceWith(true)
+  })
+
   it('closes a disabled picker once and preserves its value when re-enabled', async () => {
     const user = userEvent.setup()
     const change = vi.fn(), visibility = vi.fn()

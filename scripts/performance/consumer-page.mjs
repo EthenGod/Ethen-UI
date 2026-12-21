@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { expect } from '@playwright/test'
+import { chromium, expect } from '@playwright/test'
 import { build } from 'vite'
+import { median } from './renderer-metrics.mjs'
 
 // Compile one consumer against each public bundle. Each measurement uses
 // the same fixture, browser routing, fonts and viewport.
@@ -50,4 +51,43 @@ export async function mountTable(page, files, style, rows, refresh = 'stable', e
   await mountConsumer(page, files, style, { rows, refresh, edit })
   await expect(page.locator('tbody tr')).toHaveCount(+rows)
   await page.evaluate(() => document.fonts.ready)
+}
+
+export async function compareConsumers({ versions, styles, pairs, isolate, run }) {
+  const launch = () => chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
+  const shared = isolate ? null : await launch()
+  let version
+  try {
+    const results = []
+    for (let pair = 0; pair < pairs; pair++) for (const style of styles) {
+      const row = { pair, style }
+      const sides = Object.entries(versions)
+      // A fresh process for each side separates warm-browser effects from
+      // changes in the fixture. Browser launch remains outside measured work.
+      for (const [side, files] of pair % 2 ? sides.reverse() : sides) {
+        const browser = shared ?? await launch()
+        try {
+          version = browser.version()
+          row[side] = await run(browser, files, style)
+        } finally {
+          if (!shared) await browser.close()
+        }
+      }
+      results.push(row)
+      console.error('completed', pair + 1, style)
+    }
+    const medians = {}
+    for (const style of styles) {
+      const samples = results.filter(row => row.style === style)
+      medians[style] = {}
+      for (const action of Object.keys(samples[0].baseline)) {
+        const stats = medians[style][action] = {}
+        for (const side of Object.keys(versions)) {
+          stats[side] = Object.fromEntries(Object.keys(samples[0][side][action]).map(name =>
+            [name, median(samples.map(row => row[side][action][name]))]))
+        }
+      }
+    }
+    return { browser: version, freshBrowser: isolate, pairs, medians, results }
+  } finally { await shared?.close() }
 }

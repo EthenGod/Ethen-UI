@@ -42,7 +42,8 @@
 | src/collections/collections.css、src/glass/collection-material.css | 共用几何与玻璃表面，独立玻璃入口为 src/glass/glass.css |
 | preview/gallery/collections.tsx、scripts/check-collections.mjs、scripts/collections/ | 三组示例与展厅交互复验，按菜单、表格和日期拆分操作场景 |
 | scripts/check-component-performance.mjs、scripts/performance/check-table.mjs、benchmark-args.mjs、renderer-metrics.mjs | 展厅分项性能、生产构建大表对照、参数校验与共用计时口径 |
-| scripts/performance/check-sort-motion.mjs、sort-response.mjs、sort-paint.mjs、consumer-page.mjs | 共用大表消费页，拆分静止和动画中途的排序响应，单独检查浏览器合成帧 |
+| scripts/performance/consumer-page.mjs、check-date-edits.mjs、date-edit-fixture.tsx | 共用消费页与配对采样，测量日历或日期框旁输入时的额外渲染 |
+| scripts/performance/check-sort-motion.mjs、sort-response.mjs、sort-paint.mjs | 拆分静止和动画中途的排序响应，单独检查浏览器合成帧 |
 | tests/collections/ | 按菜单、表格和日期拆分两套公开入口的行为测试 |
 | scripts/performance/check-overlay-retention.mjs | 展厅菜单与日期弹层反复开关、风格切换后的节点和监听器计数 |
 | scripts/performance/check-replacement.mjs、replace-fixture.tsx | 消费项目在勾选、悬停、按下途中换页，检查卸载控件是否仍被引用 |

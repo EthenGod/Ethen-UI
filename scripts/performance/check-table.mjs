@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import { chromium, expect } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { tableArgs } from './benchmark-args.mjs'
-import { bundleTable, mountTable, tableOptions } from './consumer-page.mjs'
-import { elapsedMs, median, rendererProbe } from './renderer-metrics.mjs'
+import { bundleTable, compareConsumers, mountTable, tableOptions } from './consumer-page.mjs'
+import { elapsedMs, rendererProbe } from './renderer-metrics.mjs'
 
 // Compare compiled public entry points with identical application code, React
 // and Chromium. No fixture, counters or dependencies are added to the gallery.
@@ -10,11 +10,7 @@ import { elapsedMs, median, rendererProbe } from './renderer-metrics.mjs'
 const { baseline, candidate, pairs, rows, style, values } = tableArgs('renderer')
 const styles = style === undefined ? ['default', 'glass'] : [style]
 const isolate = values['fresh-browser']
-const actions = values.edit ? ['edit'] : values.bulk ? ['selectAll', 'clearAll', 'reselectAll'] : ['select', 'repeat', 'sort']
 const versions = { baseline: await bundleTable(baseline), candidate: await bundleTable(candidate) }
-const launch = () => chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
-const shared = isolate ? null : await launch()
-let version
 async function run(browser, files, style) {
   const page = await browser.newPage(tableOptions)
   try {
@@ -52,6 +48,7 @@ async function run(browser, files, style) {
       return { edit }
     }
     if (values.bulk) {
+      const actions = ['selectAll', 'clearAll', 'reselectAll']
       const results = {}
       const disabled = page.locator('tbody input:disabled')
       await expect(disabled).toHaveCount(1)
@@ -88,39 +85,8 @@ async function run(browser, files, style) {
     return { select, repeat, sort }
   } finally { await page.close() }
 }
-try {
-  const results = []
-  for (let pair = 0; pair < pairs; pair++) for (const style of styles) {
-    const row = { pair, style }
-    const sides = Object.entries(versions)
-    // A fresh process for each side separates warm-browser effects from
-    // changes in the fixture. Browser launch remains outside measured work.
-    for (const [side, files] of pair % 2 ? sides.reverse() : sides) {
-      const browser = shared ?? await launch()
-      try {
-        version = browser.version()
-        row[side] = await run(browser, files, style)
-      } finally {
-        if (!shared) await browser.close()
-      }
-    }
-    results.push(row)
-    console.error('completed', pair + 1, style)
-  }
-  const medians = {}
-  for (const style of styles) {
-    const samples = results.filter(row => row.style === style)
-    medians[style] = {}
-    for (const action of actions) {
-      const stats = medians[style][action] = {}
-      for (const side of Object.keys(versions)) {
-        stats[side] = Object.fromEntries(Object.keys(samples[0][side][action]).map(name =>
-          [name, median(samples.map(row => row[side][action][name]))]))
-      }
-    }
-  }
-  console.log(JSON.stringify({ browser: version, freshBrowser: isolate, pairs, rows, refresh: values.refresh,
-    units: values.edit ? 'renderer ms and callback counts, 30 keystrokes in a sibling controlled field' :
-      values.bulk ? 'renderer ms and callback counts, each action = one header toggle' :
-      'renderer ms and callback counts, repeat = six toggles', medians, results }, null, 2))
-} finally { await shared?.close() }
+const result = await compareConsumers({ versions, styles, pairs, isolate, run })
+console.log(JSON.stringify({ ...result, rows, refresh: values.refresh,
+  units: values.edit ? 'renderer ms and callback counts, 30 keystrokes in a sibling controlled field' :
+    values.bulk ? 'renderer ms and callback counts, each action = one header toggle' :
+    'renderer ms and callback counts, repeat = six toggles' }, null, 2))

@@ -1,6 +1,7 @@
 'use client'
 
-import { useContext, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffectEvent } from '@react-aria/utils'
+import { memo, useContext, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { endOfMonth, endOfYear, startOfMonth, startOfYear, toCalendar, toCalendarDate, type CalendarDate } from '@internationalized/date'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { I18nProvider, useLocale } from 'react-aria-components/I18nProvider'
@@ -220,24 +221,36 @@ function Month({ label }: { label?: string }) {
   </>
 }
 
-export function Calendar({ label, locale = 'zh-CN', className = '', ...props }: CalendarProps) {
+// Sibling inputs often replace inline listeners on each keystroke. Skip the
+// unchanged grid, but always refresh the listener and any unavailable dates.
+export function Calendar(props: CalendarProps) {
+  const onChange = useEffectEvent(props.onChange)
+  return <CalendarView {...props} onChange={onChange} />
+}
+
+const CalendarView = memo(function CalendarView({ label, locale = 'zh-CN', className = '', ...props }: CalendarProps) {
   const { displayLocale, dir, fields } = useDateValues(locale, props)
   return <I18nProvider locale={displayLocale}>
     <CivilCalendar {...fields} dir={dir} aria-label={label} className={'eu-calendar ' + className}>
       <Month label={label} />
     </CivilCalendar>
   </I18nProvider>
+})
+
+export function DatePicker(props: DatePickerProps) {
+  const onChange = useEffectEvent(props.onChange)
+  const [open, changeOpen] = usePopupVisibility(!props.isDisabled, props.isOpen, props.onOpenChange)
+  return <DatePickerView {...props} onChange={onChange} isOpen={open} onOpenChange={changeOpen} />
 }
 
-export function DatePicker({ label, locale = 'zh-CN', className = '', name, description, error,
+const DatePickerView = memo(function DatePickerView({ label, locale = 'zh-CN', className = '', name, description, error,
   isRequired, isOpen, onOpenChange, ...props }: DatePickerProps) {
   useLayoutEffect(() => releaseDetachedTransitions, [])
-  const [open, changeOpen] = usePopupVisibility(!props.isDisabled, isOpen, onOpenChange)
   const outsideTouch = useRef(false)
   const { displayLocale, dir, fields } = useDateValues(locale, props)
   return <I18nProvider locale={displayLocale}>
     <AriaPicker {...fields} className={'eu-date-picker ' + className} granularity="day"
-      name={name} isRequired={isRequired} isInvalid={error ? true : undefined} isOpen={open} onOpenChange={changeOpen}>
+      name={name} isRequired={isRequired} isInvalid={error ? true : undefined} isOpen={isOpen} onOpenChange={onOpenChange}>
       <Label>{label}</Label>
       <Group dir={dir} className="eu-date-control" onPointerDownCapture={event => {
         // Touch adjustment can retarget a tap outside the border to a segment.
@@ -269,4 +282,4 @@ export function DatePicker({ label, locale = 'zh-CN', className = '', name, desc
       </CollectionPopup>
     </AriaPicker>
   </I18nProvider>
-}
+})

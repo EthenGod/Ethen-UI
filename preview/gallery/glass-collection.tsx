@@ -1,4 +1,5 @@
 import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { keywords } from '../../scripts/catalog-search.mjs'
 import { MenuPreview, TablePreview, DatesPreview } from './collections.js'
 import { NavigationPreview } from './navigation.js'
 import { LevelIcon } from './level-icon.js'
@@ -197,7 +198,7 @@ export const glassDemos: ShowcaseItem[] = [
     source:'Ethen UI', tags:['骨架','加载','占位','skeleton'], Preview:LoadingPreview,
     code:codeFor('GlassSkeleton','<section aria-label="封面" aria-busy="true">\n  <GlassSkeleton style={{ width: 68, height: 68, borderRadius: 9 }} />\n</section>') },
   { id: 'glass-menu', name: 'GlassActionMenu', title: '操作菜单', description: '点更多或右键点击照片。键盘聚焦照片后按 Shift + F10。',
-    source: 'Ethen UI', tags: ['下拉操作', '右键', 'context menu', 'GlassContextMenu', 'dropdown'], Preview: () => <GlassScene><MenuPreview /></GlassScene>,
+    source: 'Ethen UI', tags: [...keywords.ActionMenu, ...keywords.ContextMenu, 'GlassContextMenu'], Preview: () => <GlassScene><MenuPreview /></GlassScene>,
     code: `import { useState } from 'react'
 import { GlassTheme, type GlassThemeProps, GlassActionMenu, GlassContextMenu, GlassButton } from '@ethengod/ui/glass'
 import '@ethengod/ui/glass.css'
@@ -215,7 +216,7 @@ export function PhotoActions({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
   </GlassTheme>
 }` },
   { id: 'glass-table', name: 'GlassDataTable', title: '数据表格', description: '按列排序，选择的影集在重新排序后仍保持勾选。',
-    source: 'Ethen UI', tags: ['表格', '行选择', '排序', 'table', 'sort'], Preview: () => <GlassScene><TablePreview /></GlassScene>, stageClassName: 'eu-show-table',
+    source: 'Ethen UI', tags: keywords.DataTable, Preview: () => <GlassScene><TablePreview /></GlassScene>, stageClassName: 'eu-show-table',
     code: `import { useState } from 'react'
 import { GlassTheme, type GlassThemeProps, GlassDataTable } from '@ethengod/ui/glass'
 import '@ethengod/ui/glass.css'
@@ -233,7 +234,7 @@ export function AlbumsTable({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
   </GlassTheme>
 }` },
   { id: 'glass-dates', name: 'GlassDatePicker', title: '日历与日期选择', description: '可直接键入年月日，或用方向键在月历上选取日期。',
-    source: 'Ethen UI', tags: ['日期选择器', '日历', 'GlassCalendar', 'date picker'], Preview: ({ enlarged }) => <GlassScene><DatesPreview enlarged={enlarged} Tearoff={GlassSurface} /></GlassScene>,
+    source: 'Ethen UI', tags: [...keywords.DatePicker, ...keywords.Calendar, 'GlassCalendar'], Preview: ({ enlarged }) => <GlassScene><DatesPreview enlarged={enlarged} Tearoff={GlassSurface} /></GlassScene>,
     code: `import { useState } from 'react'
 import { GlassTheme, type GlassThemeProps, GlassCalendar, GlassDatePicker } from '@ethengod/ui/glass'
 import '@ethengod/ui/glass.css'

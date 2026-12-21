@@ -1,5 +1,6 @@
 import { useContext, useMemo } from 'react'
 import { GallerySkinContext } from '../shell/skin.js'
+import { matchesDemo } from './search.js'
 import { componentIcons } from './component-icons.js'
 import type { ShowcaseItem } from './types.js'
 
@@ -13,7 +14,7 @@ export function GallerySearch({ items, onSelect, defaultOpen }: GallerySearchPro
   const { SpotlightSearch } = useContext(GallerySkinContext)
   const entries = useMemo(() => items.map(item => {
     const category = item.id.replace(/^glass-/, '')
-    return { ...item, keywords: item.tags, icon: componentIcons[category] }
+    return { ...item, icon: componentIcons[category] }
   }), [items])
-  return <SpotlightSearch items={entries} onSelect={onSelect} defaultOpen={defaultOpen} placeholder="查找组件…" />
+  return <SpotlightSearch items={entries} match={matchesDemo} onSelect={onSelect} defaultOpen={defaultOpen} placeholder="查找组件…" />
 }

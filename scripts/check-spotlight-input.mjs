@@ -108,6 +108,12 @@ export async function checkSpotlightInput(browser, base) {
       await expect(dialog).toHaveAttribute('data-multiline', '')
       await input.fill('')
       await expect(dialog).not.toHaveAttribute('data-multiline', '')
+      for (const query of ['排序 表格', '批量选择', 'TABLE　sort']) {
+        await input.fill(query)
+        await expect(dialog.getByRole('option')).toHaveCount(1)
+        await expect(dialog.getByRole('option')).toContainText('数据表格')
+      }
+      await input.fill('')
       await input.press('Escape')
       await expect(dialog).not.toBeVisible()
       await expect(trigger).toBeFocused()

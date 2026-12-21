@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ReflowCopy } from '../shell/reflow-copy.js'
+import { keywords } from '../../scripts/catalog-search.mjs'
 import { MenuPreview, TablePreview, DatesPreview } from './collections.js'
 import { NavigationPreview } from './navigation.js'
 import { LevelIcon } from './level-icon.js'
@@ -449,7 +450,7 @@ export function SkeletonExample({ mode }: { mode?: ColorMode } = {}) {
   </section></Theme>
 }` },
   { id: 'menu', name: 'ActionMenu', title: '操作菜单', description: '点更多或右键点击照片。键盘聚焦照片后按 Shift + F10。',
-    source: 'Ethen UI', tags: ['下拉操作', '右键', 'context menu', 'ContextMenu', 'dropdown'], Preview: MenuPreview,
+    source: 'Ethen UI', tags: [...keywords.ActionMenu, ...keywords.ContextMenu, 'ContextMenu'], Preview: MenuPreview,
     code: `import { useState } from 'react'
 import { Theme, type ThemeProps, ActionMenu, ContextMenu, Button } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
@@ -467,7 +468,7 @@ export function PhotoActions({ mode }: Pick<ThemeProps, 'mode'> = {}) {
   </Theme>
 }` },
   { id: 'table', name: 'DataTable', title: '数据表格', description: '按列排序，选择的影集在重新排序后仍保持勾选。',
-    source: 'Ethen UI', tags: ['表格', '行选择', '排序', 'table', 'sort'], Preview: TablePreview, stageClassName: 'eu-show-table',
+    source: 'Ethen UI', tags: keywords.DataTable, Preview: TablePreview, stageClassName: 'eu-show-table',
     code: `import { useState } from 'react'
 import { Theme, type ThemeProps, DataTable } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
@@ -485,7 +486,7 @@ export function AlbumsTable({ mode }: Pick<ThemeProps, 'mode'> = {}) {
   </Theme>
 }` },
   { id: 'dates', name: 'DatePicker', title: '日历与日期选择', description: '可直接键入年月日，或用方向键在月历上选取日期。',
-    source: 'Ethen UI', tags: ['日期选择器', '日历', 'Calendar', 'date picker'], Preview: DatesPreview,
+    source: 'Ethen UI', tags: [...keywords.DatePicker, ...keywords.Calendar, 'Calendar'], Preview: DatesPreview,
     code: `import { useState } from 'react'
 import { Theme, type ThemeProps, Calendar, DatePicker } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'

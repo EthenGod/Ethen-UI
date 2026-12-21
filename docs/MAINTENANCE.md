@@ -191,6 +191,8 @@ Theme 与 GlassTheme 各自通过 PortalProvider 将浮层放入当前主题根�
 
 机器目录源为 `scripts/catalog-data.mjs`。`libraries` 仅有 default 与 glass，条目 `library` 表示风格，`category` 表示技术类型。新增或变更公开导出时，同步类型、手册、示例、来源，再运行 `build:catalog` 和 `check:catalog`；后者比较生成目录与真实构建入口。按所选 library 的 styles 接入，不给 glass 独立消费者额外加入默认 CSS。
 
+检索词维护在 `scripts/catalog-search.mjs`，两套风格共用。修改后运行 `npm run build:catalog`，确认 `catalog.json` 的可选 `keywords` 与展厅条目标签同步。安装包命令、展厅页内搜索和全局搜索都按空白拆词，在同一条目中逐词匹配。复验「表格 排序」「批量选择」只返回对应表格，「表格 日期」无结果。更新展厅搜索时保留业务组件自定义匹配能力。
+
 registry 提供 AI 规则与默认设置页模板，不是已经托管的公共安装服务。规则写入自己的文档，不覆盖消费项目已有的代理规则。
 
 | 路径 | 维护职责 |

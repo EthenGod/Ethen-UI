@@ -147,6 +147,12 @@ export const suite = <>
   }
   const searchResult = runBin('@ethengod/ui', 'ethen-ui', ['find', '设置'])
   if (!searchResult.includes('SettingsPage')) throw new Error('Packaged catalog CLI did not find the settings recipe')
+  for (const terms of [['表格', '排序'], ['批量选择']]) {
+    const result = JSON.parse(runBin('@ethengod/ui', 'ethen-ui', ['find', ...terms, '--json']))
+    if (result.entries.map(item => item.name).join(',') !== 'DataTable,GlassDataTable') {
+      throw new Error(`Unexpected packaged catalog results for ${terms.join(' ')}`)
+    }
+  }
   const registry = JSON.parse(readFileSync(join(work, 'node_modules/@ethengod/ui/registry.json'), 'utf8'))
   for (const item of registry.items) {
     for (const file of item.files.filter(file => file.type === 'registry:component')) {

@@ -849,6 +849,11 @@
         "@ethengod/ui/styles.css"
       ],
       "useWhen": "触发下拉动作 操作菜单 dropdown menu",
+      "keywords": [
+        "下拉操作",
+        "下拉菜单",
+        "dropdown menu"
+      ],
       "source": {
         "name": "Ethen UI",
         "version": "0.1.0",
@@ -868,6 +873,11 @@
         "@ethengod/ui/styles.css"
       ],
       "useWhen": "右键或键盘打开操作菜单 context menu",
+      "keywords": [
+        "右键菜单",
+        "上下文菜单",
+        "context menu"
+      ],
       "source": {
         "name": "Ethen UI",
         "version": "0.1.0",
@@ -887,6 +897,23 @@
         "@ethengod/ui/styles.css"
       ],
       "useWhen": "按列排序与按行勾选 数据表格 sortable table",
+      "keywords": [
+        "表格",
+        "排序",
+        "表格排序",
+        "行选择",
+        "表格多选",
+        "多行选择",
+        "批量选择",
+        "批量勾选",
+        "全选",
+        "勾选",
+        "table",
+        "sort",
+        "row selection",
+        "bulk select",
+        "multi-select"
+      ],
       "source": {
         "name": "Ethen UI",
         "version": "0.1.0",
@@ -906,6 +933,11 @@
         "@ethengod/ui/styles.css"
       ],
       "useWhen": "按月浏览并选择单日 日历 calendar",
+      "keywords": [
+        "月历",
+        "日历",
+        "单日"
+      ],
       "source": {
         "name": "Ethen UI",
         "version": "0.1.0",
@@ -925,6 +957,13 @@
         "@ethengod/ui/styles.css"
       ],
       "useWhen": "可输入或从日历选择的日期字段 date picker",
+      "keywords": [
+        "日期选择器",
+        "日期筛选",
+        "日期输入",
+        "date picker",
+        "date filter"
+      ],
       "source": {
         "name": "Ethen UI",
         "version": "0.1.0",
@@ -1873,6 +1912,11 @@
         "@ethengod/ui/glass.css"
       ],
       "useWhen": "触发下拉动作 操作菜单 dropdown menu",
+      "keywords": [
+        "下拉操作",
+        "下拉菜单",
+        "dropdown menu"
+      ],
       "source": {
         "name": "Ethen UI",
         "version": "0.1.0",
@@ -1896,6 +1940,11 @@
         "@ethengod/ui/glass.css"
       ],
       "useWhen": "右键或键盘打开操作菜单 context menu",
+      "keywords": [
+        "右键菜单",
+        "上下文菜单",
+        "context menu"
+      ],
       "source": {
         "name": "Ethen UI",
         "version": "0.1.0",
@@ -1919,6 +1968,23 @@
         "@ethengod/ui/glass.css"
       ],
       "useWhen": "按列排序与按行勾选 数据表格 sortable table",
+      "keywords": [
+        "表格",
+        "排序",
+        "表格排序",
+        "行选择",
+        "表格多选",
+        "多行选择",
+        "批量选择",
+        "批量勾选",
+        "全选",
+        "勾选",
+        "table",
+        "sort",
+        "row selection",
+        "bulk select",
+        "multi-select"
+      ],
       "source": {
         "name": "Ethen UI",
         "version": "0.1.0",
@@ -1942,6 +2008,11 @@
         "@ethengod/ui/glass.css"
       ],
       "useWhen": "按月浏览并选择单日 日历 calendar",
+      "keywords": [
+        "月历",
+        "日历",
+        "单日"
+      ],
       "source": {
         "name": "Ethen UI",
         "version": "0.1.0",
@@ -1965,6 +2036,13 @@
         "@ethengod/ui/glass.css"
       ],
       "useWhen": "可输入或从日历选择的日期字段 date picker",
+      "keywords": [
+        "日期选择器",
+        "日期筛选",
+        "日期输入",
+        "date picker",
+        "date filter"
+      ],
       "source": {
         "name": "Ethen UI",
         "version": "0.1.0",

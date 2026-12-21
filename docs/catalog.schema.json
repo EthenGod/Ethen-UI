@@ -36,6 +36,7 @@
         "source": {"type": "object", "required": ["name", "license"], "properties": {"name": {"type": "string"}, "license": {"type": "string"}, "version": {"type": "string"}, "revision": {"type": "string", "pattern": "^[0-9a-f]{40}$"}}},
         "sourcePath": {"type": "string"},
         "docs": {"type": "string"},
+        "keywords": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
         "constraints": {"type": "array", "items": {"type": "string"}},
         "example": {"type": "string"},
         "examplePath": {"type": "string"},

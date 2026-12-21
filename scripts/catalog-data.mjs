@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs'
 
+import { keywords } from './catalog-search.mjs'
+
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 const own = { name: 'Ethen UI', version: pkg.version, license: 'GPL-3.0-only' }
 const hero = { name: 'HeroUI', version: pkg.dependencies['@heroui/react'], license: 'Apache-2.0' }
@@ -23,7 +25,8 @@ const primitives = {
 }
 const kebab = name => name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()
 function entry(name, category, path, useWhen, options = {}) {
-  return { name, library: path === 'glass' ? 'glass' : 'default', category, status: 'available', import: '@ethengod/ui' + (path ? '/' + path : ''), styles: ['@ethengod/ui/styles.css'], useWhen,
+  const terms = keywords[name.replace(/^Glass/, '')]
+  return { name, library: path === 'glass' ? 'glass' : 'default', category, status: 'available', import: '@ethengod/ui' + (path ? '/' + path : ''), styles: ['@ethengod/ui/styles.css'], useWhen, ...(terms && { keywords: terms }),
     source: own, sourcePath: path ? `src/${path}/index.${path === 'layout' ? 'tsx' : 'ts'}` : 'src/components/index.ts',
     docs: category === 'recipe' ? 'RECIPES.md' : 'COMPONENTS.md', ...options }
 }

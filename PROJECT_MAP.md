@@ -37,6 +37,7 @@
 | src/collections/table.tsx、table-motion.tsx | 列、双向稳定排序与选择，行重排前后测量和动画 |
 | src/collections/dates.tsx、date-values.ts、date-grid.tsx、month-grid.ts | 公历日期与本地历法、跨时区的日格与播报、日历层级与月份焦点 |
 | src/collections/date-space.ts、date-digits.ts、day-motion.ts、month-title.tsx、month-reveal.ts | 局部坐标、数字淡换、日格、标题与月份切换 |
+| src/lib/pointer-boundary.ts、observe-position.ts | 菜单触发器按压边界、布局移动和搜索框跟随的位置检测 |
 | src/lib/wheel-step.ts | 日期分段、日历标题与展厅影集的滚轮步进和边界 |
 | src/collections/collections.css、src/glass/collection-material.css | 共用几何与玻璃表面，独立玻璃入口为 src/glass/glass.css |
 | preview/gallery/collections.tsx、scripts/check-collections.mjs、scripts/collections/ | 三组示例与展厅交互复验，按菜单、表格和日期拆分操作场景 |

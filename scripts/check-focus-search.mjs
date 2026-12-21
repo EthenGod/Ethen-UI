@@ -208,13 +208,21 @@ export async function checkFocusSearch(browser, base) {
       await expect(grid.getByRole('heading', { name: '没有找到组件' })).toBeVisible()
       await expect(cards).toHaveCount(0)
       const noResults = await sampleOpening(veil, mode, false)
+      // Both the text field and date entry support input. Qualify the query
+      // to exercise the single-result mask without losing either match.
       await field.fill('输入')
       await expect(list).toBeVisible()
+      await expect(cards).toHaveCount(2)
+      const prefix = skin === 'glass' ? 'glass-' : ''
+      await expect(cards.nth(0)).toHaveAttribute('data-component', prefix + 'fields')
+      await expect(cards.nth(1)).toHaveAttribute('data-component', prefix + 'dates')
+      const fieldQuery = '输入 Field'
+      await field.fill(fieldQuery)
       await expect(cards).toHaveCount(1)
       const single = await sampleOpening(veil, mode, true)
       await field.press('Escape')
       await expect(veil).toHaveCount(0)
-      await expect(field).toHaveValue('输入')
+      await expect(field).toHaveValue(fieldQuery)
 
       const picker = skin === 'glass' && !narrow ? await pickerThreshold(browser, url.href) : undefined
       const trigger = page.getByRole('button', { name: '全局搜索', exact: true })
@@ -308,7 +316,7 @@ export async function checkFocusSearch(browser, base) {
       if (narrow) assert.equal(await panel.evaluate(node => node.getAnimations().length), 0)
       await dialog.getByRole('button', { name: '清空搜索' }).click()
       await expect(input).toBeFocused()
-      await input.fill('输入')
+      await input.fill(fieldQuery)
       await expect(options).toHaveCount(1)
       const item = await options.first().locator('strong').innerText()
       if (narrow) await options.first().tap()
@@ -327,7 +335,7 @@ export async function checkFocusSearch(browser, base) {
       await field.focus()
       await field.press('End')
       await field.press('/')
-      await expect(field).toHaveValue('输入/')
+      await expect(field).toHaveValue(fieldQuery + '/')
       await expect(dialog).toHaveCount(0)
       await trigger.click()
       if (narrow) {

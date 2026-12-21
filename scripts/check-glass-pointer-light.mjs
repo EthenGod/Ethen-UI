@@ -95,6 +95,7 @@ export async function checkGlassPointerLight(page) {
   const tableLight = page.locator('.eu-lg-theme').filter({ has: input }).locator(':scope > .dk-light-overlay .dk-light-spread')
   await checkInterruptedRelease(page, input, tableLight)
   await checkKeyContact(page, input, tableLight)
+  await checkTableLens(page, input, tableLight)
   return { difference, release: true, livePreference: true }
 }
 
@@ -163,6 +164,43 @@ async function checkKeyContact(page, input, spread) {
   await expect(spread).toHaveCSS('opacity', '0')
   assert.equal(await other.isChecked(), initial)
   assert.equal(await input.isChecked(), selected)
+}
+
+async function checkTableLens(page, input, spread) {
+  await input.focus()
+  const filter = await input.evaluate(el => el.closest('.eu-table-frame')
+    .style.getPropertyValue('--dk-glass-optics').match(/#([^")]+)/)?.[1])
+  if (!filter) return // CSS fallback has no pressure map.
+  const lens = page.locator('#' + filter + ' feDisplacementMap').first()
+  const scale = async () => Number(await lens.getAttribute('scale'))
+  const idle = await scale()
+  assert(idle > 0)
+  const writes = await input.evaluate(async (el, id) => {
+    let changes = 0
+    const observer = new MutationObserver(records => { changes += records.length })
+    observer.observe(document.getElementById(id), { subtree: true, attributeFilter: ['scale'] })
+    try {
+      // A press and release before the next frame must cancel the tween
+      // without invalidating the unchanged displacement map.
+      for (const type of ['keydown', 'keyup']) {
+        el.dispatchEvent(new KeyboardEvent(type, { key: ' ', code: 'Space', bubbles: true }))
+      }
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+      return changes
+    } finally { observer.disconnect() }
+  }, filter)
+  assert.equal(writes, 0)
+  await page.keyboard.down('Space')
+  try {
+    await expect.poll(scale).toBe(idle * 1.04)
+    await page.emulateMedia({ contrast: 'more' })
+    await expect.poll(scale).toBe(idle)
+    await expect(spread).toHaveCSS('opacity', '0')
+    await page.keyboard.press('Tab')
+  } finally {
+    await page.keyboard.up('Space')
+    await page.emulateMedia({ contrast: 'no-preference' })
+  }
 }
 
 // Hide only the glyph fill; measure the same pixels of its actual lit backing.

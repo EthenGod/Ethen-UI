@@ -6,6 +6,7 @@ import { menuDrags, subscribeDragMoves, subscribePointerMoves } from './pointer-
 import { imageWords, littleEndian, packRGBA, peakRefraction, renderNormals } from './glass-raster.js'
 import { normalMapsFor } from './normal-maps.js'
 import { mountSwitchWash } from './switch-wash.js'
+import { glassMedia } from './glass-media.js'
 import { surfaceChanges } from './surface-changes.js'
 
 // Mount independent surface maps and input feedback for one theme container.
@@ -47,7 +48,6 @@ export function mountGlass(root, animate = true) {
   )
     return
   const {
-    matchMedia: media,
     CSS,
     ResizeObserver,
     MutationObserver,
@@ -57,7 +57,6 @@ export function mountGlass(root, animate = true) {
     HTMLInputElement,
     HTMLTextAreaElement,
   } = window
-  const matchMedia = media.bind(window)
   const getComputedStyle = window.getComputedStyle.bind(window)
   const requestAnimationFrame = window.requestAnimationFrame.bind(window)
   const cancelAnimationFrame = window.cancelAnimationFrame.bind(window)
@@ -84,11 +83,7 @@ export function mountGlass(root, animate = true) {
     }
   }, true)
   let optics, pointer
-  const fine = matchMedia('(any-pointer:fine) and (any-hover:hover)')
-  const reduced = matchMedia('(prefers-reduced-motion:reduce)')
-  const contrast = matchMedia('(prefers-contrast:more)')
-  const forced = matchMedia('(forced-colors:active)')
-  const opaque = matchMedia('(prefers-reduced-transparency:reduce)')
+  const { fine, reduced, contrast, forced, opaque, transparent } = glassMedia(document)
   const pageControl = '.eu-pages > :is(button,a[href])'
   const navigationControl = pageControl + ',.eu-crumbs li > :is(button,a[href]),.eu-month-header > button,.eu-column-sort'
   // One optical plane per scrollport or field. A calendar inside a
@@ -104,7 +99,7 @@ export function mountGlass(root, animate = true) {
   // The material stylesheet chooses an opaque surface when the browser cannot
   // evaluate the transparency preference. No SVG backdrop consumes maps there.
   if (animate && CSS?.supports('backdrop-filter', 'url("#dk-backdrop-probe")') &&
-    (opaque.matches || matchMedia('(prefers-reduced-transparency:no-preference)').matches)) {
+    (opaque.matches || transparent.matches)) {
     const ns = 'http://www.w3.org/2000/svg',
       defs = document.createElementNS(ns, 'svg')
     defs.setAttribute('aria-hidden', 'true')
@@ -192,13 +187,13 @@ export function mountGlass(root, animate = true) {
           <feGaussianBlur in="SourceGraphic" stdDeviation="2.8" result="ambient"/>
           <feComponentTransfer in="ambient" result="rimReflection">
             <feFuncR type="gamma" exponent=".75"/><feFuncG type="gamma" exponent=".75"/><feFuncB type="gamma" exponent=".75"/>
-            <feFuncA type="linear" slope=".10" data-dk-volume-rim=""/>
+            <feFuncA type="linear" data-dk-volume-rim=""/>
           </feComponentTransfer>
           <feComposite in="rimReflection" in2="volumeRim" operator="in" result="lightScatter"/>` : ''
         filter.innerHTML = `${sliced ? Array.from({ length: 9 }, (_, i) => '<feImage result="normal' + i + '" preserveAspectRatio="none"/>').join('') + '<feMerge result="normal">' + Array.from({ length: 9 }, (_, i) => '<feMergeNode in="normal' + i + '"/>').join('') + '</feMerge>' : '<feImage result="normal" preserveAspectRatio="none"/>'}
           <feComponentTransfer in="normal" result="normalField"><feFuncR type="linear" slope="1.003937" intercept="-.003937"/><feFuncG type="linear" slope="1.003937" intercept="-.003937"/></feComponentTransfer>
-          <feGaussianBlur in="SourceGraphic" stdDeviation="${blur}" data-dk-blur="" result="frosted"/>
-          <feDisplacementMap in="frosted" in2="normalField" scale="${shift * 2}" xChannelSelector="R" yChannelSelector="G" result="glassBody"/>
+          <feGaussianBlur in="SourceGraphic" data-dk-blur="" result="frosted"/>
+          <feDisplacementMap in="frosted" in2="normalField" xChannelSelector="R" yChannelSelector="G" result="glassBody"/>
           ${spectrum}
           ${
             header
@@ -241,6 +236,13 @@ export function mountGlass(root, animate = true) {
       rec.redWave?.setAttribute('scale', Math.max(0, scale - 7.1))
       rec.volumeRim?.setAttribute('slope', (.10 + .41 * pressure).toFixed(3))
     }
+    // Resting lenses already have their scale. Geometry changes still
+    // paint unconditionally when the filter is built or resized.
+    function setPressure(rec, value) {
+      if ((rec.pressure || 0) === value) return
+      rec.pressure = value
+      paintPressure(rec)
+    }
     function tickPressure(now) {
       pressureFrame = 0
       for (const [el, tween] of pressureTransitions) {
@@ -253,8 +255,7 @@ export function mountGlass(root, animate = true) {
         if (now < tween.start) continue
         const t = Math.min(1, (now - tween.start) / tween.duration),
           ease = 1 - Math.pow(1 - t, 3)
-        rec.pressure = tween.from + (tween.to - tween.from) * ease
-        paintPressure(rec)
+        setPressure(rec, tween.from + (tween.to - tween.from) * ease)
         if (t === 1) pressureTransitions.delete(el)
       }
       if (pressureTransitions.size)
@@ -263,24 +264,21 @@ export function mountGlass(root, animate = true) {
     function pressure(el, value, immediate = false) {
       const rec = records.get(el)
       if (!rec) return
-      const to =
-        enabled() && !reduced.matches ? Math.max(0, Math.min(1, value)) : 0
-      if (immediate || !enabled() || reduced.matches) {
-        pressureTransitions.delete(el)
-        rec.pressure = to
-        paintPressure(rec)
-      } else if (Math.abs((rec.pressure || 0) - to) > 0.0001) {
+      const live = enabled() && !reduced.matches
+      const from = rec.pressure || 0
+      const to = live ? Math.max(0, Math.min(1, value)) : 0
+      if (!immediate && live && Math.abs(from - to) > 0.0001) {
         pressureTransitions.set(el, {
-          from: rec.pressure || 0,
+          from,
           to,
           start: performance.now(),
           duration: to ? 150 : 200,
         })
         if (!pressureFrame) pressureFrame = requestAnimationFrame(tickPressure)
       } else {
+        // A tap can finish before the first frame of its press.
         pressureTransitions.delete(el)
-        rec.pressure = to
-        paintPressure(rec)
+        setPressure(rec, to)
       }
       if (!pressureTransitions.size) {
         cancelAnimationFrame(pressureFrame)
@@ -386,7 +384,11 @@ export function mountGlass(root, animate = true) {
     }
     const opticsSelector = glassSelector + ',.dk-picker-size'
     root.querySelectorAll(opticsSelector).forEach(register)
-    optics = { pressure, update }
+    function refresh(resize) {
+      if (resize && enabled()) schedule(records.keys())
+      for (const el of records.keys()) pressure(el, 0, true)
+    }
+    optics = { pressure, update, refresh }
     function update(changes) {
       for (const change of changes) {
         // A button can keep its DOM node and focus while its material changes.
@@ -420,14 +422,6 @@ export function mountGlass(root, animate = true) {
       records.clear()
       pressureTransitions.clear()
     })
-    for (const preference of [opaque, forced, contrast])
-      on(preference, 'change', () => {
-        if (enabled()) schedule(records.keys())
-      })
-    for (const preference of [opaque, forced, contrast, reduced])
-      on(preference, 'change', () => {
-        for (const el of records.keys()) pressure(el, 0, true)
-      })
   }
   const panelSelector = '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-dialog,.dk-tooltip,.eu-collection-popup:has(.eu-calendar),' + collectionPanel
   const hostSelector = '[data-eu-glass-host]'
@@ -1066,7 +1060,6 @@ export function mountGlass(root, animate = true) {
   on(document, 'visibilitychange', () => {
     if (document.hidden) clearMotion()
   })
-  on(reduced, 'change', () => clearMotion())
   let switchWash
   // Optics and switch masks see the same row reorders. Share the child
   // mutation records and classify each move only once within this root.
@@ -1539,7 +1532,9 @@ export function mountGlass(root, animate = true) {
     switchWash?.invalidate()
   })
   for (const preference of [fine, reduced, contrast, forced, opaque])
-    on(preference, 'change', () => {
+    on(preference.changes, 'change', () => {
+      if (preference !== fine) optics?.refresh(preference !== reduced)
+      if (preference === reduced) clearMotion()
       clear()
     })
   pointer = {

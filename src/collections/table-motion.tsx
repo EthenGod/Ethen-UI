@@ -12,7 +12,7 @@ interface RowPath {
 
 // Plan once, without frame callbacks or layout reads. Give fixed rows and
 // checked records priority at crossings. Fade rows only at crossings.
-function planRowPaths(paths: RowPath[]) {
+function planRowPaths(paths: RowPath[], allDistant: boolean) {
   const rank = (path: RowPath) => !path.delta && path.opacity === 1 ? 3 :
     path.opacity * (path.row.hasAttribute('data-selected') ? 2 : 1)
   paths.sort((a, b) => rank(b) - rank(a) || Math.abs(b.delta) - Math.abs(a.delta))
@@ -36,7 +36,9 @@ function planRowPaths(paths: RowPath[]) {
         const gap = Math.min(1, Math.max(0, (distance - .5) / .45))
         alpha = Math.min(alpha, gap * gap * (3 - 2 * gap))
       }
-      if (frame === 0) alpha = opacity
+      // Nearby rows resume their exact painted state. New distant rows
+      // also need crossing protection on the very first frame.
+      if (frame === 0 && !allDistant) alpha = opacity
       occupied.push({ center, height })
       path.frames.push({ transform: 'translateY(' + offset + 'px)', opacity: alpha })
     }
@@ -175,18 +177,15 @@ export class TableBody<Layout> extends Component<Props<Layout>, {}, Snapshot | n
       paths.push({ row, top, height: rect.height / scale, delta: near ? delta : Math.sign(delta) * 10,
         opacity: near ? source?.opacity ?? 1 : 0, frames: [] })
     }
-    // If the whole window comes from one distant side, a zero start
-    // alpha leaves a blank table while the compositor catches up. Keep
-    // the full fade duration and travel. Equal-height rows follow the
-    // exact same path and never cross, so plan that path only once.
+    // A fully replaced viewport needs visible ink from the first frame,
+    // even when distant rows arrive from opposite sides. Equal-height
+    // rows arriving from the same side can share a single trajectory.
     const first = paths[0]
-    if (allDistant && first && paths.every(path => path.delta === first.delta)) {
-      for (const path of paths) path.opacity = .5
-      if (paths.every(path => path.height === first.height)) {
-        planRowPaths([first])
-        for (const path of paths) path.frames = first.frames
-      } else planRowPaths(paths)
-    } else planRowPaths(paths)
+    if (allDistant) for (const path of paths) path.opacity = .5
+    if (allDistant && first && paths.every(path => path.delta === first.delta && path.height === first.height)) {
+      planRowPaths([first], true)
+      for (const path of paths) path.frames = first.frames
+    } else planRowPaths(paths, allDistant)
     for (const { row, frames } of paths) {
       if (!frames.length) continue
       const move = row.animate(frames, { duration: 305 })

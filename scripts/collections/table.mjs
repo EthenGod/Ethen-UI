@@ -166,6 +166,9 @@ export async function checkDataTable({ page, touch, card, click }) {
   }
   await click(table.getByLabel('选择街景'))
   await expect(table.locator('tbody input:checked')).toHaveCount(0)
+  if (await page.evaluate(() => CSS.supports('overflow-anchor', 'none'))) {
+    await expect(table.locator('tbody')).toHaveCSS('overflow-anchor', 'none')
+  }
   const wrapped = await count.evaluate(button => {
     const line = button.parentElement
     const previous = line.style.maxWidth

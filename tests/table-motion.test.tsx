@@ -54,3 +54,29 @@ it('recognizes unchanged bulk layouts on a controlled refresh and leaves every r
   expect(far).not.toHaveAttribute('data-bulk-offscreen')
   expect(container.querySelector('tbody')!.rows[10]).toHaveTextContent('更新')
 })
+
+it('keeps ink on the first sort frame when the visible rows arrive from opposite sides', () => {
+  const rows = ['a', 'b', 'c', 'd']
+  const order = ['b', 'd', 'a', 'c']
+  const compare = (a: string, b: string) => order.indexOf(a) - order.indexOf(b)
+  const key = (value: string) => value
+  const { container, getByRole } = render(<DataTable label="文件" rows={rows} getRowKey={key}
+    columns={[{ id: 'name', label: '名称', render: key, compare }]} />)
+  const body = container.querySelector('tbody')!
+  const paths: Keyframe[][] = []
+  body.animate = vi.fn()
+  vi.spyOn(body, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -800, 200, 2845))
+  for (const row of Array.from(body.rows)) {
+    vi.spyOn(row, 'getBoundingClientRect').mockImplementation(() =>
+      new DOMRect(0, [-800, 20, 65, 2000][row.sectionRowIndex], 200, 45))
+    Object.defineProperty(row, 'animate', { value: (frames: Keyframe[]) => {
+      paths.push(frames)
+      return { cancel: vi.fn() }
+    } })
+  }
+  fireEvent.click(getByRole('button', { name: '名称' }))
+  expect(paths).toHaveLength(2)
+  expect(new Set(paths.map(path => path[0].transform))).toEqual(new Set(['translateY(-10px)', 'translateY(10px)']))
+  expect(Math.max(...paths.map(path => Number(path[0].opacity)))).toBe(.5)
+  expect(paths.every(path => path.at(-1)?.opacity === 1)).toBe(true)
+})

@@ -215,7 +215,7 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
     onSortChange?.(next)
   }
   return <div className={'eu-table-frame ' + className}>
-    <table className="eu-data-table" aria-label={label}>
+    <table className="eu-data-table" aria-label={label} data-sortable={headings.some(col => col.sortable) || undefined}>
       <thead><tr>
         {getRowLabel && <th scope="col" className="eu-check-cell"><Selection label="选择全部可用行" checked={all || (count ? 'mixed' : false)}
           disabled={!eligible.length} onChange={() => toggle(eligible, all)} /></th>}

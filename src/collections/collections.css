@@ -122,6 +122,8 @@
   border:1px solid var(--eu-nav-border); border-radius:var(--eu-collection-radius);
 }
 .eu-data-table { width:100%; border-spacing:0; border-collapse:separate; text-align:start; color:inherit; font:inherit; }
+/* Keep the scrollport still when sorted records move between opposite ends. */
+.eu-data-table[data-sortable] > tbody { overflow-anchor:none; }
 .eu-data-table th,.eu-data-table td { padding:0 12px; height:44px; text-align:start; vertical-align:middle; }
 .eu-data-table th { font-weight:500; color:var(--eu-nav-muted); background:var(--eu-table-head,var(--eu-nav-key)); }
 .eu-data-table td { border-top:1px solid var(--eu-table-rule,color-mix(in srgb,var(--eu-nav-border) 58%,transparent)); }

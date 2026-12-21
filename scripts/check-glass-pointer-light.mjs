@@ -91,7 +91,37 @@ export async function checkGlassPointerLight(page) {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await button.hover({ position: { x: 8, y: 12 } })
   await expect(overlay).toHaveAttribute('data-on', '')
+  await checkInterruptedRelease(page)
   return { difference, release: true, livePreference: true }
+}
+
+// A finish event can already be queued when a second press takes over.
+// Complete the first release in that exact input turn, without wall-clock races.
+async function checkInterruptedRelease(page) {
+  const input = page.getByRole('checkbox', { name: '选择海岸', exact: true })
+  const spread = page.locator('.eu-lg-theme').filter({ has: input }).locator(':scope > .dk-light-overlay .dk-light-spread')
+  const selected = await input.isChecked()
+  await input.hover()
+  await expect(spread).toBeAttached()
+  const held = () => spread.evaluate(el => el.getAnimations().some(a => a.playState === 'finished'))
+  await page.mouse.down()
+  await expect.poll(held).toBe(true)
+  await spread.evaluate(el => {
+    window.addEventListener('pointerup', () => {
+      const [release] = el.getAnimations()
+      release.pause()
+      window.addEventListener('pointerdown', () => release.finish(), { once: true, capture: true })
+    }, { once: true, capture: true })
+  })
+  await page.mouse.up()
+  assert(await spread.evaluate(el => el.getAnimations().some(a => a.playState === 'paused')))
+  await page.mouse.down()
+  await expect.poll(held).toBe(true)
+  await expect(spread).toHaveCSS('opacity', '1')
+  await page.mouse.up()
+  await expect.poll(() => spread.evaluate(el => el.getAnimations().length)).toBe(0)
+  await expect(spread).toHaveCSS('opacity', '0')
+  assert.equal(await input.isChecked(), selected)
 }
 
 // Hide only the glyph fill; measure the same pixels of its actual lit backing.

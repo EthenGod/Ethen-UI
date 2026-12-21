@@ -1360,12 +1360,14 @@ export function mountGlass(root, animate = true) {
   function press(target, x, y, id = 'keyboard') {
     const next = prepare(target, x, y)
     if (!next) return
-    if (contact?.surface !== next.surface)
-      optics?.pressure(opticalPlane(contact?.surface || pulseTarget), 0)
+    if (contact && contact.surface !== next.surface)
+      optics?.pressure(opticalPlane(contact.surface), 0)
     optics?.pressure(opticalPlane(next.surface), 1)
-    const state = getComputedStyle(spread),
-      opacity = Number(state.opacity),
-      transform = state.transform
+    // A resting spread is invisible. Only a reversal needs its current
+    // transform and opacity, which would otherwise force layout on press.
+    const state = wave ? getComputedStyle(spread) : null,
+      opacity = state ? Number(state.opacity) : 0,
+      transform = state?.transform
     wave?.cancel()
     contact = { ...next, id }
     material = next.surface
@@ -1399,7 +1401,8 @@ export function mountGlass(root, animate = true) {
       [from, { transform: 'translate(-50%,-50%) scale(1.2)', opacity: 0 }],
       { duration: 260, easing: 'ease-out' },
     )
-    function finish() {
+    function finish(event) {
+      if (event && event.target !== wave) return
       wave = null
       pulseTarget = null
       if (!point || !mouse) {

@@ -425,11 +425,11 @@
   /* The gallery places its GlassTheme inside the default shell.
      Only the nearest theme owns popup presence and the trigger's edge. */
   @scope (.eu-theme) to (.eu-glass-theme) {
-    .eu-collection-popup[data-exiting]:where(:has([data-day-slide])) {
+    .eu-collection-popup[data-exiting]:where([data-day-exit]) {
       animation:eu-calendar-out 310ms ease-in both;
     }
     .eu-collection-popup[data-entering]:where(:not(:has(.eu-commands))) { animation:eu-collection-in 155ms ease-out; }
-    .eu-collection-popup[data-exiting]:where(:not(:has([data-day-slide],.eu-commands))) { animation:eu-collection-out 105ms ease-in both; }
+    .eu-collection-popup[data-exiting]:where(:not([data-day-exit],:has(.eu-commands))) { animation:eu-collection-out 105ms ease-in both; }
     /* The final side may be resolved after the first layout. Interpolate
        the distance only, then apply its sign using the current placement. */
     .eu-collection-popup:where(:has(.eu-commands)) {

@@ -74,10 +74,10 @@ export function useDayMotion(header: RefObject<HTMLElement | null>, value: strin
     next.style.setProperty('--eu-day-y', (from.top - to.top) * unit.y + (offset?.y ?? 0) + 'px')
     if (offset) next.style.setProperty('--eu-day-opacity', offset.opacity)
     next.dataset.daySlide = ''
-    // An inline calendar stays mounted. Restore ordinary hover transitions
-    // after the slide, but keep a closing popup's exit animation intact.
+    // Always restore hover transitions, even if the same popup is
+    // reopened after the slide finishes but before its exit completes.
     const finish = (event: AnimationEvent) => {
-      if (event.animationName === 'eu-day-slide' && !next.closest('[data-exiting]')) delete next.dataset.daySlide
+      if (event.animationName === 'eu-day-slide') delete next.dataset.daySlide
     }
     next.addEventListener('animationend', finish)
     return () => {

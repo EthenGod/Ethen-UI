@@ -136,7 +136,7 @@
     @keyframes eu-glass-day-exit {
       to { --eu-glass-popup-strength:0; transform:scale(.98); }
     }
-    :scope:not([data-eu-glass-reduced]) .eu-collection-popup[data-exiting]:has([data-day-slide]) {
+    :scope:not([data-eu-glass-reduced]) .eu-collection-popup[data-exiting][data-day-exit] {
       --eu-glass-popup-strength:1;
       transform:none;
       animation:eu-glass-day-exit var(--dk-exit) ease-in forwards;

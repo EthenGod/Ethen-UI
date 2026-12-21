@@ -35,9 +35,16 @@ function ExitGuard({ surface, recover }: { surface: RefObject<HTMLDivElement | n
   useLayoutEffect(() => {
     const node = surface.current
     if (!node?.getAnimations) return
+    // Latch the closing animation once. The shorter selection slide can
+    // then finish without cancelling the exit or disabling hover on reuse.
+    const picking = node.querySelector('[data-day-slide]')
+    if (picking) node.dataset.dayExit = ''
     let current = true
     void finishInterruptedExit(node, () => current && surface.current === node, recover)
-    return () => { current = false }
+    return () => {
+      current = false
+      if (picking) delete node.dataset.dayExit
+    }
   }, [surface, recover])
   return null
 }

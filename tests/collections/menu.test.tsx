@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createPortal } from 'react-dom'
@@ -86,6 +87,20 @@ for (const [name, Menu, Trigger, Context] of [
     view.rerender(menu([], false))
     expect(change).toHaveBeenCalledTimes(1)
     expect(choose).not.toHaveBeenCalled()
+  })
+
+  it('requests one close if acting empties a controlled menu', async () => {
+    const user = userEvent.setup()
+    const visibility = vi.fn()
+    function Host() {
+      const [items, setItems] = useState(actions)
+      return <Menu label="文件操作" items={items} trigger={<Trigger>文件</Trigger>}
+        isOpen onOpenChange={visibility} onAction={() => setItems([])} />
+    }
+    render(<Host />)
+    await user.click(await screen.findByRole('menuitem', { name: '保存' }))
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(visibility).toHaveBeenCalledExactlyOnceWith(false)
   })
 
   it('releases context focus and leaves an empty target to the native menu', async () => {

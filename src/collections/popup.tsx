@@ -1,10 +1,33 @@
 'use client'
 
-import { useLayoutEffect, useReducer, useRef, type RefObject } from 'react'
+import { useLayoutEffect, useReducer, useRef, useState, type RefObject } from 'react'
+import { useEffectEvent } from '@react-aria/utils'
 import { Popover, type PopoverProps } from 'react-aria-components/Popover'
 import { useOverlayInput, OverlayScrollLock } from '../lib/overlay-input.js'
 import { finishInterruptedExit } from '../lib/overlay-exit.js'
 import { usePortalReady } from '../lib/portal-host.js'
+
+// Empty menus and disabled fields cannot accept input. Close them once
+// without removing the trigger or losing a controlled host’s open request.
+export function usePopupVisibility(available: boolean, controlled?: boolean, onChange?: (open: boolean) => void) {
+  const [local, setLocal] = useState(false)
+  const requested = controlled ?? local
+  const open = available && requested
+  const wasOpen = useRef(false)
+  const change = useEffectEvent((next: boolean) => {
+    // Choosing can both request a close and make the trigger unavailable
+    // in the same update. Notify once, including a synchronous host update.
+    if (!available && (next || !wasOpen.current)) return
+    if (!next) wasOpen.current = false
+    if (controlled === undefined) setLocal(next)
+    onChange?.(next)
+  })
+  useLayoutEffect(() => {
+    if (wasOpen.current && !available && requested) change(false)
+    wasOpen.current = open
+  })
+  return [open, change] as const
+}
 
 // Observe the same exit as React Aria, including transitions cancelled
 // before the next paint or even before a MutationObserver callback.

@@ -18,7 +18,7 @@ import { useMonthGrid } from './month-grid.js'
 import { MonthTitle } from './month-title.js'
 import { useDayMotion } from './day-motion.js'
 import { useMonthReveal, useMonthTravel } from './month-reveal.js'
-import { CollectionPopup } from './popup.js'
+import { CollectionPopup, usePopupVisibility } from './popup.js'
 
 export interface CalendarProps {
   label: string
@@ -232,11 +232,12 @@ export function Calendar({ label, locale = 'zh-CN', className = '', ...props }: 
 export function DatePicker({ label, locale = 'zh-CN', className = '', name, description, error,
   isRequired, isOpen, onOpenChange, ...props }: DatePickerProps) {
   useLayoutEffect(() => releaseDetachedTransitions, [])
+  const [open, changeOpen] = usePopupVisibility(!props.isDisabled, isOpen, onOpenChange)
   const outsideTouch = useRef(false)
   const { displayLocale, dir, fields } = useDateValues(locale, props)
   return <I18nProvider locale={displayLocale}>
     <AriaPicker {...fields} className={'eu-date-picker ' + className} granularity="day"
-      name={name} isRequired={isRequired} isInvalid={error ? true : undefined} isOpen={isOpen} onOpenChange={onOpenChange}>
+      name={name} isRequired={isRequired} isInvalid={error ? true : undefined} isOpen={open} onOpenChange={changeOpen}>
       <Label>{label}</Label>
       <Group dir={dir} className="eu-date-control" onPointerDownCapture={event => {
         // Touch adjustment can retarget a tap outside the border to a segment.

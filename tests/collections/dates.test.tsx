@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { flushSync } from 'react-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -330,6 +332,63 @@ for (const [name, Month, Picker] of [
     expect(container.querySelectorAll('.eu-month-options [aria-pressed=true]')).toHaveLength(1)
     fireEvent.click(container.querySelector('.eu-month-options button')!)
     expect(title).toHaveTextContent('2024年1月')
+  })
+
+  it('closes a disabled picker once and preserves its value when re-enabled', async () => {
+    const user = userEvent.setup()
+    const change = vi.fn(), visibility = vi.fn()
+    const field = (isDisabled: boolean) => <form>
+      <Picker label="日期" name="day" defaultValue="2026-04-16" isDisabled={isDisabled}
+        onChange={change} onOpenChange={visibility} />
+    </form>
+    const { container, rerender } = render(field(false))
+    const trigger = container.querySelector<HTMLButtonElement>('.eu-date-open')!
+    const value = () => new FormData(container.querySelector('form')!).get('day')
+    await user.click(trigger)
+    await screen.findByRole('dialog')
+    rerender(field(true))
+    expect(trigger).toBeDisabled()
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(value()).toBeNull()
+    rerender(field(false))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(visibility.mock.calls).toEqual([[true], [false]])
+    expect(change).not.toHaveBeenCalled()
+    expect(value()).toBe('2026-04-16')
+  })
+
+  it.each([false, true])('notifies once if choosing also disables the controlled picker (sync %s)', async sync => {
+    const user = userEvent.setup()
+    const visibility = vi.fn()
+    function Host() {
+      const [disabled, disable] = useState(false)
+      return <Picker label="日期" defaultValue="2026-04-16" isDisabled={disabled} isOpen
+        onOpenChange={visibility} onChange={() => sync ? flushSync(() => disable(true)) : disable(true)} />
+    }
+    render(<Host />)
+    const dialog = await screen.findByRole('dialog')
+    await user.click(dialog.querySelectorAll<HTMLElement>('.eu-day:not([data-outside-month])')[16])
+    expect(visibility).toHaveBeenCalledExactlyOnceWith(false)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('waits for an enabled trigger before honoring a controlled open request', async () => {
+    const visibility = vi.fn()
+    const field = (enabled: boolean, open = true) => <Picker label="日期" isDisabled={!enabled}
+      isOpen={open} onOpenChange={visibility} />
+    const view = render(field(false))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(visibility).not.toHaveBeenCalled()
+    view.rerender(field(true))
+    await screen.findByRole('dialog')
+    view.rerender(field(false))
+    view.rerender(field(false))
+    expect(visibility).toHaveBeenCalledExactlyOnceWith(false)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    view.rerender(field(true))
+    await screen.findByRole('dialog')
+    view.rerender(field(false, false))
+    expect(visibility).toHaveBeenCalledTimes(1)
   })
 
   it('submits civil dates unchanged across locales and clears a controlled date', () => {

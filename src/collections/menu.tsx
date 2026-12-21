@@ -1,9 +1,9 @@
 'use client'
 
-import { cloneElement, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { cloneElement, useLayoutEffect, useRef, type ReactElement, type ReactNode } from 'react'
 import { Menu, MenuItem, MenuTrigger } from 'react-aria-components/Menu'
 import { useMenuPress } from './menu-press.js'
-import { CollectionPopup } from './popup.js'
+import { CollectionPopup, usePopupVisibility } from './popup.js'
 
 export interface ActionItem {
   id: string
@@ -95,29 +95,9 @@ function buttonAnchor(target: Element) {
   return new win.DOMRect(box.left + (box.width - width) / 2, snap(top), width, snap(top + height) - snap(top))
 }
 
-// Keep the trigger mounted for focus restoration. A menu with no commands
-// would capture focus and page scrolling without offering a way forward.
-function useMenuVisibility(hasItems: boolean, controlled?: boolean, onChange?: (open: boolean) => void) {
-  const [local, setLocal] = useState(false)
-  const requested = controlled ?? local
-  const open = hasItems && requested
-  const wasOpen = useRef(false)
-  function change(next: boolean) {
-    if (next && !hasItems) return
-    if (controlled === undefined) setLocal(next)
-    onChange?.(next)
-  }
-  useLayoutEffect(() => {
-    const emptied = wasOpen.current && !hasItems && requested
-    wasOpen.current = open
-    if (emptied) change(false)
-  })
-  return [open, change] as const
-}
-
 export function ActionMenu({ trigger, isOpen, onOpenChange, ...actions }: ActionMenuProps) {
   const hasItems = actions.items.length > 0
-  const [open, change] = useMenuVisibility(hasItems, isOpen, onOpenChange)
+  const [open, change] = usePopupVisibility(hasItems, isOpen, onOpenChange)
   return <MenuTrigger isOpen={open} onOpenChange={change}>
     {hasItems ? trigger : cloneElement(trigger as ReactElement<React.AriaAttributes>, { 'aria-disabled': true })}
     <CollectionPopup placement="bottom end" getTargetRect={buttonAnchor}>
@@ -135,7 +115,7 @@ export interface ContextMenuProps extends Actions {
 export function ContextMenu({ children, className = '', ...actions }: ContextMenuProps) {
   const anchor = useRef<HTMLSpanElement>(null)
   const hasItems = actions.items.length > 0
-  const [open, setOpen] = useMenuVisibility(hasItems)
+  const [open, setOpen] = usePopupVisibility(hasItems)
   function show(target: HTMLDivElement, x?: number, y?: number) {
     target.focus({ preventScroll: true })
     const point = anchor.current!

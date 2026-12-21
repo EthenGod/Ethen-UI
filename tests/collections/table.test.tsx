@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { DataTable, type DataColumn } from '../../src/index.js'
@@ -201,6 +202,24 @@ for (const [name, Table] of [
     rerender(table(selected, current))
     expect(a).not.toBeChecked()
     expect(b).toBeChecked()
+  })
+
+  it('dispatches a nested layout activation through the new selection callback', () => {
+    function Activate({ active }: { active: boolean }) {
+      const ref = useRef<HTMLSpanElement>(null)
+      useLayoutEffect(() => {
+        if (active) ref.current?.closest('tr')?.querySelector('input')?.click()
+      }, [active])
+      return <span ref={ref}>条目</span>
+    }
+    const before = vi.fn(), after = vi.fn()
+    const table = (active: boolean) => <Table {...props} selectedKeys={active ? ['b'] : []}
+      columns={[{ id: 'activate', label: '条目', render: row => <Activate active={active && row.id === 'a'} /> }]}
+      getRowLabel={props.getRowKey} onSelectionChange={active ? after : before} />
+    const { rerender } = render(table(false))
+    rerender(table(true))
+    expect(before).not.toHaveBeenCalled()
+    expect(after).toHaveBeenCalledExactlyOnceWith(['b', 'a'])
   })
 
   it('updates geometry and rich controls independently when equal data is refreshed', () => {

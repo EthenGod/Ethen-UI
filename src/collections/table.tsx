@@ -1,6 +1,7 @@
 'use client'
 
-import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react'
+import { useEffectEvent } from '@react-aria/utils'
+import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react'
 import { TableBody } from './table-motion.js'
 import { releaseDetachedTransitions } from '../lib/detached-transitions.js'
 import { useStaticMotion } from '../lib/theme-motion.js'
@@ -183,9 +184,7 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
   }
   // Keep row props stable even when a controlled parent replaces its callback.
   // Events read only the most recently committed selection.
-  const toggleRef = useRef<(key: string) => void>(() => {})
-  useLayoutEffect(() => { toggleRef.current = key => toggle([key], selected.has(key)) })
-  const toggleRow = useCallback((key: string) => toggleRef.current(key), [])
+  const toggleRow = useEffectEvent((key: string) => toggle([key], selected.has(key)))
   // Reuse unchanged row elements across selection changes. Both variants
   // share the same cells and key, so only one subtree is ever mounted.
   const entries = useMemo(() => records.map(({ row, cells }) => {

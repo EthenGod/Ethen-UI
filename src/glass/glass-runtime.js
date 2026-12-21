@@ -435,6 +435,7 @@ export function mountGlass(root, animate = true) {
   const contentSurface = '[data-eu-glass-host="surface"]'
   const controlSelector =
     '.dk-segments>button,.dk-tab-list>button,.dk-button,.dk-field select,.dk-field input,.eu-date-control,.eu-glass-switch,' + navigationControl
+  const menuButton = 'button:is([aria-haspopup="true"],[aria-haspopup="menu"])'
   const interactiveSelector = 'button,a[href],input,select,textarea,label,[contenteditable]:not([contenteditable=false]),[role=option],[role=button],[role=tab],[role=switch],[role=radio],[role=slider],[role=checkbox],summary'
   const surfaceSelector = panelSelector + ',' + hostSelector
   const targetSelector = [controlSelector, interactiveSelector, surfaceSelector, collectionHit, collectionPlane].join(',')
@@ -821,7 +822,7 @@ export function mountGlass(root, animate = true) {
     // Native selection, links and scrollable panel contents keep ownership
     // of the gesture. They can still pull the spring without a pointer capture.
     const group = parts[0].matches(groupSelector)
-    const menuTrigger = type === 'mouse' && target.closest('button:is([aria-haspopup="true"],[aria-haspopup="menu"])')
+    const menuTrigger = type === 'mouse' && target.closest(menuButton)
     const native = !!menuTrigger || front.matches(cell) || parts[0].matches(collectionPlane) || !owns(target) || (!group && (isEditing(target) || !!target.closest('a[href],[contenteditable=true]')
       || parts.some(el => el.matches('.dk-dialog,.dk-tooltip,[data-eu-glass-layer]') || el.matches(contentSurface))))
     // Reduced motion still distinguishes a drag from a click, without creating a spring.
@@ -1444,7 +1445,9 @@ export function mountGlass(root, animate = true) {
     root,
     'pointerdown',
     (event) => {
-      if (!event.isPrimary || !owns(event.target) || (contact && contact.id !== event.pointerId)) return
+      if (!event.isPrimary || !owns(event.target)) return
+      if (event.button === 0 && contact?.id === 'keyboard') releaseKey(true)
+      if (contact && contact.id !== event.pointerId) return
       if (event.pointerType === 'mouse') {
         mouse = true
         point = { x: event.clientX, y: event.clientY }
@@ -1469,15 +1472,22 @@ export function mountGlass(root, animate = true) {
   on(window, 'pointercancel', (event) => {
     if (!contact || contact.id === event.pointerId) clear()
   }, { capture: true, passive: true })
-  on(
-    window,
-    'keyup',
-    (event) => {
-      if (gesture?.id === 'keyboard' && ['Enter', ' '].includes(event.key)) endMotion()
-      if (contact?.id === 'keyboard') release()
-    },
-    { capture: true, passive: true },
-  )
+  // The key that started a press owns both the spring and the light.
+  // Focus can move away while Space is still held, before its keyup.
+  let activationKey
+  function releaseKey(cancelled) {
+    activationKey = null
+    if (gesture?.id === 'keyboard') endMotion(null, cancelled)
+    if (contact?.id === 'keyboard') release()
+  }
+  on(window, 'keyup', event => {
+    if (event.key === activationKey) releaseKey(false)
+  }, { capture: true, passive: true })
+  on(root, 'blur', event => {
+    if (event.target !== gesture?.keyTarget) return
+    // Opening a menu deliberately transfers focus into its portal.
+    if (!event.target.matches(menuButton + '[aria-expanded="true"]')) releaseKey(true)
+  }, true)
   on(root, 'pointerleave', (event) => {
     if (!contact || contact.id === event.pointerId) clear()
   }, { passive: true })
@@ -1489,14 +1499,20 @@ export function mountGlass(root, animate = true) {
     root,
     'keydown',
     (event) => {
-      if (event.repeat) return
+      if (event.repeat || (gesture && gesture.id !== 'keyboard')) return
+      const activating = event.key === 'Enter' || event.key === ' '
+      if (!activating && (gesture || contact)) return
       clear()
-      if (!['Enter', ' '].includes(event.key) ||
+      if (!activating ||
         (isEditing(event.target) && !event.target.matches('input[role=switch],.eu-row-check input'))) return
       const target = event.target.closest(controlSelector + ',' + cell)
       if (!owns(target)) return
       beginMotion(event.target, 'keyboard', 'keyboard', 0, 0)
-      if (gesture) press(target)
+      if (gesture?.id === 'keyboard') {
+        activationKey = event.key
+        gesture.keyTarget = event.target
+        press(target)
+      }
     },
     true,
   )

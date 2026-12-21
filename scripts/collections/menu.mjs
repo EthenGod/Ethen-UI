@@ -9,6 +9,20 @@ export async function checkActionMenu({ page, skin, touch, card, click, popup, c
     await area.focus()
     await page.keyboard.press('Tab')
     await expect(more).toBeFocused()
+    if (skin === 'glass') {
+      // Opening a menu intentionally moves focus into the popup while
+      // the original key continues pressing the opener.
+      const opener = card('menu').locator('.eu-photo-more')
+      await page.keyboard.down('Space')
+      try {
+        await expect(popup.locator('[role=menu]:focus-within')).toHaveCount(1)
+        await expect(opener).toHaveAttribute('data-dk-glass-contact', '')
+      } finally { await page.keyboard.up('Space') }
+      await expect(opener).not.toHaveAttribute('data-dk-glass-contact', '')
+      await page.keyboard.press('Escape')
+      await expect(popup).toHaveCount(0)
+      await expect(more).toBeFocused()
+    }
     await page.keyboard.press('ArrowDown')
   }
   const favorite = page.getByRole('menuitem', { name: '收藏照片' })

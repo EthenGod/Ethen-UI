@@ -91,15 +91,16 @@ export async function checkGlassPointerLight(page) {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await button.hover({ position: { x: 8, y: 12 } })
   await expect(overlay).toHaveAttribute('data-on', '')
-  await checkInterruptedRelease(page)
+  const input = page.getByRole('checkbox', { name: '选择海岸', exact: true })
+  const tableLight = page.locator('.eu-lg-theme').filter({ has: input }).locator(':scope > .dk-light-overlay .dk-light-spread')
+  await checkInterruptedRelease(page, input, tableLight)
+  await checkKeyContact(page, input, tableLight)
   return { difference, release: true, livePreference: true }
 }
 
 // A finish event can already be queued when a second press takes over.
 // Complete the first release in that exact input turn, without wall-clock races.
-async function checkInterruptedRelease(page) {
-  const input = page.getByRole('checkbox', { name: '选择海岸', exact: true })
-  const spread = page.locator('.eu-lg-theme').filter({ has: input }).locator(':scope > .dk-light-overlay .dk-light-spread')
+async function checkInterruptedRelease(page, input, spread) {
   const selected = await input.isChecked()
   await input.hover()
   await expect(spread).toBeAttached()
@@ -121,6 +122,46 @@ async function checkInterruptedRelease(page) {
   await page.mouse.up()
   await expect.poll(() => spread.evaluate(el => el.getAnimations().length)).toBe(0)
   await expect(spread).toHaveCSS('opacity', '0')
+  assert.equal(await input.isChecked(), selected)
+}
+
+// A modifier does not end a Space press. Moving focus away while
+// Space is still down must release both the spring and the light.
+async function checkKeyContact(page, input, spread) {
+  const row = page.locator('.eu-row-check').filter({ has: input })
+  const selected = await input.isChecked()
+  await input.focus()
+  await page.keyboard.down('Space')
+  try {
+    await expect(row).toHaveAttribute('data-dk-glass-contact', '')
+    await expect(spread).toHaveCSS('opacity', '1')
+    await page.keyboard.press('Shift')
+    await expect(spread).toHaveCSS('opacity', '1')
+    await page.keyboard.press('Tab')
+    await expect(input).not.toBeFocused()
+    await expect(row).not.toHaveAttribute('data-dk-glass-contact', '')
+    await expect(spread).toHaveCSS('opacity', '0')
+  } finally { await page.keyboard.up('Space') }
+  assert.equal(await input.isChecked(), selected)
+
+  // A pointer on another row takes over. Releasing Space must not
+  // release the new contact, even though both use the same light.
+  const other = page.getByRole('checkbox', { name: '选择街景', exact: true })
+  const initial = await other.isChecked()
+  await input.focus()
+  await page.keyboard.down('Space')
+  try {
+    try {
+      await other.hover()
+      await page.mouse.down()
+    } finally { await page.keyboard.up('Space') }
+    await expect.poll(() => spread.evaluate(el => el.getAnimations().some(a => a.playState === 'finished'))).toBe(true)
+  } finally {
+    await page.mouse.move(4, 4)
+    await page.mouse.up()
+  }
+  await expect(spread).toHaveCSS('opacity', '0')
+  assert.equal(await other.isChecked(), initial)
   assert.equal(await input.isChecked(), selected)
 }
 

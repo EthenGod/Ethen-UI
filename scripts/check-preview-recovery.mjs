@@ -85,6 +85,34 @@ async function checkSkin(sample, scenario) {
   } finally { release.resolve(); await page.close() }
 }
 
+// Changing the URL can switch skins before the next animation frame.
+// Use different controls in each direction to detect stale focus origins.
+async function checkHashFocus() {
+  const page = await browser.newPage({ viewport: { width: 320, height: 700 }, reducedMotion: 'reduce' })
+  observe(page)
+  try {
+    await page.goto(new URL('?mode=light#default', base).href)
+    const root = page.locator('.eu-suite-root')
+    const input = page.getByRole('textbox', { name: '文档标题' })
+    const guide = page.locator('[data-gallery-focus="guide"]')
+    const draft = '保留选区和草稿'
+    await input.fill(draft)
+    for (const hash of ['#default', '']) {
+      await guide.focus()
+      await page.evaluate(() => { location.hash = '#glass' })
+      await expect(root).toHaveAttribute('data-library', 'glass')
+      await expect(guide).toBeFocused()
+      await input.focus()
+      await input.evaluate(el => el.setSelectionRange(1, 4, 'backward'))
+      await page.evaluate(hash => { location.hash = hash }, hash)
+      await expect(root).toHaveAttribute('data-library', 'default')
+      await expect(input).toBeFocused()
+      await expect(input).toHaveValue(draft)
+      assert.deepEqual(await input.evaluate(el => [el.selectionStart, el.selectionEnd, el.selectionDirection]), [1, 4, 'backward'])
+    }
+  } finally { await page.close() }
+}
+
 async function checkSampleEntry() {
   const page = await browser.newPage()
   observe(page)
@@ -101,6 +129,8 @@ async function checkSampleEntry() {
 }
 
 try {
+  await checkHashFocus()
+  console.log('gallery hash focus and selection passed')
   for (const sample of [false, true]) {
     for (const scenario of ['direct', 'editing', 'panel', 'cancel']) {
       await checkSkin(sample, scenario)

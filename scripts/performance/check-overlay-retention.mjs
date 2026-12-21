@@ -5,9 +5,43 @@ import { setCalendarDate } from '../collections/calendar-clock.mjs'
 
 // Run outside timing tests. Collecting garbage and inspecting the DOM change
 // the very timings we measure in check-component-performance.mjs.
-const { baseline: base, candidate, count } = comparisonArgs({ runs: 12, minimum: 4 })
+const { baseline: base, candidate, count, values } = comparisonArgs({
+  runs: 12, minimum: 4, options: { switch: { type: 'boolean', default: false } },
+})
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
 const checkpoints = new Set([2, Math.ceil(count / 2), count])
+
+async function collect(cdp) {
+  await cdp.send('HeapProfiler.collectGarbage')
+  await cdp.send('HeapProfiler.collectGarbage')
+  return cdp.send('Memory.getDOMCounters')
+}
+
+// Switch via the real toolbar. Scrolling to the table also exercises
+// teardown during the document thumb's exit and thumb-length transitions.
+async function switchGalleries(page, cdp) {
+  const samples = []
+  await page.evaluate(() => { window.oldShells = [] })
+  for (let round = 1; round <= count; round++) {
+    for (const style of ['glass', 'default']) {
+      const button = page.getByRole('radio', { name: style === 'glass' ? '液态玻璃' : '默认风格', exact: true })
+      await page.locator('.eu-suite-shell').evaluate(el => { window.oldShells.push(new WeakRef(el)) })
+      await button.click()
+      await expect(page.locator('.eu-suite-root')).toHaveAttribute('data-library', style)
+      await expect(button).toBeFocused()
+      if (style === 'glass') {
+        await page.locator('.eu-table-frame').evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+      }
+      await page.waitForTimeout(600)
+    }
+    if (!checkpoints.has(round)) continue
+    const counters = await collect(cdp)
+    const retainedShells = await page.evaluate(() =>
+      window.oldShells.filter(ref => ref.deref()?.isConnected === false).length)
+    samples.push({ round, ...counters, retainedShells })
+  }
+  return samples
+}
 
 async function run(root, style) {
   const page = await browser.newPage({
@@ -16,11 +50,11 @@ async function run(root, style) {
   })
   try {
     const url = new URL(root)
-    url.hash = style
+    url.hash = style === 'switch' ? 'default' : style
     url.searchParams.set('mode', 'dark')
     await page.addInitScript(setCalendarDate, '2026-12-19T10:00:00Z')
     // Count repeated PNG work without retaining a reference to any canvas.
-    await page.addInitScript(() => {
+    if (style !== 'switch') await page.addInitScript(() => {
       const encode = HTMLCanvasElement.prototype.toDataURL
       let encodes = 0
       HTMLCanvasElement.prototype.toDataURL = function (...args) {
@@ -30,6 +64,12 @@ async function run(root, style) {
       window.readCanvasEncodes = () => encodes
     })
     await page.goto(url.href)
+    const cdp = await page.context().newCDPSession(page)
+    if (style === 'switch') {
+      await page.locator('.eu-table-frame').waitFor({ state: 'attached' })
+      await page.evaluate(() => document.fonts.ready)
+      return await switchGalleries(page, cdp)
+    }
     const menu = page.getByRole('button', { name: '更多照片操作', exact: true })
     const calendar = page.locator('.eu-date-open')
     const popup = page.locator('.eu-collection-popup')
@@ -37,7 +77,6 @@ async function run(root, style) {
     await page.evaluate(() => document.fonts.ready)
     await page.waitForTimeout(600)
     const startupEncodes = await page.evaluate(() => window.readCanvasEncodes())
-    const cdp = await page.context().newCDPSession(page)
     await cdp.send('DOM.enable')
     const samples = []
     async function close() {
@@ -54,9 +93,7 @@ async function run(root, style) {
       if (!checkpoints.has(round)) continue
       // Let pending focus restores, transforms and observer cleanups drain.
       await page.waitForTimeout(500)
-      await cdp.send('HeapProfiler.collectGarbage')
-      await cdp.send('HeapProfiler.collectGarbage')
-      const counters = await cdp.send('Memory.getDOMCounters')
+      const counters = await collect(cdp)
       // Count detached tree roots separately from all live and detached nodes.
       const { detachedNodes } = await cdp.send('DOM.getDetachedDomNodes')
       const encodes = await page.evaluate(() => window.readCanvasEncodes()) - startupEncodes
@@ -68,7 +105,7 @@ async function run(root, style) {
 
 try {
   const results = {}
-  for (const style of ['default', 'glass']) {
+  for (const style of values.switch ? ['switch'] : ['default', 'glass']) {
     results[style] = { base: await run(base, style), candidate: await run(candidate, style) }
     console.error('completed', style)
   }

@@ -6,19 +6,22 @@ import { ShellButton } from './skin.js'
 export const currentLibrary = (): LibraryStyle => location.hash === '#glass' ? 'glass' : 'default'
 export const initialDisplay = (): LibraryStyle | null => currentLibrary() === 'glass' ? null : 'default'
 
-export function useLibraryRequest(historyMode: 'replace' | 'push') {
+export function useLibraryRequest(historyMode: 'replace' | 'push', beforeNavigation?: () => void) {
   const [requested, setRequested] = useState(currentLibrary)
   const [loadFailed, setLoadFailed] = useState(false)
   useEffect(() => {
     const sync = () => {
       if (location.hash && location.hash !== '#glass' && location.hash !== '#default') return
+      // A reduced-motion swap can commit between native hashchange
+      // listeners. Capture focus in the same task, before updating state.
+      beforeNavigation?.()
       const next = currentLibrary()
       if (next === 'default') setLoadFailed(false)
       setRequested(next)
     }
     window.addEventListener('hashchange', sync)
     return () => window.removeEventListener('hashchange', sync)
-  }, [])
+  }, [beforeNavigation])
 
   function choose(next: LibraryStyle) {
     if (next === requested) return

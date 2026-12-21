@@ -102,7 +102,6 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
   // State lives above the lazy skin, including retained content during overlay exits.
   const [query, setQuery] = useState('')
   const [searchOnArrival, setSearchOnArrival] = useState(example === 'search')
-  const { requested: requestedLibrary, choose: requestLibrary, loadFailed, returnToDefault } = useLibraryRequest('replace')
   const [reading, setReading] = useState(initialReading)
   const [inspected, setInspected] = useState<ShowcaseItem | null>(null)
   const [inspectorOpen, setInspectorOpen] = useState(false)
@@ -132,7 +131,11 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
   const attachShell = useCallback((node: HTMLDivElement | null) => {
     shell.current = node
     setLayoutHost(node)
-    if (!node || !restore.current) return
+    if (!node) return
+    // Restore from the saved selector and offsets. Keeping the source
+    // control here would retain the entire detached gallery.
+    focusOrigin.current = null
+    if (!restore.current) return
     const { selector, selection } = restore.current
     restore.current = null
     const target = node.querySelector<HTMLElement>(selector)
@@ -143,18 +146,15 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
   }, [])
   usePreviewScene(library, scene)
   useEffect(() => { if (library) document.title = libraryNames[library] + ' — Ethen UI' }, [library])
-  useEffect(() => {
-    const sync = () => {
-      if (!['#default', '#glass'].includes(window.location.hash)) return
-      focusOrigin.current = shell.current?.contains(document.activeElement) && document.activeElement instanceof HTMLElement
-        ? document.activeElement : null
-      setSearchOnArrival(false)
-      setInspectorOpen(false)
-      setGuideOpen(false)
-    }
-    window.addEventListener('hashchange', sync)
-    return () => window.removeEventListener('hashchange', sync)
+  const prepareNavigation = useCallback(() => {
+    const active = document.activeElement
+    focusOrigin.current = active instanceof HTMLElement && shell.current?.contains(active) ? active : null
+    setSearchOnArrival(false)
+    setInspectorOpen(false)
+    setGuideOpen(false)
   }, [])
+  const { requested: requestedLibrary, choose: requestLibrary, loadFailed, returnToDefault } =
+    useLibraryRequest('replace', prepareNavigation)
   useEffect(() => {
     if (library === requestedLibrary) return
     let stale = false

@@ -44,9 +44,9 @@
 | scripts/check-component-performance.mjs、scripts/performance/check-table.mjs、benchmark-args.mjs、renderer-metrics.mjs | 展厅分项性能、生产构建大表对照、参数校验与共用计时口径 |
 | scripts/performance/check-sort-motion.mjs、sort-response.mjs、sort-paint.mjs、table-page.mjs | 共用大表消费页，拆分静止和动画中途的排序响应，单独检查浏览器合成帧 |
 | tests/collections/ | 按菜单、表格和日期拆分两套公开入口的行为测试 |
-| scripts/performance/check-overlay-retention.mjs | 展厅菜单与日期弹层反复开关后的节点和监听器计数 |
+| scripts/performance/check-overlay-retention.mjs | 展厅菜单与日期弹层反复开关、风格切换后的节点和监听器计数 |
 | src/components/button.tsx、src/lib/button-actions.ts、src/lib/form-activation.tsx | 默认按钮入口、两套按钮的插槽与松手回调、空格触发表单的处理 |
-| src/components/collection-popover.tsx、src/lib/overlay-input.tsx、overlay-exit.ts | 浮层的关闭、动画中断、重开、焦点与滚动 |
+| src/components/collection-popover.tsx、src/lib/overlay-input.tsx、overlay-exit.ts、detached-transitions.ts | 浮层的关闭、动画中断、重开、焦点与滚动 |
 | src/components/tooltip.tsx、tooltip-group.tsx、tooltip-focus.tsx、tooltip-placement.ts、tooltip-target.ts | 两套提示的键盘滚动、相邻交接与定位 |
 | src/search/choice.ts、inline.tsx、spotlight.tsx、spotlight-results.tsx | 两套搜索入口的选择、滚动与更新 |
 | src/components/tabs.tsx、tabs.css、accordion.tsx | 页签行程、溢出与可中断的折叠 |

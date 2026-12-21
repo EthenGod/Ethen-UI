@@ -1,4 +1,5 @@
 import { observeRailBackdrop } from './document-rail-backdrop.js'
+import { releaseDetachedTransitions } from '../../src/lib/detached-transitions.js'
 import { scrollActivity } from '../../src/lib/scroll-activity.js'
 import { pointerBeyondViewport, pointerLeftViewport, pointerPressInterrupted } from '../../src/lib/pointer-boundary.js'
 
@@ -480,7 +481,15 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     win.removeEventListener('touchstart', noteScrollInput, true)
     win.removeEventListener('touchmove', noteScrollInput, true)
     win.removeEventListener('scroll', onScroll)
+    rail.removeEventListener('focus', setRailFocus)
+    rail.removeEventListener('blur', setRailFocus)
+    rail.removeEventListener('pointerdown', start)
+    rail.removeEventListener('pointermove', toPointer)
+    rail.removeEventListener('pointerup', finish)
+    rail.removeEventListener('pointercancel', finish)
+    rail.removeEventListener('lostpointercapture', finish)
     rail.remove()
+    releaseDetachedTransitions(rail)
     root.removeAttribute('data-eu-document-gap')
     root.removeAttribute('data-eu-document-rail')
   }

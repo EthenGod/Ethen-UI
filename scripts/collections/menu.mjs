@@ -327,16 +327,17 @@ export async function checkActionMenu({ page, skin, touch, card, click, popup, c
       await expect(card('menu').getByLabel('已置顶')).toHaveCount(0)
     }
     // A layout change can move the list under a still pointer between
-    // down and up. Exercise both a gap closing and scrolling a sibling
-    // under the pointer. Only a physical move should transfer a press.
-    for (const gap of [true, false]) {
+    // down and up. Only a physical move should transfer a press, even
+    // if the popup itself shifts away and back to the same command.
+    for (const shift of ['gap', 'scroll', 'popup']) {
+      const gap = shift === 'gap'
       if (gap) {
         await more.hover()
         await page.mouse.down()
       } else await more.click()
       await contained()
       await popup.evaluate(el => Promise.allSettled(el.getAnimations().map(a => a.finished)))
-      if (!gap) await popup.getByRole('menu').evaluate(list => {
+      if (shift === 'scroll') await popup.getByRole('menu').evaluate(list => {
         list.style.overflow = 'auto'
         list.style.height = (list.firstElementChild.offsetHeight + 8) + 'px'
       })
@@ -350,16 +351,26 @@ export async function checkActionMenu({ page, skin, touch, card, click, popup, c
         await page.mouse.move(x, y)
         await expect.poll(() => held(-1)).toBe(true)
       }
-      const shifted = await rows.evaluateAll(([first, last], { x, y, gap }) => {
+      const shifted = await rows.evaluateAll(([first, last], { x, y, gap, shift }) => {
         const list = first.parentElement
         const before = document.elementFromPoint(x, y)
         if (gap) Object.assign(list.style, { position: 'relative', left: '7px' })
-        else list.scrollTop = last.offsetTop - first.offsetTop
+        else if (shift === 'scroll') list.scrollTop = last.offsetTop - first.offsetTop
+        else {
+          const dy = first.getBoundingClientRect().top - last.getBoundingClientRect().top
+          list.closest('.eu-collection-popup').style.setProperty('translate', '0 ' + dy + 'px', 'important')
+        }
         return (gap ? !first.contains(before) : first.contains(before)) &&
           (gap ? first : last).contains(document.elementFromPoint(x, y))
-      }, { x, y, gap })
+      }, { x, y, gap, shift })
       assert(shifted, 'the command did not move across the pointer')
       await expect.poll(() => held(-1)).toBe(true)
+      if (shift === 'popup') {
+        await popup.evaluate(el => el.style.removeProperty('translate'))
+        await expect.poll(() => rows.first().evaluate((el, point) =>
+          el.contains(document.elementFromPoint(point.x, point.y)), { x, y })).toBe(true)
+        assert(await held(-1), 'returning under the pointer must not rearm the command')
+      }
       await page.mouse.up()
       if (await popup.isVisible()) await page.keyboard.press('Escape')
       await expect(popup).toHaveCount(0)

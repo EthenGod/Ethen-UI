@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { observePosition } from '../lib/observe-position.js'
 import { pointerBeyondViewport, pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
 
 // A mouse press can start on the opener, which lives outside the menu portal.
@@ -21,10 +22,22 @@ export function useMenuPress(menu: RefObject<HTMLElement | null>) {
       if (point && held && (held.hasAttribute('data-disabled') ||
           !held.contains(doc.elementFromPoint(point.x, point.y)))) release()
     }
+    // Popup motion and stylesheet changes can move a command without
+    // mutating the list or dispatching pointerout. Track only the held
+    // row, and keep watching small shifts that stay under the pointer.
+    let position: IntersectionObserver | undefined
+    function moved(box: DOMRectReadOnly, current: IntersectionObserver) {
+      if (position !== current) return
+      current.disconnect()
+      recheck()
+      position = held ? observePosition(held, box, moved) : undefined
+    }
     const changes = new win.MutationObserver(recheck)
     const release = () => {
       if (!held) return
       changes.disconnect()
+      position?.disconnect()
+      position = undefined
       point = null
       held.removeAttribute('data-held')
       held = null
@@ -53,6 +66,7 @@ export function useMenuPress(menu: RefObject<HTMLElement | null>) {
       release()
       held = row
       if (event.pointerType === 'mouse') {
+        if (win.IntersectionObserver) position = observePosition(row, row.getBoundingClientRect(), moved)
         changes.observe(list, { childList: true, attributeFilter: ['style'] })
         changes.observe(row, { attributeFilter: ['data-disabled'] })
         point = { x: event.clientX, y: event.clientY }

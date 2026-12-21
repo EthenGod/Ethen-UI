@@ -30,7 +30,15 @@ function GlassScene({ children, className = '' }: { children: ReactNode; classNa
     document.addEventListener('visibilitychange', update)
     return () => { observer.disconnect(); document.removeEventListener('visibilitychange', update) }
   }, [])
-  return <div ref={element} className={'eu-lg-stage ' + className}>
+  // A Tab jump can scroll a card into view and reach Space before the
+  // intersection callback. Arm that visible scene for the first keypress.
+  function activateOnFocus() {
+    const stage = element.current
+    if (active || !stage || document.hidden || typeof IntersectionObserver === 'undefined') return
+    const box = stage.getBoundingClientRect()
+    if (box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth) setActive(true)
+  }
+  return <div ref={element} className={'eu-lg-stage ' + className} onFocusCapture={activateOnFocus}>
     <GlassTheme mode={resolvedMode} motion={reducedMotion ? 'reduced' : 'system'} effects={active} className="eu-lg-theme">
       {portalTarget
         ? <UNSAFE_PortalProvider getContainer={() => portalTarget}><div className="eu-lg-content">{children}</div></UNSAFE_PortalProvider>

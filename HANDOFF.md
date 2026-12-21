@@ -4,7 +4,7 @@
 
 先用 `git status --short --branch` 和 `git rev-parse HEAD` 核对分支与提交。PR #28 之后的 `work/menu-table-calendar` 增加操作菜单、数据表格、日历与日期选择。私有预览 v39 的 `411c3d4` 是这一轮性能对照起点。工作分支提交、预览和两处正式展厅分别登记。
 
-- 本轮从 `ac8704d` 接手。[千行表格诊断和交互回归](docs/verification/collections-2026-12-21.md)记录到 `09c7984`。先看静止和中途换向，再试菜单拖出与折返、改选日期后立即重开。分项数据和前两轮结果见[验证索引](VALIDATION.md#操作菜单数据表格与日历)。
+- [第三轮验收](docs/verification/collections-2026-12-21.md#分支验收)的组件源码为 `09c7984`。七项展厅操作对照 v39，千行表格对照 `ac8704d`。优先在目标设备复核换向首帧。另可按[菜单高光折返](docs/verification/collections-2026-12-21.md#菜单高光折返)和[改选日期后立即重开](docs/verification/collections-2026-12-21.md#改选日期后立即重开)复查中断场景。
 - 在展厅 `#default` 与 `#glass` 搜索「操作菜单」「数据表格」「日历与日期选择」。[组件手册](COMPONENTS.md#操作菜单)列出值格式和受控边界，[复验清单](docs/MAINTENANCE.md#操作菜单数据表格与日历)按交互归类，[验证索引](VALIDATION.md)记录实测版本与环境。
 - [私有展厅](https://ethen-ui-gallery.ethengod.chatgpt.site/)与 [GitHub Pages](https://ethengod.github.io/Ethen-UI/) 均与主线合并独立。
 - [仓库](https://github.com/EthenGod/Ethen-UI)：先核对 `git rev-parse HEAD`。不要把工作分支、主分支和在线展厅当成同一版本。

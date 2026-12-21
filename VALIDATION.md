@@ -2,7 +2,7 @@
 
 ## 操作菜单、数据表格与日历
 
-[第三轮复验](docs/verification/collections-2026-12-21.md)从 `ac8704d` 接续。
+[第三轮验收](docs/verification/collections-2026-12-21.md#分支验收)的组件源码 `09c7984` 通过 326 项单测、122 项浏览器检查和安装包消费构建。与 v39 的[七项展厅操作](docs/verification/collections-2026-12-21.md#七项展厅操作)相比，主线程 CPU 中位数比值为默认 1.71×、液态玻璃 3.33×。相对 `ac8704d`，[千行玻璃表格](docs/verification/collections-2026-12-21.md#千行表格的收尾对照)换向任务耗时从 464.4 降至 219.4 ms，首个新顺序画面没有稳定提前。
 
 - [千行表格诊断](docs/verification/collections-2026-12-21.md#千行玻璃表格为何慢)对照静止和中途换向，分开看移动行、重新布局、启动动画与捕获新画面。
 - [连续操作和焦点交接](docs/verification/collections-2026-12-21.md#连续操作和焦点交接)、[关闭后的回收与中断](docs/verification/collections-2026-12-21.md#关闭后的回收与中断)及[退场途中重开与宿主更新](docs/verification/collections-2026-12-21.md#退场途中重开与宿主更新)覆盖键盘、指针、焦点和脱离页面的节点。

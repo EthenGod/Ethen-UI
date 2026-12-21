@@ -1,7 +1,7 @@
 /*! Desktop-UI-Kit 6e2c8a657069e7e8a73dc69a2fae6f25241def5b; GPL-3.0-only. Original material rules; root selectors scoped. */
 @property --eu-glass-popup-strength {
   syntax: '<number>';
-  inherits: true;
+  inherits: false;
   initial-value: 1;
 }
 @property --eu-glass-slider-follow {
@@ -449,6 +449,9 @@
       }
       :scope .eu-collection-popup > .eu-commands,
       :scope .eu-collection-popup > .eu-date-dialog {
+        /* Only the panel paints the fade. Keep every option and day cell
+           out of the animated property's inheritance chain. */
+        --eu-glass-popup-strength: inherit;
         opacity: var(--eu-glass-popup-strength);
       }
       .dk-picker-glass::before,
@@ -471,15 +474,15 @@
            presentation strength. Keep the host opaque throughout a reversal. */
         select[data-dk-picker]::picker(select) {
           --eu-glass-popup-strength: 0;
+          --eu-picker-strength: var(--eu-glass-popup-strength);
           background: transparent;
           transition-property: opacity, transform, display, overlay, --eu-glass-popup-strength;
         }
         select[data-dk-picker]::picker(select),
         :scope .eu-collection-popup:has(.eu-commands,.eu-calendar) {
-          --eu-popup-paint: calc(100% * var(--eu-glass-popup-strength));
           border-color: color-mix(in srgb, var(--dk-border) calc(32% * var(--eu-glass-popup-strength)), transparent);
-          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dk-glass-edge) var(--eu-popup-paint), transparent),
-            0 8px 28px color-mix(in srgb, var(--dk-glass-cast) var(--eu-popup-paint), transparent);
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dk-glass-edge) calc(100% * var(--eu-glass-popup-strength)), transparent),
+            0 8px 28px color-mix(in srgb, var(--dk-glass-cast) calc(100% * var(--eu-glass-popup-strength)), transparent);
         }
         select[data-dk-picker]:open::picker(select) { --eu-glass-popup-strength: 1; }
         @starting-style {
@@ -513,6 +516,7 @@
           overflow: visible;
         }
         .dk-picker-glass::before {
+          --eu-glass-popup-strength: var(--eu-picker-strength, 1);
           content: '';
           position: absolute;
           inset: calc(0px - var(--dk-picker-padding)) 0 auto;
@@ -520,7 +524,7 @@
           border-radius: var(--dk-panel-radius);
         }
         select[data-dk-picker] > :is(option, optgroup) {
-          opacity: var(--eu-glass-popup-strength);
+          opacity: var(--eu-picker-strength, 1);
           transition: background-color var(--dk-fast) ease-out;
         }
         select[data-dk-picker] option:enabled:not(:checked):is(:hover:not(:where([data-eu-touch] *)), :focus-visible) {

@@ -342,7 +342,7 @@ export function mountGlass(root, animate = true) {
         if (
           rec.surface !== el ||
           rec.sliced ||
-          (!rec.filter && el.matches('.dk-glass-surface,.dk-tooltip,.dk-dialog,.eu-slider-optical-plane,.dk-switch .dk-thumb'))
+          (!rec.filter && el.matches('.dk-glass-surface,.dk-tooltip,.dk-dialog,.eu-collection-popup,.eu-slider-optical-plane,.dk-switch .dk-thumb'))
         ) {
           immediate.push(el)
         } else {

@@ -14,6 +14,8 @@ export interface DataColumn<Row> {
   compare?: (a: Row, b: Row) => number
   /** Direction when activating this column, including after sorting another column. */
   defaultSortDirection?: TableSort['direction']
+  /** Quantities align to the end and start descending when sortable. IDs stay unmarked. */
+  isQuantity?: boolean
   align?: 'start' | 'end' | 'center'
   /** Maximum line width for the heading and content, excluding cell padding. Numbers are CSS pixels. */
   maxWidth?: CSSProperties['maxWidth']
@@ -22,13 +24,15 @@ export interface TableSort {
   column: string
   direction: 'ascending' | 'descending'
 }
+type InitialSort = { column: string; direction?: TableSort['direction'] }
+
 export interface DataTableProps<Row> {
   label: string
   rows: readonly Row[]
   columns: readonly DataColumn<Row>[]
   getRowKey: (row: Row) => string
   sort?: TableSort | null
-  defaultSort?: { column: string; direction?: TableSort['direction'] }
+  defaultSort?: InitialSort
   onSortChange?: (sort: TableSort) => void
   /** Provide a readable row name to enable multi-selection. */
   getRowLabel?: (row: Row) => string
@@ -40,6 +44,14 @@ export interface DataTableProps<Row> {
   isRowDisabled?: (row: Row) => boolean
   emptyContent?: ReactNode
   className?: string
+}
+
+function columnAlignment<Row>(column: DataColumn<Row>) {
+  return column.align ?? (column.isQuantity ? 'end' : undefined)
+}
+
+function initialDirection<Row>(column: DataColumn<Row>) {
+  return column.defaultSortDirection ?? (column.isQuantity ? 'descending' : 'ascending')
 }
 
 function Selection({ label, checked, disabled, onChange }: {
@@ -141,21 +153,28 @@ const DataRow = memo(function DataRow({ cells, rowKey, label, selected, disabled
 export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultSort, onSortChange,
   getRowLabel, selectOnRowClick = false, selectedKeys, defaultSelectedKeys, onSelectionChange, isRowDisabled,
   emptyContent = '暂无数据', className = '' }: DataTableProps<Row>) {
-  const [localSort, setSort] = useState<TableSort | null>(() => {
+  const [localSort, setSort] = useState<InitialSort | null>(() => {
     if (!defaultSort) return null
     const { column, direction } = defaultSort
-    return { column, direction: direction ?? columns.find(col => col.id === column)?.defaultSortDirection ?? 'ascending' }
+    const initial = columns.find(col => col.id === column)
+    return { column, direction: direction ?? (initial?.compare ? initialDirection(initial) : undefined) }
   })
   const [localKeys, setKeys] = useState<readonly string[]>(defaultSelectedKeys ?? [])
   const order = sort === undefined ? localSort : sort
-  const compare = columns.find(col => col.id === order?.column)?.compare
+  const sortColumn = columns.find(col => col.id === order?.column)
+  // A column can arrive after the first rows. Resolve its initial direction
+  // once, before committing that order. A user's choice always wins.
+  if (sort === undefined && order && !order.direction && sortColumn?.compare) {
+    setSort({ column: order.column, direction: initialDirection(sortColumn) })
+  }
+  const compare = sortColumn?.compare
   const direction = order?.direction === 'descending' ? -1 : 1
   // Cache cells for this input array, not by row identity. A refreshed
   // array can carry updated objects, even when the keys have not changed.
   const records = useMemo(() => rows.map(row => ({
     row,
     cells: columns.map(column => ({
-      id: column.id, align: column.align, maxWidth: column.maxWidth, content: column.render(row),
+      id: column.id, align: columnAlignment(column), maxWidth: column.maxWidth, content: column.render(row),
     })),
   })), [rows, columns])
   // Cache the permutation separately from the rendered cells. Reverse groups,
@@ -210,8 +229,9 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
   let count = 0
   for (const key of eligible) if (selected.has(key)) count++
   const all = count > 0 && count === eligible.length
-  function reorder({ id, defaultSortDirection = 'ascending' }: DataColumn<Row>) {
-    const direction = order?.column !== id ? defaultSortDirection :
+  function reorder(column: DataColumn<Row>) {
+    const { id } = column
+    const direction = order?.column !== id ? initialDirection(column) :
       order.direction === 'ascending' ? 'descending' : 'ascending'
     const next: TableSort = { column: id, direction }
     if (sort === undefined) setSort(next)
@@ -247,7 +267,7 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
           disabled={!eligible.length} onChange={() => toggle(eligible, all)} /></th>}
         {columns.map(column => {
           const active = column.compare && order?.column === column.id ? order.direction : undefined
-          return <th key={column.id} scope="col" aria-sort={active} data-align={column.align}>
+          return <th key={column.id} scope="col" aria-sort={active} data-align={columnAlignment(column)}>
             <div className="eu-cell-content" style={{ maxWidth: column.maxWidth }}>
               {column.compare ? <button type="button" className="eu-column-sort" onClick={() => reorder(column)}>
                 {column.label}<span aria-hidden="true">{active && <svg width="16" height="16" viewBox="0 0 16 16"

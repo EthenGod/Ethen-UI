@@ -21,7 +21,9 @@
 
 ## 操作、表格和日期
 
-触发动作使用同套 `ActionMenu` 或 `ContextMenu`，右键操作同时提供可见入口。需要列排序、多行选择时用 `DataTable` 并提供稳定行键。单日表单用 `DatePicker`，常驻月历用 `Calendar`，以 `YYYY-MM-DD` 传值。玻璃入口均加 `Glass` 前缀。详见[组件手册](COMPONENTS.md#操作菜单)。
+触发动作使用同套 `ActionMenu` 或 `ContextMenu`，右键操作同时提供可见入口。需要列排序、多行选择时用 `DataTable` 并提供稳定行键。张数等计量列传 `isQuantity: true` 与业务比较函数，编号仍按标识处理。单日表单用 `DatePicker`，常驻月历用 `Calendar`，以 `YYYY-MM-DD` 传值。玻璃入口均加 `Glass` 前缀。详见[组件手册](COMPONENTS.md#操作菜单)。
+
+列表数据分批到达时，若现有记录仍有效，给 `DataListPage` 保留稳定行键并传 `refreshing`。切换数据集或权限变化时使用 `loading`，避免误操作旧记录。参见[列表页](RECIPES.md#datalistpage)。
 
 ## 在目标应用构建字体
 
@@ -65,6 +67,8 @@ UI设计可以参考Apple的风格和设计规范。
 ```
 
 ## 接入页面
+
+查组件时可组合任务词。运行 `npx --no-install ethen-ui find 表格 排序 --json`，或在展厅搜索「批量选择」，再按风格选用 `DataTable` 或 `GlassDataTable`。空格分隔的词需全部命中，顺序不限。目录中的可选 `keywords` 用于发现候选。搜「日期筛选」可找到日期输入组件，实际筛选逻辑由应用处理。
 
 按位置导航用面包屑，翻页用独立分页控件，按键提示用原生键帽语义。两套可用 `npx --no-install ethen-ui find 分页` 检索。参见[分页导航](COMPONENTS.md#分页导航)。真实 URL 使用链接，列表状态由应用管理。
 

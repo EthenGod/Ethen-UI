@@ -32,11 +32,11 @@ export function Recipes({ initial }: { initial: string }) {
       </SettingRow><Field label="只读编号" defaultValue="ET-26" isReadOnly /></Panel>
     </SettingsPage> : <DataListPage title="影像资料" description="检索与查看归档。" items={state === 'empty' ? [] : rows}
       getKey={row => row.id} getSearchText={row => row.title} renderItem={row => <span>{row.title}</span>} search={search} onSearchChange={setSearch}
-      selectedKey={selected?.id} onSelect={select} loading={state === 'loading'} error={state === 'error' ? '暂时无法读取归档' : undefined}
+      selectedKey={selected?.id} onSelect={select} loading={state === 'loading'} refreshing={state === 'refreshing'} error={state === 'error' ? '暂时无法读取归档' : undefined}
       onRetry={() => setState('ready')} filter={{ label: '资料类型', value: kind, onChange: setKind, getValue: row => row.kind,
         options: [{ id: 'all', label: '全部' },{ id:'photo', label:'摄影' },{ id:'proof', label:'校样' }] }}
       actions={<select aria-label="测试列表状态" value={state} onChange={e => setState(e.target.value)}>
-        <option value="ready">已载入</option><option value="empty">无数据</option><option value="loading">加载</option><option value="error">失败</option></select>} />}
+        <option value="ready">已载入</option><option value="refreshing">更新中</option><option value="empty">无数据</option><option value="loading">加载</option><option value="error">失败</option></select>} />}
     <DetailDrawer open={Boolean(selected)} onOpenChange={open => { if (!open) select(null) }} title="资料详情" description={selected?.title}
       footer={<Button onPress={() => select(null)}>完成</Button>}><p>{selected?.title}</p></DetailDrawer>
   </AppShell>

@@ -1,4 +1,5 @@
 import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { keywords } from '../../scripts/catalog-search.mjs'
 import { MenuPreview, TablePreview, DatesPreview } from './collections.js'
 import { NavigationPreview } from './navigation.js'
 import { LevelIcon } from './level-icon.js'
@@ -29,7 +30,15 @@ function GlassScene({ children, className = '' }: { children: ReactNode; classNa
     document.addEventListener('visibilitychange', update)
     return () => { observer.disconnect(); document.removeEventListener('visibilitychange', update) }
   }, [])
-  return <div ref={element} className={'eu-lg-stage ' + className}>
+  // A Tab jump can scroll a card into view and reach Space before the
+  // intersection callback. Arm that visible scene for the first keypress.
+  function activateOnFocus() {
+    const stage = element.current
+    if (active || !stage || document.hidden || typeof IntersectionObserver === 'undefined') return
+    const box = stage.getBoundingClientRect()
+    if (box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth) setActive(true)
+  }
+  return <div ref={element} className={'eu-lg-stage ' + className} onFocusCapture={activateOnFocus}>
     <GlassTheme mode={resolvedMode} motion={reducedMotion ? 'reduced' : 'system'} effects={active} className="eu-lg-theme">
       {portalTarget
         ? <UNSAFE_PortalProvider getContainer={() => portalTarget}><div className="eu-lg-content">{children}</div></UNSAFE_PortalProvider>
@@ -197,7 +206,7 @@ export const glassDemos: ShowcaseItem[] = [
     source:'Ethen UI', tags:['骨架','加载','占位','skeleton'], Preview:LoadingPreview,
     code:codeFor('GlassSkeleton','<section aria-label="封面" aria-busy="true">\n  <GlassSkeleton style={{ width: 68, height: 68, borderRadius: 9 }} />\n</section>') },
   { id: 'glass-menu', name: 'GlassActionMenu', title: '操作菜单', description: '点更多或右键点击照片。键盘聚焦照片后按 Shift + F10。',
-    source: 'Ethen UI', tags: ['下拉操作', '右键', 'context menu', 'GlassContextMenu', 'dropdown'], Preview: () => <GlassScene><MenuPreview /></GlassScene>,
+    source: 'Ethen UI', tags: [...keywords.ActionMenu, ...keywords.ContextMenu, 'GlassContextMenu'], Preview: () => <GlassScene><MenuPreview /></GlassScene>,
     code: `import { useState } from 'react'
 import { GlassTheme, type GlassThemeProps, GlassActionMenu, GlassContextMenu, GlassButton } from '@ethengod/ui/glass'
 import '@ethengod/ui/glass.css'
@@ -215,7 +224,7 @@ export function PhotoActions({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
   </GlassTheme>
 }` },
   { id: 'glass-table', name: 'GlassDataTable', title: '数据表格', description: '按列排序，选择的影集在重新排序后仍保持勾选。',
-    source: 'Ethen UI', tags: ['表格', '行选择', '排序', 'table', 'sort'], Preview: () => <GlassScene><TablePreview /></GlassScene>, stageClassName: 'eu-show-table',
+    source: 'Ethen UI', tags: keywords.DataTable, Preview: () => <GlassScene><TablePreview /></GlassScene>, stageClassName: 'eu-show-table',
     code: `import { useState } from 'react'
 import { GlassTheme, type GlassThemeProps, GlassDataTable } from '@ethengod/ui/glass'
 import '@ethengod/ui/glass.css'
@@ -228,12 +237,12 @@ export function AlbumsTable({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
       getRowLabel={row => row.name} selectOnRowClick selectedKeys={keys} onSelectionChange={setKeys}
       columns={[
         { id: 'album', label: '影集', render: row => row.name, compare: (a, b) => a.name.localeCompare(b.name, 'zh-CN') },
-        { id: 'size', label: '张数', align: 'end', defaultSortDirection: 'descending', render: row => row.count, compare: (a, b) => a.count - b.count },
+        { id: 'size', label: '张数', isQuantity: true, render: row => row.count, compare: (a, b) => a.count - b.count },
       ]} />
   </GlassTheme>
 }` },
   { id: 'glass-dates', name: 'GlassDatePicker', title: '日历与日期选择', description: '可直接键入年月日，或用方向键在月历上选取日期。',
-    source: 'Ethen UI', tags: ['日期选择器', '日历', 'GlassCalendar', 'date picker'], Preview: ({ enlarged }) => <GlassScene><DatesPreview enlarged={enlarged} Tearoff={GlassSurface} /></GlassScene>,
+    source: 'Ethen UI', tags: [...keywords.DatePicker, ...keywords.Calendar, 'GlassCalendar'], Preview: ({ enlarged }) => <GlassScene><DatesPreview enlarged={enlarged} Tearoff={GlassSurface} /></GlassScene>,
     code: `import { useState } from 'react'
 import { GlassTheme, type GlassThemeProps, GlassCalendar, GlassDatePicker } from '@ethengod/ui/glass'
 import '@ethengod/ui/glass.css'

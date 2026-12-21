@@ -98,6 +98,21 @@ try {
       const rows = page.locator('.eu-data-row')
       const listState = page.getByLabel('测试列表状态')
       const heightOf = () => page.locator('.eu-data-results').evaluate(n => n.getBoundingClientRect().height)
+      if (final) {
+        const first = rows.first()
+        const drawer = page.getByRole('dialog', { name: '资料详情' })
+        for (const value of ['ready', 'refreshing']) {
+          await listState.selectOption(value)
+          await first.press('Enter')
+          // Intentionally do not wait for focus or for the entrance to finish.
+          await expect(drawer).toBeVisible()
+          await page.keyboard.press('Escape')
+          await expect(drawer).toHaveCount(0)
+          await expect(page.locator('.eu-detail-backdrop')).toHaveCount(0)
+          await expect(first).toBeFocused()
+        }
+        await listState.selectOption('ready')
+      }
       const listedHeight = await heightOf()
       await listState.selectOption('loading')
       const loadingHeight = await heightOf()

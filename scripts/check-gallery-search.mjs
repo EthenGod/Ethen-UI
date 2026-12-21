@@ -382,6 +382,15 @@ export async function checkGallerySearch(browser, base) {
         await expect(field).toBeFocused()
         await expect(cards).toHaveCount(catalog.length)
         const reversal = narrow ? null : await reverseDeparture(grid, field)
+        for (const query of ['表格 排序', '批量选择', 'TABLE　sort']) {
+          await field.fill(query)
+          await expect(cards).toHaveCount(1)
+          await expect(cards).toHaveAttribute('data-component', library === 'glass' ? 'glass-table' : 'table')
+          await expect(options.locator('code')).toHaveText([library === 'glass' ? 'GlassDataTable' : 'DataTable'])
+        }
+        await field.fill('表格 日期')
+        await expect(cards).toHaveCount(0)
+        await expect(list).toHaveCount(0)
         evidence.push({ library, narrow, catalog: catalog.length, attributes, imeTrace, reversal, closedReads, railFrames, exitMaterial, ...geometry })
       } finally { await page.close() }
     }

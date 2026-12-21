@@ -18,9 +18,11 @@
 
 ## DataListPage
 
-使用泛型 T。必需项包括 `title`、`items`、`getKey(item)`、`getSearchText(item)`、`renderItem(item)`、`search`、`onSearchChange` 和 `onSelect`。可选项包括 `description`、`filter`、`loading`、`error`、`onRetry`、`selectedKey`、`actions` 和空状态文案。
+使用泛型 T。必需项包括 `title`、`items`、`getKey(item)`、`getSearchText(item)`、`renderItem(item)`、`search`、`onSearchChange` 和 `onSelect`。可选项包括 `description`、`filter`、`loading`、`refreshing`、`error`、`onRetry`、`selectedKey`、`actions` 和空状态文案。
 
 filter 包含 `value`、`onChange`、`options=[{id,label}]`、`getValue(item)` 和可选 `allValue`。组件按搜索文字和筛选值展示数据，不伪造服务端请求。大数据集应在业务侧接入分页或虚拟化，当前版本适用于一般规模的列表。
+
+首次加载和切换数据集使用 `loading`，用骨架替换旧行。仍可操作当前数据时，保留 `items` 并传 `refreshing`，状态行提示更新中，搜索、筛选和行按钮继续可用。增量数据到达时用新数组和稳定的 `getKey` 更新。无数据时刷新显示骨架，`loading` 和 `error` 优先于后台更新。组件不缓存旧记录。调用方负责丢弃过期请求，移除已失效的行和选中键。
 
 renderItem 返回行内展示内容。行选择由 onSelect 处理，不在已经可点击的行内塞入另一个按钮。
 

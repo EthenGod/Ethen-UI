@@ -2,6 +2,7 @@ import { memo, useContext, useMemo, useRef, useState, type CSSProperties } from 
 import { Code2, Maximize2, SearchX } from 'lucide-react'
 import { GallerySkinContext, ShellButton, ShellSurface, ShellTooltip } from '../shell/skin.js'
 import { useTheme } from '../../src/theme.js'
+import { matchesDemo } from './search.js'
 import { useFilterMotion } from './filter-motion.js'
 import type { ShowcaseItem } from './types.js'
 
@@ -40,9 +41,7 @@ export interface CollectionControls {
 }
 
 function matchesQuery(items: ShowcaseItem[], value: string) {
-  const term = value.trim().toLocaleLowerCase()
-  return term ? items.filter(item =>
-    [item.name, item.title, item.description, ...item.tags].join(' ').toLocaleLowerCase().includes(term)) : items
+  return value.trim() ? items.filter(item => matchesDemo(item, value)) : items
 }
 
 export function CollectionBrowser({ library, items, query, onQueryChange, onInspect }: CollectionControls & {

@@ -144,6 +144,7 @@ export function GlassPreferences(
 
 ```sh
 npx --no-install ethen-ui find Glass
+npx --no-install ethen-ui find 表格 排序 --json
 npx --no-install ethen-ui find 设置 --json
 ```
 

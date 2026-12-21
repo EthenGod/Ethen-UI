@@ -100,6 +100,8 @@ GlassSlider 的输出在轨道末端，读数与命中面分离。图标场景�
 
 ## API 与组件行为
 
+列表页在有筛选和焦点行时切换 `refreshing`，检查行节点、焦点和位置，再用同一键更新内容，确认 Enter 打开最新数据。另测首次加载、失败和重试，避免操作失效记录。分别从普通和更新中列表用 Enter 打开详情，刚可见即按 Esc，核对原行回焦。不要以等待动画结束替代入场验证。
+
 GlassField、GlassDatePicker、展厅搜索和 GlassSelect 聚焦时保留静止时的细边颜色、内高光和投影。普通焦点沿同一轮廓向外叠加柔光。玻璃区域可用 `--eu-glass-environment` 指定附近的环境色，未设置时使用当前主题的默认色。玻璃主题按 `2c54183` 的光照曲线生成鼠标光晕、表面光斑与按压扩散。纹理在需要时生成，输入帧移动现有画布。默认入口独立加载。玻璃建议菜单和增强字号菜单共用面板着色、曲面折射及进退场的分层处理。两套建议列表的局部聚焦、键盘与滚动复验见[搜索与光照](verification/gallery-v16.md)。增强选择器的展开态沿用同一光晕，错误字段使用主题错误色，高对比及系统强制配色使用实线轮廓。玻璃弹层动作区的末端内距与底部内距相等，正文仍可独立滚动。Portal 中的按钮以捕获阶段观察按压和释放，点击、Enter 和空格由原语义控件处理。GlassSlider 在原裁剪轨内平移完整圆条，填充端与把手共用数值与方向。拖动时光条端点最多短暂后随 3.4 CSS px，过渡时长为 80ms。键盘和减少动效模式立即贴合。GlassSlider 在固定采样面柔化背景后再做带色散的折射。按住、移动、暂停和折返共用同一个清晰度目标和低色罩。局部轮廓可随拉动形变，采样面尺寸保持稳定。松手从当前柔化值过渡到静止值。强制配色、增强对比和降低透明度走现有无滤镜回退。
 
 默认控件保留 HeroUI v3 API。Button 使用 `onPress`、`isDisabled`、`isPending`；RadioGroup 内使用 Radio，没有 `.Item`。复合组件查已安装版本的 `node_modules/@heroui/react/docs/components/`，不能混入 v2 或其他库的属性。
@@ -112,7 +114,7 @@ GlassField、GlassDatePicker、展厅搜索和 GlassSelect 聚焦时保留静止
 - GlassButton 首选 `pending`，也兼容继承的 React Aria `isPending`；两者任一为 true 时进入等待状态。按钮禁用使用 `isDisabled`。
 - GlassSegmented 保留 radio 语义、方向键、Home/End、禁用项跳过与单块 GlassSelection。选中底保留像素位移，窗口收窄时及时对齐，实际内容横溢和用户缩放仍由浏览器处理。拖动玻璃标题栏内显式配对的分段控件时，只有标题栏驱动物理形变。文字、图标、各子项和选中底板随外层一起位移、双轴缩放和回弹，不再叠加子控件的弹簧。
 - GlassDialog 的 `trigger` 是按钮内文字或图标内容，不能传入另一个 button。省略 trigger 时，以 `open/onOpenChange` 接外部触发器。`className` 作用于实际材质面板，`hideFooter` 隐藏内置页脚，`closeButtonLabel` 命名右上关闭按钮。
-- DialogPanel 和 GlassDialog 共用 `src/lib/overlay-input.tsx` 的入场按键处理。触控拖动窄屏顶栏后打开「接入项目」，以及在影集标题栏按 Enter 提交，均要能在焦点进入前用 Escape 关闭最上层。保留读屏设备的延迟聚焦，输入法组合过程不拦截，焦点进入后交还给内部控件。提前退出时，只有原控制项仍可用且焦点落在正文上，才在弹层卸载后恢复它。
+- DialogPanel、DetailDrawer 和 GlassDialog 共用 `src/lib/overlay-input.tsx` 的入场按键处理。触控拖动窄屏顶栏后打开「接入项目」，以及在影集标题栏按 Enter 提交，均要能在焦点进入前用 Escape 关闭最上层。保留读屏设备的延迟聚焦，输入法组合过程不拦截，焦点进入后交还给内部控件。提前退出时，只有原控制项仍可用且焦点落在正文上，才在弹层卸载后恢复它。复测详情抽屉时，窄屏也要在普通列表和更新中连续打开、立即关闭，确认尚被裁切的遮罩能卸载并回焦。
 - 默认 Drawer 的尺寸设置在 `Drawer.Dialog`，`Drawer.Content` 是全屏定位层。玻璃抽屉使用 `GlassDialog variant="sheet"`，保留四边间距与四角圆角。
 
 玻璃控件保留原材质 DOM 契约，不能通过给 HeroUI 复合节点添加 `dk-*` 类伪装实现。`eu-*` 与继承的 `dk-*` 是内部样式；业务代码应使用公开 props 和自身布局容器。
@@ -190,6 +192,8 @@ Theme 与 GlassTheme 各自通过 PortalProvider 将浮层放入当前主题根�
 ## 目录、生成物与交付
 
 机器目录源为 `scripts/catalog-data.mjs`。`libraries` 仅有 default 与 glass，条目 `library` 表示风格，`category` 表示技术类型。新增或变更公开导出时，同步类型、手册、示例、来源，再运行 `build:catalog` 和 `check:catalog`；后者比较生成目录与真实构建入口。按所选 library 的 styles 接入，不给 glass 独立消费者额外加入默认 CSS。
+
+检索词维护在 `scripts/catalog-search.mjs`，两套风格共用。修改后运行 `npm run build:catalog`，确认 `catalog.json` 的可选 `keywords` 与展厅条目标签同步。安装包命令、展厅页内搜索和全局搜索都按空白拆词，在同一条目中逐词匹配。复验「表格 排序」「批量选择」只返回对应表格，「表格 日期」无结果。更新展厅搜索时保留业务组件自定义匹配能力。
 
 registry 提供 AI 规则与默认设置页模板，不是已经托管的公共安装服务。规则写入自己的文档，不覆盖消费项目已有的代理规则。
 
@@ -318,7 +322,8 @@ node scripts/check-typography.mjs http://127.0.0.1:4184/ http://127.0.0.1:4221/ 
 
 ### 数据表格
 
-- 用记录键保存选择。检查逐列 `maxWidth`、表头与长内容对齐、张数首次降序、名称默认升序和连续换序。长短行程同时开始，交叉时仍有可读行。点行、拖选文字和点击行内控件分别验证，再按 Tab 正反向走一遍。
+- 两套展厅都在详情中按张数降序并全选，切换「最小用法」再回「效果预览」。确认四行仍选中，可继续反向排序。关闭详情后重新打开应回到示例初始状态。只看代码时不挂载示例。
+- 用记录键保存选择。计量列显式标记 `isQuantity`，按业务提供 `compare`。复验列稍后到达、用户换向后追加行和显式覆盖方向。检查逐列 `maxWidth`、表头与长内容对齐、张数首次降序、名称默认升序和连续换序。长短行程同时开始，交叉时仍有可读行。点行、拖选文字和点击行内控件分别验证，再按 Tab 正反向走一遍。
 - 分别在行复选框、全选框和表格外的控件上按住空格，再用鼠标按下全选、行勾选或排序按钮。鼠标接管后，松键不应执行操作。松鼠标时在目标内只执行一次，拖到外面松开则取消。交换松开顺序再试。随后只用空格操作一次，确保键盘仍可用。保留行内自定义控件的键盘行为。
 - 核对表头半选、受控宿主拒绝更新、禁用与跨页全选边界以及回调更新。更新行数组并复用已修改的记录对象时，单元格与排序均要刷新。仅切换勾选时，稳定输入不重复渲染单元格和排序。
 - 千行表先用 `node scripts/performance/check-table.mjs ../previous/dist dist 6 1000 --style glass --fresh-browser` 同条件复测。再单独执行 `node scripts/performance/check-sort-motion.mjs ../previous/dist dist 6 1000 glass` 拆解响应，默认风格将 `glass` 换成 `default`。两项均交替执行顺序。诊断页只在测试期间记录原生读写调用，开销不计入前一项。

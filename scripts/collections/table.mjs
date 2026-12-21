@@ -212,5 +212,21 @@ export async function checkDataTable({ page, touch, card, click }) {
     }
   })
   assert(wrapped.lines > 1 && wrapped.contained, 'Wrapped heading must stay inside its focus surface')
+  // Inspecting the source must not reset a running example.
+  await click(card('table').getByRole('button', { name: /放大 .* 预览/ }))
+  const preview = page.locator('.eu-suite-enlarged table')
+  const toolbar = page.locator('.eu-suite-inspector-toolbar')
+  await click(preview.getByRole('button', { name: '张数' }))
+  await click(preview.getByLabel('选择全部可用行').locator('..'))
+  await expect(preview.locator('tbody input:checked')).toHaveCount(4)
+  await click(toolbar.getByText('最小用法', { exact: true }))
+  await expect(preview).toBeHidden()
+  await expect(page.locator('pre.eu-suite-code')).toBeVisible()
+  await click(toolbar.getByText('效果预览', { exact: true }))
+  await expect(preview).toBeVisible()
+  await expect(preview.locator('tbody input:checked')).toHaveCount(4)
+  await expect(preview.locator('th[aria-sort="descending"]')).toHaveText('张数')
+  await click(page.getByRole('button', { name: '关闭组件详情', exact: true }))
+  await expect(preview).toHaveCount(0)
   return movingRows
 }

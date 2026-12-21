@@ -26,7 +26,7 @@ const files = new Set([
   'index.html', 'package.json', 'registry.json', 'tsconfig.json', 'tsconfig.lib.json',
   'vite.config.ts', 'vite.lib.config.ts',
   ...['build-catalog', 'build-preview-downloads', 'build-registry', 'build-styles', 'catalog-data',
-    'catalog', 'check-catalog', 'offline-preview', 'preview-build-record', 'preview-notices', 'prepare-fonts', 'run-npm']
+    'catalog', 'catalog-search', 'check-catalog', 'offline-preview', 'preview-build-record', 'preview-notices', 'prepare-fonts', 'run-npm']
     .map(name => 'scripts/' + name + '.mjs'),
 ])
 for (const path of git('ls-files', '-z', '--', 'src', 'preview', 'registry', 'docs/licenses', 'docs/schemas').split('\0')) {

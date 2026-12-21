@@ -16,6 +16,44 @@ for (const [name, Table] of [
   ['default', DataTable],
   ['glass', GlassDataTable],
 ] as const) describe(name + ' table', () => {
+  it('defaults quantity alignment and direction without guessing from the displayed text', () => {
+    const quantity: DataColumn<RecordRow> = { ...columns[1], isQuantity: true, render: row => row.n + ' 张' }
+    const id: DataColumn<RecordRow> = { id: 'id', label: '编号', render: row => row.n }
+    const { container, rerender } = render(<Table {...props} columns={[id, quantity]} defaultSort={{ column: 'count' }} />)
+    for (const row of container.querySelectorAll('tr')) {
+      expect(row.cells[0]).not.toHaveAttribute('data-align')
+      expect(row.cells[1]).toHaveAttribute('data-align', 'end')
+    }
+    expect(container.querySelector('th[aria-sort="descending"]')).toHaveTextContent('张数')
+    expect(container.querySelector('tbody tr td:last-child')).toHaveTextContent('2 张')
+    const custom = { ...quantity, align: 'center', defaultSortDirection: 'ascending' } as const
+    rerender(<Table key="custom" {...props} columns={[{ ...id, isQuantity: true }, custom]} />)
+    expect(screen.queryByRole('button', { name: '编号' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '张数' }))
+    expect(container.querySelector('th[aria-sort="ascending"]')).toHaveAttribute('data-align', 'center')
+    expect(container.querySelector('tbody tr td:last-child')).toHaveTextContent('1 张')
+  })
+
+  it('resolves a late sort column once and keeps the user’s order and checks across batches', () => {
+    const counted = { ...columns[1], isQuantity: true }
+    const initial = { ...props, defaultSort: { column: 'count' }, getRowLabel: props.getRowKey, onSortChange: vi.fn() }
+    const { container, rerender } = render(<Table {...initial} columns={[columns[0]]} />)
+    fireEvent.click(screen.getByLabelText('选择b'))
+    rerender(<Table {...initial} columns={[columns[0], counted]} />)
+    const active = () => container.querySelector('th[aria-sort]')
+    expect(active()).toHaveAttribute('aria-sort', 'descending')
+    expect(initial.onSortChange).not.toHaveBeenCalled()
+    rerender(<Table {...initial} columns={columns} />)
+    expect(active()).toHaveAttribute('aria-sort', 'descending')
+    fireEvent.click(screen.getByRole('button', { name: '张数' }))
+    const batch = [...records, { id: 'd', n: 0 }]
+    rerender(<Table {...initial} rows={batch} columns={[columns[0], counted]} />)
+    expect(active()).toHaveAttribute('aria-sort', 'ascending')
+    expect(container.querySelector('tbody tr')).toHaveTextContent('d0')
+    expect(screen.getByLabelText('选择b')).toBeChecked()
+    expect(initial.onSortChange).toHaveBeenCalledTimes(1)
+  })
+
   it('uses a column’s starting direction on entry, toggles it and respects an explicit table direction', () => {
     const sortable: DataColumn<RecordRow>[] = [
       { ...columns[0], compare: (a, b) => a.id.localeCompare(b.id) },

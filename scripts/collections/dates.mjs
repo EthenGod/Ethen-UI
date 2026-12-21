@@ -544,7 +544,12 @@ export async function checkDates({ page, touch, card, click, popup, contained })
         const rect = span.getBoundingClientRect()
         const style = getComputedStyle(span, '::before')
         const matrix = new DOMMatrixReadOnly(style.transform)
-        grid.handoff.push([rect.left + matrix.m41 * .875, rect.top + matrix.m42 * .875, Number(style.opacity)])
+        // The whole month's ink can still be arriving from the previous
+        // page turn. Use a non-selected day in the same frame as the origin
+        // so that only a discontinuity in the selection counts as a jump.
+        const origin = grid.querySelector('.eu-day:not([data-outside-month]) > span').getBoundingClientRect()
+        grid.handoff.push([rect.left - origin.left + matrix.m41 * .875,
+          rect.top - origin.top + matrix.m42 * .875, Number(style.opacity)])
         if (grid.handoff.length === 2) {
           observer.disconnect()
           slide.play()

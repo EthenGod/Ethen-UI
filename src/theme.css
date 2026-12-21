@@ -626,10 +626,10 @@
     }
     @starting-style { opacity: 0; scale: .95; translate: var(--eu-float-offset); }
   }
-  /* React Aria clips the popup while waiting for keyboard placement. If it
-     closes before reveal, a pending enter effect can cancel the exit
-     transition and leave focus in the invisible list. */
-  .eu-theme :is(.popover, .select__popover, .combo-box__popover)[data-exiting][style*="clip-path: inset(50%)"] {
+  /* React Aria clips pending overlays until placement is ready. Closing
+     before reveal must not wait for an invisible transition that the
+     pending enter effect will cancel, leaving the overlay mounted. */
+  .eu-theme :is(.popover, .select__popover, .combo-box__popover, .eu-detail-backdrop)[data-exiting][style*="clip-path: inset(50%)"] {
     transition-property: none;
   }
 

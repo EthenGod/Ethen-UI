@@ -117,6 +117,40 @@ describe('DataListPage', () => {
     expect(screen.getByRole('button', { name: 'Beta 草稿' })).toHaveAttribute('aria-current', 'true')
   })
 
+  it('keeps a usable keyed row focused during refresh and selects its latest content', async () => {
+    const user = userEvent.setup()
+    const props = { title: '资源', getKey: (item: typeof items[number]) => item.id,
+      getSearchText: (item: typeof items[number]) => item.title, renderItem: (item: typeof items[number]) => item.title,
+      search: 'Alpha', selectedKey: 'alpha', onSearchChange: vi.fn(), onSelect: vi.fn() }
+    const { container, rerender } = render(<DataListPage {...props} items={items} />)
+    const row = screen.getByRole('button', { name: 'Alpha 面板' })
+    row.focus()
+    rerender(<DataListPage {...props} items={items} refreshing />)
+    expect(row).toHaveFocus()
+    expect(row).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByRole('status')).toHaveTextContent('正在更新')
+    expect(container.querySelector('.eu-data-results')).toHaveAttribute('aria-busy', 'true')
+    await user.keyboard('{Enter}')
+    expect(props.onSelect).toHaveBeenCalledWith(items[0])
+    const next = { ...items[0], title: 'Alpha 资料' }
+    rerender(<DataListPage {...props} items={[items[1], next]} />)
+    expect(screen.getByRole('button', { name: next.title })).toBe(row)
+    expect(row).toHaveFocus()
+    expect(screen.getByRole('status')).toHaveTextContent('显示 1 项，共 2 项')
+    expect(container.querySelector('.eu-data-results')).toHaveAttribute('aria-busy', 'false')
+    await user.keyboard('{Enter}')
+    expect(props.onSelect).toHaveBeenLastCalledWith(next)
+    rerender(<DataListPage {...props} refreshing items={[]} />)
+    expect(screen.getByText('正在加载…')).toBeInTheDocument()
+    expect(row).not.toBeInTheDocument()
+    rerender(<DataListPage {...props} refreshing items={items} loading />)
+    expect(screen.getByText('正在加载…')).toBeInTheDocument()
+    rerender(<DataListPage {...props} refreshing items={items} error="连接失败" />)
+    expect(screen.getByRole('alert')).toHaveTextContent('连接失败')
+    expect(screen.queryByText('Alpha 面板')).toBeNull()
+    expect(container.querySelector('.eu-data-results')).toHaveAttribute('aria-busy', 'false')
+  })
+
   it('replaces stale rows with loading or failure states and exposes a retry action', async () => {
     const user = userEvent.setup()
     const retry = vi.fn()

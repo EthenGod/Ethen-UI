@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs'
 
+import { keywords } from './catalog-search.mjs'
+
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 const own = { name: 'Ethen UI', version: pkg.version, license: 'GPL-3.0-only' }
 const hero = { name: 'HeroUI', version: pkg.dependencies['@heroui/react'], license: 'Apache-2.0' }
@@ -23,7 +25,8 @@ const primitives = {
 }
 const kebab = name => name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()
 function entry(name, category, path, useWhen, options = {}) {
-  return { name, library: path === 'glass' ? 'glass' : 'default', category, status: 'available', import: '@ethengod/ui' + (path ? '/' + path : ''), styles: ['@ethengod/ui/styles.css'], useWhen,
+  const terms = keywords[name.replace(/^Glass/, '')]
+  return { name, library: path === 'glass' ? 'glass' : 'default', category, status: 'available', import: '@ethengod/ui' + (path ? '/' + path : ''), styles: ['@ethengod/ui/styles.css'], useWhen, ...(terms && { keywords: terms }),
     source: own, sourcePath: path ? `src/${path}/index.${path === 'layout' ? 'tsx' : 'ts'}` : 'src/components/index.ts',
     docs: category === 'recipe' ? 'RECIPES.md' : 'COMPONENTS.md', ...options }
 }
@@ -64,7 +67,7 @@ const items = [
   entry('useThemeContainer', 'hook', '', '自定义第三方浮层接入当前 Theme 的容器 portal container', { sourcePath: 'src/theme.tsx', docs: 'DESIGN.md' }),
   entry('AppShell', 'recipe', 'recipes', '应用框架，侧栏、导航、顶栏和窄窗菜单 app shell navigation', { constraints: ['items、activeItem、onNavigate 由应用管理；不绑定路由库。'] }),
   entry('SettingsPage', 'recipe', 'recipes', '设置页面，修改、校验、提交、失败与重置 settings save form', { examplePath: 'registry/settings-starter.tsx', constraints: ['已包含 form，不能嵌套 form。','业务管理 dirty、pending、onSave、onReset 和错误。'] }),
-  entry('DataListPage', 'recipe', 'recipes', '常规数据列表，文本搜索、单字段筛选和状态 list search filter', { constraints: ['内存筛选，不提供虚拟滚动或服务端分页。','renderItem 内不嵌套按钮、链接或输入；整行已是打开详情的按钮。'] }),
+  entry('DataListPage', 'recipe', 'recipes', '常规数据列表，文本搜索、单字段筛选、后台刷新 list search filter refreshing', { constraints: ['内存筛选，不提供虚拟滚动或服务端分页。','renderItem 内不嵌套按钮、链接或输入；整行已是打开详情的按钮。'] }),
   entry('DetailDrawer', 'recipe', 'recipes', '列表详情与局部编辑，带主题的右侧抽屉 overlay detail drawer', { constraints: ['受控 open 与 onOpenChange；业务负责内容与提交。'] }),
   ...['ResizablePanelGroup', 'ResizablePanel', 'ResizableHandle'].map(name => entry(name, 'layout', 'layout', '可拖动且支持键盘的可调整分栏 resizable panels split', {
     source: { name: 'shadcn/ui', revision: '0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4', license: 'MIT' },

@@ -380,7 +380,22 @@ export async function checkActionMenu({ page, skin, touch, card, click, popup, c
       assert(shifted, 'the command did not move across the pointer')
       await expect.poll(() => held(-1)).toBe(true)
       if (shift === 'popup') {
-        await popup.evaluate(el => el.style.removeProperty('translate'))
+        const restored = await popup.evaluate(async (el, glass) => {
+          el.style.removeProperty('translate')
+          if (glass) return true
+          // WebKit can replay the start scale for a single frame even
+          // after the row has already reached its resting size.
+          const row = el.querySelector('.eu-command')
+          const content = row.querySelector('.eu-command-content')
+          for (let i = 0; i < 4; i++) {
+            await new Promise(requestAnimationFrame)
+            const wash = parseFloat(getComputedStyle(row, '::before').scale) || 1
+            const ink = content.getBoundingClientRect().width / row.getBoundingClientRect().width
+            if (row.hasAttribute('data-held') || Math.min(ink, wash) < .998 || Math.abs(ink - wash) > .001) return false
+          }
+          return true
+        }, skin === 'glass')
+        assert(restored, 'returning menu must keep the released background, icon and text at rest')
         await expect.poll(() => rows.first().evaluate((el, point) =>
           el.contains(document.elementFromPoint(point.x, point.y)), { x, y })).toBe(true)
         assert(await held(-1), 'returning under the pointer must not rearm the command')

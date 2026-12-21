@@ -80,10 +80,13 @@
 .eu-command[data-destructive] { color:var(--eu-collection-error); }
 .eu-command[data-destructive] > .eu-command-content > span[aria-hidden],.eu-command:is([data-held],[data-focused]:where(:hover,[data-focus-visible])) > .eu-command-content > span[aria-hidden] { color:inherit; }
 .eu-command:is([data-held],[data-focused]:where(:hover,[data-focus-visible])):not([data-disabled])::before { background:var(--eu-nav-hover); }
-/* Keep the hit box fixed while the wash and content compress about one centre. */
+/* Keep the hit box fixed. One inherited value drives both faces so a
+   WebKit layer change cannot restart either scale on its final frame. */
+@property --eu-command-zoom { syntax:"<number>"; inherits:true; initial-value:1; }
 @scope (.eu-theme) to (.eu-glass-theme) {
+  .eu-command::before, .eu-command-content { scale:var(--eu-command-zoom,1); }
   .eu-command:is([data-held],[data-pressed][data-focus-visible]):not([data-disabled]) {
-    &::before, & > .eu-command-content { scale:.975; }
+    --eu-command-zoom:.975;
   }
 }
 
@@ -448,19 +451,19 @@
       transition:none;
     }
   }
-  .eu-command-content { transition:scale 130ms ease; }
+  .eu-command { transition:color 140ms ease, --eu-command-zoom 130ms ease; }
   .eu-command::before {
-    transition:background-color 135ms ease-out, box-shadow 135ms ease-out, outline-color 130ms ease, scale 130ms ease;
+    transition:background-color 135ms ease-out, box-shadow 135ms ease-out, outline-color 130ms ease;
   }
   /* A direct hand-off moves the wash. Leaving the list fades it in place. */
   .eu-commands:has(.eu-command[data-focused]:is(:hover,[data-focus-visible],[data-held])) .eu-command:not([data-focused],[data-held])::before {
-    transition-property:outline-color,scale;
+    transition-property:outline-color;
   }
   .eu-command:where([data-focused][data-follow]):where(:hover,[data-focus-visible],[data-held])::before {
-    transition-property:outline-color,scale;
+    transition-property:outline-color;
     animation:eu-command-follow 145ms cubic-bezier(.2,.7,.3,1);
   }
-  .eu-day > span::before, .eu-date-part::before, :is(.eu-command,.eu-command-content > span,.eu-data-table tbody tr,.eu-date-control,.eu-date-open > span,.eu-date-part,.eu-column-sort,.eu-column-sort svg,.eu-month-header button,.eu-month-options button) {
+  .eu-day > span::before, .eu-date-part::before, :is(.eu-command-content > span,.eu-data-table tbody tr,.eu-date-control,.eu-date-open > span,.eu-date-part,.eu-column-sort,.eu-column-sort svg,.eu-month-header button,.eu-month-options button) {
     transition:outline-color 130ms ease, background-color 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, rotate 180ms ease, scale 140ms ease;
   }
 }

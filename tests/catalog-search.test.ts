@@ -28,3 +28,9 @@ it.each([
 ])('find %j matches all terms in one entry', (terms, expected) => {
   expect(find(...terms)).toEqual(expected)
 })
+
+it('keeps entries discoverable by their pinned source revision', () => {
+  const pinned = entries.find(item => item.source.revision)
+  expect(pinned).toBeDefined()
+  expect(find(pinned!.source.revision!)).toContain(pinned!.name)
+})

@@ -4,6 +4,7 @@ import { memo, useId, type ReactNode } from 'react'
 import { ScrollArea } from '../components/scroll-area.js'
 import { Button, Drawer } from '../components/index.js'
 import { useThemeContainer } from '../theme.js'
+import { useDialogEntryEscape } from '../lib/overlay-input.js'
 import { cn } from '../lib/cn.js'
 
 export interface DetailDrawerProps {
@@ -36,8 +37,10 @@ const DetailPanel = memo(function DetailPanel({ title, description, children, fo
 /** Controlled HeroUI drawer. Its portal stays inside the nearest Ethen UI theme. */
 export function DetailDrawer({ open, onOpenChange, ...panel }: DetailDrawerProps) {
   const container = useThemeContainer()
+  // Keep the dialog's own ref available to HeroUI's drag handler.
+  const entryRef = useDialogEntryEscape(() => onOpenChange(false))
   return (
-    <Drawer.Backdrop isOpen={open} onOpenChange={onOpenChange} UNSTABLE_portalContainer={container ?? undefined} className="eu-detail-backdrop">
+    <Drawer.Backdrop ref={entryRef} isOpen={open} onOpenChange={onOpenChange} UNSTABLE_portalContainer={container ?? undefined} className="eu-detail-backdrop">
       <Drawer.Content placement="right">
         <DetailPanel {...panel} open={open} />
       </Drawer.Content>

@@ -14,7 +14,7 @@ const query = args.filter(arg => arg !== '--json').join(' ').toLocaleLowerCase()
 const labels = new Map(catalog.libraries.map(library => [library.id, library.label]))
 const matches = catalog.entries.filter(item => !query || matchesTerms(query, [
   item.name, item.library, item.category, item.status, item.import, item.useWhen, ...(item.keywords ?? []),
-  labels.get(item.library), item.api, item.source.name, item.source.version, item.source.license,
+  labels.get(item.library), item.api, item.source.name, item.source.version, item.source.revision, item.source.license,
   item.sourcePath, item.docs, item.upstreamDocs, ...item.styles, item.examplePath, item.example, ...(item.constraints ?? []),
 ]))
 if (json) console.log(JSON.stringify({ package: catalog.package, version: catalog.version, query, entries: matches }, null, 2))

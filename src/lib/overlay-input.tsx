@@ -79,9 +79,11 @@ function focusFor(shell: HTMLElement, HtmlElement: typeof HTMLElement) {
   return targets
 }
 
+type ResumeFocus = (shell: HTMLElement, previous?: HTMLElement) => HTMLElement | null
+
 // Keep the shell in place for the exit animation and hit testing. The controls
 // it contains can no longer accept a press or submit their old form.
-function watchExit(shell: HTMLElement) {
+function watchExit(shell: HTMLElement, resume?: ResumeFocus) {
   const doc = shell.ownerDocument
   const HtmlElement = doc.defaultView?.HTMLElement ?? HTMLElement
   const muted = new Set<HTMLElement>()
@@ -104,13 +106,23 @@ function watchExit(shell: HTMLElement) {
     for (const child of muted) child.inert = false
     muted.clear()
   }
+  // The focus scope can blur its active descendant in the same commit
+  // that marks the panel as exiting, before the observer can read it.
+  function remember(event: FocusEvent) {
+    if (shell.hasAttribute('data-exiting') && event.target instanceof HtmlElement && event.target !== shell) {
+      focus.previous ??= event.target
+    }
+  }
   function sync() {
     if (!shell.hasAttribute('data-exiting')) {
-      reset()
       const { previous } = focus
+      const reopening = muted.size > 0 || !!previous
+      reset()
       delete focus.previous
-      if (previous && shell.contains(previous) && (doc.activeElement === doc.body || doc.activeElement === shell)) {
-        previous.focus({ preventScroll: true })
+      const active = doc.activeElement
+      if (reopening && (active === doc.body || active === shell || active?.closest('[inert]'))) {
+        const target = resume ? resume(shell, previous) : previous
+        if (target && shell.contains(target)) target.focus({ preventScroll: true })
       }
       return
     }
@@ -137,11 +149,13 @@ function watchExit(shell: HTMLElement) {
       if (active !== shell && doc.activeElement === active) active.blur()
     }
   }
+  shell.addEventListener('focusout', remember)
   const observer = new MutationObserver(sync)
   observer.observe(shell, { attributes: true, attributeFilter: ['data-exiting'], childList: true })
   sync()
   return () => {
     observer.disconnect()
+    shell.removeEventListener('focusout', remember)
     releaseDetachedTransitions()
     // An outer dialog's delayed entry focus can run before the next-frame
     // focus restoration. Hand control back after detachment if it is still free.
@@ -158,6 +172,6 @@ function watchExit(shell: HTMLElement) {
   }
 }
 
-export function useOverlayInput<T extends HTMLElement>(ref?: Ref<T>) {
-  return useMemo(() => mergeRefs<T>(ref, node => node ? watchExit(node) : undefined), [ref])
+export function useOverlayInput<T extends HTMLElement>(ref?: Ref<T>, resume?: ResumeFocus) {
+  return useMemo(() => mergeRefs<T>(ref, node => node ? watchExit(node, resume) : undefined), [ref, resume])
 }

@@ -14,10 +14,11 @@ for (const [name, Menu, Trigger, Context] of [
 ] as const) describe(name + ' menu', () => {
   it.each([false, true])('waits for the replacement exit and respects reopening (%s)', async reopen => {
     const change = vi.fn()
-    const menu = (open: boolean) => <Menu label="文件操作" items={actions} trigger={<Trigger>文件</Trigger>}
+    const menu = (open: boolean, items = actions) => <Menu label="文件操作" items={items} trigger={<Trigger>文件</Trigger>}
       isOpen={open} onOpenChange={change} onAction={vi.fn()} />
     const view = render(menu(true))
     const popup = (await screen.findByRole('menu')).closest<HTMLElement>('.eu-collection-popup')!
+    act(() => screen.getByRole('menuitem', { name: '保存' }).focus())
     let cancel!: () => void, finish!: () => void
     const original = new Promise<void>((_, reject) => { cancel = () => reject(new Error('replaced')) })
     const replacement = new Promise<void>(resolve => { finish = resolve })
@@ -29,12 +30,14 @@ for (const [name, Menu, Trigger, Context] of [
     active = [replacement]
     await act(async () => cancel())
     expect(popup).toBeInTheDocument()
-    if (reopen) view.rerender(menu(true))
+    // A replacement menu cannot restore focus to the detached command.
+    if (reopen) view.rerender(menu(true, [{ id: 'share', label: '分享' }]))
     active = []
     await act(async () => finish())
     if (reopen) {
       expect(popup).not.toHaveAttribute('data-exiting')
       expect(screen.getByRole('menu').closest('.eu-collection-popup')).toBe(popup)
+      await waitFor(() => expect(screen.getByRole('menu')).toContainElement(document.activeElement as HTMLElement))
       view.rerender(menu(false))
     }
     await waitFor(() => expect(popup).not.toBeInTheDocument())

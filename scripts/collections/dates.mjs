@@ -489,6 +489,30 @@ export async function checkDates({ page, touch, card, click, popup, contained })
   else assert(parseFloat(distance) > 60, 'selection did not travel to the 16th')
   await expect(dates.locator('input[hidden][name=opening]')).toHaveValue('2026-12-16')
   await click(calendarIcon)
+  if (!touch) {
+    // Reuse the same portal before its exit completes. The opener becomes
+    // inert again, and this is not a fresh mount that will run autofocus.
+    await expect(selected).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    const next = popup.locator('.eu-day[tabindex="0"]')
+    await expect(next).toHaveText('17')
+    await popup.evaluate(async el => {
+      await Promise.allSettled(el.getAnimations().map(a => a.finished))
+      el.dataset.resuming = ''
+      el.style.setProperty('animation-duration', '5s', 'important')
+      el.style.setProperty('transition-duration', '5s', 'important')
+    })
+    await page.keyboard.press('Escape')
+    await expect(popup).toHaveAttribute('data-exiting')
+    await click(calendarIcon)
+    await expect(popup).toHaveAttribute('data-resuming')
+    await expect(next).toBeFocused()
+    await expect(next).toHaveText('17')
+    await popup.evaluate(el => {
+      el.style.removeProperty('animation-duration')
+      el.style.removeProperty('transition-duration')
+    })
+  }
   await page.keyboard.press('Escape')
   await expect(popup).toHaveCount(0)
   await expect(launch).toBeFocused()

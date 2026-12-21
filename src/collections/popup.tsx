@@ -42,12 +42,23 @@ function ExitGuard({ surface, recover }: { surface: RefObject<HTMLDivElement | n
   return null
 }
 
+// A controlled reopen can remove a command or recycle a day cell for a
+// different date. Prefer the current roving stop over its old DOM position.
+function resumeFocus(shell: HTMLElement, previous?: HTMLElement) {
+  if (previous && shell.contains(previous) && !previous.closest('[disabled], [inert], [aria-disabled=true]') &&
+      !previous.matches('.eu-day[tabindex="-1"]')) return previous
+  return shell.querySelector<HTMLElement>(
+    '.eu-command[tabindex="0"], .eu-month-options button[aria-pressed=true]:enabled, .eu-day-view:not([inert]) .eu-day[tabindex="0"]',
+  )
+    ?? shell.querySelector<HTMLElement>('.eu-commands, .eu-month-title')
+}
+
 export function CollectionPopup({ children, ...props }: Omit<PopoverProps, 'children'> & { children: React.ReactNode | ((exiting: boolean) => React.ReactNode) }) {
   // A rejected exit leaves the closed Popover mounted and the page
   // inert. Discard only that instance, preserving its trigger state.
   const [instance, recover] = useReducer((id: number) => id + 1, 0)
   const surface = useRef<HTMLDivElement>(null)
-  const ref = useOverlayInput(surface)
+  const ref = useOverlayInput(surface, resumeFocus)
   if (!usePortalReady()) return null
   return <Popover key={instance} placement="bottom start" offset={6} containerPadding={10} {...props} ref={ref}
     className="eu-collection-popup">

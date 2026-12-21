@@ -489,7 +489,7 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     rail.removeEventListener('pointercancel', finish)
     rail.removeEventListener('lostpointercapture', finish)
     rail.remove()
-    releaseDetachedTransitions(rail)
+    releaseDetachedTransitions()
     root.removeAttribute('data-eu-document-gap')
     root.removeAttribute('data-eu-document-rail')
   }

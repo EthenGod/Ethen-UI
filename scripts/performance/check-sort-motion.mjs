@@ -4,7 +4,7 @@ import { tableArgs } from './benchmark-args.mjs'
 import { median } from './renderer-metrics.mjs'
 import { sortPaint } from './sort-paint.mjs'
 import { installSortProbe } from './sort-response.mjs'
-import { bundleTable, mountTable, tableOptions } from './table-page.mjs'
+import { bundleTable, mountTable, tableOptions } from './consumer-page.mjs'
 
 // node scripts/performance/check-sort-motion.mjs OLD_DIST NEW_DIST [PAIRS=5] [ROWS=1000] [--style glass] [--paint]
 const { baseline, candidate, pairs, rows, style, values: { paint } } = tableArgs('motion')

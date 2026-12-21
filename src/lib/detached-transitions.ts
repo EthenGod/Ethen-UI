@@ -2,11 +2,15 @@ import { runAfterTransition } from '@react-aria/utils'
 
 // React Aria observes only the first cancelled transition on a removed
 // node. Ask its public helper to prune disconnected targets next frame.
-// Share the callback so pending transitions never retain the old subtree.
+// A page swap can retire many controls together. No DOM reference needed.
 const noop = () => {}
+let queued = false
 
-export function releaseDetachedTransitions(target: Element) {
-  if (typeof window.requestAnimationFrame === 'function') queueMicrotask(() => {
-    if (!target.isConnected) runAfterTransition(noop)
+export function releaseDetachedTransitions() {
+  if (queued || typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') return
+  queued = true
+  queueMicrotask(() => {
+    queued = false
+    runAfterTransition(noop)
   })
 }

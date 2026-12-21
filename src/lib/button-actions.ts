@@ -1,7 +1,8 @@
-import { useContext, type ContextType } from 'react'
+import { useContext, useLayoutEffect, type ContextType } from 'react'
 import { mergeProps, useEffectEvent } from '@react-aria/utils'
 import { ButtonContext, type ButtonProps } from 'react-aria-components/Button'
 import { DEFAULT_SLOT, useSlottedContext } from 'react-aria-components/slots'
+import { releaseDetachedTransitions } from './detached-transitions.js'
 import { formActions } from './form-activation.js'
 
 type Actions = Pick<ButtonProps, 'type' | 'slot' | 'render' | 'isPending' |
@@ -26,6 +27,7 @@ function useSlotActions(props: Actions) {
 // the current press handlers but keeps the synthetic click from keydown.
 // Let the release clean up focus and pressed state, even when busy.
 export function useButtonActions(props: Actions): { value: ContextType<typeof ButtonContext>; actions: Actions } {
+  useLayoutEffect(() => releaseDetachedTransitions, [])
   const { value, slot, actions } = useSlotActions(props)
   const type = props.type ?? slot?.type
   const busy = props.isPending ?? slot?.isPending

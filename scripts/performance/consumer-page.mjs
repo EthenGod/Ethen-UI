@@ -5,7 +5,7 @@ import { build } from 'vite'
 
 // Compile one consumer against each public bundle. Each measurement uses
 // the same fixture, browser routing, fonts and viewport.
-export async function bundleTable(dir) {
+export async function bundleConsumer(dir, input) {
   const { output } = await build({
     configFile: false, publicDir: false, logLevel: 'error',
     resolve: {
@@ -15,7 +15,7 @@ export async function bundleTable(dir) {
         { find: /^@ethengod\/ui$/, replacement: resolve(dir, 'index.js') },
       ],
     },
-    build: { write: false, rolldownOptions: { input: 'scripts/performance/table-fixture.tsx' } },
+    build: { write: false, rolldownOptions: { input } },
   })
   const entry = output.find(chunk => chunk.isEntry)
   return {
@@ -30,9 +30,7 @@ export async function bundleTable(dir) {
 
 const fonts = new Set(['NotoSansCJKsc-Regular.otf', 'open-sans-latin.woff2', 'noto-sans-mono-latin.woff2'])
 
-export const tableOptions = { colorScheme: 'dark', viewport: { width: 1221, height: 1000 } }
-
-export async function mountTable(page, files, style, rows, refresh = 'stable') {
+export async function mountConsumer(page, files, style, params) {
   await page.route('http://table.test/**', route => {
     const path = new URL(route.request().url()).pathname
     if (path.startsWith('/src/fonts/') && fonts.has(path.slice('/src/fonts/'.length))) {
@@ -42,7 +40,14 @@ export async function mountTable(page, files, style, rows, refresh = 'stable') {
     if (path === '/') return route.fulfill({ contentType: 'text/html', body: files[path](style) })
     return route.fulfill({ contentType: path.endsWith('.css') ? 'text/css' : 'text/javascript', body: files[path] })
   })
-  await page.goto('http://table.test/?style=' + style + '&rows=' + rows + '&refresh=' + refresh)
+  await page.goto('http://table.test/?' + new URLSearchParams({ style, ...params }))
+}
+
+export const tableOptions = { colorScheme: 'dark', viewport: { width: 1221, height: 1000 } }
+export const bundleTable = dir => bundleConsumer(dir, 'scripts/performance/table-fixture.tsx')
+
+export async function mountTable(page, files, style, rows, refresh = 'stable') {
+  await mountConsumer(page, files, style, { rows, refresh })
   await expect(page.locator('tbody tr')).toHaveCount(+rows)
   await page.evaluate(() => document.fonts.ready)
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium, expect } from '@playwright/test'
 import { tableArgs } from './benchmark-args.mjs'
-import { bundleTable, mountTable, tableOptions } from './table-page.mjs'
+import { bundleTable, mountTable, tableOptions } from './consumer-page.mjs'
 import { elapsedMs, median, rendererProbe } from './renderer-metrics.mjs'
 
 // Compare compiled public entry points with identical application code, React

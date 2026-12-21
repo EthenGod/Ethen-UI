@@ -142,7 +142,7 @@ function watchExit(shell: HTMLElement) {
   sync()
   return () => {
     observer.disconnect()
-    releaseDetachedTransitions(shell)
+    releaseDetachedTransitions()
     // An outer dialog's delayed entry focus can run before the next-frame
     // focus restoration. Hand control back after detachment if it is still free.
     const parentTrigger = focus.parent

@@ -9,6 +9,7 @@ import { DatePicker as AriaPicker, DateInput, DateSegment, FieldError, Group, La
 import { Dialog } from 'react-aria-components/Dialog'
 import { DateFieldStateContext, type DateSegmentProps } from 'react-aria-components/DateField'
 import { useWheelStep } from '../lib/wheel-step.js'
+import { releaseDetachedTransitions } from '../lib/detached-transitions.js'
 import { useStaticMotion } from '../lib/theme-motion.js'
 import { CivilCalendar, Days } from './date-grid.js'
 import { useDateValues } from './date-values.js'
@@ -230,6 +231,7 @@ export function Calendar({ label, locale = 'zh-CN', className = '', ...props }: 
 
 export function DatePicker({ label, locale = 'zh-CN', className = '', name, description, error,
   isRequired, isOpen, onOpenChange, ...props }: DatePickerProps) {
+  useLayoutEffect(() => releaseDetachedTransitions, [])
   const outsideTouch = useRef(false)
   const { displayLocale, dir, fields } = useDateValues(locale, props)
   return <I18nProvider locale={displayLocale}>

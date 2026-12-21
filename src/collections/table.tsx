@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react'
 import { TableBody } from './table-motion.js'
+import { releaseDetachedTransitions } from '../lib/detached-transitions.js'
 import { useStaticMotion } from '../lib/theme-motion.js'
 
 export interface DataColumn<Row> {
@@ -196,6 +197,9 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
       selectOnRowClick={selectOnRowClick} onToggle={toggleRow} />
     return { key, disabled, normal: item(false), checked: label === undefined ? null : item(true) }
   }), [records, getRowKey, getRowLabel, isRowDisabled, selectOnRowClick, toggleRow])
+  // A page can be replaced mid-check. Prune once per changed row set,
+  // never per checkbox or ordinary sort.
+  useLayoutEffect(() => releaseDetachedTransitions, [entries])
   const data = useMemo(() => {
     const order = direction === 1 ? indices?.ascending : indices?.descending
     return order ? order.map(i => entries[i]) : entries

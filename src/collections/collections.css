@@ -278,12 +278,13 @@
 .eu-calendar[data-folding] .eu-day-view { visibility:visible; }
 .eu-calendar[data-folding] .eu-month-options { position:relative; z-index:1; }
 .eu-calendar[data-folding] .eu-month-options button { background-color:transparent; transition:none; }
-.eu-month-departure {
-  position:absolute; inset:0; pointer-events:none; display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:1fr;
+.eu-month-departure { position:absolute; inset:0; pointer-events:none; }
+.eu-month-names,.eu-month-options {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:1fr;
 }
-.eu-month-departure span { display:grid; place-items:center; padding:4px; overflow-wrap:anywhere; text-align:center; line-height:1.15; animation:eu-month-away 105ms ease-in both; }
-@keyframes eu-month-away { to { opacity:0; } }
+.eu-month-names { position:absolute; inset:0; animation:eu-month-away 105ms ease-in both; }
+.eu-month-names span { padding:4px; }
+@keyframes eu-month-away { to { opacity:0; translate:0; } }
 .eu-month-edge {
   position:absolute; inset:0; opacity:0; background:var(--eu-wash);
 }
@@ -306,7 +307,7 @@
 .eu-month-options[data-moving] ~ .eu-month-departure .eu-month-edge { visibility:hidden; }
 .eu-month-options[data-moving] button { background-color:transparent; transition:none; }
 .eu-month-options {
-  position:relative; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:1fr;
+  position:relative;
   height:calc(var(--eu-month-height) + 26px);
 }
 .eu-month-options button {
@@ -314,8 +315,10 @@
 }
 /* Month ink and fill share a moving layer. The button and hit area stay put. */
 .eu-month-options span {
-  position:absolute; inset:0; display:grid; place-items:center; isolation:isolate; pointer-events:none;
-  min-width:0; overflow-wrap:anywhere; text-align:center; line-height:1.15;
+  position:absolute; inset:0; isolation:isolate; pointer-events:none;
+}
+.eu-month-options span,.eu-month-names span {
+  display:grid; place-items:center; min-width:0; overflow-wrap:anywhere; text-align:center; line-height:1.15;
 }
 .eu-month-options span::before {
   content:""; position:absolute; inset:0; border-radius:10px; z-index:-1;
@@ -323,8 +326,8 @@
 }
 .eu-month-options button[aria-pressed=true] span::before { opacity:1; }
 .eu-calendar[data-folding] .eu-month-options span::before { visibility:hidden; }
-.eu-month-options button[aria-pressed=true] { color:var(--eu-selected-text); font-weight:600; }
-.eu-month-header button:disabled,.eu-month-options button:disabled { cursor:default; opacity:.45; }
+.eu-month-options button[aria-pressed=true],.eu-month-names [data-selected] { color:var(--eu-selected-text); font-weight:600; }
+.eu-month-header button:disabled,.eu-month-options button:disabled,.eu-month-names [data-disabled] { cursor:default; opacity:.45; }
 @media (any-hover:hover) {
   .eu-month-header button:enabled:not([data-rac]):hover:not([data-eu-touch] *),
   .eu-month-options:not([data-moving]) button:enabled:hover:not([aria-pressed=true],[data-eu-touch] *) { background-color:var(--eu-nav-hover); }
@@ -336,7 +339,7 @@
   height:calc(var(--eu-month-height) / var(--eu-week-count)); position:relative; display:grid; place-items:center; border-radius:10px; cursor:pointer;
   isolation:isolate; outline:none;
 }
-.eu-day > span,.eu-month-options button { font-variant-numeric:lining-nums proportional-nums; }
+.eu-day > span,.eu-month-options button,.eu-month-names { font-variant-numeric:lining-nums proportional-nums; }
 .eu-day > span {
   position:absolute; inset:0; display:grid; place-items:center; isolation:isolate;
 }

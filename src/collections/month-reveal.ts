@@ -6,9 +6,25 @@ type Origin = {
   label: DOMRect
   cell: DOMRect
   inset: number
-  names: string[]
+  names?: HTMLDivElement
   cursor?: { rect: DOMRect; alpha: string }
   interrupted?: { edge: DOMRect; alpha: string; namesAlpha: string; clipPath: string; opacity: string }
+}
+
+// The outgoing labels share one fade. Keep their individual typography
+// and disabled opacity, and start an interrupted year slide where it was.
+function departingNames(button: HTMLButtonElement, offset?: string) {
+  const names = button.ownerDocument.createElement('div')
+  names.className = 'eu-month-names'
+  if (offset) names.style.translate = offset
+  for (const item of button.parentElement!.querySelectorAll('button')) {
+    const part = button.ownerDocument.createElement('span')
+    if (item !== button) part.textContent = item.textContent
+    if (item.disabled) part.dataset.disabled = ''
+    if (item.getAttribute('aria-pressed') === 'true') part.dataset.selected = ''
+    names.append(part)
+  }
+  return names
 }
 
 const centerX = (r: DOMRect) => r.left + r.width / 2
@@ -155,11 +171,9 @@ export function useMonthReveal(header: RefObject<HTMLElement | null>, choosing: 
     const layer = calendar.ownerDocument.createElement('div')
     layer.className = 'eu-month-departure'
     layer.setAttribute('aria-hidden', 'true')
-    for (const name of source.names) {
-      const part = calendar.ownerDocument.createElement('span')
-      part.textContent = name
-      layer.append(part)
-      if (interrupted) part.style.opacity = interrupted.namesAlpha
+    if (source.names) {
+      if (interrupted) source.names.style.opacity = interrupted.namesAlpha
+      layer.append(source.names)
     }
     const edge = calendar.ownerDocument.createElement('div')
     edge.className = 'eu-month-edge'
@@ -199,14 +213,15 @@ export function useMonthReveal(header: RefObject<HTMLElement | null>, choosing: 
     const edge = calendar.querySelector('.eu-month-edge')
     const cursor = calendar.querySelector('.eu-month-cursor')
     const sibling = button ? calendar.querySelector('.eu-month-options button:not([aria-pressed=true]) span')
-      : calendar.querySelector('.eu-month-departure span')
+      : calendar.querySelector('.eu-month-names')
+    const offset = button && sibling && calendar.dataset.paging === 'year' ? getComputedStyle(sibling).translate : undefined
     origin.current = {
       folding: !button,
       cursor: cursor ? { rect: cursor.getBoundingClientRect(), alpha: getComputedStyle(cursor).opacity } : undefined,
       label: label.getBoundingClientRect(),
       cell: (button ?? grid).getBoundingClientRect(),
       inset: button ? insetOf(button) : 0,
-      names: button ? Array.from(button.parentElement!.querySelectorAll('button'), item => item === button ? '' : item.textContent ?? '') : [],
+      names: button ? departingNames(button, offset) : undefined,
       interrupted: edge ? {
         namesAlpha: sibling ? getComputedStyle(sibling).opacity : '0',
         edge: edge.getBoundingClientRect(), alpha: getComputedStyle(edge).opacity,

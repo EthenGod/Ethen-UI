@@ -305,6 +305,11 @@ export async function checkDates({ page, touch, card, click, popup, contained })
     await expect(popup.locator('.eu-month-edge')).toHaveCount(0)
     await popup.evaluate((el, folding) => {
       el.reveal = null
+      const font = node => {
+        const style = getComputedStyle(node)
+        return [style.fontVariantNumeric, style.fontWeight, style.color].join('/')
+      }
+      const first = !folding && font(el.querySelector('.eu-month-options button span'))
       const observer = new MutationObserver(() => {
         const grid = el.querySelector('.eu-month-grid')
         if (!grid || !!grid.closest('[inert]') !== folding) return
@@ -313,6 +318,15 @@ export async function checkDates({ page, touch, card, click, popup, contained })
         if (!edge) { el.reveal = 'instant'; return }
         const label = el.querySelector(folding ? '.eu-month-options [aria-pressed=true] span' : '[data-part=month]')
         const moves = el.getAnimations({ subtree: true })
+        if (!folding) {
+          const names = el.querySelector('.eu-month-names')
+          const fades = moves.filter(move => move.animationName === 'eu-month-away')
+          if (!names || font(names.firstElementChild) !== first ||
+              fades.length !== 1 || fades[0].effect.target !== names) {
+            el.reveal = 'month names changed ink or split their fade'
+            return
+          }
+        }
         // The shared initial fade and ordinary paging must both be gone
         // before the first frame of a fold or unfold is presented.
         if (moves.some(move => ['eu-days-in', 'eu-date-arrive'].includes(move.animationName))) {

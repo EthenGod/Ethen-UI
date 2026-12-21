@@ -13,12 +13,47 @@
 | 全局聚焦搜索 | `SpotlightSearch` | `GlassSpotlightSearch` |
 | 下拉 | `SelectField items/value/onValueChange(string \| null)` | `GlassSelect` 内写 `option`，`value/onChange(event)` |
 | 开关 | `ToggleField isSelected/onChange(boolean)` | `GlassSwitch checked/onCheckedChange(boolean)` |
+| 操作菜单 | `ActionMenu`、`ContextMenu` | `GlassActionMenu`、`GlassContextMenu` |
+| 数据表格 | `DataTable` | `GlassDataTable` |
+| 日历与日期选择 | `Calendar`、`DatePicker` | `GlassCalendar`、`GlassDatePicker` |
 | 层级路径 | `Breadcrumb` | `GlassBreadcrumb` |
 | 分页导航 | `Pagination` | `GlassPagination` |
 | 按键提示 | `Kbd` | `GlassKbd` |
 | 字段禁用 | `isDisabled` | 原生 `disabled` |
 
 业务代码不依赖 `eu-*` 或 `dk-*` 内部选择器。需要调整布局时传 `className` 或包一层自己的容器。
+
+## 操作菜单
+
+用 `ActionMenu` 在同套 `Button` 上打开操作列表。把按钮元素传给 `trigger`，提供菜单的 `label`、`items` 和 `onAction(id)`。需要控制开关时传 `isOpen` 和 `onOpenChange`。只选一个表单值请用下拉选择。
+
+`ContextMenu` 包住操作对象，复用同一组动作。右键在指针旁打开，聚焦对象后按 Shift + F10、菜单键或 Enter 也可打开。保留可见的“更多”入口，触屏用户无需长按。上下键移动，Enter 执行，Escape 关闭并回焦。
+
+- `items` 为空时，按钮保留焦点但不打开菜单，右键沿用浏览器行为。打开后清空列表会关闭菜单并交还焦点。受控时请在 `onOpenChange(false)` 中同步关闭，否则 `isOpen` 仍为真时补回列表会再次展开。若要展示暂不可用的命令，可保留该项并设 `isDisabled`。
+- `ActionItem` 的 `id` 唯一且稳定，`label` 直接说明动作。可选 `icon`、`isDisabled`、`destructive`。删除等操作的确认与失败处理由宿主负责。
+- 展厅「操作菜单」可在照片与更多按钮间交替收藏、置顶。代码入口演示两个触发方式共享回调。
+
+## 数据表格
+
+有明确列、排序与跨行选择时用 `DataTable`。搜索与详情组成的列表页仍用 `DataListPage`。表格需要 `label`、`rows`、`columns` 和返回稳定字符串的 `getRowKey`，不能把排序后的行号当作标识。
+
+- 让 `render` 和 `compare` 保持纯函数。大表中可复用未变的 `rows` 与 `columns`，这样切换勾选时可跳过单元格生成和排序。数据或列配置更新时传入相应的新数组。
+- 每个 `DataColumn<Row>` 提供 `id`、`label`、`render(row)`，用 `align` 统一表头和内容对齐。名称与编号默认 `start`，计量值用 `end`，短状态或图标可用 `center`。
+- 每列可选 `maxWidth`，同时限制表头与值的内容行宽，数字按 CSS 像素计算，也可用 `'18em'` 等 CSS 长度。例如张数列设置 `align: 'end', maxWidth: '10ch'`。单元格内边距另计，表格仍可分配额外空间。长文本自动换行，给排序按钮、单位和自定义控件留足最小宽度。
+- 提供 `compare(a,b)` 才能点表头按升降序排序。只有当前排序列显示箭头。组件只排序传入的行，不修改原数组。每列可设 `defaultSortDirection`，默认 `'ascending'`。切入该列时采用此方向，再次点击反转。
+- 表格用 `defaultSort={{ column: 'size' }}` 指定初始列，沿用该列方向。显式传入 `direction` 只覆盖初始方向。省略 `defaultSort` 保持原顺序。受控时传 `sort` 和 `onSortChange`，格式为 `{ column: 'size', direction: 'descending' }`，清空传 `null`。
+- 传 `getRowLabel` 开启勾选，为每行提供可读名称。可选 `selectOnRowClick` 让普通单元格也能切换勾选，焦点停在该行复选框，Tab 可继续到下一控件。行内交互控件和拖选文字不触发勾选。用 `selectedKeys` 和 `onSelectionChange` 受控，或用 `defaultSelectedKeys` 初始化。部分勾选时表头显示空框，原生复选框保留 `indeterminate` 状态。表头全选仅改变当前传入且未被 `isRowDisabled` 禁用的行，保留其他页的选择。删除记录后由宿主移除失效键。无数据时用 `emptyContent` 定制提示。
+- 展厅「数据表格」初始按影集名称升序，切到张数时先降序。窄窗口只允许表格内部横向滚动。
+
+## 日历与日期选择
+
+`Calendar` 用于常驻月历，`DatePicker` 可直接键入或弹出同一月历。两者共用 `label`、`value` 与 `onChange`，或用 `defaultValue` 初始化。传有效的公历日期字符串 `YYYY-MM-DD`，清空用 `null`。无需转为 UTC 时间戳。`locale` 默认 `zh-CN`。可用日期为 `0001-01-01` 至 `9999-12-31`。界面按地区习惯显示年月日。当地历法无法表示指定日期或上下限时，保留语言和数字格式，改用公历显示。
+
+- `minValue`、`maxValue` 包含边界。`isDateUnavailable(date)` 可排除休息日。两者都支持 `isDisabled` 和 `isReadOnly`。
+- 表单用 `DatePicker` 的 `name`、`isRequired`、`description`、`error`，需要受控弹层时传 `isOpen` 与 `onOpenChange`。点击年月日分段直接编辑，点击框内斜杠、留白或日历图标可展开。方向键移动或调整日期分段，月历中 Enter 选取、Escape 关闭。
+- 日期框打开时改为 `isDisabled` 会收起日历，保留日期并通知一次 `onOpenChange(false)`。重新启用后，非受控弹层保持关闭，受控弹层跟随最新的 `isOpen`。
+- 悬停在年、月、日分段上滚动，上滚递增，下滚递减。悬停在月历标题上滚动，上滚看上月，下滚看下月。点击标题可按年浏览各月，用方向键移动、Enter 确认月份，Esc 返回。选择月份只定位日历，点选具体日期才更新字段。
+- 展厅「日历与日期选择」展开预览后可双向核对常驻月历和日期字段。外部 `value` 改到另一天时，月历和键盘落点一起跟进。仅重新渲染或清空日期时，保留手动浏览的位置。玻璃版导出及相应类型使用 `Glass` 前缀。
 
 ## 分页导航
 
@@ -36,7 +71,7 @@
 <GlassKbd>Enter</GlassKbd>
 ```
 
-以上两组片段分别放在 `Theme` 和 `GlassTheme` 内。完整的本地列表示例见 [PagedList](https://github.com/EthenGod/Ethen-UI/blob/fd3bcd33cf8a7b683172e8cc9d8f6df27006dac1/registry/paged-list.tsx)。安装包内的 `registry/items/ethen-ui-paged-list.json` 包含同一份源码。按宿主路由设置路径，服务端已分页时不要再次切片。
+以上两组片段分别放在 `Theme` 和 `GlassTheme` 内。完整的本地列表示例见 [PagedList](https://github.com/EthenGod/Ethen-UI/blob/f677da92f6a5e463b0c19ecfe1348b6ba2fc8601/registry/paged-list.tsx)。安装包内的 `registry/items/ethen-ui-paged-list.json` 包含同一份源码。按宿主路由设置路径，服务端已分页时不要再次切片。
 
 ## 两种聚焦搜索
 

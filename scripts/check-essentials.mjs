@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
+import { settledFrame } from './design-screenshot.mjs'
 
 // Exercise the public gallery, including the shared portal when both stylesheets load.
 export async function checkEssentials(browser, base, skin, touch = false) {
@@ -77,6 +78,9 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       await expect(trigger).toBeFocused()
     }
 
+    // The default tab list finishes scrolling its selected tab after the
+    // transition. Let it finish before jumping directly past the other cards.
+    if (!glass && !touch) await settledFrame(page)
     const region = card('scroll').getByRole('region', { name: '最近影集' })
     await center(region)
     await expect(region).toHaveAttribute('tabindex', '0')
@@ -114,13 +118,24 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     await expect(target).toHaveAttribute('aria-live', 'polite')
     await expect(toast.locator('.eu-toast-content')).toHaveCSS('opacity', '1')
     await withinViewport(toast)
-    const appearance = await toast.evaluate(el => ({
-      background: getComputedStyle(el).backgroundColor,
-      lens: getComputedStyle(el.querySelector('.eu-toast-surface') ?? el, '::before').backdropFilter,
-      animating: el.getAnimations().length,
-    }))
+    const appearance = await toast.evaluate(el => {
+      const surface = el.querySelector('.eu-toast-surface')
+      const material = CSS.supports('backdrop-filter: blur(1px)') &&
+        matchMedia('screen and (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce))').matches
+      return {
+        background: getComputedStyle(el).backgroundColor,
+        panel: surface && getComputedStyle(surface).backgroundColor,
+        opacity: surface && getComputedStyle(surface).opacity,
+        lens: getComputedStyle(surface ?? el, '::before').backdropFilter,
+        material, animating: el.getAnimations().length,
+      }
+    })
     assert.equal(appearance.background === 'rgba(0, 0, 0, 0)', glass, JSON.stringify(appearance))
-    assert.equal(appearance.lens !== 'none', glass, JSON.stringify(appearance))
+    assert.equal(appearance.lens !== 'none', glass && appearance.material, JSON.stringify(appearance))
+    if (glass) {
+      assert.equal(appearance.opacity, '1', JSON.stringify(appearance))
+      if (!appearance.material) assert.match(appearance.panel, /^rgb\(/, 'Opaque fallback for glass without a lens')
+    }
     if (touch) {
       assert.equal(appearance.animating, 0)
       await press(undo)
@@ -166,8 +181,13 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       await expect(trigger).toBeFocused()
       if (glass) {
         const exit = await page.evaluate(() => window.toastExit)
-        assert(exit && exit.root === '1' && exit.surface === '1', JSON.stringify(exit))
-        assert(exit.content > 0 && exit.content < 1 && Math.abs(exit.content - exit.lens) < .01, JSON.stringify(exit))
+        assert(exit && exit.root === '1' && exit.content > 0 && exit.content < 1, JSON.stringify(exit))
+        if (appearance.material) {
+          assert.equal(exit.surface, '1')
+          assert(Math.abs(exit.content - exit.lens) < .01, JSON.stringify(exit))
+        } else {
+          assert(Math.abs(exit.content - Number(exit.surface)) < .01, JSON.stringify(exit))
+        }
       }
     }
     await expect(page.locator('.eu-toast')).toHaveCount(0)

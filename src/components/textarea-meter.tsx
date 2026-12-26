@@ -1,7 +1,7 @@
 'use client'
 
 import { mergeRefs } from '@react-aria/utils'
-import { useEffect, useId, useMemo, useRef, useState, type ComponentPropsWithRef } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ComponentPropsWithRef, type CSSProperties } from 'react'
 import { digitShift, meterAdvance } from '../lib/digit-alignment.js'
 
 export type CounterMode = 'always' | 'warning'
@@ -74,9 +74,10 @@ export function useTextAreaMeter({ value, defaultValue, maxLength, ref, 'aria-de
   return {
     ref: inputRef, local,
     description: muted ? description : [description, id].filter(Boolean).join(' '),
-    meter: <span id={id} className="eu-textarea-meter" aria-hidden={muted || undefined} data-state={left <= 0 ? 'full' : ratio <= .1 ? 'low' : undefined} title={hint}>
+    meter: <span id={id} className="eu-textarea-meter" style={{ '--eu-meter-width': width + 'px' } as CSSProperties}
+      aria-hidden={muted || undefined} data-state={left <= 0 ? 'full' : ratio <= .1 ? 'low' : undefined} title={hint}>
       {/* The ring and text share one origin, even at fractional grid positions. */}
-      <svg aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" style={{ width }}>
+      <svg aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" width="32" height="32">
         <rect x="2" y="2" height="28" rx={radius} />
         <rect x="2" y="2" height="28" rx={radius} strokeLinecap="round" pathLength="100"
           strokeDasharray={`${100 * (1 - ratio)} ${100 * ratio}`} strokeDashoffset={start} opacity={ratio === 1 ? 0 : 1} />

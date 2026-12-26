@@ -54,8 +54,10 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     if (!touch) {
       await page.mouse.move(2, 2)
       await expect(grip).toHaveCSS('opacity', '0')
+      await expect(grip.locator('path')).toHaveCSS('stroke-width', '2.4px')
       await grip.hover()
       await expect(grip).toHaveCSS('opacity', '1')
+      await expect(grip.locator('path')).toHaveCSS('stroke-width', '3px')
       await expect(grip.locator('svg')).not.toHaveCSS('transform', 'none')
       const original = await field.boundingBox()
       for (const [name, cursor] of [['自由调整', 'nwse-resize'], ['仅调高度', 'ns-resize'], ['仅调宽度', 'ew-resize']]) {
@@ -119,15 +121,51 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     }
     const svg = meter.locator('svg')
     const fieldY = (await field.boundingBox()).y
+    const viewportX = (await svg.boundingBox()).x
     for (const [count, width] of [[99, 32], [100, 32], [999, 32], [1000, 44], [10000, 52], [999, 32]]) {
       await field.fill('岸'.repeat(80 + count))
       await expect(digits).toHaveText(String(count))
-      await expect(svg).toHaveCSS('width', width + 'px')
+      await expect(meter).toHaveCSS('width', width + 'px')
+      // The viewport must stay anchored through 999 ↔ 1000. A fractional
+      // animated viewport width used to round up just before the final frame.
+      await expect(svg).toHaveCSS('width', '32px')
       await expect(svg).toHaveCSS('height', '32px')
+      assert(Math.abs((await svg.boundingBox()).x - viewportX) < .1)
+      await expect.poll(() => meter.locator('rect').first().evaluate(r => Math.round(r.getBBox().width))).toBe(width - 4)
       assert(Math.abs((await field.boundingBox()).y - fieldY) < 1)
       assert(await digits.evaluate(g => [...g.children].every(n => new DOMMatrixReadOnly(getComputedStyle(n).transform).d === 1)))
     }
+    // Continuous, unbroken text used to move off the end as the box
+    // narrowed. Exercise the middle and the end including reduced motion.
+    await field.fill('a'.repeat(1080))
+    const long = await field.evaluate(async node => {
+      const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const range = () => node.scrollHeight - node.clientHeight
+      let mirrors = 0, moving = false, error = 0
+      const watch = new MutationObserver(records => {
+        for (const r of records) for (const n of r.addedNodes) if (n.classList?.contains('eu-textarea-flow')) mirrors++
+      })
+      watch.observe(node.parentElement, { childList: true })
+      for (const place of [1, .45]) {
+        node.scrollTop = Math.round(range() * place)
+        await frame()
+        const fraction = node.scrollTop / range()
+        for (const w of [160, 195, 173, 0]) {
+          node.style.width = w ? w + 'px' : ''
+          await frame()
+          error = Math.max(error, Math.abs(fraction * range() - node.scrollTop))
+          moving ||= node.getAnimations().some(a => a.id === 'eu-textarea-wrap')
+        }
+      }
+      watch.disconnect()
+      return { mirrors, error, moving, length: node.textLength }
+    })
+    assert.equal(long.mirrors, 0)
+    assert.equal(long.length, 1080)
+    assert(long.error <= 1, JSON.stringify(long))
+    assert.equal(long.moving, !touch)
     await field.fill('长文本\n'.repeat(20))
+    assert.equal(await field.evaluate(el => el.getAnimations().some(a => a.id === 'eu-textarea-wrap')), false)
     await expect(rail).toHaveAttribute('data-overflow')
     await expect(field).toHaveCSS('scrollbar-width', 'none')
     await expect(field).toHaveCSS('padding-inline-start', '16px')
@@ -145,7 +183,7 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     await press(button(card('notes'), '固定尺寸'))
     await field.focus()
     await expect(rail).toHaveCSS('pointer-events', 'auto')
-    await expect(rail.locator('span')).toHaveCSS('width', '5px')
+    await expect(rail.locator('span')).toHaveCSS('width', '3px')
     await field.evaluate(el => { el.scrollTop = 0 })
     await expect(rail.locator('span')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
     const track = await rail.boundingBox()
@@ -155,7 +193,7 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     else {
       await page.mouse.move(trackX, track.y + 5)
       await expect(rail).toHaveCSS('opacity', '1')
-      await expect(rail.locator('span')).toHaveCSS('width', '5px')
+      await expect(rail.locator('span')).toHaveCSS('width', '3px')
       await page.mouse.down()
       await page.mouse.move(trackX, trackY, { steps: 8 })
       await page.mouse.up()

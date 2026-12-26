@@ -4,6 +4,7 @@ import { useCallback, useLayoutEffect, useRef, type MouseEvent, type PointerEven
 import { useTextAreaReflow } from './textarea-reflow.js'
 
 export type ResizeMode = 'vertical' | 'horizontal' | 'both' | 'none'
+type ScrollAnchor = { width: number; height: number; length: number; progress: number | null; top: number }
 type Drag = {
   id: number; x: number; y: number
   start: number; factor: number; width: number; scaleX: number; resize: boolean
@@ -37,7 +38,8 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
   value: unknown
   children: ReactNode
 }) {
-  useTextAreaReflow(input, value)
+  const composing = useTextAreaReflow(input, value)
+  const viewport = useRef<ScrollAnchor | null>(null)
   const horizontal = resize === 'horizontal' || resize === 'both'
   const vertical = resize === 'vertical' || resize === 'both'
   const rail = useRef<HTMLSpanElement>(null)
@@ -52,16 +54,35 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
     const track = rail.current
     const handle = thumb.current
     if (!node || !track || !handle) return
-    const range = node.scrollHeight - node.clientHeight
+    const width = node.clientWidth
+    const height = node.clientHeight
+    const range = Math.max(0, node.scrollHeight - height)
+    const textLength = node.textLength
+    const last = viewport.current
+    const resized = last && (last.width !== width || last.height !== height)
+    // Keep the reader's place across line wrapping. Reuse the unrounded
+    // fraction until the user scrolls so repeated reversals don't drift.
+    let progress = range > 1 ? Math.min(1, Math.max(0, node.scrollTop / range)) : null
+    if (last && last.length === textLength && !composing.current && node.selectionStart === node.selectionEnd) {
+      if (resized) {
+        // Before the first overflow there is no scroll position. Follow a
+        // focused caret at the end, or start at the top for an idle field.
+        progress = last.progress ?? (range > 1 ? Number(node.matches(':focus') && node.selectionEnd === textLength) : null)
+        if (progress !== null && Math.abs(node.scrollTop - progress * range) > .5) node.scrollTop = progress * range
+      } else if (last.top === node.scrollTop && last.progress !== null && Math.abs(last.progress * range - node.scrollTop) < 1) {
+        progress = last.progress
+      }
+    }
+    viewport.current = { width, height, length: textLength, progress, top: node.scrollTop }
     const length = track.clientHeight
     const show = range > 1 && length > 0
     track.toggleAttribute('data-overflow', show)
     if (!show) return
-    const height = Math.min(length, Math.max(18, Math.round(length * node.clientHeight / node.scrollHeight)))
-    const top = Math.round(Math.min(1, Math.max(0, node.scrollTop / range)) * (length - height))
-    handle.style.height = height + 'px'
+    const size = Math.min(length, Math.max(18, Math.round(length * height / node.scrollHeight)))
+    const top = Math.round((progress ?? 0) * (length - size))
+    handle.style.height = size + 'px'
     handle.style.transform = 'translateY(' + top + 'px)'
-  }, [input])
+  }, [composing, input])
 
   useLayoutEffect(measure, [measure, value, resize])
   useLayoutEffect(() => {
@@ -197,7 +218,7 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
     </span>
     {resize !== 'none' && <span key={resize} className="eu-textarea-grip" onDoubleClick={resetSize} aria-hidden="true" data-eu-glass-static="" {...handlers}>
       <svg viewBox="0 0 16 16" width="16" height="16" fill="none">
-        <path d="M3.5 12.5A9 9 0 0 0 12.5 3.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+        <path d="M3.5 12.5A9 9 0 0 0 12.5 3.5" stroke="currentColor" strokeLinecap="round" />
       </svg>
     </span>}
   </span>

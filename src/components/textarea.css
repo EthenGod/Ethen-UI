@@ -9,6 +9,9 @@
 }
 .eu-textarea-meter {
   --eu-meter-ink: var(--eu-nav-tint);
+  --eu-meter-left: calc(32px - var(--eu-meter-width));
+  width: var(--eu-meter-width);
+  height: 32px;
   position: relative;
   display: inline-grid;
   place-items: center;
@@ -18,11 +21,17 @@
   color: var(--eu-glass-secondary-text, var(--eu-nav-muted));
   white-space: nowrap;
 }
-.eu-textarea-meter svg { display: block; height: 32px; }
-.eu-textarea-meter rect { width: calc(100% - 4px); }
+/* Keep the SVG origin still. Rounding the edge of a resizing viewport can
+   shift the entire counter by a device pixel on the last frame. */
+.eu-textarea-meter:dir(rtl) { --eu-meter-left: 0px; }
+.eu-textarea-meter svg { position: absolute; inset-inline-end: 0; top: 0; overflow: visible; }
+.eu-textarea-meter rect {
+  x: calc(var(--eu-meter-left) + 2px);
+  width: calc(var(--eu-meter-width) - 4px);
+}
 .eu-textarea-meter rect:first-child { opacity: .2; }
 .eu-textarea-meter rect + rect { color: var(--eu-meter-ink); }
-.eu-meter-digits { transform: translate(50%, 50%); transform-box: view-box; }
+.eu-meter-digits { transform: translate(calc(var(--eu-meter-left) + var(--eu-meter-width) / 2), 16px); }
 .eu-textarea-meter[data-state] { --eu-meter-ink: currentColor; }
 .eu-textarea-meter[data-state=low] { color: light-dark(#906300, #ffce59); }
 .eu-textarea-meter[data-state=full] { color: var(--eu-glass-error, var(--eu-field-error)); }
@@ -88,6 +97,7 @@
 .eu-textarea-frame[data-resize=both] .eu-textarea-grip { cursor: nwse-resize; }
 .eu-textarea-frame[data-resize=both]:dir(rtl) .eu-textarea-grip { cursor: nesw-resize; }
 .eu-textarea-grip svg { pointer-events: none; }
+.eu-textarea-grip path { stroke-width: 2.4; }
 .eu-textarea-grip:dir(rtl) svg { scale: -1 1; }
 .eu-textarea-frame > textarea:disabled ~ .eu-textarea-grip { display: none; }
 .eu-textarea-rail {
@@ -104,7 +114,7 @@
 .eu-textarea-rail > span {
   display: block;
   margin-inline: auto;
-  width: 5px;
+  width: 3px;
   background: currentColor;
   border-radius: 99px;
 }
@@ -112,8 +122,10 @@
 @media (any-hover: hover) {
   .eu-textarea-frame:hover .eu-textarea-grip { opacity: .72; }
   .eu-textarea-frame .eu-textarea-grip:hover { color: var(--eu-nav-tint); opacity: 1; }
+  .eu-textarea-grip:hover path { stroke-width: 3; }
   .eu-textarea-rail[data-overflow]:hover { --eu-rail-strength: 1; color: var(--eu-nav-text, var(--eu-grip-ink)); }
 }
+.eu-textarea-grip[data-dragging] path { stroke-width: 3; }
 .eu-textarea-frame .eu-textarea-grip[data-dragging] { color: var(--eu-nav-tint); opacity: 1; }
 .eu-textarea-rail[data-overflow][data-dragging] { --eu-rail-strength: 1; color: var(--eu-nav-tint); }
 .eu-textarea-frame:has(.eu-textarea-grip[data-dragging]) textarea { border-color: var(--eu-nav-tint); }
@@ -121,8 +133,10 @@
   :is(.eu-textarea-meter, .eu-textarea-frame):not(:where([data-reduce-motion=true] *, [data-eu-glass-reduced=true] *)) {
     transition: color 160ms ease-out, opacity 160ms ease-out;
     --eu-meter-motion: 170ms cubic-bezier(.2,.7,.25,1);
-    & > svg { transition: width var(--eu-meter-motion); }
-    & rect { transition: rx var(--eu-meter-motion), stroke-dasharray var(--eu-meter-motion),
+    &.eu-textarea-meter { transition: width var(--eu-meter-motion), color 160ms ease-out, opacity 160ms ease-out; }
+    & .eu-meter-digits { transition: transform var(--eu-meter-motion); }
+    & rect { transition: x var(--eu-meter-motion), width var(--eu-meter-motion),
+      rx var(--eu-meter-motion), stroke-dasharray var(--eu-meter-motion),
       stroke-dashoffset var(--eu-meter-motion), opacity 120ms ease-out, color 150ms ease-out; }
     & .eu-meter-digits text {
       transition: transform var(--eu-meter-motion), translate var(--eu-meter-motion), opacity var(--eu-meter-motion);
@@ -136,8 +150,9 @@
       @starting-style { opacity: .6; }
     }
     & :is(.eu-textarea-grip, .eu-textarea-rail) { transition: opacity 160ms ease-out, color 160ms ease-out; }
+    & .eu-textarea-grip path { transition: stroke-width 150ms ease-out; }
     & .eu-textarea-grip svg { transition: transform 200ms cubic-bezier(.2,.75,.25,1); }
-    & .eu-textarea-grip:is(:hover, [data-dragging]) svg { transform: scale(1.14); }
+    & .eu-textarea-grip:is(:hover, [data-dragging]) svg { transform: scale(1.06); }
     & .eu-textarea-rail:is(:hover, [data-scrolling], [data-dragging]) { transition-duration: 90ms; }
   }
 }

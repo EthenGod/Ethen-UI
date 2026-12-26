@@ -62,20 +62,22 @@ for (const glass of [false, true]) describe(glass ? 'glass text limit' : 'defaul
     </form>)
     const input = screen.getByRole('textbox')
     const svg = document.querySelector<SVGSVGElement>('.eu-textarea-meter svg')!
+    const width = () => svg.parentElement!.style.getPropertyValue('--eu-meter-width')
+    expect(svg).toHaveAttribute('width', '32')
     const units = svg.querySelector('text:last-child')
     const track = svg.querySelector('rect')!
-    expect(svg.style.width).toBe('44px')
+    expect(width()).toBe('44px')
     expect(track).toHaveAttribute('rx', '9')
     for (const length of [1, 900, 901, 2000, 11000, 1999]) {
       fireEvent.input(input, { target: { value: '海'.repeat(length) } })
       const count = Math.abs(length - 1000)
       expect(svg).toHaveTextContent(String(count))
-      expect(svg.style.width).toBe(count < 1000 ? '32px' : count < 10000 ? '44px' : '52px')
+      expect(width()).toBe(count < 1000 ? '32px' : count < 10000 ? '44px' : '52px')
       expect(track).toHaveAttribute('rx', count < 1000 ? '14' : '9')
       expect(svg.querySelector('text:last-child')).toBe(units)
     }
     await act(async () => screen.getByRole<HTMLFormElement>('form').reset())
-    expect(svg.style.width).toBe('44px')
+    expect(width()).toBe('44px')
     expect(input).toHaveAccessibleDescription('还可输入 1000 个字')
   })
 

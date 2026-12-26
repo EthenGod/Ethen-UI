@@ -190,6 +190,30 @@ for (const [name, Table] of [
     expect(screen.getByLabelText('选择a')).not.toBeChecked()
   })
 
+  it('clears the header mixed state and keeps check marks mounted across page updates', () => {
+    const table = (keys: string[]) => <Table {...props} getRowLabel={props.getRowKey} selectedKeys={keys} />
+    const remote = ['1', '2', '3', '4']
+    const { rerender } = render(table([...remote, 'b']))
+    const all = screen.getByLabelText('选择全部可用行')
+    const b = screen.getByLabelText('选择b')
+    const mark = b.nextElementSibling
+    expect(all).toBePartiallyChecked()
+    rerender(table([...remote, 'a']))
+    expect(b).not.toBeChecked()
+    expect(screen.getByLabelText('选择a')).toBeChecked()
+    expect(all).toBePartiallyChecked()
+    rerender(table([...remote, 'a', 'b', 'c']))
+    expect(all).not.toBePartiallyChecked()
+    expect(all).toBeChecked()
+    expect(b).toBeChecked()
+    rerender(table(['b']))
+    expect(all).toBePartiallyChecked()
+    rerender(table(remote))
+    expect(all).not.toBePartiallyChecked()
+    expect(all).not.toBeChecked()
+    expect(b.nextElementSibling).toBe(mark)
+  })
+
   it('reuses a stable sort and cell content while following the latest selection handler', () => {
     const compare = vi.fn(columns[1].compare!)
     const cell = vi.fn(columns[1].render)
@@ -240,6 +264,26 @@ for (const [name, Table] of [
     rerender(table(selected, current))
     expect(a).not.toBeChecked()
     expect(b).toBeChecked()
+  })
+
+  it('applies a changed comparator to identical cells and preserves keyed controls across a refresh', () => {
+    const table = (sign: number, selectable = false) => <Table {...props}
+      rows={records.map(row => ({ ...row }))} columns={[columns[0], { ...columns[1],
+        compare: (a, b) => sign * (a.n - b.n) }]}
+      getRowLabel={props.getRowKey} defaultSort={{ column: 'count' }} selectOnRowClick={selectable} />
+    const { container, rerender } = render(table(1))
+    const a = screen.getByLabelText('选择a')
+    fireEvent.click(a)
+    expect(container.querySelector('tbody tr')!.textContent).toBe('b1')
+    rerender(table(1))
+    rerender(table(-1))
+    expect(container.querySelector('tbody tr')).toContainElement(a)
+    expect(a).toBeChecked()
+    fireEvent.click(screen.getByText('a'))
+    expect(a).toBeChecked()
+    rerender(table(-1, true))
+    fireEvent.click(screen.getByText('a'))
+    expect(a).not.toBeChecked()
   })
 
   it('dispatches a nested layout activation through the new selection callback', () => {

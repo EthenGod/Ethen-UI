@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffectEvent } from '@react-aria/utils'
-import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react'
+import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { TableBody } from './table-motion.js'
 import { releaseDetachedTransitions } from '../lib/detached-transitions.js'
 import { useStaticMotion } from '../lib/theme-motion.js'
@@ -54,24 +54,34 @@ function initialDirection<Row>(column: DataColumn<Row>) {
   return column.defaultSortDirection ?? (column.isQuantity ? 'descending' : 'ascending')
 }
 
+// Only the header can be mixed. Leave row controls alone during bulk
+// changes and let CSS animate their existing check marks.
+function markMixed(input: HTMLInputElement | null) {
+  if (!input) return
+  input.indeterminate = true
+  return () => { input.indeterminate = false }
+}
+
+const checkMark = <span aria-hidden="true">
+  <svg viewBox="0 0 14 14" width="12" height="12" fill="none" stroke="currentColor"
+    strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M2 7 5.25 10.25 12 3.5" pathLength="1" />
+  </svg>
+</span>
+
 function Selection({ label, checked, disabled, onChange }: {
   label: string; checked: boolean | 'mixed'; disabled: boolean; onChange: () => void
 }) {
   return <label className="eu-row-check">
     <input type="checkbox" aria-label={label} checked={checked === true} disabled={disabled}
-      ref={el => { if (el) el.indeterminate = checked === 'mixed' }}
+      ref={checked === 'mixed' ? markMixed : undefined}
       onChange={event => {
         // The browser clears indeterminate before firing change. A controlled
         // parent may decline this request without committing another render.
         if (checked === 'mixed') event.currentTarget.indeterminate = true
         onChange()
       }} />
-    <span aria-hidden="true">
-      <svg viewBox="0 0 14 14" width="12" height="12" fill="none" stroke="currentColor"
-        strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M2 7 5.25 10.25 12 3.5" pathLength="1" />
-      </svg>
-    </span>
+    {checkMark}
   </label>
 }
 
@@ -90,12 +100,15 @@ function renderCell({ id, align, maxWidth, content }: CellValue) {
   </td>
 }
 
-type RowProps = {
+type RowData = {
   cells: CellValue[]
   rowKey: string
   label?: string
-  selected: boolean
   disabled: boolean
+}
+
+type RowProps = RowData & {
+  selected: boolean
   selectOnRowClick: boolean
   onToggle: (key: string) => void
 }
@@ -103,9 +116,8 @@ type RowProps = {
 // A controlled selection can arrive with a fresh row or column array.
 // Compare the new render results, never mutable source records or labels
 // alone. A new React element must commit even if its text looks identical.
-function equalRow(a: RowProps, b: RowProps) {
-  if (a.rowKey !== b.rowKey || a.label !== b.label || a.selected !== b.selected ||
-      a.disabled !== b.disabled || a.selectOnRowClick !== b.selectOnRowClick || a.onToggle !== b.onToggle) return false
+function equalRecord(a: RowData, b: RowData) {
+  if (a.rowKey !== b.rowKey || a.label !== b.label || a.disabled !== b.disabled) return false
   return a.cells === b.cells || (a.cells.length === b.cells.length && a.cells.every((cell, i) => {
     const next = b.cells[i]
     return cell.id === next.id && cell.align === next.align && cell.maxWidth === next.maxWidth &&
@@ -113,18 +125,23 @@ function equalRow(a: RowProps, b: RowProps) {
   }))
 }
 
+function sameRows(a: RowData[], b: RowData[]) {
+  return a === b || (a.length === b.length && a.every((row, i) => equalRecord(row, b[i])))
+}
+
 type TableLayout = {
   className: string
   headings: readonly { label: string; sortable: boolean }[]
-  data: readonly { normal: ReactElement<RowProps> }[]
+  data: RowData[]
+  selectOnRowClick: boolean
 }
 
 // Screen-distance hints are safe when a parent has recreated the same
 // rows and headings. Include disabled rows, which still take up space.
 function sameLayout(a: TableLayout, b: TableLayout) {
-  if (a.className !== b.className || a.data.length !== b.data.length || a.headings.length !== b.headings.length) return false
+  if (a.className !== b.className || a.selectOnRowClick !== b.selectOnRowClick || a.headings.length !== b.headings.length) return false
   return a.headings.every((col, i) => col.label === b.headings[i].label && col.sortable === b.headings[i].sortable) &&
-    (a.data === b.data || a.data.every(({ normal }, i) => equalRow(normal.props, b.data[i].normal.props)))
+    sameRows(a.data, b.data)
 }
 
 const DataRow = memo(function DataRow({ cells, rowKey, label, selected, disabled, selectOnRowClick, onToggle }: RowProps) {
@@ -148,7 +165,46 @@ const DataRow = memo(function DataRow({ cells, rowKey, label, selected, disabled
       disabled={disabled} onChange={() => onToggle(rowKey)} /></td>}
     {content}
   </tr>
-}, equalRow)
+}, (a, b) => a.selected === b.selected && a.selectOnRowClick === b.selectOnRowClick &&
+  a.onToggle === b.onToggle && equalRecord(a, b))
+
+type RowsProps = Pick<RowProps, 'selectOnRowClick' | 'onToggle'> & {
+  entries: RowData[]
+  sequence?: number[]
+  selected: ReadonlySet<string>
+}
+
+function sameSequence(a?: number[], b?: number[]) {
+  return a === b || (a != null && b != null && a.length === b.length && a.every((value, i) => value === b[i]))
+}
+
+// An unrelated host edit should not have to reconcile a thousand keyed
+// children. Compare our own snapshots, including the actual selected keys.
+const TableRows = memo(function TableRows({ entries, sequence, selected, selectOnRowClick, onToggle }: RowsProps) {
+  // Both selection variants share cells and a key. Keep them in source
+  // order so changing sort direction only permutes existing elements.
+  const variants = useMemo(() => entries.map(row => {
+    const item = (checked: boolean) => <DataRow key={row.rowKey} {...row} selected={checked}
+      selectOnRowClick={selectOnRowClick} onToggle={onToggle} />
+    return { normal: item(false), checked: row.label === undefined ? null : item(true) }
+  }), [entries, selectOnRowClick, onToggle])
+  useLayoutEffect(() => releaseDetachedTransitions, [entries])
+  return entries.map((_, index) => {
+    const i = sequence?.[index] ?? index
+    const { normal, checked } = variants[i]
+    return checked && selected.has(entries[i].rowKey) ? checked : normal
+  })
+}, (a, b) => {
+  if (a.onToggle !== b.onToggle || a.selectOnRowClick !== b.selectOnRowClick ||
+      a.selected.size !== b.selected.size || !sameSequence(a.sequence, b.sequence)) return false
+  if (a.selected.size > a.entries.length) {
+    // Selections from other pages can dwarf the current page.
+    for (const { rowKey } of a.entries) if (a.selected.has(rowKey) !== b.selected.has(rowKey)) return false
+  } else {
+    for (const key of a.selected) if (!b.selected.has(key)) return false
+  }
+  return sameRows(a.entries, b.entries)
+})
 
 export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultSort, onSortChange,
   getRowLabel, selectOnRowClick = false, selectedKeys, defaultSelectedKeys, onSelectionChange, isRowDisabled,
@@ -204,27 +260,14 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
   // Keep row props stable even when a controlled parent replaces its callback.
   // Events read only the most recently committed selection.
   const toggleRow = useEffectEvent((key: string) => toggle([key], selected.has(key)))
-  // Reuse unchanged row elements across selection changes. Both variants
-  // share the same cells and key, so only one subtree is ever mounted.
-  const entries = useMemo(() => records.map(({ row, cells }) => {
-    const key = getRowKey(row)
-    const label = getRowLabel?.(row)
-    const disabled = !!isRowDisabled?.(row)
-    const item = (checked: boolean) => <DataRow key={key} rowKey={key} cells={cells}
-      label={label} disabled={disabled} selected={checked}
-      selectOnRowClick={selectOnRowClick} onToggle={toggleRow} />
-    return { key, disabled, normal: item(false), checked: label === undefined ? null : item(true) }
-  }), [records, getRowKey, getRowLabel, isRowDisabled, selectOnRowClick, toggleRow])
-  // A page can be replaced mid-check. Prune once per changed row set,
-  // never per checkbox or ordinary sort.
-  useLayoutEffect(() => releaseDetachedTransitions, [entries])
-  const data = useMemo(() => {
-    const order = direction === 1 ? indices?.ascending : indices?.descending
-    return order ? order.map(i => entries[i]) : entries
-  }, [direction, indices, entries])
+  const entries = useMemo(() => records.map(({ row, cells }) => ({
+    rowKey: getRowKey(row), label: getRowLabel?.(row), disabled: !!isRowDisabled?.(row), cells,
+  })), [records, getRowKey, getRowLabel, isRowDisabled])
+  const sequence = direction === 1 ? indices?.ascending : indices?.descending
+  const data = useMemo(() => sequence ? sequence.map(i => entries[i]) : entries, [sequence, entries])
   // Keep heading values rather than references to consumer-owned columns.
   const headings = columns.map(({ label, compare }) => ({ label, sortable: !!compare }))
-  const eligible = useMemo(() => getRowLabel ? data.filter(item => !item.disabled).map(item => item.key) : [],
+  const eligible = useMemo(() => getRowLabel ? data.filter(item => !item.disabled).map(item => item.rowKey) : [],
     [data, getRowLabel])
   let count = 0
   for (const key of eligible) if (selected.has(key)) count++
@@ -281,10 +324,11 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
           </th>
         })}
       </tr></thead>
-      <TableBody reduced={reduced} layout={{ className, headings, data }} sameLayout={sameLayout} selectedCount={count}
+      <TableBody reduced={reduced} layout={{ className, headings, data, selectOnRowClick }} sameLayout={sameLayout} selectedCount={count}
         column={compare ? order?.column : undefined} direction={compare ? order?.direction : undefined}>
-        {data.map(({ key, normal, checked }) => checked && selected.has(key) ? checked : normal)}
-        {!data.length && <tr><td className="eu-table-empty" colSpan={columns.length + Number(!!getRowLabel)}>{emptyContent}</td></tr>}
+        {data.length ? <TableRows entries={entries} sequence={sequence} selected={selected}
+          selectOnRowClick={selectOnRowClick} onToggle={toggleRow} /> :
+          <tr><td className="eu-table-empty" colSpan={columns.length + Number(!!getRowLabel)}>{emptyContent}</td></tr>}
       </TableBody>
     </table>
   </div>

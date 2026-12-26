@@ -2,20 +2,28 @@ import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 import { tableArgs } from './benchmark-args.mjs'
 import { bundleTable, compareConsumers, mountTable, tableOptions } from './consumer-page.mjs'
-import { elapsedMs, rendererProbe } from './renderer-metrics.mjs'
+import { elapsedMs, median, rendererProbe } from './renderer-metrics.mjs'
 
 // Compare compiled public entry points with identical application code, React
 // and Chromium. No fixture, counters or dependencies are added to the gallery.
-// node scripts/performance/check-table.mjs OLD_DIST NEW_DIST [PAIRS=5] [ROWS=1000] [--style glass] [--fresh-browser] [--bulk|--edit] [--refresh rows|columns]
+// node scripts/performance/check-table.mjs OLD_DIST NEW_DIST [PAIRS=5] [ROWS=1000] [--style glass] [--fresh-browser] [--bulk|--edit [--outer-theme]] [--refresh rows|columns]
 const { baseline, candidate, pairs, rows, style, values } = tableArgs('renderer')
 const styles = style === undefined ? ['default', 'glass'] : [style]
 const isolate = values['fresh-browser']
 const versions = { baseline: await bundleTable(baseline), candidate: await bundleTable(candidate) }
+
+// Measure from the controlled callback to the parent layout effect after
+// React commits the table, independent of runner waits and frame cadence.
+function commitTimes(samples) {
+  return { medianCommitMs: median(samples), totalCommitMs: samples.reduce((a, b) => a + b, 0) }
+}
 async function run(browser, files, style) {
   const page = await browser.newPage(tableOptions)
   try {
     const metrics = await rendererProbe(page)
-    await mountTable(page, files, style, rows, values.refresh, values.edit)
+    await mountTable(page, files, style, rows, {
+      refresh: values.refresh, edit: values.edit, outerTheme: values['outer-theme'],
+    })
     const checkbox = page.locator(values.bulk ? 'thead input' : 'tbody input').first()
     const field = page.getByRole('textbox', { name: '草稿' })
     if (values.edit) await field.focus()
@@ -28,8 +36,11 @@ async function run(browser, files, style) {
       await page.waitForTimeout(values.bulk ? 600 : 420)
       const after = await metrics()
       const end = await page.evaluate(() => window.stats)
+      const selection = end.selectionDurations.slice(start.selectionDurations.length)
+      assert.equal(selection.length, end.changes - start.changes, 'each selection must commit')
       return {
         ...elapsedMs(before, after),
+        ...(selection.length ? commitTimes(selection) : {}),
         renders: end.renders - start.renders, comparisons: end.comparisons - start.comparisons,
       }
     }
@@ -45,7 +56,8 @@ async function run(browser, files, style) {
       const stats = await page.evaluate(() => window.stats)
       assert.equal(stats.changes, 1)
       assert.equal(stats.draft, text, 'a memoized row must call the latest handler')
-      return { edit }
+      assert.equal(stats.durations.length, text.length)
+      return { edit: { ...edit, ...commitTimes(stats.durations) } }
     }
     if (values.bulk) {
       const actions = ['selectAll', 'clearAll', 'reselectAll']
@@ -86,7 +98,7 @@ async function run(browser, files, style) {
   } finally { await page.close() }
 }
 const result = await compareConsumers({ versions, styles, pairs, isolate, run })
-console.log(JSON.stringify({ ...result, rows, refresh: values.refresh,
-  units: values.edit ? 'renderer ms and callback counts, 30 keystrokes in a sibling controlled field' :
-    values.bulk ? 'renderer ms and callback counts, each action = one header toggle' :
-    'renderer ms and callback counts, repeat = six toggles' }, null, 2))
+console.log(JSON.stringify({ ...result, rows, refresh: values.refresh, outerTheme: values['outer-theme'],
+  units: 'renderer ms, controlled callback to parent layout effect ms, and callback counts',
+  workload: values.edit ? '30 keystrokes in a sibling controlled field' :
+    values.bulk ? 'each action = one header toggle' : 'repeat = six toggles' }, null, 2))

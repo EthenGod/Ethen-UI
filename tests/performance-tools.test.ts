@@ -25,6 +25,9 @@ describe('performance comparisons', () => {
     expect(tableArgs('renderer', [...pair, '--bulk', '--refresh', 'rows'])).toMatchObject({
       style: undefined, values: { bulk: true, refresh: 'rows' },
     })
+    expect(tableArgs('renderer', [...pair, '--edit', '--outer-theme'])).toMatchObject({
+      values: { edit: true, 'outer-theme': true },
+    })
     expect(tableArgs('renderer', [...pair, '--edit', '--refresh', 'columns'])).toMatchObject({
       values: { edit: true, bulk: false, refresh: 'columns' },
     })
@@ -36,6 +39,7 @@ describe('performance comparisons', () => {
     expect(() => comparisonArgs({}, [...pair, '9007199254740992'])).toThrow()
     expect(() => tableArgs('renderer', [...pair, '1', '120', 'glass'])).toThrow()
     expect(() => tableArgs('renderer', [...pair, '--bulk', '--edit'])).toThrow()
+    expect(() => tableArgs('renderer', [...pair, '--outer-theme'])).toThrow()
     expect(() => tableArgs('motion', [...pair, '--edit'])).toThrow()
     expect(() => tableArgs('motion', [...pair, '--pait'])).toThrow()
     expect(() => tableArgs('motion', [...pair, '1', '120', 'glass', '--style', 'default'])).toThrow()

@@ -267,7 +267,10 @@ async function glassForms(page) {
     await page.keyboard.press('Escape')
     for(const id of ['fields','select','switch','slider','segmented']) {
       const card=page.locator('[data-component="glass-'+id+'"] .eu-lg-content')
-      await textContrast(page,card,prefix+id,sel)
+      // The gallery hides its legend. Verify all three painted labels.
+      const segments = '.eu-glass-segment-label > span'
+      if (id === 'segmented') await textContrast(page,card,prefix+id,segments,{ required: { [segments]: 3 } })
+      else await textContrast(page,card,prefix+id,sel)
     }
     for(const [id,button] of [['dialog','新建项目'],['sheet','打开侧边面板']]) {
       const trigger=page.locator('[data-component="glass-'+id+'"]').getByRole('button',{name:button,exact:true})

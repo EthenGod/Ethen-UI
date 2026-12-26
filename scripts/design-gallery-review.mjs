@@ -152,6 +152,10 @@ try {
   }
   assert.deepEqual(errors, [])
   if (phase === 'after') {
+    for (const [name, size] of [['profileName', 21], ['tearoffDay', 28]]) {
+      const values = typography.flatMap(frame => frame.specimens[name])
+      assert(values.length && values.every(value => value === size), name + ' must be ' + size + 'px')
+    }
     const missed = typography.filter(({ sizes, clipped, pageOverflow }) =>
       Object.keys(sizes).some(n => !interfaceFontSizes.includes(Number(n))) || clipped.length || pageOverflow > 1)
     assert.equal(missed.length, 0, 'Review the recorded typography and bounds for: ' + missed.slice(0, 8).map(m => m.name).join(', '))

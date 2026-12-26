@@ -36,7 +36,7 @@
   }
   /* A sibling's wrapped error must not stretch the label, control or help rows. */
   .dk-field { align-content: start; }
-  .dk-field textarea { resize: vertical; line-height: 1.5; scrollbar-width: thin; }
+  .dk-field textarea { line-height: 1.5; }
   .eu-glass-checkbox {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -48,12 +48,11 @@
   }
   /* The input follows the visible square. Keep the table's independent row hit areas. */
   .eu-glass-checkbox .eu-row-check, .eu-glass-checkbox .eu-row-check > span {
-    width: max(24px, 1.5rem);
-    height: max(24px, 1.5rem);
-    border-radius: 6px;
+    width: max(18px, 1.125rem);
+    height: max(18px, 1.125rem);
+    border-radius: 5px;
   }
   .eu-glass-checkbox .eu-row-check input { border-radius: inherit; }
-  .eu-glass-checkbox .eu-row-check svg { width: 15px; height: 15px; }
   .eu-glass-checkbox .dk-error { font-size: var(--dk-caption); }
   .eu-glass-checkbox:has(:disabled) > div { color: var(--dk-muted); cursor: default; }
   .eu-glass-checkbox input[aria-invalid] + span { border-color: var(--eu-glass-error); }
@@ -71,7 +70,7 @@
     border-color: var(--dk-field-ring);
   }
   .dk-field :is(.dk-muted, .dk-error) { font-size: var(--dk-caption); line-height: 1.45; overflow-wrap: anywhere; }
-  .dk-field > :is(.dk-muted, input[readonly], textarea[readonly]) {
+  .dk-field :is(.dk-muted, input[readonly], textarea[readonly]) {
     color: color-mix(in srgb, var(--dk-muted) 84%, var(--dk-text));
   }
 
@@ -79,7 +78,7 @@
      material colors alone so the blur, tint and hover wash stay the same. */
   .dk-range > output, .dk-segments > button, .dk-tab-list > .eu-glass-tab,
   .dk-button[data-variant='ghost'] { color: var(--eu-glass-secondary-text); }
-  :scope[data-dk-mode='light'] .dk-field > :is(.dk-muted, input[readonly], textarea[readonly]) { color: var(--eu-glass-secondary-text); }
+  :scope[data-dk-mode='light'] .dk-field :is(.dk-muted, input[readonly], textarea[readonly]) { color: var(--eu-glass-secondary-text); }
   :scope[data-dk-mode='light'] :is(.dk-segments,.dk-tab-list) { --dk-glass-selected-text: color-mix(in srgb, var(--dk-accent) 74%, black); }
   :scope[data-dk-mode='dark'] :is(.dk-segments,.dk-tab-list) { --dk-glass-selected-text: color-mix(in srgb, var(--dk-accent) 78%, white); }
 
@@ -502,11 +501,7 @@
     --eu-glass-secondary-text: var(--eu-glass-overlay-secondary);
   }
   .eu-toast > .eu-toast-surface {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    border-radius: inherit;
-    transition: none;
+    transition: var(--eu-toast-resize, none);
     --dk-glass-optics: initial;
     /* No modal scrim. Keep labels legible over both white and black photos. */
     --dk-glass-panel-tint: 70%;

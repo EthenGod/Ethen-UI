@@ -114,7 +114,7 @@ function Fields() {
 function NotesPreview() {
   const [note, setNote] = useState('午后退潮，浅滩露出一条白色的沙脊。')
   return <GlassScene><div className="eu-example-note">
-    <GlassTextArea label="照片说明" value={note} onChange={event => setNote(event.target.value)} maxLength={80}
+    <GlassTextArea label="照片说明" value={note} onChange={event => setNote(event.target.value)} characterLimit={80}
       placeholder="写下拍摄时的故事" />
     <GlassCheckbox label="分享时附上说明" defaultChecked />
   </div></GlassScene>
@@ -138,7 +138,7 @@ function EditPreview() {
 }
 
 function ToastPreview() {
-  return <GlassScene><GlassToastProvider historyLimit={10}><ArchivePreview Confirm={GlassDialog} /></GlassToastProvider></GlassScene>
+  return <GlassScene><GlassToastProvider historyDuration={300_000}><ArchivePreview Confirm={GlassDialog} /></GlassToastProvider></GlassScene>
 }
 
 function SelectDemo() {
@@ -240,7 +240,7 @@ import '@ethengod/ui/glass.css'
 
 export function PhotoNote({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
   return <GlassTheme mode={mode}>
-    <GlassTextArea name="note" label="照片说明" rows={3} maxLength={80} />
+    <GlassTextArea name="note" label="照片说明" rows={3} characterLimit={80} />
     <GlassCheckbox label="分享时附上说明" name="share" defaultChecked />
   </GlassTheme>
 }` },
@@ -329,7 +329,7 @@ function AlbumAction() {
 
 export function PhotoArchive({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
   return <GlassTheme mode={mode}>
-    <GlassToastProvider historyLimit={10}><AlbumAction /></GlassToastProvider>
+    <GlassToastProvider historyDuration={300_000}><AlbumAction /></GlassToastProvider>
   </GlassTheme>
 }` },
   { id:'glass-skeleton', title:'骨架加载', name:'GlassSkeleton', description:'低对比度软扫光，静态模式保留玻璃色的占位形状。',

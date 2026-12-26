@@ -330,7 +330,7 @@
    ToggleField places the label first and aligns help with the outer edge. */
 /* Keep the native label for naming and keyboard input. Only the visible
    square accepts pointer presses, including when the label fills the row. */
-.eu-theme :where(.checkbox) { --eu-choice-width: max(24px, 1.5rem); cursor: default; }
+.eu-theme :where(.checkbox) { --eu-choice-width: max(18px, 1.125rem); cursor: default; }
 .eu-theme .checkbox__content:has(.checkbox__control) { pointer-events: none; cursor: default; }
 .eu-theme .checkbox__content .checkbox__control { pointer-events: auto; cursor: pointer; }
 .eu-theme .checkbox[data-disabled] .checkbox__control { cursor: default; }
@@ -340,8 +340,8 @@
   block-size: var(--eu-choice-width);
 }
 /* Keep HeroUI's raised check mark inside its own control, below nearby menus. */
-.eu-theme :where(.checkbox__control) { border-radius: 6px; isolation: isolate; }
-.eu-theme :where(.checkbox__indicator) { min-width: 15px; min-height: 15px; }
+.eu-theme :where(.checkbox__control) { border-radius: 5px; isolation: isolate; }
+.eu-theme :where(.checkbox__indicator) { min-width: 12px; min-height: 12px; }
 .eu-theme :where(.radio__control),
 .eu-theme :where(.radio__indicator:empty)::before { border-radius: 50%; }
 .eu-theme :where(:is(.checkbox, .radio, .switch:not(.eu-toggle-field)) > :is([data-slot="description"], [data-slot="field-error"])) {

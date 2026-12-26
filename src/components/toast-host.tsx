@@ -1,8 +1,8 @@
 'use client'
 
 import { Toast } from '@base-ui/react/toast'
-import { LoaderCircle, X } from 'lucide-react'
-import { createContext, useContext, useMemo, type ComponentType, type ReactNode } from 'react'
+import { ChevronDown, LoaderCircle, X } from 'lucide-react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { useUNSAFE_PortalContext } from 'react-aria/PortalProvider'
 import { createPortal } from 'react-dom'
 import { HistoryContext, useRecentMessages } from './toast-history.js'
@@ -37,9 +37,11 @@ export interface ToastProviderProps {
   children: ReactNode
   /** Default 5000 ms, or zero for persistent messages. */
   timeout?: number
-  /** Maximum visible at once. Older messages stay queued until closed or expired. */
+  /** Optional hard cap. By default the expanded list shows every unexpired message. */
   limit?: number
-  /** Opt in to a bounded, in-memory list of completed messages. Default 0. */
+  /** Lifetime in milliseconds of read-only records. No history by default. */
+  historyDuration?: number
+  /** An optional count cap for consumers with a fixed-size history. */
   historyLimit?: number
   label?: string
   closeLabel?: string
@@ -48,6 +50,7 @@ export interface ToastProviderProps {
 export interface ToastButtonProps {
   children: ReactNode
   onPress: () => void
+  'aria-expanded'?: boolean
   'aria-label'?: string
 }
 type Skin = { Control: ComponentType<ToastButtonProps>; surface?: ReactNode }
@@ -60,9 +63,30 @@ export function useToast() {
   return api
 }
 
-function ToastScope({ children, historyLimit = 0, label = '通知', closeLabel = '关闭通知', Control, surface }: ToastProviderProps & Skin) {
+function ToastScope({ children, historyLimit, historyDuration = 0, label = '通知', closeLabel = '关闭通知', Control, surface }: ToastProviderProps & Skin) {
   const { toasts, add, update, close, promise } = Toast.useToastManager<ToastData>()
-  const records = useRecentMessages(toasts, historyLimit)
+  const records = useRecentMessages(toasts, historyLimit, historyDuration)
+  const region = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  const contact = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  const active = toasts.filter(toast => !toast.limited && toast.transitionStatus !== 'ending')
+  const multiple = active.length > 1
+  const expanded = multiple && open
+  useEffect(() => {
+    if (!multiple) setOpen(false)
+    if (!expanded || !region.current) return
+    const node = region.current
+    const outside = (event: Event) => {
+      if (!event.composedPath().includes(node)) setOpen(false)
+    }
+    const doc = node.ownerDocument
+    doc.addEventListener('pointerdown', outside, true)
+    doc.addEventListener('focusin', outside, true)
+    return () => {
+      doc.removeEventListener('pointerdown', outside, true)
+      doc.removeEventListener('focusin', outside, true)
+    }
+  }, [multiple, expanded])
   const { getContainer } = useUNSAFE_PortalContext()
   // Subscribe here only. Adding or measuring a message must not invalidate every trigger.
   const api = useMemo<ToastApi>(() => ({
@@ -85,8 +109,26 @@ function ToastScope({ children, historyLimit = 0, label = '通知', closeLabel =
     },
   }), [add, update, close, promise])
   const container = getContainer?.()
-  const front = toasts.find(toast => !toast.limited && toast.transitionStatus !== 'ending')
-  const viewport = <Toast.Viewport aria-label={label} className="eu-toast-region"
+  const front = active[0]
+  const toggle = () => {
+    if (!multiple) return
+    if (region.current) region.current.scrollTop = 0
+    setOpen(previous => !previous)
+  }
+  const viewport = <Toast.Viewport ref={region} aria-label={label} className="eu-toast-region"
+    data-eu-open={expanded || undefined} data-stack={multiple || undefined}
+    onFocus={event => {
+      if (multiple && event.target === event.currentTarget) setOpen(true)
+    }}
+    onKeyDownCapture={event => {
+      if (event.nativeEvent.isComposing) return
+      if (event.key === 'Escape' && expanded) {
+        event.stopPropagation()
+        event.preventDefault()
+        front.ref?.current?.focus({ preventScroll: true })
+        toggle()
+      }
+    }}
     data-eu-toast-skin={surface ? 'glass' : 'default'}
     onKeyDown={event => {
       if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
@@ -99,9 +141,26 @@ function ToastScope({ children, historyLimit = 0, label = '通知', closeLabel =
       const Icon = tone === 'loading' ? LoaderCircle : feedbackIcon[tone ?? 'info']
       const action = data?.action
       const dismiss = () => close(id)
+      const behind = id !== front?.id && transitionStatus !== 'ending'
+      const folded = behind && !expanded
       return <Toast.Root key={id} toast={toast} swipeDirection={['left', 'right']}
-        className="eu-toast" data-tone={tone} inert={toast.limited || transitionStatus === 'ending'}
-        data-behind={front && id !== front.id && transitionStatus !== 'ending' || undefined}
+        className="eu-toast" data-tone={tone} inert={toast.limited || transitionStatus === 'ending' || folded}
+        data-behind={behind || undefined}
+        data-folded={folded ? (id === active[1]?.id || id === active[2]?.id ? 'peek' : 'hidden') : undefined}
+        onKeyDown={event => {
+          if (event.target === event.currentTarget && multiple && (event.key === 'Enter' || event.key === ' ')) {
+            event.preventDefault()
+            toggle()
+          }
+        }}
+        onPointerMove={event => {
+          const start = contact.current
+          if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) start.moved = true
+        }}
+        onClick={event => {
+          if (event.target instanceof Element && event.target.closest('button')) return
+          if (!contact.current?.moved && transitionStatus !== 'ending' && id === front?.id) toggle()
+        }}
         onMouseEnter={() => {
           // Updating the timeout explicitly resets this timer while the viewport
           // keeps all timers paused until hover and keyboard focus have left.
@@ -110,11 +169,9 @@ function ToastScope({ children, historyLimit = 0, label = '通知', closeLabel =
         onPointerDown={event => {
           // Base UI takes ownership of touchmove while swiping. Prefer native
           // vertical scrolling when a long message or a short screen needs it.
-          const region = event.currentTarget.parentElement
-          if (event.pointerType === 'touch' && event.target instanceof Element && !event.target.closest('button')) {
-            event.currentTarget.focus({ preventScroll: true })
-          }
-          if (event.pointerType === 'touch' && region && region.scrollHeight > region.clientHeight) {
+          contact.current = { x: event.clientX, y: event.clientY, moved: false }
+          const viewport = region.current
+          if (event.pointerType === 'touch' && viewport && viewport.scrollHeight > viewport.clientHeight) {
             event.preventBaseUIHandler()
           }
         }}>
@@ -128,6 +185,10 @@ function ToastScope({ children, historyLimit = 0, label = '通知', closeLabel =
                 {toast.description && <Toast.Description className="eu-toast-description" />}
               </div>
               {action && <Control onPress={() => { dismiss(); action.onPress() }}>{action.label}</Control>}
+              {multiple && id === front?.id && <Control aria-expanded={expanded}
+                aria-label={expanded ? '折叠通知' : '展开通知'} onPress={toggle}>
+                <ChevronDown size={16} className="eu-toast-chevron" aria-hidden="true" />
+              </Control>}
             </div>
             <Control aria-label={closeLabel} onPress={dismiss}>
               <X data-eu-icon-action="dismiss" size={16} aria-hidden="true" />
@@ -146,7 +207,7 @@ function ToastScope({ children, historyLimit = 0, label = '通知', closeLabel =
   </ToastContext.Provider>
 }
 
-export function ToastHost({ timeout, limit = 3, ...props }: ToastProviderProps & Skin) {
+export function ToastHost({ timeout, limit = Infinity, ...props }: ToastProviderProps & Skin) {
   return <Toast.Provider timeout={timeout} limit={Math.max(1, Math.floor(limit))}>
     <ToastScope {...props} />
   </Toast.Provider>

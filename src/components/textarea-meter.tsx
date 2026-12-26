@@ -17,7 +17,7 @@ export function useTextAreaMeter({ value, defaultValue, maxLength, ref, 'aria-de
   const [length, setLength] = useState(() => units(defaultValue))
   const limited = maxLength != null && Number.isInteger(maxLength) && maxLength >= 0
   const observe = limited && value == null
-  const inputRef = useMemo(() => observe ? mergeRefs(local, ref) : ref, [observe, ref])
+  const inputRef = useMemo(() => ref ? mergeRefs(local, ref) : local, [ref])
 
   useEffect(() => {
     const node = local.current
@@ -34,20 +34,23 @@ export function useTextAreaMeter({ value, defaultValue, maxLength, ref, 'aria-de
     }
   }, [observe, defaultValue])
 
-  if (!limited) return { ref, description }
-  const left = Math.max(0, maxLength - (observe ? length : units(value)))
-  const ratio = maxLength ? Math.min(left / maxLength, 1) : 0
+  if (!limited) return { ref: inputRef, local, description }
+  const left = maxLength - (observe ? length : units(value))
+  const ratio = maxLength ? Math.max(0, left / maxLength) : 0
+  const hint = left < 0 ? '已超出 ' + -left + ' 个字' : '还可输入 ' + left + ' 个字'
+  const digits = String(left).replace('-', '−')
   return {
-    ref: inputRef,
+    ref: inputRef, local,
     description: [description, id].filter(Boolean).join(' '),
-    meter: <span id={id} className="eu-textarea-meter" data-low={ratio <= .1 || undefined}
-      title={'还可输入 ' + left + ' 个字'}>
-      <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-        <path d="M9 28.12a14 14 0 1 1 14 0" />
-        <path d="M9 28.12a14 14 0 1 1 14 0" pathLength="100" strokeDasharray="100" strokeDashoffset={100 * ratio} />
+    meter: <span id={id} className="eu-textarea-meter" data-state={left <= 0 ? 'full' : ratio <= .1 ? 'low' : undefined} title={hint}>
+      <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.4">
+        <circle cx="16" cy="16" r="14" />
+        <circle cx="16" cy="16" r="14" transform="rotate(-90 16 16)" strokeLinecap="round"
+          pathLength="100" strokeDasharray="100" strokeDashoffset={100 * ratio} />
       </svg>
-      <span className="eu-meter-description">还可输入 {left} 个字</span>
-      <span aria-hidden="true">{left}</span>
+      <span className="eu-meter-description">{hint}</span>
+      <span aria-hidden="true" dir="ltr">{Array.from(digits, (digit, index) =>
+        <span key={digits.length - index + ':' + digit}>{digit}</span>)}</span>
     </span>,
   }
 }

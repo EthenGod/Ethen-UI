@@ -4,24 +4,32 @@ import { TextArea as HeroTextArea, type TextAreaProps } from '@heroui/react/text
 import { TextAreaContext } from 'react-aria-components/TextArea'
 import { useSlottedContext } from 'react-aria-components/slots'
 import { useTextAreaMeter } from './textarea-meter.js'
+import { TextAreaFrame } from './textarea-frame.js'
 
-function TextAreaRoot(props: TextAreaProps) {
+type Props = TextAreaProps & {
+  /** Advisory counter. Native maxLength, when set, remains a hard limit. */
+  characterLimit?: number
+}
+
+function TextAreaRoot({ characterLimit, ...props }: Props) {
   const field = useSlottedContext(TextAreaContext, props.slot)
-  const { ref, description, meter } = useTextAreaMeter({
+  const { ref, local, description, meter } = useTextAreaMeter({
     value: props.value ?? field?.value,
     defaultValue: props.defaultValue ?? field?.defaultValue,
-    maxLength: props.maxLength ?? field?.maxLength,
+    maxLength: characterLimit ?? props.maxLength ?? field?.maxLength,
     ref: props.ref,
     'aria-describedby': [field?.['aria-describedby'], props['aria-describedby']].filter(Boolean).join(' ') || undefined,
   })
   return <>
-    <HeroTextArea {...props} ref={ref} aria-describedby={description} />
+    <TextAreaFrame input={local} value={props.value ?? field?.value}>
+      <HeroTextArea {...props} ref={ref} aria-describedby={description} />
+    </TextAreaFrame>
     {meter}
   </>
 }
 
-export const TextArea: typeof HeroTextArea = /* @__PURE__ */ (() => {
+export const TextArea = /* @__PURE__ */ (() => {
   const Root = Object.assign(TextAreaRoot, { displayName: HeroTextArea.displayName })
   return Object.assign(Root, { Root })
 })()
-export type TextArea = import('@heroui/react/textarea').TextArea
+export type TextArea = { Props: Props; RootProps: Props }

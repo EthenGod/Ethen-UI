@@ -7,11 +7,19 @@
 }
 .eu-example-note { display: grid; gap: 6px; }
 .eu-example-note .checkbox__content { inline-size: 100%; justify-content: space-between; min-block-size: 44px; }
-.eu-example-note textarea { min-block-size: 82px; max-block-size: 160px; resize: vertical; }
-.eu-example-scroll ul { margin: 0; list-style: none; padding: 0; }
+.eu-example-note .eu-textarea-frame > textarea { min-block-size: 82px; max-block-size: 160px; }
+.eu-example-scroll .eu-scroll-frame {
+  --eu-album-row: max(36px, 2.25rem);
+  /* Four rows, a half-row hint and the top inset, inside the two borders. */
+  block-size: calc(4.5 * var(--eu-album-row) + 8px);
+  border: 1px solid var(--dk-control-border, var(--eu-control-border));
+  border-radius: var(--dk-radius, var(--eu-radius-md));
+}
+.eu-example-scroll .eu-scroll-viewport { border-radius: inherit; }
+.eu-example-scroll ul { margin: 0; list-style: none; padding: 6px 12px; }
 .eu-example-scroll > strong { display: block; margin-block-end: 8px; font-weight: 600; }
 .eu-example-scroll li {
-  min-block-size: 36px;
+  min-block-size: var(--eu-album-row);
   display: flex;
   align-items: center;
   justify-content: space-between;

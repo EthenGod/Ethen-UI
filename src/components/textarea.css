@@ -1,5 +1,4 @@
-/* Reserve a separate cell at the label's trailing edge. Long labels wrap
-   without covering the meter, help text or a scrollbar inside the field. */
+/* The count owns one label cell, outside the edit and resize surfaces. */
 :is(.eu-theme .textfield, .eu-glass-theme .dk-field):has(> .eu-textarea-meter) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -7,40 +6,106 @@
   align-items: center;
   & > :not(label, .label, .eu-textarea-meter) { grid-column: 1 / -1; }
   & > .eu-textarea-meter { grid-area: 1 / 2; }
-  & > textarea { inline-size: 100%; min-inline-size: 0; }
 }
 .eu-textarea-meter {
   --eu-meter-ink: var(--eu-nav-tint);
   position: relative;
   display: inline-grid;
   place-items: center;
-  min-inline-size: max(30px, 2.5em);
+  min-inline-size: max(32px, 2.66em);
   aspect-ratio: 1;
-  padding-inline: .45em;
+  padding-inline: .5em;
   box-sizing: border-box;
   font: 600 var(--eu-type-caption)/1 var(--eu-font-ui);
-  color: var(--eu-glass-secondary-text, var(--eu-nav-muted));
   font-variant-numeric: tabular-nums;
+  color: var(--eu-glass-secondary-text, var(--eu-nav-muted));
   white-space: nowrap;
 }
 .eu-textarea-meter svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.eu-textarea-meter path:first-child { opacity: .22; }
-.eu-textarea-meter path + path { color: var(--eu-meter-ink); }
-.eu-textarea-meter[data-low] { --eu-meter-ink: currentColor; color: var(--eu-glass-error, var(--eu-field-error)); }
+.eu-textarea-meter circle:first-child { opacity: .2; }
+.eu-textarea-meter circle + circle { color: var(--eu-meter-ink); }
+.eu-textarea-meter:has(circle[stroke-dashoffset="100"]) circle + circle { opacity: 0; }
+.eu-textarea-meter[data-state] { --eu-meter-ink: currentColor; }
+.eu-textarea-meter[data-state=low] { color: light-dark(#906300, #ffce59); }
+.eu-textarea-meter[data-state=full] { color: var(--eu-glass-error, var(--eu-field-error)); }
 .eu-meter-description { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); overflow: hidden; }
+/* Keep the sign and every live digit in one centered line, even across 0. */
+.eu-textarea-meter > span[aria-hidden] { display: flex; align-items: center; justify-content: center; }
+.eu-textarea-meter > span[aria-hidden] > span { text-box: trim-both cap alphabetic; }
+
+.eu-textarea-frame {
+  display: grid;
+  position: relative;
+  min-inline-size: 0;
+  --eu-grip-ink: var(--eu-glass-secondary-text, var(--eu-nav-muted));
+}
+:is(.eu-theme, .eu-glass-theme) .eu-textarea-frame > textarea {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  resize: none;
+  scrollbar-width: none;
+  padding-inline-end: 18px;
+}
+.eu-textarea-frame > textarea::-webkit-scrollbar { display: none; }
+.eu-textarea-grip, .eu-textarea-rail {
+  position: absolute;
+  inset-inline-end: 1px;
+  user-select: none;
+  touch-action: none;
+  opacity: 0;
+  color: var(--eu-grip-ink);
+}
+.eu-textarea-grip {
+  inset-block-end: 1px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  cursor: ns-resize;
+  border-end-end-radius: inherit;
+}
+.eu-textarea-grip svg { pointer-events: none; }
+.eu-textarea-grip:dir(rtl) svg { scale: -1 1; }
+.eu-textarea-frame > textarea:disabled ~ .eu-textarea-grip { display: none; }
+.eu-textarea-rail {
+  inset-block: 7px 21px;
+  width: 13px;
+  pointer-events: none;
+}
+.eu-textarea-rail[data-overflow] { pointer-events: auto; opacity: .68; }
+.eu-textarea-rail > span {
+  display: block;
+  margin-inline: auto;
+  width: 5px;
+  background: currentColor;
+  border-radius: 99px;
+}
+.eu-textarea-frame:is(:focus-within, :has([data-dragging])) .eu-textarea-grip { opacity: .72; }
+@media (any-hover: hover) {
+  .eu-textarea-frame:hover .eu-textarea-grip { opacity: .72; }
+  .eu-textarea-frame .eu-textarea-grip:hover { color: var(--eu-nav-tint); opacity: 1; }
+  .eu-textarea-rail[data-overflow]:hover { opacity: 1; }
+}
+.eu-textarea-frame .eu-textarea-grip[data-dragging] { color: var(--eu-nav-tint); opacity: 1; }
+.eu-textarea-rail[data-dragging] { opacity: 1; }
+.eu-textarea-frame:has(.eu-textarea-grip[data-dragging]) textarea { border-color: var(--eu-nav-tint); }
 @media (prefers-reduced-motion: no-preference) {
-  .eu-textarea-meter:not(:where([data-reduce-motion=true] *, [data-eu-glass-reduced=true] *)) path + path {
-    transition: stroke-dashoffset 180ms cubic-bezier(.2,.7,.25,1), color 150ms ease-out;
+  :is(.eu-textarea-meter, .eu-textarea-frame):not(:where([data-reduce-motion=true] *, [data-eu-glass-reduced=true] *)) {
+    transition: color 160ms ease-out;
+    & circle + circle { transition: stroke-dashoffset 170ms cubic-bezier(.2,.7,.25,1), opacity 120ms ease-out, color 150ms ease-out; }
+    & > span[aria-hidden][dir] > span {
+      transition: opacity 130ms ease-out;
+      @starting-style { opacity: .55; }
+    }
+    & :is(.eu-textarea-grip, .eu-textarea-rail) { transition: opacity 160ms ease-out, color 160ms ease-out; }
+    & .eu-textarea-grip svg { transition: transform 200ms cubic-bezier(.2,.75,.25,1); }
+    & .eu-textarea-grip:is(:hover, [data-dragging]) svg { transform: scale(1.14); }
+    & .eu-textarea-rail > span { transition: width 160ms ease-out; }
+    & .eu-textarea-rail:is(:hover, [data-dragging]) > span { width: 6px; }
   }
 }
-
-/* Style the native grip, retaining native limits, scrolling and drag capture. */
-:is(.eu-theme textarea.textarea, .eu-glass-theme .dk-field textarea) { resize: vertical; }
-@media (forced-colors: none) {
-  :is(.eu-theme textarea.textarea, .eu-glass-theme .dk-field textarea)::-webkit-resizer {
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 12A9 9 0 0 0 12 3' fill='none' stroke='%238495aa' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
-  }
-  :is(.eu-theme textarea.textarea, .eu-glass-theme .dk-field textarea):dir(rtl)::-webkit-resizer {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M13 12A9 9 0 0 1 4 3' fill='none' stroke='%238495aa' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
-  }
+@media (forced-colors: active) {
+  .eu-textarea-rail > span { background: CanvasText; }
+  .eu-textarea-meter circle + circle { stroke: Highlight; }
 }

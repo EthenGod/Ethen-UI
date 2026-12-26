@@ -149,7 +149,7 @@ function Task() {
     </Prompt>
   </>;
 }
-export const notification = <ToastProvider limit={2} historyLimit={5} timeout={0}><Task /></ToastProvider>;
+export const notification = <ToastProvider limit={2} historyLimit={5} historyDuration={300_000} timeout={0}><Task /></ToastProvider>;
 const commands = { label: '文件', items: [{ id: 'save', label: '保存' }], onAction: (key: string) => key };
 const date = { label: '日期', value: '2024-02-29', onChange: (day: string | null) => day };
 export const suite = <>
@@ -177,7 +177,7 @@ createRoot(document.getElementById('root')!).render(<Root>{notification}${skin ?
   GlassButton, GlassCheckbox, GlassPopover, GlassTabs, GlassTextArea, type GlassTabsProps,
 } from '@ethengod/ui/glass';
 const items: GlassTabsProps<'photo' | 'video'>['items'] = [
-  { value: 'photo', label: '照片', content: <GlassTextArea label="说明" name="caption" onChange={e => e.currentTarget.value.trim()} /> },
+  { value: 'photo', label: '照片', content: <GlassTextArea label="说明" name="caption" characterLimit={80} onChange={e => e.currentTarget.value.trim()} /> },
   { value: 'video', label: '视频', content: <GlassCheckbox label="全选" checked="mixed" onCheckedChange={v => !v} /> },
 ];
 export const editor = <GlassPopover label="编辑" trigger={<GlassButton>编辑</GlassButton>}>

@@ -38,7 +38,7 @@ const albums = [
 export function ScrollPreview() {
   return <div className="eu-example-scroll">
     <strong>最近影集</strong>
-    <ScrollArea label="最近影集" style={{ maxHeight: 148 }}>
+    <ScrollArea label="最近影集">
       <ul>{albums.map(([title, count]) => <li key={title}>
         <span>{title}</span><span>{count} 张</span>
       </li>)}</ul>

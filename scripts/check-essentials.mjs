@@ -26,12 +26,58 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     await field.waitFor()
     await page.evaluate(() => document.fonts.ready)
     await center(field)
-    await expect(field).toHaveAttribute('maxlength', '80')
+    await expect(field).not.toHaveAttribute('maxlength')
+    const meter = card('notes').locator('.eu-textarea-meter')
+    const grip = card('notes').locator('.eu-textarea-grip')
+    const rail = card('notes').locator('.eu-textarea-rail')
+    if (!touch) {
+      await page.mouse.move(2, 2)
+      await expect(grip).toHaveCSS('opacity', '0')
+      await grip.hover()
+      await expect(grip).toHaveCSS('opacity', '1')
+      await expect(grip.locator('svg')).not.toHaveCSS('transform', 'none')
+      const original = await field.boundingBox()
+      await page.mouse.down()
+      await page.mouse.move(original.x + original.width - 10, original.y + original.height + 38, { steps: 8 })
+      await page.mouse.up()
+      await expect.poll(async () => (await field.boundingBox()).height).toBeGreaterThan(original.height + 20)
+      await field.evaluate(node => node.style.removeProperty('height'))
+      await page.mouse.move(2, 2)
+    }
     await expect(field).toHaveAccessibleDescription('还可输入 63 个字')
     await expect(card('notes').locator('.eu-textarea-meter > span[aria-hidden]')).toHaveText('63')
-    await field.fill('岸'.repeat(81))
-    await expect(field).toHaveValue('岸'.repeat(80))
+    await field.fill('岸'.repeat(72))
+    await expect(meter).toHaveAttribute('data-state', 'low')
+    await field.fill('岸'.repeat(80))
+    await expect(meter).toHaveAttribute('data-state', 'full')
     await expect(field).toHaveAccessibleDescription('还可输入 0 个字')
+    await field.press('End')
+    await page.keyboard.insertText('海')
+    await expect(field).toHaveValue('岸'.repeat(80) + '海')
+    await expect(field).toHaveAccessibleDescription('已超出 1 个字')
+    const digits = meter.locator('span[dir]')
+    await expect(digits).toHaveText('−1')
+    const origin = await meter.boundingBox()
+    const value = await digits.boundingBox()
+    assert(Math.abs(origin.x + origin.width / 2 - value.x - value.width / 2) < 1)
+    assert(Math.abs(origin.y + origin.height / 2 - value.y - value.height / 2) < 1)
+    await field.fill('长文本\n'.repeat(20))
+    await expect(rail).toHaveAttribute('data-overflow')
+    await expect(field).toHaveCSS('scrollbar-width', 'none')
+    assert(await field.evaluate(el => parseFloat(getComputedStyle(el).paddingInlineEnd)) >= 18)
+    await field.evaluate(el => { el.scrollTop = 0 })
+    const track = await rail.boundingBox()
+    const trackX = track.x + track.width / 2
+    const trackY = track.y + track.height - 4
+    if (touch) await page.touchscreen.tap(trackX, trackY)
+    else {
+      await page.mouse.move(trackX, track.y + 5)
+      await page.mouse.down()
+      await page.mouse.move(trackX, trackY, { steps: 8 })
+      await page.mouse.up()
+    }
+    await expect.poll(() => field.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+    await expect(rail.locator('span')).not.toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
     await field.fill('海岸\n退潮')
     await expect(field).toHaveValue('海岸\n退潮')
     await expect(field).toHaveAccessibleDescription('还可输入 75 个字')
@@ -40,8 +86,8 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     const square = card('notes').locator(glass ? '.eu-row-check' : '.checkbox__control')
     const label = await card('notes').getByText('分享时附上说明').boundingBox()
     const box = await square.boundingBox()
-    assert.equal(box.width, 24)
-    assert.equal(box.height, 24)
+    assert.equal(box.width, 18)
+    assert.equal(box.height, 18)
     const clickAt = (x, y) => touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y)
     await clickAt(label.x + 5, label.y + label.height / 2)
     await expect(check).toBeChecked()
@@ -104,6 +150,11 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     await center(region)
     await expect(region).toHaveAttribute('tabindex', '0')
     await expect(region.locator('li').first()).toHaveCSS('border-bottom-width', '0px')
+    const partial = await region.evaluate(el => {
+      const row = el.querySelectorAll('li')[4].getBoundingClientRect()
+      return (el.getBoundingClientRect().bottom - row.top) / row.height
+    })
+    assert(Math.abs(partial - .5) < .1, 'Visible fraction of fifth album: ' + partial)
     await region.focus()
     await expect(region).toBeInViewport({ ratio: .95 })
     const before = await page.evaluate(() => scrollY)
@@ -155,7 +206,7 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       const material = CSS.supports('backdrop-filter: blur(1px)') &&
         matchMedia('screen and (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce))').matches
       return {
-        background: getComputedStyle(el).backgroundColor,
+        background: getComputedStyle(el, '::before').backgroundColor,
         panel: surface && getComputedStyle(surface).backgroundColor,
         opacity: surface && getComputedStyle(surface).opacity,
         lens: getComputedStyle(surface ?? el, '::before').backdropFilter,
@@ -230,16 +281,26 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     const older = target.locator('[data-behind] .eu-toast-content')
     const front = target.locator('.eu-toast').first()
     await expect(older).toHaveCSS('visibility', 'hidden')
-    if (touch) await front.tap()
-    else await front.hover()
+    if (!touch) {
+      await front.hover()
+      await expect(older).toHaveCSS('visibility', 'hidden')
+      await expect.poll(() => front.evaluate(el => {
+        const surface = el.querySelector('.eu-toast-surface')
+        return parseFloat(getComputedStyle(surface ?? el, surface ? null : '::before').left)
+      })).toBeLessThan(-2)
+      assert.equal(await front.evaluate(el => getComputedStyle(el).transform), 'none')
+    }
+    await press(front.locator('.eu-toast-title'))
     await expect(older).toBeVisible()
     await expect(older).toContainText('已收藏「山野」')
     await withinViewport(older)
     if (!touch) {
-      await expect.poll(() => front.evaluate(el => el.getBoundingClientRect().width / el.offsetWidth)).toBeGreaterThan(1.01)
+      await expect(target).toHaveAttribute('data-eu-open')
       await older.hover()
       await expect(older).toBeVisible()
       await page.mouse.move(2, 2)
+      await expect(older).toBeVisible()
+      await press(button(front, '折叠通知'))
       await expect(older).toHaveCSS('visibility', 'hidden')
       await page.keyboard.press('F6')
       await expect(older).toBeVisible()
@@ -259,6 +320,19 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     await page.keyboard.press('Escape')
     await expect(history).toHaveCount(0)
     await expect(logButton).toBeFocused()
+    if (!touch) {
+      await press(button(example, '取消置顶'))
+      const heading = front.locator('.eu-toast-title')
+      await heading.hover()
+      const face = await heading.boundingBox()
+      await page.mouse.down()
+      await expect(front).toHaveCSS('mask-image', 'none')
+      await page.mouse.move(face.x + face.width / 2 - 110, face.y + face.height / 2, { steps: 8 })
+      await expect(front).toHaveAttribute('data-swipe-direction', 'left')
+      await expect(front).not.toHaveCSS('mask-image', 'none')
+      await page.mouse.up()
+      await expect(target.locator('.eu-toast')).toHaveCount(0)
+    }
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
     assert.deepEqual(errors, [])
     return { skin, touch, notes: true, tabs: true, edit: glass, scroll: true, confirm: true, undo: true, stack: true, history: true }

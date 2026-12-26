@@ -57,6 +57,8 @@ try {
     const latest = page.getByRole('dialog', { name: '已保存 3 项' })
     await expect(latest).toBeVisible()
     await latest.hover()
+    await expect(page.locator('.eu-toast[data-behind] .eu-toast-content')).toBeHidden()
+    await latest.getByRole('heading').click()
     await expect(page.locator('.eu-toast[data-behind] .eu-toast-content')).toBeVisible()
     const saved = page.getByRole('dialog', { name: '已同步' })
     await expect(saved).toBeVisible()

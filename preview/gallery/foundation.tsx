@@ -68,9 +68,9 @@ function SelectPreview() {
 function NotesPreview() {
   const [note, setNote] = useState('午后退潮，浅滩露出一条白色的沙脊。')
   return <div className="eu-example-note">
-    <TextField value={note} onChange={setNote} maxLength={80}>
+    <TextField value={note} onChange={setNote}>
       <Label>照片说明</Label>
-      <TextArea rows={3} placeholder="写下拍摄时的故事" />
+      <TextArea characterLimit={80} rows={3} placeholder="写下拍摄时的故事" />
     </TextField>
     <Checkbox defaultSelected>
       <Checkbox.Content>
@@ -82,7 +82,7 @@ function NotesPreview() {
 }
 
 function ToastPreview() {
-  return <ToastProvider historyLimit={10}><ArchivePreview Confirm={DialogPanel}
+  return <ToastProvider historyDuration={300_000}><ArchivePreview Confirm={DialogPanel}
     cancel={<Button slot="close" autoFocus variant="secondary">取消</Button>} /></ToastProvider>
 }
 
@@ -268,9 +268,9 @@ import '@ethengod/ui/styles.css'
 
 export function PhotoNote({ mode }: Pick<ThemeProps, 'mode'> = {}) {
   return <Theme mode={mode}>
-    <TextField name="note" maxLength={80}>
+    <TextField name="note">
       <Label>照片说明</Label>
-      <TextArea rows={3} />
+      <TextArea characterLimit={80} rows={3} />
     </TextField>
     <Checkbox name="share" defaultSelected>
       <Checkbox.Content>
@@ -473,7 +473,7 @@ function AlbumAction() {
 
 export function PhotoArchive({ mode }: Pick<ThemeProps, 'mode'> = {}) {
   return <Theme mode={mode}>
-    <ToastProvider historyLimit={10}><AlbumAction /></ToastProvider>
+    <ToastProvider historyDuration={300_000}><AlbumAction /></ToastProvider>
   </Theme>
 }` },
   { id: 'accordion', name: 'Accordion', title: '折叠面板', description: '逐项展开，保留键盘操作。', source: 'HeroUI', tags: ['折叠', '面板', 'accordion', '展开'], Preview: AccordionPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'

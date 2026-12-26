@@ -26,6 +26,28 @@ for (const glass of [false, true]) describe(glass ? 'glass text limit' : 'defaul
     expect(note).toHaveAccessibleDescription('可选 还可输入 5 个字')
   })
 
+  it('uses the advisory limit for warnings without truncating pasted or submitted text', async () => {
+    const user = userEvent.setup()
+    render(<form aria-label="草稿">
+      {glass ? <GlassTheme effects={false}><GlassTextArea label="说明" name="note" characterLimit={10} /></GlassTheme>
+        : <Theme><TextField name="note"><Label>说明</Label><TextArea characterLimit={10} /></TextField></Theme>}
+    </form>)
+    const input = screen.getByRole('textbox')
+    const meter = document.querySelector('.eu-textarea-meter')
+    await user.click(input)
+    await user.paste('123456789')
+    expect(meter).toHaveAttribute('data-state', 'low')
+    await user.paste('0')
+    expect(meter).toHaveAttribute('data-state', 'full')
+    await user.paste('🌊')
+    expect(input).toHaveAccessibleDescription('已超出 2 个字')
+    const form = screen.getByRole<HTMLFormElement>('form')
+    expect(new FormData(form).get('note')).toEqual('1234567890🌊')
+    await act(async () => form.reset())
+    expect(input).toHaveAccessibleDescription('还可输入 10 个字')
+    expect(meter).not.toHaveAttribute('data-state')
+  })
+
   it('tracks external values, changed limits and unlimited fields', () => {
     const field = (value: string, maxLength?: number) => glass
       ? <GlassTheme effects={false}><GlassTextArea label="说明" readOnly value={value} maxLength={maxLength} /></GlassTheme>
@@ -36,7 +58,7 @@ for (const glass of [false, true]) describe(glass ? 'glass text limit' : 'defaul
     view.rerender(field('海', 6))
     expect(note).toHaveAccessibleDescription('还可输入 5 个字')
     view.rerender(field('海岸', 1))
-    expect(note).toHaveAccessibleDescription('还可输入 0 个字')
+    expect(note).toHaveAccessibleDescription('已超出 1 个字')
   })
 })
 

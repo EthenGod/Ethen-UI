@@ -5,8 +5,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { Theme, ToastProvider, useToast, useToastHistory, type ToastApi } from '../src/index.js'
 import { GlassTheme, GlassToastProvider, useGlassToast, useGlassToastHistory } from '../src/glass/index.js'
 
-function Queue({ glass, children, limit, historyLimit, timeout = 0 }: { glass: boolean; children: ReactNode; limit?: number; historyLimit?: number; timeout?: number }) {
-  const props = { limit, historyLimit, timeout, label: glass ? '玻璃通知' : '默认通知', children }
+function Queue({ glass, children, limit, historyLimit, historyDuration, timeout = 0 }: {
+  glass: boolean; children: ReactNode; limit?: number; historyLimit?: number; historyDuration?: number; timeout?: number
+}) {
+  const props = { limit, historyLimit, historyDuration, timeout, label: glass ? '玻璃通知' : '默认通知', children }
   return glass ? <GlassTheme effects={false}><GlassToastProvider {...props} /></GlassTheme>
     : <Theme><ToastProvider {...props} /></Theme>
 }
@@ -180,6 +182,44 @@ for (const glass of [false, true]) describe(glass ? 'glass toasts' : 'default to
     expect(records).toHaveLength(2)
     view.rerender(queue(0))
     expect(records).toEqual([])
+  })
+
+  it('retains messages by age, including bursts, independently of the active stack', () => {
+    const useHistory = glass ? useGlassToastHistory : useToastHistory
+    let api!: ToastApi
+    let records!: ReturnType<typeof useHistory>
+    function Log() {
+      api = useMessages()
+      records = useHistory()
+      return null
+    }
+    vi.useFakeTimers()
+    try {
+      render(<Queue glass={glass} historyDuration={1500}><Log /></Queue>)
+      act(() => {
+        for (let i = 0; i < 14; i++) api.add({ id: String(i), title: '第' + i + '条' })
+      })
+      expect(records).toHaveLength(14)
+      const front = screen.getByRole('dialog', { name: '第13条' })
+      const stack = screen.getByRole('region')
+      fireEvent.mouseOver(front)
+      expect(stack).not.toHaveAttribute('data-eu-open')
+      fireEvent.click(within(front).getByText('第13条'))
+      expect(stack).toHaveAttribute('data-eu-open')
+      expect(stack.querySelectorAll('.eu-toast:not([inert])')).toHaveLength(14)
+      fireEvent.keyDown(front, { key: 'Escape' })
+      expect(stack).not.toHaveAttribute('data-eu-open')
+      expect(front).not.toHaveAttribute('data-ending-style')
+      act(() => vi.advanceTimersByTime(1100))
+      act(() => api.update('9', { title: '已更新' }))
+      act(() => vi.advanceTimersByTime(410))
+      expect(records.map(item => item.title)).toEqual(['已更新'])
+      act(() => vi.advanceTimersByTime(1100))
+      expect(records).toHaveLength(0)
+      fireEvent.mouseOver(front)
+      expect(records).toHaveLength(0)
+      expect(stack.querySelectorAll('.eu-toast')).toHaveLength(14)
+    } finally { vi.useRealTimers() }
   })
 
   it('pauses on hover, resumes on leave, and stops work on unmount', async () => {

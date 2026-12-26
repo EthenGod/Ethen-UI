@@ -21,15 +21,35 @@
 .eu-example-note .eu-textarea-frame > textarea { min-block-size: 82px; max-block-size: 126px; }
 .eu-suite-enlarged .eu-example-note .eu-textarea-frame > textarea { max-block-size: 240px; }
 .eu-example-scroll .eu-scroll-frame {
-  --eu-album-row: max(36px, 2.25rem);
+  --eu-album-row: max(38px, 2.375rem);
   /* Four rows, a half-row hint and the top inset, inside the two borders. */
-  block-size: calc(4.5 * var(--eu-album-row) + 8px);
+  block-size: calc(4.5 * var(--eu-album-row) + 6px);
   border: 1px solid var(--dk-control-border, var(--eu-control-border));
   border-radius: var(--dk-radius, var(--eu-radius-md));
 }
 .eu-example-scroll .eu-scroll-viewport { border-radius: inherit; }
-.eu-example-scroll ul { margin: 0; list-style: none; padding: 6px 12px; }
-.eu-example-scroll > strong { display: block; margin-block-end: 8px; font-weight: 600; }
+.eu-example-scroll ul { margin: 0; list-style: none; padding: 4px 16px; }
+.eu-example-scroll > strong { display: block; margin-block-end: 12px; font-weight: 600; }
+/* Keep the border, scrollbar and focus outline out of the soft edge. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  .eu-example-scroll .eu-scroll-viewport[data-overflow-y-end]:not(:focus-visible) {
+    --eu-album-fade: min(17px, var(--scroll-area-overflow-y-end, 17px));
+    mask-image: linear-gradient(to top, transparent, #000a calc(var(--eu-album-fade) * .4), #000 var(--eu-album-fade));
+  }
+  @media not (prefers-reduced-transparency: reduce) {
+    .eu-example-scroll .eu-scroll-frame[data-overflow-y-end]::after {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+      inset-inline: 3px;
+      inset-inline-end: calc(3px + var(--eu-scroll-reveal-y) * var(--dk-rail-width));
+      inset-block-end: 2px;
+      block-size: min(16px, var(--scroll-area-overflow-y-end, 16px));
+      backdrop-filter: blur(2px);
+      mask-image: linear-gradient(transparent, #000);
+    }
+  }
+}
 .eu-example-scroll li {
   min-block-size: var(--eu-album-row);
   display: flex;
@@ -53,9 +73,13 @@
   gap: 8px;
   min-height: 44px;
   font-size: var(--eu-type-body);
+  /* An even line box keeps glyphs on the same baseline when the modal
+     drops its scale transform at a half-pixel viewport center. */
+  line-height: max(20px, 1.25rem);
 }
 .eu-example-history svg { color: var(--eu-nav-tint); }
 .eu-example-history time {
+  line-height: max(18px, 1.125rem);
   font-variant-numeric: tabular-nums;
   color: var(--eu-glass-secondary-text, var(--eu-nav-muted));
   font-size: var(--eu-type-caption);

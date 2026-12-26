@@ -23,7 +23,7 @@
   gap: var(--eu-toast-gap);
   pointer-events: none;
   color: var(--eu-nav-text);
-  font: 400 var(--eu-type-body)/1.45 var(--eu-font-ui);
+  font: 400 var(--eu-type-body)/max(20px, 1.25rem) var(--eu-font-ui);
   text-align: start;
 }
 /* Bridge only the gaps between cards. A pointer crossing the stack must
@@ -46,6 +46,7 @@
   touch-action: pan-y pinch-zoom;
   overflow-wrap: anywhere;
   border-radius: var(--eu-collection-radius);
+  transform-origin: 50% 0;
   --eu-toast-tone: var(--eu-nav-tint);
   --eu-toast-ease: cubic-bezier(.2,.75,.25,1);
 }
@@ -53,7 +54,8 @@
   position: absolute;
   pointer-events: none;
   border-radius: inherit;
-  inset: var(--eu-toast-dy, 0px) var(--eu-toast-dx, 0px);
+  inset: 0;
+  min-block-size: 52px;
 }
 [data-eu-toast-skin=default] .eu-toast::before {
   content: "";
@@ -74,7 +76,6 @@
 .eu-toast-content {
   position: relative;
   min-block-size: 0;
-  overflow: clip;
   border-radius: inherit;
 }
 .eu-toast-layout {
@@ -102,25 +103,20 @@
 }
 .eu-toast-layout > button svg { width: 16px; height: 16px; }
 
-/* Keep two lips above the front card. Remove deeper paint immediately:
-   a zero-height surface still paints a pair of 1px borders. */
+/* The grid animates the space each row occupies. Keep a complete card
+   behind its neighbour while that space contracts, including at zero. */
 .eu-toast[data-folded] {
   grid-template-rows: 0fr;
-  margin-block-end: calc(-1 * var(--eu-toast-gap));
+  margin-block-end: calc(var(--eu-toast-rise, 0px) - var(--eu-toast-gap));
   pointer-events: none;
   & .eu-toast-content { visibility: hidden; }
   & .eu-toast-layout { opacity: 0; }
 }
+.eu-toast[data-folded=middle] { --eu-toast-rise: 10px; scale: .952; }
+.eu-toast[data-folded=back] { --eu-toast-rise: 6px; scale: .89; }
 .eu-toast[data-folded=hidden] {
+  scale: .84;
   visibility: hidden;
-  &::before, & > .eu-toast-surface { display: none; }
-}
-.eu-toast[data-folded=middle] { --eu-toast-dx: 9px; --eu-toast-rise: 10px; }
-.eu-toast[data-folded=back] { --eu-toast-dx: 21px; --eu-toast-rise: 6px; }
-.eu-toast:is([data-folded=middle], [data-folded=back]) {
-  margin-block-end: calc(var(--eu-toast-rise) - 20px - var(--eu-toast-gap));
-  & .eu-toast-content { min-block-size: 20px; }
-  &::before, & > .eu-toast-surface { min-block-size: 28px; }
 }
 
 .eu-toast[data-eu-dragging] {
@@ -150,28 +146,31 @@
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .eu-toast:not(:where([data-reduce-motion=true] *,[data-eu-glass-reduced=true] *)) {
-    --eu-toast-flow: translate var(--eu-toast-swipe-time, 220ms) var(--eu-toast-ease), scale 210ms var(--eu-toast-ease), mask-position var(--eu-toast-swipe-time, 170ms) ease-in, grid-template-rows 290ms var(--eu-toast-ease), margin-block-end 290ms var(--eu-toast-ease), visibility 220ms;
-    --eu-toast-resize: inset 260ms var(--eu-toast-ease);
-    transition: opacity 175ms ease-out, transform 220ms var(--eu-toast-ease), var(--eu-toast-flow);
-    &::before { transition: var(--eu-toast-resize); }
+    /* Use one clock for both rows. Their complementary grid tracks keep
+       the old top edge moving in one direction as the new card comes in. */
+    --eu-toast-shift: 280ms var(--eu-toast-ease);
+    --eu-toast-flow: translate var(--eu-toast-swipe-time, 210ms) var(--eu-toast-ease),
+      scale var(--eu-toast-shift), mask-position var(--eu-toast-swipe-time, 170ms) ease-in,
+      grid-template-rows var(--eu-toast-shift), margin-block-end var(--eu-toast-shift), visibility 220ms;
+    transition: opacity 195ms ease-out, transform var(--eu-toast-shift), var(--eu-toast-flow);
+    &[data-folded=hidden] { transform: translateY(8px); }
     & .eu-toast-chevron { transition: transform 240ms var(--eu-toast-ease); }
-    &[data-starting-style], &[data-ending-style] { transform: translateY(8px); }
-    &[data-starting-style]:has(~ .eu-toast:not([data-limited])), &[data-ending-style] {
+    &:is([data-starting-style], [data-ending-style]):not([data-folded]) {
+      transform: translateY(12px) scale(.98);
+    }
+    &:is([data-starting-style], [data-ending-style]):not([data-folded]):has(~ .eu-toast:not([data-limited])) {
       grid-template-rows: 0fr;
       margin-block-end: calc(-1 * var(--eu-toast-gap));
+      transform: translateY(calc(14px - var(--toast-height, 52px))) scale(.98);
     }
-    &[data-ending-style] {
-      transition-duration: 170ms;
-      transition-timing-function: ease-in;
-    }
-    &[data-ending-style][data-eu-swipe=left] { translate: -105% 0; transform: none; }
-    &[data-ending-style][data-eu-swipe=right] { translate: 105% 0; transform: none; }
+    &[data-ending-style][data-eu-swipe=left] { translate: -105% 0; }
+    &[data-ending-style][data-eu-swipe=right] { translate: 105% 0; }
     &[data-tone=loading] .eu-toast-layout > svg { animation: eu-icon-wait 900ms var(--eu-icon-wait-ease) infinite; }
-    & > .eu-toast-content { transition: min-block-size 240ms var(--eu-toast-ease), visibility 140ms; }
+    & > .eu-toast-content { transition: visibility 145ms; }
     & .eu-toast-layout { transition: opacity 145ms ease-out; }
     &:not([data-folded]) .eu-toast-layout { transition-delay: 45ms; }
   }
-  [data-eu-toast-skin=default] .eu-toast:not(:where([data-reduce-motion=true] *)):is([data-starting-style],[data-ending-style]) { opacity: 0; }
+  [data-eu-toast-skin=default] .eu-toast:not(:where([data-reduce-motion=true] *)):is([data-starting-style],[data-ending-style],[data-folded=hidden]) { opacity: 0; }
   @media (any-hover: hover) {
     .eu-toast:hover:not([data-eu-dragging], [data-ending-style], [data-starting-style], [data-folded], :where([data-eu-touch] *, [data-reduce-motion=true] *, [data-eu-glass-reduced=true] *)) {
       scale: 1.022;

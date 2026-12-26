@@ -33,7 +33,8 @@
 .eu-meter-description { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); overflow: hidden; }
 /* Reserve the label cell even when the warning hasn't appeared yet. */
 .eu-textarea-meter[aria-hidden=true] { opacity: 0; pointer-events: none; }
-.eu-textarea-meter > span[dir] { font-size: calc(13em / 12); }
+.eu-textarea-meter > span[dir] { position: relative; font-size: calc(7em / 6); }
+.eu-textarea-meter > span[dir]:has(> :nth-child(3)) { font-size: 1em; }
 .eu-textarea-meter > span[aria-hidden] { display: flex; align-items: center; justify-content: center; }
 .eu-textarea-meter > span[dir] > span { text-box: trim-both cap alphabetic; }
 

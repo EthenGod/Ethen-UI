@@ -501,7 +501,6 @@
     --eu-glass-secondary-text: var(--eu-glass-overlay-secondary);
   }
   .eu-toast > .eu-toast-surface {
-    transition: var(--eu-toast-resize, none);
     --dk-glass-optics: initial;
     /* No modal scrim. Keep labels legible over both white and black photos. */
     --dk-glass-panel-tint: 70%;
@@ -513,9 +512,8 @@
   .eu-toast-description { color: var(--eu-glass-secondary-text); }
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     :scope:not([data-eu-glass-reduced]) [data-eu-toast-skin=glass] .eu-toast {
-      transition: transform var(--dk-enter) var(--dk-spring), --eu-glass-popup-strength var(--dk-enter) linear, var(--eu-toast-flow);
-      &:is([data-starting-style],[data-ending-style]) { --eu-glass-popup-strength: 0; }
-      &[data-ending-style] { transition-duration: var(--dk-exit); transition-timing-function: ease-in; }
+      transition: transform var(--eu-toast-shift), --eu-glass-popup-strength var(--dk-exit) linear, var(--eu-toast-flow);
+      &:is([data-starting-style],[data-ending-style],[data-folded=hidden]) { --eu-glass-popup-strength: 0; }
     }
     .eu-toast > :is(.eu-toast-content,.eu-toast-surface) {
       opacity: var(--eu-toast-strength);

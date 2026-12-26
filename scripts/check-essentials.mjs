@@ -172,11 +172,13 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       return (el.getBoundingClientRect().bottom - row.top) / row.height
     })
     assert(Math.abs(partial - .5) < .1, 'Visible fraction of fifth album: ' + partial)
+    await expect(region).toHaveAttribute('data-overflow-y-end')
     await region.focus()
     await expect(region).toBeInViewport({ ratio: .95 })
     const before = await page.evaluate(() => scrollY)
     await region.press('End')
     await expect.poll(() => region.evaluate(el => el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 1)).toBe(true)
+    await expect(region).not.toHaveAttribute('data-overflow-y-end')
     await region.press('Home')
     await expect.poll(() => region.evaluate(el => el.scrollTop)).toBe(0)
     assert.equal(await page.evaluate(() => scrollY), before)
@@ -298,6 +300,10 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     const older = target.locator('[data-behind] .eu-toast-content')
     const front = target.locator('.eu-toast').first()
     await expect(older).toHaveCSS('visibility', 'hidden')
+    await expect.poll(() => front.evaluate(el => {
+      const middle = el.parentElement.querySelector('[data-folded=middle]')
+      return middle && Math.round(el.getBoundingClientRect().top - middle.getBoundingClientRect().top)
+    })).toBe(10)
     if (!touch) {
       await front.hover()
       await expect(older).toHaveCSS('visibility', 'hidden')
@@ -329,6 +335,10 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     await expect(history.getByRole('listitem')).toHaveCount(4)
     await expect(history.getByRole('listitem').first()).toContainText('已置顶「林间」')
     await expect(history.getByRole('listitem').last()).toContainText('已归档「海岸」')
+    // A fractional line box can move the rasterized baseline by a pixel
+    // when the centered modal releases its transform on an odd viewport.
+    const copy = history.getByRole('listitem').first().locator('span')
+    await expect(copy).toHaveCSS('line-height', '20px')
     await expect(button(history, '撤销')).toHaveCount(0)
     await withinViewport(history)
     await page.keyboard.press('Escape')
@@ -358,11 +368,14 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       // crash when evaluating all inert descendants through a role locator.
       const hidden = page.locator('.eu-toast-region [data-folded=hidden]')
       await expect(hidden.first()).toBeAttached()
-      // A zero-height box can still paint two 1px borders during folding.
-      assert(await hidden.evaluateAll(rows => rows.length > 0 && rows.every(row => {
+      // A zero-height surface can still paint two 1px borders while retiring.
+      // Keep the card intact during the fade, then stop painting altogether.
+      assert(await hidden.evaluateAll(rows => rows.every(row => {
         const surface = row.querySelector('.eu-toast-surface')
-        return (surface ? getComputedStyle(surface) : getComputedStyle(row, '::before')).display === 'none'
+        const style = surface ? getComputedStyle(surface) : getComputedStyle(row, '::before')
+        return style.visibility === 'hidden' || parseFloat(style.height) >= 52
       })))
+      await expect(hidden.first()).toHaveCSS('visibility', 'hidden')
     }
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
     assert.deepEqual(errors, [])

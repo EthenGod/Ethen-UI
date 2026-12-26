@@ -13,6 +13,27 @@ function units(value: Field['value']) {
   return String(value ?? '').replace(/\r\n?/g, '\n').length
 }
 
+// Area and horizontal centroid of 0–9 in the bundled Open Sans 700.
+// Measured once at 10x, normalized to a 14px em and an 8px digit advance.
+// Blend ink and advance centers. The cap keeps fallback fonts and sparse
+// pairs like 18/81 close to geometric center, without a layout read per key.
+const digitInk = [
+  [44, 0], [26, .3], [37, .2], [38, .4], [38, .4],
+  [39, 0], [42, -.1], [30, .25], [46, 0], [42, .1],
+] as const
+
+function opticalShift(digits: string) {
+  if (digits.length > 4) return
+  let weight = 0
+  let moment = 0
+  for (let i = 0; i < digits.length; i++) {
+    const [area, offset] = digitInk[Number(digits[i])]
+    moment += area * ((i - (digits.length - 1) / 2) * 8 + offset)
+    weight += area
+  }
+  return Math.max(-.6, Math.min(.6, -.6 * moment / weight)) / 14 + 'em'
+}
+
 export function useTextAreaMeter({ value, defaultValue, maxLength, ref, 'aria-describedby': description, counterMode }: Field & { counterMode?: CounterMode }) {
   const id = useId()
   const local = useRef<HTMLTextAreaElement>(null)
@@ -52,7 +73,7 @@ export function useTextAreaMeter({ value, defaultValue, maxLength, ref, 'aria-de
           pathLength="100" strokeDasharray="100" strokeDashoffset={100 * ratio} />
       </svg>
       <span className="eu-meter-description">{hint}</span>
-      <span aria-hidden="true" dir="ltr">{Array.from(digits, (digit, index) =>
+      <span aria-hidden="true" dir="ltr" style={{ left: opticalShift(digits) }}>{Array.from(digits, (digit, index) =>
         <span key={digits.length - index + ':' + digit}>{digit}</span>)}</span>
     </span>,
   }

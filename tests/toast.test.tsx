@@ -49,6 +49,39 @@ for (const glass of [false, true]) describe(glass ? 'glass toasts' : 'default to
     expect(undo).toHaveBeenCalledOnce()
   })
 
+  it('keeps two outlines and dismisses only a horizontal swipe released past the threshold', async () => {
+    const { api } = setup()
+    const onClose = vi.fn()
+    act(() => {
+      for (let i = 0; i < 5; i++) api.add({ title: '置顶' + i, onClose })
+    })
+    const stack = screen.getByRole('region')
+    const front = screen.getByRole('dialog', { name: '置顶4' })
+    expect(Array.from(stack.querySelectorAll('[data-folded]'), el => el.getAttribute('data-folded')))
+      .toEqual(['middle', 'back', 'hidden', 'hidden'])
+    Object.defineProperty(front, 'offsetWidth', { value: 368 })
+    const point = (clientX: number, clientY = 30) =>
+      ({ pointerId: 1, pointerType: 'mouse', button: 0, isPrimary: true, clientX, clientY })
+    for (const [dx, dy, release] of [[-88, 0, -88], [-140, 0, -20], [0, 60, -120]]) {
+      fireEvent.pointerDown(front, point(240))
+      fireEvent.pointerMove(front, point(240 + dx, 30 + dy))
+      fireEvent.pointerUp(front, point(240 + release))
+      fireEvent.click(front)
+      expect(stack).not.toHaveAttribute('data-eu-open')
+      expect(front).not.toHaveAttribute('data-eu-swipe')
+    }
+    fireEvent.pointerDown(front, point(160))
+    fireEvent.pointerMove(front, point(20))
+    fireEvent.pointerCancel(front, point(20))
+    expect(front).not.toHaveAttribute('data-eu-dragging')
+    expect(onClose).not.toHaveBeenCalled()
+    fireEvent.pointerDown(front, point(160))
+    fireEvent.pointerUp(front, point(71))
+    await waitFor(() => expect(front).not.toBeInTheDocument())
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(stack.querySelectorAll('[data-folded=hidden]')).toHaveLength(1)
+  })
+
   it('limits visible notifications, reveals queued items and supports closing all', async () => {
     const { api } = setup(1)
     act(() => {

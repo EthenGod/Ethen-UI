@@ -3,6 +3,8 @@
 import { mergeRefs } from '@react-aria/utils'
 import { useEffect, useId, useMemo, useRef, useState, type ComponentPropsWithRef } from 'react'
 
+export type CounterMode = 'always' | 'warning'
+
 type Field = Pick<ComponentPropsWithRef<'textarea'>, 'value' | 'defaultValue' | 'ref' | 'maxLength' | 'aria-describedby'>
 
 // Match the browser's maxlength (UTF-16, with CRLF normalized). Let the native
@@ -11,7 +13,7 @@ function units(value: Field['value']) {
   return String(value ?? '').replace(/\r\n?/g, '\n').length
 }
 
-export function useTextAreaMeter({ value, defaultValue, maxLength, ref, 'aria-describedby': description }: Field) {
+export function useTextAreaMeter({ value, defaultValue, maxLength, ref, 'aria-describedby': description, counterMode }: Field & { counterMode?: CounterMode }) {
   const id = useId()
   const local = useRef<HTMLTextAreaElement>(null)
   const [length, setLength] = useState(() => units(defaultValue))
@@ -38,11 +40,12 @@ export function useTextAreaMeter({ value, defaultValue, maxLength, ref, 'aria-de
   const left = maxLength - (observe ? length : units(value))
   const ratio = maxLength ? Math.max(0, left / maxLength) : 0
   const hint = left < 0 ? '已超出 ' + -left + ' 个字' : '还可输入 ' + left + ' 个字'
-  const digits = String(left).replace('-', '−')
+  const digits = String(Math.abs(left))
+  const muted = counterMode === 'warning' && ratio > .1
   return {
     ref: inputRef, local,
-    description: [description, id].filter(Boolean).join(' '),
-    meter: <span id={id} className="eu-textarea-meter" data-state={left <= 0 ? 'full' : ratio <= .1 ? 'low' : undefined} title={hint}>
+    description: muted ? description : [description, id].filter(Boolean).join(' '),
+    meter: <span id={id} className="eu-textarea-meter" aria-hidden={muted || undefined} data-state={left <= 0 ? 'full' : ratio <= .1 ? 'low' : undefined} title={hint}>
       <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.4">
         <circle cx="16" cy="16" r="14" />
         <circle cx="16" cy="16" r="14" transform="rotate(-90 16 16)" strokeLinecap="round"

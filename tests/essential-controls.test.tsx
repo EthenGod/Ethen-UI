@@ -41,11 +41,35 @@ for (const glass of [false, true]) describe(glass ? 'glass text limit' : 'defaul
     expect(meter).toHaveAttribute('data-state', 'full')
     await user.paste('🌊')
     expect(input).toHaveAccessibleDescription('已超出 2 个字')
+    expect(meter?.querySelector('[dir]')).toHaveTextContent(/^2$/)
     const form = screen.getByRole<HTMLFormElement>('form')
     expect(new FormData(form).get('note')).toEqual('1234567890🌊')
     await act(async () => form.reset())
     expect(input).toHaveAccessibleDescription('还可输入 10 个字')
     expect(meter).not.toHaveAttribute('data-state')
+  })
+
+  it('shows warning-only counts from the last 10% and preserves the field hint', async () => {
+    const user = userEvent.setup()
+    const props = { characterLimit: 10, counterMode: 'warning', resize: 'none', 'aria-describedby': 'extra' } as const
+    render(<><span id="extra">可选</span>{glass
+      ? <GlassTheme effects={false}><GlassTextArea label="说明" {...props} /></GlassTheme>
+      : <Theme><TextField><Label>说明</Label><TextArea {...props} /></TextField></Theme>}</>)
+    const note = screen.getByRole('textbox')
+    const meter = document.querySelector('.eu-textarea-meter')
+    expect(document.querySelector('.eu-textarea-grip')).toBeNull()
+    await user.click(note)
+    await user.paste('12345678')
+    expect(meter).toHaveAttribute('aria-hidden', 'true')
+    expect(note).toHaveAccessibleDescription('可选')
+    await user.paste('9')
+    expect(meter).not.toHaveAttribute('aria-hidden')
+    expect(note).toHaveAccessibleDescription('可选 还可输入 1 个字')
+    await user.paste('01')
+    expect(note).toHaveAccessibleDescription('可选 已超出 1 个字')
+    await user.keyboard('{Backspace>3/}')
+    expect(note).toHaveAccessibleDescription('可选')
+    expect(meter).toHaveAttribute('aria-hidden', 'true')
   })
 
   it('tracks external values, changed limits and unlimited fields', () => {

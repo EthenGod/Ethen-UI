@@ -14,10 +14,12 @@
   place-items: center;
   min-inline-size: max(32px, 2.66em);
   aspect-ratio: 1;
-  padding-inline: .5em;
+  /* Keep one to three digits in the same ring as the count crosses 100. */
+  padding-inline: .28em;
   box-sizing: border-box;
-  font: 600 var(--eu-type-caption)/1 var(--eu-font-ui);
-  font-variant-numeric: tabular-nums;
+  font: 700 var(--eu-type-caption)/1 var(--eu-font-ui);
+  font-variant-numeric: lining-nums proportional-nums;
+  text-rendering: geometricPrecision;
   color: var(--eu-glass-secondary-text, var(--eu-nav-muted));
   white-space: nowrap;
 }
@@ -29,10 +31,16 @@
 .eu-textarea-meter[data-state=low] { color: light-dark(#906300, #ffce59); }
 .eu-textarea-meter[data-state=full] { color: var(--eu-glass-error, var(--eu-field-error)); }
 .eu-meter-description { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); overflow: hidden; }
-/* Keep the sign and every live digit in one centered line, even across 0. */
+/* Reserve the label cell even when the warning hasn't appeared yet. */
+.eu-textarea-meter[aria-hidden=true] { opacity: 0; pointer-events: none; }
+.eu-textarea-meter > span[dir] { font-size: calc(13em / 12); }
 .eu-textarea-meter > span[aria-hidden] { display: flex; align-items: center; justify-content: center; }
-.eu-textarea-meter > span[aria-hidden] > span { text-box: trim-both cap alphabetic; }
+.eu-textarea-meter > span[dir] > span { text-box: trim-both cap alphabetic; }
 
+.eu-textarea-frame[data-eu-sized], :is(.textfield, .dk-field)[data-eu-sized]:has(> .eu-textarea-frame) {
+  inline-size: clamp(min(9rem, 100%), var(--eu-textarea-width), 100%);
+  max-inline-size: 100%;
+}
 .eu-textarea-frame {
   display: grid;
   position: relative;
@@ -65,6 +73,10 @@
   cursor: ns-resize;
   border-end-end-radius: inherit;
 }
+.eu-textarea-frame[data-resize=horizontal] .eu-textarea-grip { cursor: ew-resize; }
+.eu-textarea-frame[data-resize=both] .eu-textarea-grip { cursor: nwse-resize; }
+.eu-textarea-frame[data-resize=both]:dir(rtl) .eu-textarea-grip { cursor: nesw-resize; }
+.eu-textarea-frame[data-resize=none] .eu-textarea-rail { inset-block-end: 7px; }
 .eu-textarea-grip svg { pointer-events: none; }
 .eu-textarea-grip:dir(rtl) svg { scale: -1 1; }
 .eu-textarea-frame > textarea:disabled ~ .eu-textarea-grip { display: none; }
@@ -92,7 +104,7 @@
 .eu-textarea-frame:has(.eu-textarea-grip[data-dragging]) textarea { border-color: var(--eu-nav-tint); }
 @media (prefers-reduced-motion: no-preference) {
   :is(.eu-textarea-meter, .eu-textarea-frame):not(:where([data-reduce-motion=true] *, [data-eu-glass-reduced=true] *)) {
-    transition: color 160ms ease-out;
+    transition: color 160ms ease-out, opacity 160ms ease-out;
     & circle + circle { transition: stroke-dashoffset 170ms cubic-bezier(.2,.7,.25,1), opacity 120ms ease-out, color 150ms ease-out; }
     & > span[aria-hidden][dir] > span {
       transition: opacity 130ms ease-out;

@@ -2,7 +2,7 @@ import { useContext, useEffect, useId, useRef, useState, type ReactNode } from '
 import { flushSync } from 'react-dom'
 import { keywords } from '../../scripts/catalog-search.mjs'
 import { MenuPreview, TablePreview, DatesPreview } from './collections.js'
-import { ArchivePreview, ScrollPreview, tabSections } from './essentials.js'
+import { useNoteOptions, ArchivePreview, ScrollPreview, tabSections } from './essentials.js'
 import { NavigationPreview } from './navigation.js'
 import { LevelIcon } from './level-icon.js'
 import { SuccessIcon } from './success-icon.js'
@@ -112,11 +112,13 @@ function Fields() {
   return <GlassScene><div className="eu-lg-fields"><GlassField className="eu-lg-validating-field" label="项目名称" value={name} onChange={event => setName(event.target.value)} error={!name.trim() ? '请输入项目名称' : undefined} /><GlassField label="工作空间" value="Design collection" readOnly /></div></GlassScene>
 }
 function NotesPreview() {
+  const options = useNoteOptions()
   const [note, setNote] = useState('午后退潮，浅滩露出一条白色的沙脊。')
   return <GlassScene><div className="eu-example-note">
-    <GlassTextArea label="照片说明" value={note} onChange={event => setNote(event.target.value)} characterLimit={80}
+    <GlassTextArea {...options.props} label="照片说明" value={note} onChange={event => setNote(event.target.value)} characterLimit={80}
       placeholder="写下拍摄时的故事" />
     <GlassCheckbox label="分享时附上说明" defaultChecked />
+    {options.settings}
   </div></GlassScene>
 }
 
@@ -240,7 +242,7 @@ import '@ethengod/ui/glass.css'
 
 export function PhotoNote({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
   return <GlassTheme mode={mode}>
-    <GlassTextArea name="note" label="照片说明" rows={3} characterLimit={80} />
+    <GlassTextArea name="note" label="照片说明" rows={3} characterLimit={80} resize="both" counterMode="always" />
     <GlassCheckbox label="分享时附上说明" name="share" defaultChecked />
   </GlassTheme>
 }` },

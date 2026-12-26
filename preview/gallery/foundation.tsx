@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ReflowCopy } from '../shell/reflow-copy.js'
 import { keywords } from '../../scripts/catalog-search.mjs'
 import { MenuPreview, TablePreview, DatesPreview } from './collections.js'
-import { ArchivePreview, ScrollPreview, tabSections } from './essentials.js'
+import { useNoteOptions, ArchivePreview, ScrollPreview, tabSections } from './essentials.js'
 import { NavigationPreview } from './navigation.js'
 import { LevelIcon } from './level-icon.js'
 import { SuccessIcon } from './success-icon.js'
@@ -66,11 +66,12 @@ function SelectPreview() {
 }
 
 function NotesPreview() {
+  const options = useNoteOptions()
   const [note, setNote] = useState('午后退潮，浅滩露出一条白色的沙脊。')
   return <div className="eu-example-note">
     <TextField value={note} onChange={setNote}>
       <Label>照片说明</Label>
-      <TextArea characterLimit={80} rows={3} placeholder="写下拍摄时的故事" />
+      <TextArea {...options.props} characterLimit={80} rows={3} placeholder="写下拍摄时的故事" />
     </TextField>
     <Checkbox defaultSelected>
       <Checkbox.Content>
@@ -78,6 +79,7 @@ function NotesPreview() {
         <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
       </Checkbox.Content>
     </Checkbox>
+    {options.settings}
   </div>
 }
 
@@ -270,7 +272,7 @@ export function PhotoNote({ mode }: Pick<ThemeProps, 'mode'> = {}) {
   return <Theme mode={mode}>
     <TextField name="note">
       <Label>照片说明</Label>
-      <TextArea characterLimit={80} rows={3} />
+      <TextArea characterLimit={80} resize="both" counterMode="always" rows={3} />
     </TextField>
     <Checkbox name="share" defaultSelected>
       <Checkbox.Content>

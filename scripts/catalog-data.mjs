@@ -5,6 +5,7 @@ import { keywords } from './catalog-search.mjs'
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 const own = { name: 'Ethen UI', version: pkg.version, license: 'GPL-3.0-only' }
 const hero = { name: 'HeroUI', version: pkg.dependencies['@heroui/react'], license: 'Apache-2.0' }
+const textAreaControls = 'characterLimit 允许超限，maxLength 是硬限制。counterMode 默认 always，warning 在剩余不超过 10% 时提示。resize 支持 vertical（默认）、horizontal、both 和 none。'
 const primitives = {
   Accordion: '可展开的分组内容 disclosure accordion', Avatar: '用户或团队头像 avatar',
   Button: '点击、提交、等待与禁用操作 button action pending', ButtonGroup: '相关操作组 button group',
@@ -20,7 +21,7 @@ const primitives = {
   Separator: '内容分区的语义分隔 separator', Skeleton: '布局已知的加载占位 skeleton',
   Slider: '有范围的数值输入 slider', Spinner: '未知完成度的等待 spinner loading',
   Switch: '自定义组合内的即时布尔切换 switch toggle', Tabs: '同一上下文内互斥的内容视图 tabs',
-  TextArea: '多行文本输入 textarea', TextField: '自定义字段结构与状态 text field',
+  TextArea: '多行文本输入、字数提醒与尺寸调整 textarea', TextField: '自定义字段结构与状态 text field',
   Tooltip: '辅助说明，不能作为控件唯一标签 tooltip',
 }
 const kebab = name => name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()
@@ -64,7 +65,7 @@ function feedbackAndScroll(library) {
 const items = [
   ...Object.entries(primitives).map(([name, useWhen]) => entry(name, 'primitive', '', useWhen, {
     source: hero, api: 'upstream-compound', upstreamDocs: `node_modules/@heroui/react/docs/components/${name === 'Radio' ? 'radio-group' : kebab(name)}.md`,
-    constraints: ['使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。'],
+    constraints: name === 'TextArea' ? [textAreaControls] : ['使用已安装的 HeroUI v3 复合 API；不要套用 v2 或其他库的 props。'],
   })),
   entry('TooltipGroup', 'composition', '', '相邻工具按钮的连续提示 tooltip group toolbar', { sourcePath: 'src/components/tooltip-group.tsx', example: '<TooltipGroup><TooltipGroup.Item label="复制正文"><Button>复制</Button></TooltipGroup.Item><TooltipGroup.Item label="下载文件"><Button>下载</Button></TooltipGroup.Item></TooltipGroup>' }),
   entry('Field', 'composition', '', '常规单行表单字段，标签、说明和错误 text input form', { example: '<Field label="名称" name="name" value={name} onValueChange={setName} />' }),
@@ -122,7 +123,7 @@ const items = [
     ['GlassTextArea', '玻璃多行文本输入与字段说明 glass textarea', {
       source: own, sourcePath: 'src/glass/fields.tsx', status: 'available',
       example: '<GlassTextArea label="照片说明" name="note" characterLimit={80} value={note} onChange={event => setNote(event.target.value)} />',
-      constraints: ['characterLimit 提示剩余量，允许继续输入。maxLength 保留原生硬限制。使用原生 textarea 的 rows、name、required、disabled 和 onChange 事件。'],
+      constraints: [textAreaControls, '使用原生 textarea 的 rows、name、required、disabled 和 onChange 事件。'],
     }],
     ['GlassCheckbox', '玻璃表单复选、独立确认与混合状态 glass checkbox', {
       source: own, sourcePath: 'src/glass/fields.tsx', status: 'available',

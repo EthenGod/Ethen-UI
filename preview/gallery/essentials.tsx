@@ -1,5 +1,5 @@
 import { useState, type ComponentType, type ReactNode } from 'react'
-import { CircleCheck, FileText, Folder, Heart, History, Layers, Palette, Sparkles } from 'lucide-react'
+import { CircleCheck, CircleGauge, FileText, Folder, Heart, History, Layers, LockKeyhole, MoveDiagonal2, MoveHorizontal, MoveVertical, Palette, Sparkles } from 'lucide-react'
 import type { DialogPanelProps } from '../../src/components/dialog-panel.js'
 import { ScrollArea } from '../../src/components/scroll-area.js'
 import { useToastHistory } from '../../src/components/toast-history.js'
@@ -29,6 +29,29 @@ export const tabSections = files.map(({ value, label, files }) => ({
       <strong>{file.title}</strong><small>{file.meta}</small>
     </div>)}</div>,
 }))
+
+const sizes = [
+  ['both', '自由调整', MoveDiagonal2],
+  ['vertical', '仅调高度', MoveVertical],
+  ['horizontal', '仅调宽度', MoveHorizontal],
+  ['none', '固定尺寸', LockKeyhole],
+] as const
+
+export function useNoteOptions() {
+  const [index, setIndex] = useState(0)
+  const [warning, setWarning] = useState(false)
+  const [resize, label, Direction] = sizes[index]
+  const counterMode = warning ? 'warning' : 'always'
+  const settings = <div className="eu-note-options">
+    <ShellButton variant="ghost" size="sm" onPress={() => setIndex(value => (value + 1) % sizes.length)}>
+      <Direction size={14} aria-hidden="true" />{label}
+    </ShellButton>
+    <ShellButton variant="ghost" size="sm" onPress={() => setWarning(value => !value)}>
+      <CircleGauge size={14} aria-hidden="true" />{warning ? '临近上限提示' : '始终提示'}
+    </ShellButton>
+  </div>
+  return { props: { resize, counterMode }, settings } as const
+}
 
 const albums = [
   ['山野', 18], ['海岸', 7], ['林间', 12], ['风口', 6], ['薄雾', 15],

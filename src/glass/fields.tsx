@@ -2,8 +2,8 @@
 
 import { mergeRefs } from '@react-aria/utils'
 import { useId, useMemo, useRef, type ComponentPropsWithoutRef, type Ref } from 'react'
-import { TextAreaFrame } from '../components/textarea-frame.js'
-import { useTextAreaMeter } from '../components/textarea-meter.js'
+import { TextAreaFrame, type ResizeMode } from '../components/textarea-frame.js'
+import { useTextAreaMeter, type CounterMode } from '../components/textarea-meter.js'
 import { fieldMessage } from '../components/field-message.js'
 
 interface FieldDetails {
@@ -34,16 +34,18 @@ export interface GlassTextAreaProps extends ComponentPropsWithoutRef<'textarea'>
   ref?: Ref<HTMLTextAreaElement>
   /** Show remaining length without truncating the text. */
   characterLimit?: number
+  counterMode?: CounterMode
+  resize?: ResizeMode
 }
 
-export function GlassTextArea({ label, error, description, className, characterLimit, rows = 3, ...props }: GlassTextAreaProps) {
+export function GlassTextArea({ label, error, description, className, characterLimit, counterMode, resize, rows = 3, ...props }: GlassTextAreaProps) {
   const field = useFieldDetails({ label, error, description, ...props })
   const { ref, local, description: describedBy, meter } = useTextAreaMeter({
-    ...props, maxLength: characterLimit ?? props.maxLength, 'aria-describedby': field.describedBy,
+    ...props, counterMode, maxLength: characterLimit ?? props.maxLength, 'aria-describedby': field.describedBy,
   })
   return <div className={className ? 'dk-field ' + className : 'dk-field'}>
     {field.label}
-    <TextAreaFrame input={local} value={props.value}>
+    <TextAreaFrame resize={resize} input={local} value={props.value}>
       <textarea {...props} ref={ref} id={field.id} rows={rows} aria-invalid={error ? true : props['aria-invalid']}
         aria-describedby={describedBy} />
     </TextAreaFrame>

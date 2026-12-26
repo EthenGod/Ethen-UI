@@ -51,7 +51,7 @@
 | scripts/performance/check-replacement.mjs、replace-fixture.tsx | 消费项目在勾选、悬停、按下途中换页，检查卸载控件是否仍被引用 |
 | scripts/check-essentials.mjs、scripts/check-installed-controls.mjs | 两套展厅与独立安装后的表单、通知、浮层和滚动复验 |
 | src/components/textarea.tsx、textarea-meter.tsx、textarea-frame.tsx、textarea.css | 默认多行输入和两套风格共享的计数环、细滚动条与调整柄 |
-| src/components/toast-host.tsx、toast-history.tsx、toast.tsx、toast.css、src/glass/toast.tsx | 两套通知提供器、共享队列、堆叠交互和可选的只读记录 |
+| src/components/toast-host.tsx、toast-swipe.ts、toast-history.tsx、toast.tsx、toast.css、src/glass/toast.tsx | 两套通知提供器、共享队列、堆叠交互和可选的只读记录 |
 | src/components/scroll-area.tsx、scroll-area.css | 两套局部滚动区域、方向和滚动条 |
 | src/glass/fields.tsx、collection-material.css | 原生多行输入、字段提示与复选框 |
 | src/glass/tabs.tsx、popover.tsx、src/collections/popup.tsx | 玻璃标签页、编辑浮层与共用的弹层生命周期 |

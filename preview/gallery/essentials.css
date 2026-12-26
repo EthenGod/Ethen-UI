@@ -5,9 +5,21 @@
   font: 400 var(--eu-type-body)/1.45 var(--eu-font-ui);
   overflow-wrap: anywhere;
 }
-.eu-example-note { display: grid; gap: 6px; }
+.eu-example-note {
+  display: grid;
+  row-gap: 2px;
+  inline-size: min(100%, 322px);
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+.eu-example-note > :not([data-eu-sized]) { inline-size: min(100%, 270px); }
+.eu-example-note > [data-eu-sized] { justify-self: center; }
+.eu-note-options { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.eu-note-options button { white-space: nowrap; }
+.eu-suite-stage:has(> .eu-example-note), .eu-lg-content:has(> .eu-example-note) { padding-block: 12px; }
 .eu-example-note .checkbox__content { inline-size: 100%; justify-content: space-between; min-block-size: 44px; }
-.eu-example-note .eu-textarea-frame > textarea { min-block-size: 82px; max-block-size: 160px; }
+.eu-example-note .eu-textarea-frame > textarea { min-block-size: 82px; max-block-size: 126px; }
+.eu-suite-enlarged .eu-example-note .eu-textarea-frame > textarea { max-block-size: 240px; }
 .eu-example-scroll .eu-scroll-frame {
   --eu-album-row: max(36px, 2.25rem);
   /* Four rows, a half-row hint and the top inset, inside the two borders. */

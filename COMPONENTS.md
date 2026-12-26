@@ -33,7 +33,12 @@
 
 ## 多行输入与复选
 
-默认风格在 `TextField` 上设置 `value` 或 `defaultValue`，内部放 `Label` 和 `TextArea`。玻璃风格直接传给 `GlassTextArea`。在 `TextArea` 或 `GlassTextArea` 上传 `characterLimit={80}`，进度环就会提示剩余字数。超出后可以继续输入，负数显示超出量。要阻止超长输入，可在 `TextField` 或 `GlassTextArea` 上使用原生 `maxLength`，两者共存时进度环按 `characterLimit` 计算。沿用原生的 UTF-16 单位，换行计一个单位。已有帮助信息与计数一同关联到输入框。未传上限时不显示计数。悬停或聚焦后拖动右下角圆弧调整高度。
+默认风格在 `TextField` 上设置 `value` 或 `defaultValue`，内部放 `Label` 和 `TextArea`。玻璃风格直接传给 `GlassTextArea`。在 `TextArea` 或 `GlassTextArea` 上传 `characterLimit={80}`，进度环就会提示剩余字数。超过上限后仍可输入，红色数字显示超出量的绝对值，鼠标悬停和读屏会说明已超出多少。要阻止超长输入，可在 `TextField` 或 `GlassTextArea` 上使用原生 `maxLength`，两者共存时进度环按 `characterLimit` 计算。沿用原生的 UTF-16 单位，换行计一个单位。已有帮助信息与计数一同关联到输入框。未传上限时不显示计数。在两种多行输入组件上都可设置以下选项。
+
+| 属性 | 默认值 | 选项与行为 |
+| --- | --- | --- |
+| `counterMode` | `"always"` | 始终显示计数。设为 `"warning"` 后，剩余量不超过 10% 时才出现黄色提示。两种模式在到达上限时都显示红色 0。 |
+| `resize` | `"vertical"` | 仅调高度。`"horizontal"` 仅调宽度，`"both"` 自由调整，`"none"` 固定。悬停或聚焦后拖动圆弧，双击圆弧恢复当前可调方向的初始尺寸。宽度受父容器约束。 |
 
 独立复选框点击方框或聚焦后按空格切换，点文字或空白保留当前状态。默认风格在 `Checkbox.Content` 内放 `Label` 和 `Checkbox.Control`，玻璃风格传 `label`。数据表格的 `selectOnRowClick` 单独配置。
 
@@ -55,7 +60,7 @@
 
 `tone` 可选 `info`、`success`、`warning`、`danger`、`loading`。仅急需播报的消息使用 `priority="high"`。提供器默认 `timeout={5000}`，展开时可查看所有未过期的消息。显式传入 `limit` 可以限制同时显示的条数。单条 `timeout` 覆盖默认毫秒数，0 表示手动关闭。`loading` 持续到更新或关闭。可用 `label` 和 `closeLabel` 本地化通知区域和关闭按钮。
 
-传 `action: { label: '撤销', onPress: restore }` 后，只有用户选择「撤销」才会关闭消息并调用 `restore`。超时和手动关闭都会触发 `onClose`，不会执行撤销。多条消息默认堆叠，点击最前一条的正文或箭头展开和折叠。按 F6 进入通知区时也会展开。悬停或聚焦期间暂停计时，鼠标经过的消息离开后从完整时长重新计时。Tab 到达消息与操作，Escape 先收起列表，再关闭当前通知。触屏可横向轻扫短消息，长列表优先允许竖向滚动。需持续阅读的错误留在字段或页内。重要操作在页面中保留恢复入口。
+传 `action: { label: '撤销', onPress: restore }` 后，只有用户选择「撤销」才会关闭消息并调用 `restore`。超时和手动关闭都会触发 `onClose`，不会执行撤销。多条消息默认堆叠，点击最前一条的正文或箭头展开和折叠。按 F6 进入通知区时也会展开。悬停或聚焦期间暂停计时，鼠标经过的消息离开后从完整时长重新计时。Tab 到达消息与操作，Escape 先收起列表，再关闭当前通知。横向拖动消息并在超过阈值时松手可关闭，拖回原位后松手则保留。长列表允许竖向滚动。需持续阅读的错误留在字段或页内。重要操作在页面中保留恢复入口。
 
 需要查看历史时给提供器设置 `historyDuration={300_000}` 保留最近 5 分钟的记录，在后代调用 `useToastHistory()` 或 `useGlassToastHistory()`。返回从新到旧的只读数组，条目类型为 `ToastRecord` 或 `GlassToastRecord`，包含 `id`、`title`、可选的 `description`、`tone` 和毫秒时间戳 `time`。相同 ID 更新一条记录。进行中的任务等待结果，关闭消息不删除记录，历史不保留操作回调。默认关闭记录。需要限定数量时可单独或同时设置 `historyLimit`。卸载提供器会清空记录。展厅的「通知记录」按时间过期，不限条数。打开记录时收起该示例的临时通知，让历史列表和窗底操作保持可见。
 

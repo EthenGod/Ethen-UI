@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type C
 import { useUNSAFE_PortalContext } from 'react-aria/PortalProvider'
 import { createPortal } from 'react-dom'
 import { HistoryContext, useRecentMessages } from './toast-history.js'
+import { useToastSwipe } from './toast-swipe.js'
 import { feedbackIcon } from './feedback-icon.js'
 
 export interface ToastOptions {
@@ -68,7 +69,7 @@ function ToastScope({ children, historyLimit, historyDuration = 0, label = 'é€šç
   const records = useRecentMessages(toasts, historyLimit, historyDuration)
   const region = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
-  const contact = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  const swipe = useToastSwipe()
   const active = toasts.filter(toast => !toast.limited && toast.transitionStatus !== 'ending')
   const multiple = active.length > 1
   const expanded = multiple && open
@@ -135,44 +136,37 @@ function ToastScope({ children, historyLimit, historyDuration = 0, label = 'é€šç
       event.stopPropagation()
       if (event.target === event.currentTarget && front) close(front.id)
     }}>
-    {toasts.map(toast => {
+    {toasts.map((toast, index) => {
       const { id, data, type, transitionStatus } = toast
       const tone = type === 'error' ? 'danger' : type as ToastOptions['tone']
       const Icon = tone === 'loading' ? LoaderCircle : feedbackIcon[tone ?? 'info']
       const action = data?.action
       const dismiss = () => close(id)
-      const behind = id !== front?.id && transitionStatus !== 'ending'
+      const behind = transitionStatus === 'ending' ? index > 0 : id !== front?.id
       const folded = behind && !expanded
-      return <Toast.Root key={id} toast={toast} swipeDirection={['left', 'right']}
+      return <Toast.Root key={id} toast={toast} data-base-ui-swipe-ignore=""
         className="eu-toast" data-tone={tone} inert={toast.limited || transitionStatus === 'ending' || folded}
         data-behind={behind || undefined}
-        data-folded={folded ? (id === active[1]?.id || id === active[2]?.id ? 'peek' : 'hidden') : undefined}
+        data-folded={folded ? (id === active[1]?.id ? 'middle' : id === active[2]?.id ? 'back' : 'hidden') : undefined}
         onKeyDown={event => {
           if (event.target === event.currentTarget && multiple && (event.key === 'Enter' || event.key === ' ')) {
             event.preventDefault()
             toggle()
           }
         }}
-        onPointerMove={event => {
-          const start = contact.current
-          if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) start.moved = true
-        }}
+        onPointerDown={swipe.begin}
+        onPointerMove={swipe.move}
+        onPointerUp={event => { if (swipe.finish(event)) dismiss() }}
+        onPointerCancel={swipe.finish}
+        onLostPointerCapture={swipe.finish}
         onClick={event => {
           if (event.target instanceof Element && event.target.closest('button')) return
-          if (!contact.current?.moved && transitionStatus !== 'ending' && id === front?.id) toggle()
+          if (!swipe.suppressClick.current && transitionStatus !== 'ending' && id === front?.id) toggle()
         }}
         onMouseEnter={() => {
           // Updating the timeout explicitly resets this timer while the viewport
           // keeps all timers paused until hover and keyboard focus have left.
           if (tone !== 'loading' && toast.timeout !== 0) update(id, { timeout: toast.timeout })
-        }}
-        onPointerDown={event => {
-          // Opt out of swipe capture, not the whole press. Base UI still
-          // pauses expiry while a finger scrolls through a tall stack.
-          contact.current = { x: event.clientX, y: event.clientY, moved: false }
-          const viewport = region.current
-          event.currentTarget.toggleAttribute('data-base-ui-swipe-ignore',
-            event.pointerType === 'touch' && !!viewport && viewport.scrollHeight > viewport.clientHeight)
         }}>
         {surface}
         <div className="eu-toast-content">

@@ -102,8 +102,8 @@
 }
 .eu-toast-layout > button svg { width: 16px; height: 16px; }
 
-/* Only the two nearest cards have a visible lip. Expiring cards and deeper
-   rows occupy no space. Text never inherits the surface's hover expansion. */
+/* Keep two lips above the front card. Remove deeper paint immediately:
+   a zero-height surface still paints a pair of 1px borders. */
 .eu-toast[data-folded] {
   grid-template-rows: 0fr;
   margin-block-end: calc(-1 * var(--eu-toast-gap));
@@ -111,35 +111,46 @@
   & .eu-toast-content { visibility: hidden; }
   & .eu-toast-layout { opacity: 0; }
 }
-.eu-toast[data-folded=hidden] { visibility: hidden; }
-.eu-toast[data-folded=peek] {
-  --eu-toast-dx: calc(10px * min(2, var(--toast-index)));
-  margin-block-end: -17px;
-  & .eu-toast-content { min-block-size: 16px; }
+.eu-toast[data-folded=hidden] {
+  visibility: hidden;
+  &::before, & > .eu-toast-surface { display: none; }
+}
+.eu-toast[data-folded=middle] { --eu-toast-dx: 9px; --eu-toast-rise: 10px; }
+.eu-toast[data-folded=back] { --eu-toast-dx: 21px; --eu-toast-rise: 6px; }
+.eu-toast:is([data-folded=middle], [data-folded=back]) {
+  margin-block-end: calc(var(--eu-toast-rise) - 20px - var(--eu-toast-gap));
+  & .eu-toast-content { min-block-size: 20px; }
+  &::before, & > .eu-toast-surface { min-block-size: 28px; }
+}
+
+.eu-toast[data-eu-dragging] {
+  --eu-toast-swipe-time: 0ms;
+  translate: var(--eu-toast-offset) 0;
+  cursor: grabbing;
 }
 /* Counter the card's translation so the feather stays at the viewport
    edge. At 200% mask width, -100% moves the mask one card to the right.
    Only the swiped toast fades, even in an expanded stack. */
 @media (forced-colors: none) {
-  .eu-toast[data-swipe-direction] {
+  .eu-toast[data-eu-swipe]:is([data-eu-dragging], [data-ending-style]) {
     mask-size: 200% 100%;
     mask-repeat: no-repeat;
     mask-image: linear-gradient(var(--eu-toast-mask-direction), transparent, #0003 14px, #000d 44px, #000 68px);
   }
-  .eu-toast[data-swipe-direction=left] {
+  .eu-toast[data-eu-swipe=left] {
     --eu-toast-mask-direction: to right;
-    mask-position: calc(0px - var(--eu-toast-gutter) - var(--toast-swipe-movement-x)) 0;
+    mask-position: calc(0px - var(--eu-toast-gutter) - var(--eu-toast-offset, 0px)) 0;
     &[data-ending-style] { mask-position: calc(-105% - var(--eu-toast-gutter)) 0; }
   }
-  .eu-toast[data-swipe-direction=right] {
+  .eu-toast[data-eu-swipe=right] {
     --eu-toast-mask-direction: to left;
-    mask-position: calc(100% + var(--eu-toast-gutter) - var(--toast-swipe-movement-x)) 0;
+    mask-position: calc(100% + var(--eu-toast-gutter) - var(--eu-toast-offset, 0px)) 0;
     &[data-ending-style] { mask-position: calc(205% + var(--eu-toast-gutter)) 0; }
   }
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .eu-toast:not(:where([data-reduce-motion=true] *,[data-eu-glass-reduced=true] *)) {
-    --eu-toast-flow: mask-position 170ms ease-in, grid-template-rows 290ms var(--eu-toast-ease), margin-block-end 290ms var(--eu-toast-ease), visibility 220ms;
+    --eu-toast-flow: translate var(--eu-toast-swipe-time, 220ms) var(--eu-toast-ease), scale 210ms var(--eu-toast-ease), mask-position var(--eu-toast-swipe-time, 170ms) ease-in, grid-template-rows 290ms var(--eu-toast-ease), margin-block-end 290ms var(--eu-toast-ease), visibility 220ms;
     --eu-toast-resize: inset 260ms var(--eu-toast-ease);
     transition: opacity 175ms ease-out, transform 220ms var(--eu-toast-ease), var(--eu-toast-flow);
     &::before { transition: var(--eu-toast-resize); }
@@ -153,8 +164,8 @@
       transition-duration: 170ms;
       transition-timing-function: ease-in;
     }
-    &[data-ending-style][data-swipe-direction=left] { transform: translateX(-105%); }
-    &[data-ending-style][data-swipe-direction=right] { transform: translateX(105%); }
+    &[data-ending-style][data-eu-swipe=left] { translate: -105% 0; transform: none; }
+    &[data-ending-style][data-eu-swipe=right] { translate: 105% 0; transform: none; }
     &[data-tone=loading] .eu-toast-layout > svg { animation: eu-icon-wait 900ms var(--eu-icon-wait-ease) infinite; }
     & > .eu-toast-content { transition: min-block-size 240ms var(--eu-toast-ease), visibility 140ms; }
     & .eu-toast-layout { transition: opacity 145ms ease-out; }
@@ -162,9 +173,8 @@
   }
   [data-eu-toast-skin=default] .eu-toast:not(:where([data-reduce-motion=true] *)):is([data-starting-style],[data-ending-style]) { opacity: 0; }
   @media (any-hover: hover) {
-    .eu-toast:hover:not([data-swiping], [data-ending-style], [data-starting-style], [data-folded], :where([data-eu-touch] *, [data-reduce-motion=true] *, [data-eu-glass-reduced=true] *)) {
-      --eu-toast-dx: -3px;
-      --eu-toast-dy: -1px;
+    .eu-toast:hover:not([data-eu-dragging], [data-ending-style], [data-starting-style], [data-folded], :where([data-eu-touch] *, [data-reduce-motion=true] *, [data-eu-glass-reduced=true] *)) {
+      scale: 1.022;
     }
   }
 }

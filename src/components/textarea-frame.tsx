@@ -2,18 +2,49 @@
 
 import { useCallback, useLayoutEffect, useRef, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 
-type Drag = { id: number; y: number; start: number; factor: number; resize: boolean }
+export type ResizeMode = 'vertical' | 'horizontal' | 'both' | 'none'
+type Drag = {
+  id: number; x: number; y: number
+  start: number; factor: number; width: number; scaleX: number; resize: boolean
+  origin: DOMRect
+}
+
+// In a centered container only half the change in size reaches the grip.
+// Use the measured anchor movement for other layouts, including RTL.
+function travel(delta: number, shift: number, growth: number) {
+  if (Math.abs(growth) > 1 && Math.abs(shift + growth / 2) < .5) return delta * 2
+  return delta - shift
+}
+
+function sizingBox(node: HTMLTextAreaElement) {
+  const frame = node.parentElement!
+  const group = frame.parentElement
+  // The count and label should stay aligned with the resized field.
+  return group?.matches('.textfield,.dk-field') ? group : frame
+}
+
+function resetWidth(box: HTMLElement) {
+  box.style.removeProperty('--eu-textarea-width')
+  box.removeAttribute('data-eu-sized')
+}
 
 // Keep the native textarea as the only scrollport. Wrapping the text in a
 // second scrollport would break caret following, selection and IME scrolling.
-export function TextAreaFrame({ input, value, children }: {
+export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
+  resize?: ResizeMode
   input: RefObject<HTMLTextAreaElement | null>
   value: unknown
   children: ReactNode
 }) {
+  const horizontal = resize === 'horizontal' || resize === 'both'
+  const vertical = resize === 'vertical' || resize === 'both'
   const rail = useRef<HTMLSpanElement>(null)
   const thumb = useRef<HTMLSpanElement>(null)
   const drag = useRef<Drag | null>(null)
+  const initialHeight = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    if (drag.current?.resize) drag.current = null
+  }, [resize])
   const measure = useCallback(() => {
     const node = input.current
     const track = rail.current
@@ -30,9 +61,10 @@ export function TextAreaFrame({ input, value, children }: {
     handle.style.transform = 'translateY(' + top + 'px)'
   }, [input])
 
-  useLayoutEffect(measure, [measure, value])
+  useLayoutEffect(measure, [measure, value, resize])
   useLayoutEffect(() => {
     const node = input.current!
+    const box = sizingBox(node)
     const form = node.form
     const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : undefined
     resize?.observe(node)
@@ -43,6 +75,7 @@ export function TextAreaFrame({ input, value, children }: {
     node.ownerDocument.fonts?.addEventListener('loadingdone', measure)
     return () => {
       resize?.disconnect()
+      resetWidth(box)
       node.removeEventListener('scroll', measure)
       node.removeEventListener('input', measure)
       form?.removeEventListener('reset', reset)
@@ -54,13 +87,13 @@ export function TextAreaFrame({ input, value, children }: {
     if (event.button !== 0 || !event.isPrimary || drag.current) return
     const node = input.current!
     const control = event.currentTarget
-    const resize = control !== rail.current
-    if (resize && node.disabled) return
+    const resizing = control !== rail.current
+    if (resizing && (node.disabled || resize === 'none')) return
     const box = node.getBoundingClientRect()
     const factor = node.offsetHeight / box.height
     let start = node.offsetHeight
     let scale = factor
-    if (!resize) {
+    if (!resizing) {
       const handle = thumb.current!
       const travel = control.clientHeight - handle.offsetHeight
       if (travel <= 0) return
@@ -72,21 +105,52 @@ export function TextAreaFrame({ input, value, children }: {
     }
     event.preventDefault()
     control.setPointerCapture(event.pointerId)
-    drag.current = { id: event.pointerId, start, y: event.clientY, factor: scale, resize }
+    const direction = getComputedStyle(node).direction === 'rtl' ? -1 : 1
+    drag.current = {
+      id: event.pointerId, start, y: event.clientY, factor: scale, resize: resizing, origin: box,
+      x: event.clientX, width: node.offsetWidth, scaleX: direction * node.offsetWidth / box.width,
+    }
     control.setAttribute('data-dragging', '')
   }
   function move(event: PointerEvent<HTMLSpanElement>) {
     const action = drag.current
     if (!action || event.pointerId !== action.id) return
     const node = input.current!
-    const next = Math.round(action.start + (event.clientY - action.y) * action.factor)
-    if (action.resize) node.style.height = Math.max(0, next) + 'px'
-    else node.scrollTop = next
+    if (!action.resize) {
+      node.scrollTop = action.start + (event.clientY - action.y) * action.factor
+      return
+    }
+    // Account for a moving origin, e.g. when the parent centers its children.
+    const box = node.getBoundingClientRect()
+    const edge = action.scaleX < 0 ? 'right' : 'left'
+    const dx = travel(event.clientX - action.x, box[edge] - action.origin[edge],
+      Math.sign(action.scaleX) * (box.width - action.origin.width))
+    const dy = travel(event.clientY - action.y, box.top - action.origin.top, box.height - action.origin.height)
+    if (vertical && (dy || initialHeight.current != null)) {
+      initialHeight.current ??= node.style.height
+      node.style.height = Math.max(0, Math.round(action.start + dy * action.factor)) + 'px'
+    }
+    if (horizontal) {
+      const host = sizingBox(node)
+      if (!dx && !host.hasAttribute('data-eu-sized')) return
+      const width = Math.round(action.width + dx * action.scaleX)
+      host.style.setProperty('--eu-textarea-width', width + 'px')
+      host.setAttribute('data-eu-sized', '')
+    }
   }
   function stop(event: PointerEvent<HTMLSpanElement>) {
     if (drag.current?.id !== event.pointerId) return
+    if (event.type === 'pointerup' && drag.current.resize) move(event)
     event.currentTarget.removeAttribute('data-dragging')
     drag.current = null
+  }
+  function resetSize() {
+    const node = input.current!
+    if (horizontal) resetWidth(sizingBox(node))
+    if (vertical && initialHeight.current != null) {
+      node.style.height = initialHeight.current
+      initialHeight.current = null
+    }
   }
   const handlers = {
     // Give each grip its own tap target. Chromium otherwise redirects touch
@@ -94,15 +158,15 @@ export function TextAreaFrame({ input, value, children }: {
     onClick: (event: MouseEvent) => event.stopPropagation(),
     onPointerDown: start, onPointerMove: move, onLostPointerCapture: stop, onPointerCancel: stop, onPointerUp: stop,
   }
-  return <span className="eu-textarea-frame">
+  return <span className="eu-textarea-frame" data-resize={resize}>
     {children}
     <span className="eu-textarea-rail" aria-hidden="true" data-eu-glass-static="" ref={rail} {...handlers}>
       <span ref={thumb} />
     </span>
-    <span className="eu-textarea-grip" aria-hidden="true" data-eu-glass-static="" {...handlers}>
+    {resize !== 'none' && <span key={resize} className="eu-textarea-grip" onDoubleClick={resetSize} aria-hidden="true" data-eu-glass-static="" {...handlers}>
       <svg viewBox="0 0 16 16" width="16" height="16" fill="none">
         <path d="M3.5 12.5A9 9 0 0 0 12.5 3.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
       </svg>
-    </span>
+    </span>}
   </span>
 }

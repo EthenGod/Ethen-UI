@@ -119,7 +119,7 @@ function Save() {
 }
 createRoot(document.getElementById('root')!).render(<Theme><ToastProvider><Save /></ToastProvider></Theme>);
 `)
-    const names = ['ActionMenu', 'ContextMenu', 'DataTable', 'Calendar', 'DatePicker', 'Button', 'ToastProvider', 'ScrollArea']
+    const names = ['ActionMenu', 'ContextMenu', 'DataTable', 'Calendar', 'DatePicker', 'Button', 'ToastProvider', 'ScrollArea', 'TextArea']
     const bindings = names.map(name => skin ? skin + name + ' as ' + name : name)
     bindings.push(skin ? 'useGlassToastHistory as useToastHistory' : 'useToastHistory')
     bindings.push(skin ? 'useGlassToast as useToast' : 'useToast', skin ? 'GlassDialog as Prompt' : 'DialogPanel as Prompt')
@@ -153,6 +153,7 @@ export const notification = <ToastProvider limit={2} historyLimit={5} historyDur
 const commands = { label: '文件', items: [{ id: 'save', label: '保存' }], onAction: (key: string) => key };
 const date = { label: '日期', value: '2024-02-29', onChange: (day: string | null) => day };
 export const suite = <>
+  <TextArea ${skin ? 'label="说明"' : 'aria-label="说明"'} characterLimit={80} resize="both" counterMode="warning" />
   <ActionMenu {...commands} trigger={<Button>操作</Button>} />
   <ContextMenu {...commands}>文件</ContextMenu>
   <DataTable label="文件" rows={[{id: 'one', n: 2}]} getRowKey={row => row.id}

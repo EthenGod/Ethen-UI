@@ -48,7 +48,7 @@
 
 `tone` 可选 `info`、`success`、`warning`、`danger`、`loading`。仅急需播报的消息使用 `priority="high"`。提供器默认 `limit={3}`、`timeout={5000}`，超量的旧消息暂时隐藏，计时到期后移除。单条 `timeout` 覆盖默认毫秒数，0 表示手动关闭。`loading` 持续到更新或关闭。可用 `label` 和 `closeLabel` 本地化通知区域和关闭按钮。
 
-传 `action: { label: '撤销', onPress: restore }` 可在关闭消息时调用恢复操作。`onClose` 也会在超时和手动关闭时调用。悬停或聚焦暂停计时，F6 进入通知区域，Tab 到达消息与操作，Escape 关闭。触屏可横向轻扫短消息，长列表优先允许竖向滚动。需持续阅读的错误留在字段或页内。重要操作在页面中保留恢复入口。
+传 `action: { label: '撤销', onPress: restore }` 后，只有用户选择「撤销」才会关闭消息并调用 `restore`。超时和手动关闭都会触发 `onClose`，不会执行撤销。悬停或聚焦暂停计时，F6 进入通知区域，Tab 到达消息与操作，Escape 关闭。触屏可横向轻扫短消息，长列表优先允许竖向滚动。需持续阅读的错误留在字段或页内。重要操作在页面中保留恢复入口。
 
 ## 局部滚动
 

@@ -252,7 +252,8 @@
     letter-spacing: var(--eu-tracking-title);
   }
   .dk-dialog-header p { margin-block-start: 0; font-size: var(--dk-body); line-height: 1.45; }
-  /* Refraction can put a bright patch of page content behind the description. */
+  /* Check both light and dark scene colors through the refracted surface. */
+  :scope[data-dk-mode='light'] .dk-dialog-header p { color: var(--eu-glass-secondary-text); }
   :scope[data-dk-mode='dark'] .dk-dialog-header p { color: color-mix(in srgb, var(--dk-text) 84%, var(--dk-muted)); }
   .dk-dialog-header > .dk-button {
     --dk-button-hover: transparent;

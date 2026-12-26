@@ -283,6 +283,8 @@ async function glassCaptions(page) {
   const narrow = page.viewportSize()
   const parts = {
     segmented: { '.eu-glass-segment-label > span': 3 },
+    tabs: { '.eu-glass-segment-label > span': 3, '.eu-show-tab-file small': 2 },
+    notes: { '.dk-field label': 1, '.dk-muted': 1, '.eu-glass-checkbox label': 1 },
     slider: { '.dk-range output > span': 1 },
     select: { '.dk-muted': 1 },
     buttons: { '.dk-button[data-variant="ghost"]': 1 },
@@ -300,6 +302,23 @@ async function glassCaptions(page) {
           const card = page.locator('[data-component="glass-' + id + '"]')
           await textContrast(page, card, 'captions-' + mode + '-' + scene + '-' + id, selector, { capture: false, required })
         }
+        // Translucent overlays need actual background pixels, including the underlying cards.
+        const prefix = 'feedback-' + mode + '-' + scene
+        const archive = page.locator('[data-component="glass-toast"]').getByRole('button', { name: '归档影集' })
+        await archive.click()
+        const confirm = page.getByRole('alertdialog', { name: '归档「海岸」？' })
+        await textContrast(page, confirm, prefix + '-confirm', 'h2,p', {
+          center: false, capture: false, required: { h2: 1, p: 1 },
+        })
+        await confirm.getByRole('button', { name: '归档', exact: true }).click()
+        const toast = page.getByRole('dialog', { name: '已归档「海岸」' })
+        await textContrast(page, toast, prefix + '-undo', '.eu-toast-title,button', {
+          center: false, capture: false, required: { '.eu-toast-title': 1, button: 1 },
+        })
+        await toast.getByRole('button', { name: '撤销' }).click()
+        await page.getByRole('dialog', { name: '已恢复「海岸」' }).getByRole('button', { name: '关闭通知' }).click()
+        await expect(page.locator('.eu-toast')).toHaveCount(0)
+        await expect(archive).toBeVisible()
       }
     }
   } finally { await page.setViewportSize(narrow) }

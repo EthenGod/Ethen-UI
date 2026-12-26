@@ -19,7 +19,7 @@ export async function checkHostTypography(page, origin) {
     const track = selection.locator('.switch__control')
     await expect(track).toHaveCSS('width', '40px')
     await expect(track).toHaveCSS('height', '22px')
-    await expect(selection.locator('.checkbox__control').first()).toHaveCSS('width', '18px')
+    await expect(selection.locator('.checkbox__control').first()).toHaveCSS('width', '24px')
 
     const controls = await open('controls')
     await expect(controls.locator('.progress-bar__output')).toHaveCSS('font-size', '14px')

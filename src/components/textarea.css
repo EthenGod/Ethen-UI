@@ -1,0 +1,46 @@
+/* Reserve a separate cell at the label's trailing edge. Long labels wrap
+   without covering the meter, help text or a scrollbar inside the field. */
+:is(.eu-theme .textfield, .eu-glass-theme .dk-field):has(> .eu-textarea-meter) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+  align-items: center;
+  & > :not(label, .label, .eu-textarea-meter) { grid-column: 1 / -1; }
+  & > .eu-textarea-meter { grid-area: 1 / 2; }
+  & > textarea { inline-size: 100%; min-inline-size: 0; }
+}
+.eu-textarea-meter {
+  --eu-meter-ink: var(--eu-nav-tint);
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: max(30px, 2.5em);
+  aspect-ratio: 1;
+  padding-inline: .45em;
+  box-sizing: border-box;
+  font: 600 var(--eu-type-caption)/1 var(--eu-font-ui);
+  color: var(--eu-glass-secondary-text, var(--eu-nav-muted));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.eu-textarea-meter svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.eu-textarea-meter path:first-child { opacity: .22; }
+.eu-textarea-meter path + path { color: var(--eu-meter-ink); }
+.eu-textarea-meter[data-low] { --eu-meter-ink: currentColor; color: var(--eu-glass-error, var(--eu-field-error)); }
+.eu-meter-description { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .eu-textarea-meter:not(:where([data-reduce-motion=true] *, [data-eu-glass-reduced=true] *)) path + path {
+    transition: stroke-dashoffset 180ms cubic-bezier(.2,.7,.25,1), color 150ms ease-out;
+  }
+}
+
+/* Style the native grip, retaining native limits, scrolling and drag capture. */
+:is(.eu-theme textarea.textarea, .eu-glass-theme .dk-field textarea) { resize: vertical; }
+@media (forced-colors: none) {
+  :is(.eu-theme textarea.textarea, .eu-glass-theme .dk-field textarea)::-webkit-resizer {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 12A9 9 0 0 0 12 3' fill='none' stroke='%238495aa' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  }
+  :is(.eu-theme textarea.textarea, .eu-glass-theme .dk-field textarea):dir(rtl)::-webkit-resizer {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M13 12A9 9 0 0 1 4 3' fill='none' stroke='%238495aa' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+}

@@ -15,6 +15,7 @@
 | 交互浮层 | `Popover` 和 `Popover.Dialog` | `GlassPopover trigger/label` |
 | 重要确认 | `DialogPanel role="alertdialog"` | `GlassDialog role="alertdialog"` |
 | 临时通知 | `ToastProvider` 和 `useToast()` | `GlassToastProvider` 和 `useGlassToast()` |
+| 通知记录 | `useToastHistory()` | `useGlassToastHistory()` |
 | 局部滚动 | `ScrollArea` | `GlassScrollArea` |
 | 页内聚焦搜索 | `FocusSearch` | `GlassFocusSearch` |
 | 全局聚焦搜索 | `SpotlightSearch` | `GlassSpotlightSearch` |
@@ -29,6 +30,12 @@
 | 字段禁用 | `isDisabled` | 原生 `disabled` |
 
 业务代码不依赖 `eu-*` 或 `dk-*` 内部选择器。需要调整布局时传 `className` 或包一层自己的容器。
+
+## 多行输入与复选
+
+默认风格把 `maxLength`、`value` 或 `defaultValue` 放在 `TextField` 上，内部放 `Label` 和 `TextArea`。玻璃风格直接传给 `GlassTextArea`。设置 `maxLength` 就会在标签旁显示剩余字数和进度弧，沿用原生上限的 UTF-16 计数，换行按一个单位计算。已有帮助信息与计数一同关联到输入框。未传上限时不显示计数。支持自定义原生缩放柄的浏览器显示圆弧，其他浏览器沿用系统控件。
+
+独立复选框点击方框或聚焦后按空格切换，点文字或空白保留当前状态。默认风格在 `Checkbox.Content` 内放 `Label` 和 `Checkbox.Control`，玻璃风格传 `label`。数据表格的 `selectOnRowClick` 单独配置。
 
 ## 确认与通知
 
@@ -48,7 +55,9 @@
 
 `tone` 可选 `info`、`success`、`warning`、`danger`、`loading`。仅急需播报的消息使用 `priority="high"`。提供器默认 `limit={3}`、`timeout={5000}`，超量的旧消息暂时隐藏，计时到期后移除。单条 `timeout` 覆盖默认毫秒数，0 表示手动关闭。`loading` 持续到更新或关闭。可用 `label` 和 `closeLabel` 本地化通知区域和关闭按钮。
 
-传 `action: { label: '撤销', onPress: restore }` 后，只有用户选择「撤销」才会关闭消息并调用 `restore`。超时和手动关闭都会触发 `onClose`，不会执行撤销。悬停或聚焦暂停计时，F6 进入通知区域，Tab 到达消息与操作，Escape 关闭。触屏可横向轻扫短消息，长列表优先允许竖向滚动。需持续阅读的错误留在字段或页内。重要操作在页面中保留恢复入口。
+传 `action: { label: '撤销', onPress: restore }` 后，只有用户选择「撤销」才会关闭消息并调用 `restore`。超时和手动关闭都会触发 `onClose`，不会执行撤销。多条消息默认堆叠，悬停、轻触消息正文或 F6 进入通知区域时展开。悬停或聚焦期间暂停计时，鼠标经过的消息离开后从完整时长重新计时。Tab 到达消息与操作，Escape 关闭。触屏可横向轻扫短消息，长列表优先允许竖向滚动。需持续阅读的错误留在字段或页内。重要操作在页面中保留恢复入口。
+
+需要查看历史时给提供器设置 `historyLimit={10}`，在后代调用 `useToastHistory()` 或 `useGlassToastHistory()`。返回从新到旧的只读数组，条目类型为 `ToastRecord` 或 `GlassToastRecord`，包含 `id`、`title`、可选的 `description`、`tone` 和毫秒时间戳 `time`。相同 ID 更新一条记录。进行中的任务等待结果，关闭消息不删除记录，历史不保留操作回调。默认关闭记录，设为 0 或卸载提供器会清空记录。展厅的「通知记录」只保留当前示例的最近 10 条。打开记录时收起该示例的临时通知，让历史列表和窗底操作保持可见。
 
 ## 局部滚动
 

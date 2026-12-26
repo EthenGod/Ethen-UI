@@ -46,9 +46,16 @@
     font: 400 var(--dk-body)/1.45 var(--dk-font);
     overflow-wrap: anywhere;
   }
-  .eu-glass-checkbox label { display: block; cursor: pointer; }
+  /* The input follows the visible square. Keep the table's independent row hit areas. */
+  .eu-glass-checkbox .eu-row-check, .eu-glass-checkbox .eu-row-check > span {
+    width: max(24px, 1.5rem);
+    height: max(24px, 1.5rem);
+    border-radius: 6px;
+  }
+  .eu-glass-checkbox .eu-row-check input { border-radius: inherit; }
+  .eu-glass-checkbox .eu-row-check svg { width: 15px; height: 15px; }
   .eu-glass-checkbox .dk-error { font-size: var(--dk-caption); }
-  .eu-glass-checkbox:has(:disabled) label { color: var(--dk-muted); cursor: default; }
+  .eu-glass-checkbox:has(:disabled) > div { color: var(--dk-muted); cursor: default; }
   .eu-glass-checkbox input[aria-invalid] + span { border-color: var(--eu-glass-error); }
   .dk-field > label, :scope .eu-date-picker > label, .dk-segmented > legend, .dk-range > label {
     color: var(--dk-text);
@@ -293,6 +300,22 @@
     background: transparent;
   }
   .dk-dialog[data-variant='sheet'] .dk-dialog-actions { padding-inline-end: 14px; }
+  .dk-dialog[data-variant='dialog'] {
+    --eu-panel-inset: 24px;
+    &:has(> [role=alertdialog]) { width: min(400px, 100vw - 32px); }
+    & > [role=alertdialog] .dk-dialog-header {
+      --eu-glass-heading-size: max(20px, 1.25rem);
+      --eu-glass-heading-line: max(28px, 1.75rem);
+    }
+    & .dk-dialog-header { padding: var(--eu-panel-inset) var(--eu-panel-inset) 0; }
+    & .dk-dialog-body { padding: 12px var(--eu-panel-inset) var(--eu-panel-inset); }
+    & .dk-dialog-actions { padding: 0 var(--eu-panel-inset) var(--eu-panel-inset); }
+    & .dk-dialog-header + .dk-dialog-actions { padding-block-start: var(--eu-panel-inset); }
+    & .dk-dialog-header:only-child { padding-block-end: var(--eu-panel-inset); }
+  }
+  @media (max-width: 26rem), (max-height: 30rem) {
+    .dk-dialog[data-variant='dialog'] { --eu-panel-inset: 16px; }
+  }
   .dk-dialog[data-variant='dialog'] > .eu-glass-dialog-content {
     --eu-glass-dialog-strength: inherit;
     opacity: var(--eu-glass-dialog-strength);
@@ -495,7 +518,7 @@
   .eu-toast-description { color: var(--eu-glass-secondary-text); }
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     :scope:not([data-eu-glass-reduced]) [data-eu-toast-skin=glass] .eu-toast {
-      transition: transform var(--dk-enter) var(--dk-spring), --eu-glass-popup-strength var(--dk-enter) linear;
+      transition: transform var(--dk-enter) var(--dk-spring), --eu-glass-popup-strength var(--dk-enter) linear, var(--eu-toast-flow);
       &:is([data-starting-style],[data-ending-style]) { --eu-glass-popup-strength: 0; }
       &[data-ending-style] { transition-duration: var(--dk-exit); transition-timing-function: ease-in; }
     }

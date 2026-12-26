@@ -142,7 +142,7 @@ async function capture() {
     await page.mouse.move(3,140)
     const middleLabel = selection.getByText('开发',{exact:true})
     await shot('03-rest','常态 · 设计已选、只读禁用',middleLabel,500,160)
-    await middleLabel.click()
+    await middleLabel.locator('..').locator('.checkbox__control').click()
     await page.mouse.move(3,140)
     await expect(selection.getByRole('checkbox',{name:'开发'})).toBeChecked()
     await shot('03-toggle','点击开发后',middleLabel,500,160)

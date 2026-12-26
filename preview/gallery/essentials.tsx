@@ -1,7 +1,8 @@
 import { useState, type ComponentType, type ReactNode } from 'react'
-import { FileText, Folder, Heart, Layers, Palette, Sparkles } from 'lucide-react'
+import { CircleCheck, FileText, Folder, Heart, History, Layers, Palette, Sparkles } from 'lucide-react'
 import type { DialogPanelProps } from '../../src/components/dialog-panel.js'
 import { ScrollArea } from '../../src/components/scroll-area.js'
+import { useToastHistory } from '../../src/components/toast-history.js'
 import { useToast } from '../../src/components/toast-host.js'
 import { ShellButton } from '../shell/skin.js'
 import './essentials.css'
@@ -45,30 +46,70 @@ export function ScrollPreview() {
   </div>
 }
 
+function AlbumFlag({ album: [name, count], action }: { album: typeof albums[number]; action: string }) {
+  const toast = useToast()
+  const [active, setActive] = useState(false)
+  function toggle() {
+    const title = (active ? '已取消' : '已') + action + '「' + name + '」'
+    setActive(!active)
+    toast.add({ title, tone: 'success' })
+  }
+  return <div className="eu-example-archive-row">
+    <div><strong>{name}</strong><span>{count} 张照片</span></div>
+    <ShellButton size="sm" variant="secondary" onPress={toggle}>
+      {active ? '取消' + action : action + '影集'}
+    </ShellButton>
+  </div>
+}
+
 export function ArchivePreview({ Confirm, cancel }: {
   Confirm: ComponentType<DialogPanelProps>
   cancel?: ReactNode
 }) {
   const [open, setOpen] = useState(false)
-  const [archived, setArchived] = useState(false)
+  const [showHistory, setShowHistory] = useState(false)
+  const [archiveId, setArchiveId] = useState<string>()
   const toast = useToast()
+  const history = useToastHistory()
   function restore() {
-    setArchived(false)
-    toast.add({ id: 'album', title: '已恢复「海岸」', tone: 'success' })
+    setArchiveId(undefined)
+    toast.add({ title: '已恢复「海岸」', tone: 'success' })
   }
   function archive() {
     setOpen(false)
-    setArchived(true)
-    toast.add({ id: 'album', title: '已归档「海岸」', tone: 'success', timeout: 8000,
-      action: { label: '撤销', onPress: restore } })
+    setArchiveId(toast.add({ title: '已归档「海岸」', tone: 'success', timeout: 8000,
+      action: { label: '撤销', onPress: restore } }))
   }
   return <div className="eu-example-archive">
-    <div><strong>海岸</strong><span>{archived ? '已归档' : '7 张照片'}</span></div>
-    <ShellButton size="md" variant="secondary" onPress={archived ? restore : () => setOpen(true)}>
-      {archived ? '恢复影集' : '归档影集'}
+    <div className="eu-example-archive-row">
+      <div><strong>海岸</strong><span>{archiveId ? '已归档' : '7 张照片'}</span></div>
+      <ShellButton size="sm" variant="secondary" onPress={() => {
+        if (!archiveId) return setOpen(true)
+        toast.close(archiveId)
+        restore()
+      }}>
+        {archiveId ? '恢复影集' : '归档影集'}
+      </ShellButton>
+    </div>
+    <AlbumFlag album={albums[0]} action="收藏" />
+    <AlbumFlag album={albums[2]} action="置顶" />
+    <ShellButton variant="ghost" size="sm" isDisabled={!history.length} onPress={() => {
+      // Hand off this example's pending notifications to the read-only log.
+      // On a short screen a floating stack would cover its last rows and footer.
+      toast.close()
+      setShowHistory(true)
+    }}>
+      <History aria-hidden="true" size={14} />通知记录{history.length ? ' · ' + history.length : ''}
     </ShellButton>
     <Confirm open={open} onOpenChange={setOpen} role="alertdialog" title="归档「海岸」？"
       description="影集将移出最近列表，照片仍会保留。"
       actions={<>{cancel}<ShellButton size="md" variant="primary" onPress={archive}>归档</ShellButton></>} />
+    <Confirm title="通知记录" open={showHistory} onOpenChange={setShowHistory} closeLabel="关闭">
+      <ol className="eu-example-history">{history.map(item => <li key={item.id}>
+        <CircleCheck size={16} aria-hidden="true" />
+        <span>{item.title}</span>
+        <time dateTime={new Date(item.time).toISOString()}>{new Date(item.time).toLocaleTimeString('zh-CN', { hour12: false })}</time>
+      </li>)}</ol>
+    </Confirm>
   </div>
 }

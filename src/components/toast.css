@@ -1,12 +1,13 @@
 /* The live region stays mounted without covering the rest of the page. */
 .eu-toast-region {
   --eu-toast-gutter: clamp(10px, 3vw, 22px);
+  --eu-toast-gap: 8px;
   position: fixed;
   z-index: 1350;
   inset-block-end: 0;
   inset-inline-end: 0;
   box-sizing: border-box;
-  inline-size: min(100%, 384px + 2 * var(--eu-toast-gutter));
+  inline-size: min(100%, 368px + 2 * var(--eu-toast-gutter));
   max-block-size: 100dvh;
   padding: var(--eu-toast-gutter);
   padding-block-end: max(var(--eu-toast-gutter), env(safe-area-inset-bottom));
@@ -18,14 +19,25 @@
   scroll-padding: var(--eu-toast-gutter);
   display: flex;
   flex-direction: column-reverse;
-  gap: 8px;
+  gap: var(--eu-toast-gap);
   pointer-events: none;
   color: var(--eu-nav-text);
   font: 400 var(--eu-type-body)/1.45 var(--eu-font-ui);
   text-align: start;
 }
+/* Bridge only the gaps between cards. A pointer crossing the stack must
+   not restart the collapse or land on a control in the page underneath. */
+.eu-toast-region[data-expanded]:has(.eu-toast[data-behind])::before {
+  content: "";
+  pointer-events: auto;
+  position: absolute;
+  inset: var(--eu-toast-gutter);
+}
 .eu-toast {
+  display: grid;
+  grid-template-rows: 1fr;
   position: relative;
+  z-index: calc(1000 - var(--toast-index, 0));
   flex: none;
   min-inline-size: 0;
   pointer-events: auto;
@@ -33,6 +45,7 @@
   overflow-wrap: anywhere;
   border-radius: var(--eu-collection-radius);
   --eu-toast-tone: var(--eu-nav-tint);
+  --eu-toast-ease: cubic-bezier(.2,.75,.25,1);
 }
 [data-eu-toast-skin=default] .eu-toast {
   background: var(--eu-surface);
@@ -48,35 +61,75 @@
 .eu-toast[data-ending-style] { pointer-events: none; }
 .eu-toast-content {
   position: relative;
+  min-block-size: 0;
+  overflow: clip;
+  border-radius: inherit;
+}
+.eu-toast-layout {
   display: grid;
   align-items: center;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 8px;
-  padding: 8px;
+  padding: 10px;
   padding-inline-start: 16px;
 }
-.eu-toast-content > svg { color: var(--eu-toast-tone); }
+.eu-toast-layout > svg { color: var(--eu-toast-tone); }
 .eu-toast-message { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
 .eu-toast-copy { flex: 1 1 8em; min-inline-size: 0; padding-block: 4px; }
 /* Standalone glass.css does not reset native heading and paragraph styles. */
 .eu-toast-title { margin: 0; font: inherit; font-weight: 600; }
-.eu-toast-description { margin: 2px 0 0; font-size: var(--eu-type-caption); color: var(--eu-nav-muted); }
-.eu-toast-content button { min-block-size: 44px; min-inline-size: 44px; max-inline-size: 100%; white-space: normal; }
-.eu-toast-message button { margin-inline-start: auto; }
-.eu-toast-content > button { width: 44px; height: 44px; padding: 0; }
-.eu-toast-content > button svg { width: 16px; height: 16px; }
+.eu-toast-description { margin: 2px 0 0; font-size: var(--eu-type-caption); color: var(--eu-glass-secondary-text, var(--eu-nav-muted)); }
+.eu-toast-message button {
+  margin-inline-start: auto;
+  height: auto;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--eu-nav-tint);
+  font-weight: 600;
+}
+.eu-toast-layout > button svg { width: 16px; height: 16px; }
+
+/* The newest card stays fixed at the bottom. Older ones reveal their
+   natural height on hover, F6 or touch. No fixed-height assumption for copy. */
+.eu-toast-region:not([data-expanded], :focus-within) .eu-toast[data-behind] {
+  grid-template-rows: 0fr;
+  margin-block-end: -20px;
+  transform: scaleX(max(.8, 1 - .05 * var(--toast-index)));
+  & .eu-toast-content {
+    min-block-size: 22px;
+    visibility: hidden;
+    pointer-events: none;
+    & .eu-toast-layout { opacity: 0; }
+  }
+}
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  [data-eu-toast-skin=default] .eu-toast:not(:where([data-reduce-motion=true] *)) {
-    transition: opacity 175ms ease-out, transform 180ms cubic-bezier(.25,.65,.35,1);
-    &[data-starting-style], &[data-ending-style] { opacity: 0; }
-    &[data-ending-style] { transition-duration: 125ms; transition-timing-function: ease-in; }
-  }
   .eu-toast:not(:where([data-reduce-motion=true] *,[data-eu-glass-reduced=true] *)) {
-    &[data-starting-style], &[data-ending-style] { transform: translateY(8px); }
+    --eu-toast-flow: grid-template-rows 250ms var(--eu-toast-ease), margin-block-end 250ms var(--eu-toast-ease);
+    transition: opacity 175ms ease-out, transform 220ms var(--eu-toast-ease), var(--eu-toast-flow);
+    &[data-starting-style], &[data-ending-style] { transform: translateY(8px) scale(.98); }
+    /* Reserve space gradually when inserting a new front card, otherwise
+       all older messages jump by a full row on its first frame. */
+    &[data-starting-style]:has(~ .eu-toast:not([data-limited])), &[data-ending-style] {
+      grid-template-rows: 0fr;
+      margin-block-end: calc(-1 * var(--eu-toast-gap));
+    }
+    &[data-ending-style] {
+      transition-duration: 150ms;
+      transition-timing-function: ease-in;
+    }
     &[data-ending-style][data-swipe-direction=left] { transform: translateX(-105%); }
     &[data-ending-style][data-swipe-direction=right] { transform: translateX(105%); }
-    &[data-tone=loading] .eu-toast-content > svg { animation: eu-icon-wait 900ms var(--eu-icon-wait-ease) infinite; }
+    &[data-tone=loading] .eu-toast-layout > svg { animation: eu-icon-wait 900ms var(--eu-icon-wait-ease) infinite; }
+    & > .eu-toast-content { transition: min-block-size 200ms var(--eu-toast-ease), visibility 130ms; }
+    & .eu-toast-layout { transition: opacity 130ms ease-out; }
+  }
+  [data-eu-toast-skin=default] .eu-toast:not(:where([data-reduce-motion=true] *)):is([data-starting-style],[data-ending-style]) { opacity: 0; }
+  @media (any-hover: hover) {
+    .eu-toast:hover:not([data-swiping], [data-ending-style], [data-starting-style], :where([data-eu-touch] *, [data-reduce-motion=true] *, [data-eu-glass-reduced=true] *)) {
+      transform: scale(1.018);
+    }
   }
 }
 @media (forced-colors: active) {

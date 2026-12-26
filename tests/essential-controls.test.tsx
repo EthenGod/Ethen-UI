@@ -2,11 +2,55 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Button, DialogPanel, ScrollArea, Theme } from '../src/index.js'
+import { Button, Description, DialogPanel, Label, ScrollArea, TextArea, TextField, Theme } from '../src/index.js'
 import {
   GlassButton, GlassCheckbox, GlassDialog, GlassPopover, GlassScrollArea,
   GlassTabs, GlassTextArea, GlassTheme,
 } from '../src/glass/index.js'
+
+for (const glass of [false, true]) describe(glass ? 'glass text limit' : 'default text limit', () => {
+  it('matches native maxlength for emoji, newlines, edits and reset without losing other hints', async () => {
+    const ref = createRef<HTMLTextAreaElement>()
+    const props = { ref, 'aria-describedby': 'hint' }
+    render(<form aria-label="记录"><span id="hint">可选</span>
+      {glass ? <GlassTheme effects={false}><GlassTextArea label="说明" maxLength={8} defaultValue="山🌊" {...props} /></GlassTheme>
+        : <Theme><TextField maxLength={8} defaultValue="山🌊"><Label>说明</Label><TextArea {...props} /></TextField></Theme>}
+    </form>)
+    const note = screen.getByRole('textbox', { name: '说明' })
+    expect(note).toBe(ref.current)
+    expect(note).toHaveValue('山🌊')
+    expect(note).toHaveAccessibleDescription('可选 还可输入 5 个字')
+    fireEvent.input(note, { target: { value: '山🌊\r\n海' } })
+    expect(note).toHaveAccessibleDescription('可选 还可输入 3 个字')
+    await act(async () => screen.getByRole<HTMLFormElement>('form').reset())
+    expect(note).toHaveAccessibleDescription('可选 还可输入 5 个字')
+  })
+
+  it('tracks external values, changed limits and unlimited fields', () => {
+    const field = (value: string, maxLength?: number) => glass
+      ? <GlassTheme effects={false}><GlassTextArea label="说明" readOnly value={value} maxLength={maxLength} /></GlassTheme>
+      : <Theme><TextField value={value} maxLength={maxLength} isReadOnly><Label>说明</Label><TextArea /></TextField></Theme>
+    const view = render(field('海岸'))
+    const note = screen.getByRole('textbox')
+    expect(note).not.toHaveAccessibleDescription()
+    view.rerender(field('海', 6))
+    expect(note).toHaveAccessibleDescription('还可输入 5 个字')
+    view.rerender(field('海岸', 1))
+    expect(note).toHaveAccessibleDescription('还可输入 0 个字')
+  })
+})
+
+it('keeps the field hint and a custom description alongside the remaining count', () => {
+  render(<Theme>
+    <span id="extra">附注</span>
+    <TextField maxLength={80}>
+      <Label>作品</Label>
+      <TextArea.Root aria-describedby="extra" />
+      <Description>选填</Description>
+    </TextField>
+  </Theme>)
+  expect(screen.getByRole('textbox', { name: '作品' })).toHaveAccessibleDescription('选填 附注 还可输入 80 个字')
+})
 
 describe('glass form fields', () => {
   it('keeps native text, submission, reset, labels, validation, refs and descriptions', async () => {
@@ -34,6 +78,8 @@ describe('glass form fields', () => {
     expect(form.checkValidity()).toBe(false)
     await user.type(note, '{Enter}第二行')
     await user.click(screen.getByText('附上原图'))
+    expect(changed).not.toHaveBeenCalled()
+    await user.click(check.current!)
     expect(changed).toHaveBeenCalledExactlyOnceWith(true)
     expect(form.checkValidity()).toBe(true)
     expect(Object.fromEntries(new FormData(form))).toEqual({ note: '原稿\n第二行', source: 'original' })

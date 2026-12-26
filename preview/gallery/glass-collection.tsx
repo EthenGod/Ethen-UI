@@ -115,7 +115,7 @@ function NotesPreview() {
   const [note, setNote] = useState('午后退潮，浅滩露出一条白色的沙脊。')
   return <GlassScene><div className="eu-example-note">
     <GlassTextArea label="照片说明" value={note} onChange={event => setNote(event.target.value)} maxLength={80}
-      description={note.length + ' / 80'} placeholder="写下拍摄时的故事" />
+      placeholder="写下拍摄时的故事" />
     <GlassCheckbox label="分享时附上说明" defaultChecked />
   </div></GlassScene>
 }
@@ -138,7 +138,7 @@ function EditPreview() {
 }
 
 function ToastPreview() {
-  return <GlassScene><GlassToastProvider><ArchivePreview Confirm={GlassDialog} /></GlassToastProvider></GlassScene>
+  return <GlassScene><GlassToastProvider historyLimit={10}><ArchivePreview Confirm={GlassDialog} /></GlassToastProvider></GlassScene>
 }
 
 function SelectDemo() {
@@ -287,30 +287,38 @@ export function Caption({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
   </GlassTheme>
 }` },
   {id:'glass-tooltip',title:'提示',name:'GlassTooltip',description:'轻量玻璃提示，悬停或键盘聚焦时出现。',source:'Ethen UI',tags:['tooltip','提示','悬停'],Preview:TooltipDemo,code:codeFor('GlassTooltip, GlassButton','<GlassTooltip label="查看组件信息">\n  <GlassButton aria-label="组件信息">信息</GlassButton>\n</GlassTooltip>')},
-  { id: 'glass-toast', name: 'GlassToastProvider', title: '确认与通知', description: '归档前先确认，完成后可从通知撤销。',
-    source: 'Ethen UI', tags: [...keywords.ToastProvider, ...keywords.DialogPanel, 'GlassDialog', 'useGlassToast'], Preview: ToastPreview,
+  { id: 'glass-toast', name: 'GlassToastProvider', title: '确认与通知', description: '归档前先确认，试试连续收藏和置顶，再展开通知或查看记录。',
+    source: 'Ethen UI', tags: [...keywords.ToastProvider, ...keywords.DialogPanel, 'GlassDialog', 'useGlassToast', 'useGlassToastHistory'], Preview: ToastPreview,
     code: `import { useState } from 'react'
-import { GlassTheme, type GlassThemeProps, GlassButton, GlassDialog, GlassToastProvider, useGlassToast } from '@ethengod/ui/glass'
+import { GlassTheme, type GlassThemeProps, GlassButton, GlassDialog, GlassToastProvider, useGlassToast, useGlassToastHistory } from '@ethengod/ui/glass'
 import '@ethengod/ui/glass.css'
 
 function AlbumAction() {
   const [open, setOpen] = useState(false)
-  const [archived, setArchived] = useState(false)
+  const [archived, setArchived] = useState<string>()
   const toast = useGlassToast()
+  const history = useGlassToastHistory()
   function restore() {
-    setArchived(false)
-    toast.add({ id: 'album', title: '已恢复「海岸」', tone: 'success' })
+    setArchived(undefined)
+    toast.add({ title: '已恢复「海岸」', tone: 'success' })
   }
   function archive() {
     setOpen(false)
-    setArchived(true)
-    toast.add({ id: 'album', title: '已归档「海岸」', tone: 'success', timeout: 8000,
-      action: { label: '撤销', onPress: restore } })
+    setArchived(toast.add({ title: '已归档「海岸」', tone: 'success', timeout: 8000,
+      action: { label: '撤销', onPress: restore } }))
   }
   return <>
-    <GlassButton onPress={archived ? restore : () => setOpen(true)}>
+    <GlassButton onPress={() => {
+      if (!archived) return setOpen(true)
+      toast.close(archived)
+      restore()
+    }}>
       {archived ? '恢复影集' : '归档影集'}
     </GlassButton>
+    {history.length > 0 && <details>
+      <summary>通知记录 · {history.length}</summary>
+      <ol>{history.map(item => <li key={item.id}>{item.title}</li>)}</ol>
+    </details>}
     <GlassDialog role="alertdialog" title="归档「海岸」？"
       description="影集将移出最近列表，照片仍会保留。"
       open={open} onOpenChange={setOpen} actions={<>
@@ -321,7 +329,7 @@ function AlbumAction() {
 
 export function PhotoArchive({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
   return <GlassTheme mode={mode}>
-    <GlassToastProvider><AlbumAction /></GlassToastProvider>
+    <GlassToastProvider historyLimit={10}><AlbumAction /></GlassToastProvider>
   </GlassTheme>
 }` },
   { id:'glass-skeleton', title:'骨架加载', name:'GlassSkeleton', description:'低对比度软扫光，静态模式保留玻璃色的占位形状。',

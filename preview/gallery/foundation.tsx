@@ -7,7 +7,7 @@ import { NavigationPreview } from './navigation.js'
 import { LevelIcon } from './level-icon.js'
 import { SuccessIcon } from './success-icon.js'
 import { RotateCcw, ChevronDown, FileText, Heart, Info, Layers, Plus } from 'lucide-react'
-import { Accordion, Avatar, Button, Card, Checkbox, Description, DialogPanel, Field, FieldGroup, TextArea, TextField, ToastProvider, Label, Modal, Notice, Popover, SelectField, Slider, Skeleton, Spinner, StatusBadge, Tabs, ToggleField, TooltipGroup } from '../../src/components/index.js'
+import { Accordion, Avatar, Button, Card, Checkbox, DialogPanel, Field, FieldGroup, TextArea, TextField, ToastProvider, Label, Modal, Notice, Popover, SelectField, Slider, Skeleton, Spinner, StatusBadge, Tabs, ToggleField, TooltipGroup } from '../../src/components/index.js'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '../../src/layout/index.js'
 import type { ShowcaseItem } from './types.js'
 import { SkeletonPreview } from './skeleton-preview.js'
@@ -71,7 +71,6 @@ function NotesPreview() {
     <TextField value={note} onChange={setNote} maxLength={80}>
       <Label>照片说明</Label>
       <TextArea rows={3} placeholder="写下拍摄时的故事" />
-      <Description>{note.length} / 80</Description>
     </TextField>
     <Checkbox defaultSelected>
       <Checkbox.Content>
@@ -83,7 +82,7 @@ function NotesPreview() {
 }
 
 function ToastPreview() {
-  return <ToastProvider><ArchivePreview Confirm={DialogPanel}
+  return <ToastProvider historyLimit={10}><ArchivePreview Confirm={DialogPanel}
     cancel={<Button slot="close" autoFocus variant="secondary">取消</Button>} /></ToastProvider>
 }
 
@@ -431,30 +430,38 @@ export function FeedbackExample({ mode }: { mode?: ColorMode } = {}) {
     </Theme>
   )
 }` },
-  { id: 'toast', name: 'ToastProvider', title: '确认与通知', description: '归档前先确认，完成后可从通知撤销。',
-    source: 'Ethen UI', tags: [...keywords.ToastProvider, ...keywords.DialogPanel, 'DialogPanel', 'useToast'], Preview: ToastPreview,
+  { id: 'toast', name: 'ToastProvider', title: '确认与通知', description: '归档前先确认，试试连续收藏和置顶，再展开通知或查看记录。',
+    source: 'Ethen UI', tags: [...keywords.ToastProvider, ...keywords.DialogPanel, 'DialogPanel', 'useToast', 'useToastHistory'], Preview: ToastPreview,
     code: `import { useState } from 'react'
-import { Theme, type ThemeProps, Button, DialogPanel, ToastProvider, useToast } from '@ethengod/ui'
+import { Theme, type ThemeProps, Button, DialogPanel, ToastProvider, useToast, useToastHistory } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 
 function AlbumAction() {
   const [open, setOpen] = useState(false)
-  const [archived, setArchived] = useState(false)
+  const [archived, setArchived] = useState<string>()
   const toast = useToast()
+  const history = useToastHistory()
   function restore() {
-    setArchived(false)
-    toast.add({ id: 'album', title: '已恢复「海岸」', tone: 'success' })
+    setArchived(undefined)
+    toast.add({ title: '已恢复「海岸」', tone: 'success' })
   }
   function archive() {
     setOpen(false)
-    setArchived(true)
-    toast.add({ id: 'album', title: '已归档「海岸」', tone: 'success', timeout: 8000,
-      action: { label: '撤销', onPress: restore } })
+    setArchived(toast.add({ title: '已归档「海岸」', tone: 'success', timeout: 8000,
+      action: { label: '撤销', onPress: restore } }))
   }
   return <>
-    <Button onPress={archived ? restore : () => setOpen(true)}>
+    <Button onPress={() => {
+      if (!archived) return setOpen(true)
+      toast.close(archived)
+      restore()
+    }}>
       {archived ? '恢复影集' : '归档影集'}
     </Button>
+    {history.length > 0 && <details>
+      <summary>通知记录 · {history.length}</summary>
+      <ol>{history.map(item => <li key={item.id}>{item.title}</li>)}</ol>
+    </details>}
     <DialogPanel role="alertdialog" title="归档「海岸」？"
       description="影集将移出最近列表，照片仍会保留。"
       open={open} onOpenChange={setOpen} actions={<>
@@ -466,7 +473,7 @@ function AlbumAction() {
 
 export function PhotoArchive({ mode }: Pick<ThemeProps, 'mode'> = {}) {
   return <Theme mode={mode}>
-    <ToastProvider><AlbumAction /></ToastProvider>
+    <ToastProvider historyLimit={10}><AlbumAction /></ToastProvider>
   </Theme>
 }` },
   { id: 'accordion', name: 'Accordion', title: '折叠面板', description: '逐项展开，保留键盘操作。', source: 'HeroUI', tags: ['折叠', '面板', 'accordion', '展开'], Preview: AccordionPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'

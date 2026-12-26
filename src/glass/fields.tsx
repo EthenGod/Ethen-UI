@@ -1,7 +1,8 @@
 'use client'
 
 import { mergeRefs } from '@react-aria/utils'
-import { useId, useMemo, type ComponentPropsWithoutRef, type Ref } from 'react'
+import { useId, useMemo, useRef, type ComponentPropsWithoutRef, type Ref } from 'react'
+import { useTextAreaMeter } from '../components/textarea-meter.js'
 import { fieldMessage } from '../components/field-message.js'
 
 interface FieldDetails {
@@ -34,10 +35,12 @@ export interface GlassTextAreaProps extends ComponentPropsWithoutRef<'textarea'>
 
 export function GlassTextArea({ label, error, description, className, rows = 3, ...props }: GlassTextAreaProps) {
   const field = useFieldDetails({ label, error, description, ...props })
+  const { ref, description: describedBy, meter } = useTextAreaMeter({ ...props, 'aria-describedby': field.describedBy })
   return <div className={className ? 'dk-field ' + className : 'dk-field'}>
     {field.label}
-    <textarea {...props} id={field.id} rows={rows} aria-invalid={error ? true : props['aria-invalid']}
-      aria-describedby={field.describedBy} />
+    <textarea {...props} ref={ref} id={field.id} rows={rows} aria-invalid={error ? true : props['aria-invalid']}
+      aria-describedby={describedBy} />
+    {meter}
     {field.messages}
   </div>
 }
@@ -59,15 +62,38 @@ export interface GlassCheckboxProps extends FieldDetails {
 export function GlassCheckbox({ label, description, error, className, checked, onCheckedChange, ref, ...props }: GlassCheckboxProps) {
   const field = useFieldDetails({ label, error, description, ...props })
   const mixed = checked === 'mixed'
+  const missedTouch = useRef(false)
   const inputRef = useMemo(() => {
     const sync = (input: HTMLInputElement | null) => { if (input) input.indeterminate = mixed }
     return ref ? mergeRefs(sync, ref) : sync
   }, [mixed, ref])
-  return <div className={['eu-glass-checkbox', className].filter(Boolean).join(' ')}>
-    <div>{field.label}{field.messages}</div>
+  return <div className={['eu-glass-checkbox', className].filter(Boolean).join(' ')}
+    onPointerDownCapture={event => {
+      // Chromium may retarget the initial contact to a nearby input. WebKit
+      // may retarget just the click. Check the original point on the row.
+      const { currentTarget, pointerType, clientX, clientY } = event
+      const root = currentTarget.getRootNode() as Document | ShadowRoot
+      missedTouch.current = pointerType === 'touch' &&
+        !root.elementFromPoint(clientX, clientY)?.matches('.eu-glass-checkbox .eu-row-check input')
+      if (missedTouch.current && event.target instanceof HTMLInputElement) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+    }}>
+    <div>
+      <span id={field.id + '-label'}>{label}{props.required && <span className="eu-glass-required" aria-hidden="true">*</span>}</span>
+      {field.messages}
+    </div>
     <span className="eu-row-check">
-      <input {...props} ref={inputRef} type="checkbox" id={field.id} checked={mixed ? false : checked}
+      <input {...props} ref={inputRef} type="checkbox" id={field.id} aria-labelledby={field.id + '-label'} checked={mixed ? false : checked}
         aria-describedby={field.describedBy} aria-invalid={error ? true : undefined}
+        onClickCapture={event => {
+          if (missedTouch.current && event.detail > 0) {
+            event.preventDefault()
+            event.stopPropagation()
+          }
+          missedTouch.current = false
+        }}
         onChange={event => {
           // Activation clears the native flag even if the parent declines the change.
           if (mixed) event.currentTarget.indeterminate = true

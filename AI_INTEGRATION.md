@@ -21,9 +21,9 @@
 
 ## 表单、确认与反馈
 
-默认库用 `TextField` 组合 `TextArea`，复选框使用 `Checkbox`。玻璃库用 `GlassTextArea onChange(event)` 和 `GlassCheckbox onCheckedChange(boolean)`。在一组值中单选用 `GlassSegmented`，展示不同内容面板用 `GlassTabs`。编辑浮层用 `GlassPopover` 并传入完整的 `GlassButton` 作为 trigger。局部滚动列表给 `ScrollArea` 或 `GlassScrollArea` 传可访问名称和高度上限。
+默认库用 `TextField` 组合 `TextArea`，复选框使用 `Checkbox`。玻璃库用 `GlassTextArea onChange(event)` 和 `GlassCheckbox onCheckedChange(boolean)`。给 `TextField` 或 `GlassTextArea` 传 `maxLength` 即显示剩余量，无需另写计数。独立复选框只点方框切换，保留可访问名称。在一组值中单选用 `GlassSegmented`，展示不同内容面板用 `GlassTabs`。编辑浮层用 `GlassPopover` 并传入完整的 `GlassButton` 作为 trigger。局部滚动列表给 `ScrollArea` 或 `GlassScrollArea` 传可访问名称和高度上限。
 
-重要确认复用 `DialogPanel` 或 `GlassDialog` 的 `role="alertdialog"`，初始焦点放在取消操作。操作完成后，默认主题内使用 `ToastProvider` 和 `useToast()`，玻璃主题内使用 `GlassToastProvider` 和 `useGlassToast()`。把提供器放在触发操作的弹窗外，给用户保留操作恢复入口。[确认与通知](COMPONENTS.md#确认与通知)
+重要确认复用 `DialogPanel` 或 `GlassDialog` 的 `role="alertdialog"`，初始焦点放在取消操作。操作完成后，默认主题内使用 `ToastProvider` 和 `useToast()`，玻璃主题内使用 `GlassToastProvider` 和 `useGlassToast()`。把提供器放在触发操作的弹窗外，给用户保留操作恢复入口。多条消息会自动堆叠。需要查看历史时传 `historyLimit`，再用 `useToastHistory()` 或 `useGlassToastHistory()` 读取当前提供器的只读记录。[确认与通知](COMPONENTS.md#确认与通知)
 
 ## 操作、表格和日期
 

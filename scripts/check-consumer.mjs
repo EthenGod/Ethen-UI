@@ -121,13 +121,16 @@ createRoot(document.getElementById('root')!).render(<Theme><ToastProvider><Save 
 `)
     const names = ['ActionMenu', 'ContextMenu', 'DataTable', 'Calendar', 'DatePicker', 'Button', 'ToastProvider', 'ScrollArea']
     const bindings = names.map(name => skin ? skin + name + ' as ' + name : name)
+    bindings.push(skin ? 'useGlassToastHistory as useToastHistory' : 'useToastHistory')
     bindings.push(skin ? 'useGlassToast as useToast' : 'useToast', skin ? 'GlassDialog as Prompt' : 'DialogPanel as Prompt')
     writeFileSync(join(work, skin + 'Collections.tsx'), `import {${bindings.join(',')}} from '${source}';
-import type { ${skin}ToastApi, ${skin}ToastOptions, ${skin}ScrollAreaProps } from '${source}';
+import type { ${skin}ToastApi, ${skin}ToastOptions, ${skin}ToastRecord, ${skin}ScrollAreaProps } from '${source}';
 import { useState } from 'react';
 function Task() {
   const [open, setOpen] = useState(false);
   const api: ${skin}ToastApi = useToast();
+  const records: readonly ${skin}ToastRecord[] = useToastHistory();
+  void records;
   const pending: ${skin}ToastOptions = { title: '正在同步', tone: 'loading' };
   const props: ${skin}ScrollAreaProps = { label: '记录', style: { maxHeight: 148 }, children: <div style={{ width: 580, height: 410 }}>条目</div> };
   return <>
@@ -146,7 +149,7 @@ function Task() {
     </Prompt>
   </>;
 }
-export const notification = <ToastProvider limit={2} timeout={0}><Task /></ToastProvider>;
+export const notification = <ToastProvider limit={2} historyLimit={5} timeout={0}><Task /></ToastProvider>;
 const commands = { label: '文件', items: [{ id: 'save', label: '保存' }], onAction: (key: string) => key };
 const date = { label: '日期', value: '2024-02-29', onChange: (day: string | null) => day };
 export const suite = <>
@@ -238,7 +241,7 @@ createRoot(document.getElementById('root')!).render(<GlassTheme>
   const glassStyles = readFileSync(join(installed, 'dist/glass.css'), 'utf8')
   if (/@import\s+["']/.test(glassStyles)) throw new Error('Glass CSS still has external imports')
   for (const [file, css] of [['styles.css', styles], ['glass.css', glassStyles]]) {
-    for (const selector of ['.eu-toast-content', '.eu-scroll-frame', '.eu-commands', '.eu-data-table', '.eu-calendar', '.eu-date-control', '.eu-pages', '.eu-crumbs', '.eu-kbd', '.eu-motion-sr-only', '.eu-animated-number', '.eu-content-transition', '.eu-stagger-list', '.eu-border-beam-light']) {
+    for (const selector of ['.eu-textarea-meter', '.eu-toast-content', '.eu-scroll-frame', '.eu-commands', '.eu-data-table', '.eu-calendar', '.eu-date-control', '.eu-pages', '.eu-crumbs', '.eu-kbd', '.eu-motion-sr-only', '.eu-animated-number', '.eu-content-transition', '.eu-stagger-list', '.eu-border-beam-light']) {
       if (!css.includes(selector)) throw new Error(`Missing compiled style ${selector} in ${file}`)
     }
   }

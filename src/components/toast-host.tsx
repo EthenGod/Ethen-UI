@@ -5,6 +5,7 @@ import { LoaderCircle, X } from 'lucide-react'
 import { createContext, useContext, useMemo, type ComponentType, type ReactNode } from 'react'
 import { useUNSAFE_PortalContext } from 'react-aria/PortalProvider'
 import { createPortal } from 'react-dom'
+import { HistoryContext, useRecentMessages } from './toast-history.js'
 import { feedbackIcon } from './feedback-icon.js'
 
 export interface ToastOptions {
@@ -38,6 +39,8 @@ export interface ToastProviderProps {
   timeout?: number
   /** Maximum visible at once. Older messages stay queued until closed or expired. */
   limit?: number
+  /** Opt in to a bounded, in-memory list of completed messages. Default 0. */
+  historyLimit?: number
   label?: string
   closeLabel?: string
 }
@@ -57,8 +60,9 @@ export function useToast() {
   return api
 }
 
-function ToastScope({ children, label = '通知', closeLabel = '关闭通知', Control, surface }: ToastProviderProps & Skin) {
+function ToastScope({ children, historyLimit = 0, label = '通知', closeLabel = '关闭通知', Control, surface }: ToastProviderProps & Skin) {
   const { toasts, add, update, close, promise } = Toast.useToastManager<ToastData>()
+  const records = useRecentMessages(toasts, historyLimit)
   const { getContainer } = useUNSAFE_PortalContext()
   // Subscribe here only. Adding or measuring a message must not invalidate every trigger.
   const api = useMemo<ToastApi>(() => ({
@@ -81,15 +85,13 @@ function ToastScope({ children, label = '通知', closeLabel = '关闭通知', C
     },
   }), [add, update, close, promise])
   const container = getContainer?.()
+  const front = toasts.find(toast => !toast.limited && toast.transitionStatus !== 'ending')
   const viewport = <Toast.Viewport aria-label={label} className="eu-toast-region"
     data-eu-toast-skin={surface ? 'glass' : 'default'}
     onKeyDown={event => {
       if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
       event.stopPropagation()
-      if (event.target === event.currentTarget) {
-        const first = toasts.find(toast => !toast.limited && toast.transitionStatus !== 'ending')
-        if (first) close(first.id)
-      }
+      if (event.target === event.currentTarget && front) close(front.id)
     }}>
     {toasts.map(toast => {
       const { id, data, type, transitionStatus } = toast
@@ -99,27 +101,38 @@ function ToastScope({ children, label = '通知', closeLabel = '关闭通知', C
       const dismiss = () => close(id)
       return <Toast.Root key={id} toast={toast} swipeDirection={['left', 'right']}
         className="eu-toast" data-tone={tone} inert={toast.limited || transitionStatus === 'ending'}
+        data-behind={front && id !== front.id && transitionStatus !== 'ending' || undefined}
+        onMouseEnter={() => {
+          // Updating the timeout explicitly resets this timer while the viewport
+          // keeps all timers paused until hover and keyboard focus have left.
+          if (tone !== 'loading' && toast.timeout !== 0) update(id, { timeout: toast.timeout })
+        }}
         onPointerDown={event => {
           // Base UI takes ownership of touchmove while swiping. Prefer native
           // vertical scrolling when a long message or a short screen needs it.
           const region = event.currentTarget.parentElement
+          if (event.pointerType === 'touch' && event.target instanceof Element && !event.target.closest('button')) {
+            event.currentTarget.focus({ preventScroll: true })
+          }
           if (event.pointerType === 'touch' && region && region.scrollHeight > region.clientHeight) {
             event.preventBaseUIHandler()
           }
         }}>
         {surface}
         <div className="eu-toast-content">
-          <Icon key={tone} size={18} aria-hidden="true" data-eu-icon-entry={tone} />
-          <div className="eu-toast-message">
-            <div className="eu-toast-copy">
-              <Toast.Title className="eu-toast-title" />
-              {toast.description && <Toast.Description className="eu-toast-description" />}
+          <div className="eu-toast-layout">
+            <Icon key={tone} size={18} aria-hidden="true" data-eu-icon-entry={tone} />
+            <div className="eu-toast-message">
+              <div className="eu-toast-copy">
+                <Toast.Title className="eu-toast-title" />
+                {toast.description && <Toast.Description className="eu-toast-description" />}
+              </div>
+              {action && <Control onPress={() => { dismiss(); action.onPress() }}>{action.label}</Control>}
             </div>
-            {action && <Control onPress={() => { dismiss(); action.onPress() }}>{action.label}</Control>}
+            <Control aria-label={closeLabel} onPress={dismiss}>
+              <X data-eu-icon-action="dismiss" size={16} aria-hidden="true" />
+            </Control>
           </div>
-          <Control aria-label={closeLabel} onPress={dismiss}>
-            <X data-eu-icon-action="dismiss" size={16} aria-hidden="true" />
-          </Control>
         </div>
       </Toast.Root>
     })}
@@ -128,7 +141,7 @@ function ToastScope({ children, label = '通知', closeLabel = '关闭通知', C
   // the viewport. Keep the whole group accessible while a modal is active.
   const layer = <div data-react-aria-top-layer="" style={{ display: 'contents' }}>{viewport}</div>
   return <ToastContext.Provider value={api}>
-    {children}
+    <HistoryContext.Provider value={records}>{children}</HistoryContext.Provider>
     {container ? createPortal(layer, container) : !getContainer && layer}
   </ToastContext.Provider>
 }

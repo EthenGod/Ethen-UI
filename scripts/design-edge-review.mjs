@@ -290,7 +290,7 @@ async function glassCaptions(page) {
   const parts = {
     segmented: { '.eu-glass-segment-label > span': 3 },
     tabs: { '.eu-glass-segment-label > span': 3, '.eu-show-tab-file small': 2 },
-    notes: { '.dk-field label': 1, '.dk-muted': 1, '.eu-glass-checkbox label': 1 },
+    notes: { '.dk-field label': 1, '.eu-textarea-meter > span[aria-hidden]': 1, '.eu-glass-checkbox > div > span': 1 },
     slider: { '.dk-range output > span': 1 },
     select: { '.dk-muted': 1 },
     buttons: { '.dk-button[data-variant="ghost"]': 1 },

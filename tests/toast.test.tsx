@@ -2,11 +2,11 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { type ReactNode, useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Theme, ToastProvider, useToast, type ToastApi } from '../src/index.js'
-import { GlassTheme, GlassToastProvider, useGlassToast } from '../src/glass/index.js'
+import { Theme, ToastProvider, useToast, useToastHistory, type ToastApi } from '../src/index.js'
+import { GlassTheme, GlassToastProvider, useGlassToast, useGlassToastHistory } from '../src/glass/index.js'
 
-function Queue({ glass, children, limit, timeout = 0 }: { glass: boolean; children: ReactNode; limit?: number; timeout?: number }) {
-  const props = { limit, timeout, label: glass ? '玻璃通知' : '默认通知', children }
+function Queue({ glass, children, limit, historyLimit, timeout = 0 }: { glass: boolean; children: ReactNode; limit?: number; historyLimit?: number; timeout?: number }) {
+  const props = { limit, historyLimit, timeout, label: glass ? '玻璃通知' : '默认通知', children }
   return glass ? <GlassTheme effects={false}><GlassToastProvider {...props} /></GlassTheme>
     : <Theme><ToastProvider {...props} /></Theme>
 }
@@ -124,6 +124,62 @@ for (const glass of [false, true]) describe(glass ? 'glass toasts' : 'default to
     await act(async () => { done('ok') })
     await waitFor(() => expect(pending).not.toBeInTheDocument())
     expect(screen.queryByText('同步完成')).toBeNull()
+  })
+
+  it('gives a hovered card a full new timeout on leave and respects persistent messages', () => {
+    const { api } = setup(3, 1000)
+    const closed = vi.fn(), persistent = vi.fn()
+    vi.useFakeTimers()
+    try {
+      act(() => {
+        api.add({ title: '保留', timeout: 0, onClose: persistent })
+        api.add({ title: '限时', timeout: 1500, onClose: closed })
+      })
+      act(() => vi.advanceTimersByTime(1350))
+      const card = screen.getByRole('dialog', { name: '限时' })
+      fireEvent.mouseOver(card)
+      act(() => vi.advanceTimersByTime(2000))
+      fireEvent.mouseOut(card)
+      act(() => vi.advanceTimersByTime(1400))
+      expect(closed).not.toHaveBeenCalled()
+      act(() => vi.advanceTimersByTime(110))
+      expect(closed).toHaveBeenCalledOnce()
+      const pinned = screen.getByRole('dialog', { name: '保留' })
+      fireEvent.mouseOver(pinned)
+      fireEvent.mouseOut(pinned)
+      act(() => vi.advanceTimersByTime(2000))
+      expect(persistent).not.toHaveBeenCalled()
+    } finally { vi.useRealTimers() }
+  })
+
+  it('only remembers finished text when enabled and never revives older actions', () => {
+    const useHistory = glass ? useGlassToastHistory : useToastHistory
+    let api!: ToastApi
+    let records!: ReturnType<typeof useHistory>
+    function Log() {
+      api = useMessages()
+      records = useHistory()
+      return null
+    }
+    const queue = (historyLimit?: number) => <Queue glass={glass} historyLimit={historyLimit}><Log /></Queue>
+    const view = render(queue())
+    act(() => { api.add({ id: 'old', title: '常驻' }) })
+    expect(records).toEqual([])
+    view.rerender(queue(2))
+    act(() => { api.add({ id: 'sync', title: '进行中', tone: 'loading' }) })
+    expect(records.map(item => item.title)).toEqual(['常驻'])
+    act(() => api.update('sync', { title: '完成', tone: 'success', action: { label: '撤销', onPress: vi.fn() } }))
+    expect(records[0]).toMatchObject({ title: '完成', tone: 'success', time: expect.any(Number) })
+    expect(records[0]).not.toHaveProperty('action')
+    act(() => { api.add({ id: 'new', title: '收藏' }) })
+    act(() => api.close('new'))
+    expect(records.map(item => item.title)).toEqual(['收藏', '完成'])
+    act(() => api.update('sync', { title: '完成 2 项' }))
+    expect(records.map(item => item.title)).toEqual(['完成 2 项', '收藏'])
+    act(() => api.close())
+    expect(records).toHaveLength(2)
+    view.rerender(queue(0))
+    expect(records).toEqual([])
   })
 
   it('pauses on hover, resumes on leave, and stops work on unmount', async () => {

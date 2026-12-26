@@ -9,6 +9,7 @@ export { GlassSlider } from './slider.js'
 export type { GlassSliderProps } from './slider.js'
 export { GlassFocusSearch, GlassSpotlightSearch } from './search.js'
 export type { FocusSearchProps as GlassFocusSearchProps, SpotlightSearchProps as GlassSpotlightSearchProps, SearchItem } from '../search/types.js'
+export { useToastHistory as useGlassToastHistory, type ToastRecord as GlassToastRecord } from '../components/toast-history.js'
 export { GlassToastProvider } from './toast.js'
 export { useToast as useGlassToast, type ToastProviderProps as GlassToastProviderProps,
   type ToastOptions as GlassToastOptions, type ToastApi as GlassToastApi } from '../components/toast-host.js'

@@ -25,7 +25,7 @@ export { Skeleton } from "@heroui/react/skeleton";
 export { Slider } from "./slider.js";
 export { Spinner } from "@heroui/react/spinner";
 export { Switch } from "@heroui/react/switch";
-export { TextArea } from "@heroui/react/textarea";
+export { TextArea } from "./textarea.js";
 export { TextField } from "@heroui/react/textfield";
 export { Tooltip } from "./tooltip.js";
 
@@ -48,6 +48,7 @@ export { Drawer } from "./drawer.js";
 export { Tabs } from "./tabs.js";
 export { Field, ToggleField, SelectField, SearchInput } from "./fields.js";
 export { FieldGroup, type FieldGroupProps } from "./field-group.js";
+export { useToastHistory, type ToastRecord } from "./toast-history.js";
 export { ToastProvider } from "./toast.js";
 export { useToast, type ToastProviderProps, type ToastOptions, type ToastApi } from "./toast-host.js";
 export { ScrollArea, type ScrollAreaProps } from "./scroll-area.js";

@@ -48,6 +48,11 @@ function feedbackAndScroll(library) {
       example: 'const toast = ' + hook + '()',
       constraints: ['需要 ' + provider + '。add 返回 id，update 局部更新，close 可关闭指定消息或全部，promise 保留原始结果与异常。'],
     }),
+    entry(hook + 'History', 'hook', path, '查看最近的通知记录 toast history', {
+      sourcePath: 'src/components/toast-history.tsx',
+      example: 'const records = ' + hook + 'History()',
+      constraints: [provider + ' 传入 historyLimit 后在内存中保留最近的只读记录，默认关闭。'],
+    }),
     entry(scroll, 'composition', path, '在有限高度或宽度内滚动长内容 scroll area', {
       source: { name: 'Desktop-UI-Kit', revision: '6e2c8a657069e7e8a73dc69a2fae6f25241def5b', license: 'GPL-3.0-only' },
       sourcePath: 'src/components/scroll-area.tsx',
@@ -116,7 +121,7 @@ const items = [
     ['GlassField', '液态玻璃风格单行输入、标签、说明与错误 glass input field form', { example: '<GlassField label="名称" value={name} onChange={event => setName(event.currentTarget.value)} />', constraints: ['使用原生 input 的 value/defaultValue、onChange、disabled、required；不是 onValueChange。'] }],
     ['GlassTextArea', '玻璃多行文本输入与字段说明 glass textarea', {
       source: own, sourcePath: 'src/glass/fields.tsx', status: 'available',
-      example: '<GlassTextArea label="照片说明" name="note" value={note} onChange={event => setNote(event.target.value)} />',
+      example: '<GlassTextArea label="照片说明" name="note" maxLength={80} value={note} onChange={event => setNote(event.target.value)} />',
       constraints: ['使用原生 textarea 的 rows、name、required、disabled 和 onChange 事件。'],
     }],
     ['GlassCheckbox', '玻璃表单复选、独立确认与混合状态 glass checkbox', {

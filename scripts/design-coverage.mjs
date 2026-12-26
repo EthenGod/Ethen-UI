@@ -3,12 +3,12 @@ import { collections } from './gallery-inventory.mjs'
 // Keep cases explicit so adding an export cannot silently skip visual review.
 export const coverage = [
   ['default-notes','填写多行说明和分享选项','TextArea'],
-  ['default-toast','重要操作确认、通知与撤销','ToastProvider useToast'],
+  ['default-toast','重要操作确认、通知与撤销、历史记录','ToastProvider useToast useToastHistory'],
   ['default-scroll','用键盘滚动最近影集','ScrollArea'],
   ['glass-glass-notes','编辑多行说明与复选项','GlassTextArea GlassCheckbox'],
   ['glass-glass-tabs','焦点移动和独立内容面板','GlassTabs'],
   ['glass-glass-popover','编辑、保存、关闭及回焦','GlassPopover'],
-  ['glass-glass-toast','重要操作确认、通知与撤销','GlassToastProvider useGlassToast'],
+  ['glass-glass-toast','重要操作确认、通知与撤销、历史记录','GlassToastProvider useGlassToast useGlassToastHistory'],
   ['glass-glass-scroll','用键盘滚动最近影集','GlassScrollArea'],
   ['default-menu','点更多或右键点击照片。键盘聚焦照片后按 Shift + F10。','ActionMenu ContextMenu'],
   ['default-table','按列排序，选择的影集在重新排序后仍保持勾选。','DataTable'],

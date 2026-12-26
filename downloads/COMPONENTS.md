@@ -38,10 +38,10 @@
 有明确列、排序与跨行选择时用 `DataTable`。搜索与详情组成的列表页仍用 `DataListPage`。表格需要 `label`、`rows`、`columns` 和返回稳定字符串的 `getRowKey`，不能把排序后的行号当作标识。
 
 - 让 `render` 和 `compare` 保持纯函数。大表中可复用未变的 `rows` 与 `columns`，这样切换勾选时可跳过单元格生成和排序。数据或列配置更新时传入相应的新数组。
-- 每个 `DataColumn<Row>` 提供 `id`、`label`、`render(row)`，用 `align` 统一表头和内容对齐。名称与编号默认 `start`，计量值用 `end`，短状态或图标可用 `center`。
-- 每列可选 `maxWidth`，同时限制表头与值的内容行宽，数字按 CSS 像素计算，也可用 `'18em'` 等 CSS 长度。例如张数列设置 `align: 'end', maxWidth: '10ch'`。单元格内边距另计，表格仍可分配额外空间。长文本自动换行，给排序按钮、单位和自定义控件留足最小宽度。
-- 提供 `compare(a,b)` 才能点表头按升降序排序。只有当前排序列显示箭头。组件只排序传入的行，不修改原数组。每列可设 `defaultSortDirection`，默认 `'ascending'`。切入该列时采用此方向，再次点击反转。
-- 表格用 `defaultSort={{ column: 'size' }}` 指定初始列，沿用该列方向。显式传入 `direction` 只覆盖初始方向。省略 `defaultSort` 保持原顺序。受控时传 `sort` 和 `onSortChange`，格式为 `{ column: 'size', direction: 'descending' }`，清空传 `null`。
+- 每个 `DataColumn<Row>` 提供 `id`、`label`、`render(row)`，用 `align` 统一表头和内容对齐。名称和编号默认 `start`。计量列可设 `isQuantity: true`，默认靠 `end` 对齐，若有 `compare` 则首次降序。组件不会解析单元格文字来判断类型。短状态或图标可用 `center`。
+- 每列可选 `maxWidth`，同时限制表头与值的内容行宽，数字按 CSS 像素计算，也可用 `'18em'` 等 CSS 长度。例如张数列设置 `isQuantity: true, maxWidth: '10ch'`。单元格内边距另计，表格仍可分配额外空间。长文本自动换行，给排序按钮、单位和自定义控件留足最小宽度。
+- 提供 `compare(a,b)` 才能点表头按升降序排序。只有当前排序列显示箭头。组件只排序传入的行，不修改原数组。普通列默认升序。显式的 `align` 和 `defaultSortDirection` 分别覆盖该列默认对齐和起始方向。切入该列时采用此方向，再次点击反转。
+- 表格用 `defaultSort={{ column: 'size' }}` 指定初始列，沿用该列方向。显式传入 `direction` 只覆盖初始方向。初始列稍后才可排序时，届时确定方向。后续追加行或更新列保留用户的排序和勾选。省略 `defaultSort` 保持原顺序。受控时传 `sort` 和 `onSortChange`，格式为 `{ column: 'size', direction: 'descending' }`，清空传 `null`。
 - 传 `getRowLabel` 开启勾选，为每行提供可读名称。可选 `selectOnRowClick` 让普通单元格也能切换勾选，焦点停在该行复选框，Tab 可继续到下一控件。行内交互控件和拖选文字不触发勾选。用 `selectedKeys` 和 `onSelectionChange` 受控，或用 `defaultSelectedKeys` 初始化。部分勾选时表头显示空框，原生复选框保留 `indeterminate` 状态。表头全选仅改变当前传入且未被 `isRowDisabled` 禁用的行，保留其他页的选择。删除记录后由宿主移除失效键。无数据时用 `emptyContent` 定制提示。
 - 展厅「数据表格」初始按影集名称升序，切到张数时先降序。窄窗口只允许表格内部横向滚动。
 
@@ -71,7 +71,7 @@
 <GlassKbd>Enter</GlassKbd>
 ```
 
-以上两组片段分别放在 `Theme` 和 `GlassTheme` 内。完整的本地列表示例见 [PagedList](https://github.com/EthenGod/Ethen-UI/blob/f677da92f6a5e463b0c19ecfe1348b6ba2fc8601/registry/paged-list.tsx)。安装包内的 `registry/items/ethen-ui-paged-list.json` 包含同一份源码。按宿主路由设置路径，服务端已分页时不要再次切片。
+以上两组片段分别放在 `Theme` 和 `GlassTheme` 内。完整的本地列表示例见 [PagedList](https://github.com/EthenGod/Ethen-UI/blob/92dc3e7688b988e29a86adfee1b5fc662ce71279/registry/paged-list.tsx)。安装包内的 `registry/items/ethen-ui-paged-list.json` 包含同一份源码。按宿主路由设置路径，服务端已分页时不要再次切片。
 
 ## 两种聚焦搜索
 

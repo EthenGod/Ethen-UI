@@ -8,7 +8,7 @@
 
 已有区域沿用所选风格。新项目未指定时用 `default`。
 
-启用第三方声明检查的项目接入 `@ethengod/ui/motion` 时，请核对实际锁文件。TypeScript 7.0.2、`@types/react@19.3.3`、`motion@14.14.0` 与 `csstype@3.2.4` 的组合会在 Framer Motion 的 `MotionStyle.pathLength` 报 TS2320。保留其余依赖并在独立消费项目中将 `csstype` 锁到满足 React 类型依赖范围的 `3.2.2` 后，五个入口均通过 `skipLibCheck: false` 和生产构建。采用该组合前，也要验证宿主自己的 CSS 类型。[消费验证](https://github.com/EthenGod/Ethen-UI/blob/f677da92f6a5e463b0c19ecfe1348b6ba2fc8601/docs/verification/public-components-2026-12-10.md)
+启用第三方声明检查的项目接入 `@ethengod/ui/motion` 时，请核对实际锁文件。TypeScript 7.0.2、`@types/react@19.3.3`、`motion@14.14.0` 与 `csstype@3.2.4` 的组合会在 Framer Motion 的 `MotionStyle.pathLength` 报 TS2320。保留其余依赖并在独立消费项目中将 `csstype` 锁到满足 React 类型依赖范围的 `3.2.2` 后，五个入口均通过 `skipLibCheck: false` 和生产构建。采用该组合前，也要验证宿主自己的 CSS 类型。[消费验证](https://github.com/EthenGod/Ethen-UI/blob/92dc3e7688b988e29a86adfee1b5fc662ce71279/docs/verification/public-components-2026-12-10.md)
 
 | 风格 | 组件入口 | 主题容器 | 样式 |
 | --- | --- | --- | --- |
@@ -21,7 +21,9 @@
 
 ## 操作、表格和日期
 
-触发动作使用同套 `ActionMenu` 或 `ContextMenu`，右键操作同时提供可见入口。需要列排序、多行选择时用 `DataTable` 并提供稳定行键。单日表单用 `DatePicker`，常驻月历用 `Calendar`，以 `YYYY-MM-DD` 传值。玻璃入口均加 `Glass` 前缀。详见[组件手册](COMPONENTS.md#操作菜单)。
+触发动作使用同套 `ActionMenu` 或 `ContextMenu`，右键操作同时提供可见入口。需要列排序、多行选择时用 `DataTable` 并提供稳定行键。张数等计量列传 `isQuantity: true` 与业务比较函数，编号仍按标识处理。单日表单用 `DatePicker`，常驻月历用 `Calendar`，以 `YYYY-MM-DD` 传值。玻璃入口均加 `Glass` 前缀。详见[组件手册](COMPONENTS.md#操作菜单)。
+
+列表数据分批到达时，若现有记录仍有效，给 `DataListPage` 保留稳定行键并传 `refreshing`。切换数据集或权限变化时使用 `loading`，避免误操作旧记录。参见[列表页](https://github.com/EthenGod/Ethen-UI/blob/92dc3e7688b988e29a86adfee1b5fc662ce71279/RECIPES.md#datalistpage)。
 
 ## 在目标应用构建字体
 
@@ -66,6 +68,8 @@ UI设计可以参考Apple的风格和设计规范。
 
 ## 接入页面
 
+查组件时可组合任务词。运行 `npx --no-install ethen-ui find 表格 排序 --json`，或在展厅搜索「批量选择」，再按风格选用 `DataTable` 或 `GlassDataTable`。空格分隔的词需全部命中，顺序不限。目录中的可选 `keywords` 用于发现候选。搜「日期筛选」可找到日期输入组件，实际筛选逻辑由应用处理。
+
 按位置导航用面包屑，翻页用独立分页控件，按键提示用原生键帽语义。两套可用 `npx --no-install ethen-ui find 分页` 检索。参见[分页导航](COMPONENTS.md#分页导航)。真实 URL 使用链接，列表状态由应用管理。
 
 控制局部小面积区域用二级滚动条，其他区域用一级滚动条。例如大面积抽屉正文用一级，其中的局部代码片段用二级。宽窄屏的一级滚动条均默认使用浮层模式（`overlay`），显隐时正文不重新居中，边缘操作留出安全间距。只有确认显隐和过渡期间不会影响操作位置、文本换行或分栏数量时，才考虑显式启用留位模式（`reserve`）。锁滚期间保持已有留宽，解锁时平滑恢复可见度。减少动效时直接到达终态。两套风格遵守同一规则。
@@ -74,7 +78,7 @@ UI设计可以参考Apple的风格和设计规范。
 
 - 沿用项目的设计说明。需要补写 `DESIGN.md` 时，从现有主题、组件和真实页面整理颜色、字号、间距与状态用法。具体值引用现有变量。
 - 优先复用相应风格的公开组件。用 `npx --no-install ethen-ui find 设置 --json` 查已安装版的目录。以组件手册和类型为准。默认组件使用 HeroUI v3 接口，页面组合查包内的 `RECIPES.md`。缺少合适的组件时说明缺口。[库的设计约定](DESIGN.md) [组件手册](COMPONENTS.md)
-- 保留字段名、校验、请求和重置。保存失败时保留输入。浮层跟随触发区主题，细节见[维护约定](https://github.com/EthenGod/Ethen-UI/blob/f677da92f6a5e463b0c19ecfe1348b6ba2fc8601/docs/MAINTENANCE.md)。动效优先用组件自带效果。额外动效和可调分栏分别按需使用 `/motion` 和 `/layout`。采用新的浏览器能力时核对目标环境和降级方案。[浏览器实现指南](https://developer.chrome.com/docs/modern-web-guidance)
+- 保留字段名、校验、请求和重置。保存失败时保留输入。浮层跟随触发区主题，细节见[维护约定](https://github.com/EthenGod/Ethen-UI/blob/92dc3e7688b988e29a86adfee1b5fc662ce71279/docs/MAINTENANCE.md)。动效优先用组件自带效果。额外动效和可调分栏分别按需使用 `/motion` 和 `/layout`。采用新的浏览器能力时核对目标环境和降级方案。[浏览器实现指南](https://developer.chrome.com/docs/modern-web-guidance)
 
 ## 完成验证
 

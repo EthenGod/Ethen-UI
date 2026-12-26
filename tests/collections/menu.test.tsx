@@ -165,6 +165,16 @@ for (const [name, Menu, Trigger, Context] of [
     const edit = screen.getByRole('menuitem', { name: '编辑' })
     expect(edit).toHaveAttribute('aria-disabled', 'true')
     expect(edit.querySelector('.eu-command-content > [aria-hidden=true]')).not.toBeNull()
+    // An icon can change independently of the label and action. Replacing
+    // the last icon also removes the alignment slot from the other rows.
+    items[0].icon = <i data-testid="cloud" />
+    view.rerender(menu('新文件', current))
+    expect(save).toContainElement(screen.getByTestId('cloud'))
+    expect(screen.queryByTestId('disk')).toBeNull()
+    items[0].icon = null
+    view.rerender(menu('新文件', current))
+    expect(edit.querySelector('.eu-command-content > [aria-hidden=true]')).toBeNull()
+    expect(save).toHaveFocus()
     await user.keyboard('{Enter}')
     expect(old).not.toHaveBeenCalled()
     expect(current).toHaveBeenCalledExactlyOnceWith('save')
@@ -198,8 +208,8 @@ for (const [name, Menu, Trigger, Context] of [
     expect(choose).toHaveBeenCalledExactlyOnceWith('copy')
   })
 
-  it('keeps the last visible label on exit even when a host edits its records in place', async () => {
-    const items = [{ id: 'save', label: '收藏' }]
+  it('keeps the last visible label and icon on exit when a host edits records in place', async () => {
+    const items = [{ id: 'save', label: '收藏', icon: <i data-testid="star" /> }]
     const menu = (open: boolean) => <Menu label="照片操作" items={items} trigger={<Trigger>照片</Trigger>}
       isOpen={open} onAction={vi.fn()} />
     const view = render(menu(true))
@@ -209,12 +219,16 @@ for (const [name, Menu, Trigger, Context] of [
     Object.defineProperty(popup, 'getAnimations', { value: () => popup.hasAttribute('data-exiting')
       ? [{ playState: 'running', finished }] : [] })
     items[0].label = '取消收藏'
+    items[0].icon = <i data-testid="unstar" />
     view.rerender(menu(false))
     expect(popup).toHaveAttribute('data-exiting')
     expect(popup.querySelector('[role=menuitem]')?.textContent).toBe('收藏')
+    expect(popup).toContainElement(screen.getByTestId('star'))
     view.rerender(menu(true))
     await act(async () => finish())
-    expect(await screen.findByRole('menuitem', { name: '取消收藏' })).toBeVisible()
+    const updated = await screen.findByRole('menuitem', { name: '取消收藏' })
+    expect(updated).toBeVisible()
+    expect(updated).toContainElement(screen.getByTestId('unstar'))
   })
 
   it('moves to the first and last command without queuing a native scroll', async () => {

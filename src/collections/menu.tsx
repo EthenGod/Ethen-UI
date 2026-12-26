@@ -32,20 +32,40 @@ export interface ActionMenuProps extends Actions {
 // can recreate either without changing the other or its focus scope.
 const MenuContent = createContext<{ items: readonly ActionItem[]; trigger?: ReactElement }>({ items: [] })
 
-function CommandItems({ exiting, follow }: { exiting: boolean; follow: (row: HTMLElement) => void }) {
-  const { items } = useContext(MenuContent)
-  // React Aria caches a dynamic item by identity. Snapshot the rendered
-  // fields so an in-place rename invalidates only that item. Hold the last
-  // committed commands during exit, even if acting changes their labels.
-  const visible = useRef<readonly ActionItem[]>([])
-  const commands = exiting ? visible.current : items.map(({ id, label, icon, isDisabled, destructive }, i) => {
-    const prior = visible.current[i]
-    return prior && prior.id === id && prior.label === label && Object.is(prior.icon, icon) &&
-      prior.isDisabled === isDisabled && prior.destructive === destructive
-      ? prior : { id, label, icon, isDisabled, destructive }
+type Command = Omit<ActionItem, 'icon'>
+type Snapshot = { items: Command[]; icons: Map<string, ReactNode> }
+const empty: Snapshot = { items: [], icons: new Map() }
+const VisibleCommands = createContext(empty)
+
+// Keep icon updates independent of React Aria's cached collection. A new
+// icon must render, but should not recreate focus and keyboard metadata.
+function snapshot(items: readonly ActionItem[], previous: Snapshot): Snapshot {
+  const icons = new Map<string, ReactNode>()
+  let stable = items.length === previous.items.length
+  const commands = items.map(({ id, label, icon, isDisabled, destructive }, i) => {
+    if (icon != null) icons.set(id, icon)
+    const prior = previous.items[i]
+    if (prior && prior.id === id && prior.label === label && prior.isDisabled === isDisabled &&
+        prior.destructive === destructive) return prior
+    stable = false
+    return { id, label, isDisabled, destructive }
   })
-  useLayoutEffect(() => { visible.current = commands }, [commands])
-  const hasIcons = commands.some(item => item.icon != null)
+  if (!stable) return { items: commands, icons }
+  if (icons.size !== previous.icons.size) return { items: previous.items, icons }
+  for (const [id, icon] of icons) {
+    if (!Object.is(previous.icons.get(id), icon)) return { items: previous.items, icons }
+  }
+  return previous
+}
+
+function CommandIcon({ id }: { id: string }) {
+  const { icons } = useContext(VisibleCommands)
+  return <span aria-hidden="true">{icons.get(id)}</span>
+}
+
+function CommandItems({ exiting, follow }: { exiting: boolean; follow: (row: HTMLElement) => void }) {
+  const { items: commands, icons } = useContext(VisibleCommands)
+  const hasIcons = icons.size > 0
   // A cached item must still see the current closing state. Do not
   // invalidate the whole collection just to suppress input during exit.
   const onFocus = useEffectEvent((event: React.FocusEvent<Element>) => {
@@ -64,15 +84,25 @@ function CommandItems({ exiting, follow }: { exiting: boolean; follow: (row: HTM
       onFocus={onFocus} onPointerMove={item.isDisabled ? undefined : onPointerMove}
       className="eu-command" isDisabled={item.isDisabled} data-destructive={item.destructive || undefined}>
       <span className="eu-command-content">
-        {hasIcons && <span aria-hidden="true">{item.icon}</span>}<span>{item.label}</span>
+        {hasIcons && <CommandIcon id={item.id} />}<span>{item.label}</span>
       </span>
     </MenuItem>}
   </Collection>
 }
 
 type CommandProps = Pick<Actions, 'label' | 'onAction'>
-const Commands = memo(function Commands({ label, onAction, close, exiting }:
-  CommandProps & { close?: () => void; exiting: boolean }) {
+type ListProps = CommandProps & { close?: () => void; exiting: boolean }
+function Commands(props: ListProps) {
+  const { items } = useContext(MenuContent)
+  // Acting may rename a record in place. Hold the last committed text
+  // and icons until exit finishes or the menu opens again.
+  const visible = useRef(empty)
+  const next = props.exiting ? visible.current : snapshot(items, visible.current)
+  useLayoutEffect(() => { visible.current = next }, [next])
+  return <VisibleCommands.Provider value={next}><CommandList {...props} /></VisibleCommands.Provider>
+}
+
+const CommandList = memo(function CommandList({ label, onAction, close, exiting }: ListProps) {
   const menu = useRef<HTMLDivElement>(null)
   const { follow, cancelRelease } = useMenuPress(menu, exiting)
   return <Menu ref={menu} aria-label={label} className="eu-commands" autoFocus={close ? 'first' : undefined}

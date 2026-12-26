@@ -4,9 +4,9 @@ import { comparisonArgs } from './benchmark-args.mjs'
 import { bundleConsumer, compareConsumers, mountConsumer, tableOptions } from './consumer-page.mjs'
 import { elapsedMs, rendererProbe } from './renderer-metrics.mjs'
 
-// node scripts/performance/check-menu-refresh.mjs OLD_DIST NEW_DIST [PAIRS=5] [--small]
+// node scripts/performance/check-menu-refresh.mjs OLD_DIST NEW_DIST [PAIRS=5] [--small] [--icons]
 const { baseline, candidate, count: pairs, values } = comparisonArgs({
-  runs: 5, options: { small: { type: 'boolean', default: false } },
+  runs: 5, options: { small: { type: 'boolean', default: false }, icons: { type: 'boolean', default: false } },
 })
 const count = values.small ? 2 : 80
 const steps = 12
@@ -22,7 +22,7 @@ async function measure(browser, files, style, type) {
   const results = {}
   try {
     const metrics = await rendererProbe(page)
-    await mountConsumer(page, files, style, { type, count })
+    await mountConsumer(page, files, style, { type, count, icons: values.icons })
     const context = type === 'context'
     const trigger = context ? page.locator('.eu-context-area') : page.getByRole('button', { name: '下拉操作' })
     const items = page.getByRole('menuitem')
@@ -40,7 +40,8 @@ async function measure(browser, files, style, type) {
       const mode = name === 'closed' ? 'stable' : name
       await refresh(mode, 2)
       await page.waitForTimeout(180)
-      const { revision, shown } = await sample(name, () => refresh(mode, steps))
+      const { revision, shown, flushMs } = await sample(name, () => refresh(mode, steps))
+      results[type + '-' + name].flushMs = flushMs
       const expected = Array.from({ length: steps }, (_, i) => name === 'closed' ? null :
         name === 'edited' ? '新操作 ' + (revision - steps + i + 1) : '操作 1')
       assert.deepEqual(shown, expected, type + ' ' + name + ' focus or text at next frame')
@@ -79,4 +80,5 @@ async function run(browser, files, style) {
   return { ...action, ...context }
 }
 const result = await compareConsumers({ versions, styles: ['default', 'glass'], pairs, isolate: true, run })
-console.log(JSON.stringify({ ...result, count, steps, units: 'renderer ms, each refresh batch after 2 warmups' }, null, 2))
+console.log(JSON.stringify({ ...result, count, steps, icons: values.icons,
+  units: 'renderer ms and time in flushSync per refresh batch after 2 warmups' }, null, 2))

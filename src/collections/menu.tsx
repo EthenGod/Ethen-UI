@@ -30,12 +30,12 @@ export interface ActionMenuProps extends Actions {
 
 // Keep an open menu's trigger and collection independent. Input updates
 // can recreate either without changing the other or its focus scope.
-const MenuContent = createContext<{ items: readonly ActionItem[]; trigger?: ReactElement }>({ items: [] })
+const MenuContent = /* @__PURE__ */ createContext<{ items: readonly ActionItem[]; trigger?: ReactElement }>({ items: [] })
 
 type Command = Omit<ActionItem, 'icon'>
 type Snapshot = { items: Command[]; icons: Map<string, ReactNode> }
 const empty: Snapshot = { items: [], icons: new Map() }
-const VisibleCommands = createContext(empty)
+const VisibleCommands = /* @__PURE__ */ createContext(empty)
 
 // Keep icon updates independent of React Aria's cached collection. A new
 // icon must render, but should not recreate focus and keyboard metadata.
@@ -102,7 +102,7 @@ function Commands(props: ListProps) {
   return <VisibleCommands.Provider value={next}><CommandList {...props} /></VisibleCommands.Provider>
 }
 
-const CommandList = memo(function CommandList({ label, onAction, close, exiting }: ListProps) {
+const CommandList = /* @__PURE__ */ memo(function CommandList({ label, onAction, close, exiting }: ListProps) {
   const menu = useRef<HTMLDivElement>(null)
   const { follow, cancelRelease } = useMenuPress(menu, exiting)
   return <Menu ref={menu} aria-label={label} className="eu-commands" autoFocus={close ? 'first' : undefined}
@@ -142,7 +142,7 @@ function buttonAnchor(target: Element) {
 
 function Opener() { return useContext(MenuContent).trigger }
 
-const MenuAnchor = memo(function MenuAnchor({ open, change, ...actions }: CommandProps & {
+const MenuAnchor = /* @__PURE__ */ memo(function MenuAnchor({ open, change, ...actions }: CommandProps & {
   open: boolean; change: (value: boolean) => void
 }) {
   return <MenuTrigger isOpen={open} onOpenChange={change}>

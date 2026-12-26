@@ -144,7 +144,7 @@ function sameLayout(a: TableLayout, b: TableLayout) {
     sameRows(a.data, b.data)
 }
 
-const DataRow = memo(function DataRow({ cells, rowKey, label, selected, disabled, selectOnRowClick, onToggle }: RowProps) {
+const DataRow = /* @__PURE__ */ memo(function DataRow({ cells, rowKey, label, selected, disabled, selectOnRowClick, onToggle }: RowProps) {
   const content = useMemo(() => cells.map(renderCell), [cells])
   const clickable = label !== undefined && selectOnRowClick && !disabled
   function selectRow(event: React.MouseEvent<HTMLTableRowElement>) {
@@ -180,7 +180,7 @@ function sameSequence(a?: number[], b?: number[]) {
 
 // An unrelated host edit should not have to reconcile a thousand keyed
 // children. Compare our own snapshots, including the actual selected keys.
-const TableRows = memo(function TableRows({ entries, sequence, selected, selectOnRowClick, onToggle }: RowsProps) {
+const TableRows = /* @__PURE__ */ memo(function TableRows({ entries, sequence, selected, selectOnRowClick, onToggle }: RowsProps) {
   // Both selection variants share cells and a key. Keep them in source
   // order so changing sort direction only permutes existing elements.
   const variants = useMemo(() => entries.map(row => {

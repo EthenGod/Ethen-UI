@@ -43,6 +43,11 @@ export function useDialogEntryEscape(onDismiss: () => void) {
       if (event.key !== 'Escape' || event.isComposing || event.keyCode === 229 || event.defaultPrevented ||
           (event.target !== origin && event.target !== doc.body) ||
           !dialog.isConnected || dialog.closest('[data-exiting], [inert], [hidden], [aria-hidden="true"]')) return
+      // showModal() makes its background implicitly inert. If focus slips
+      // to the body, let the browser dismiss the native modal above us.
+      if (event.target === doc.body) {
+        for (const modal of doc.querySelectorAll('dialog:modal')) if (!modal.contains(dialog)) return
+      }
       event.preventDefault()
       event.stopPropagation()
       dismissed = true

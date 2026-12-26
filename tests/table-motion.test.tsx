@@ -99,3 +99,36 @@ it('keeps a nearby row in front when a distant row arrives over its former posit
   expect(first.get('translateY(-45px)')).toBe(1)
   expect(first.get('translateY(-10px)')).toBe(0)
 })
+
+it('continues from the painted row when a refresh changes its destination during a sort', () => {
+  const key = (row: { id: string, value: number }) => row.id
+  const table = (direction: 'ascending' | 'descending', first: number) =>
+    <DataTable label="文件" rows={[{ id: 'a', value: first }, { id: 'b', value: 2 }]} getRowKey={key}
+      columns={[{ id: 'value', label: '大小', render: key, compare: (a, b) => a.value - b.value }]}
+      sort={{ column: 'value', direction }} />
+  const { container, rerender } = render(table('ascending', 1))
+  const body = container.querySelector('tbody')!
+  const row = body.rows[0]
+  const paths: Keyframe[][] = []
+  let offset = 0
+  body.animate = vi.fn()
+  for (const el of Array.from(body.rows)) {
+    vi.spyOn(el, 'getBoundingClientRect').mockImplementation(() =>
+      new DOMRect(0, 45 * el.sectionRowIndex + (el === row ? offset : 0), 200, 45))
+    el.animate = vi.fn((frames) => {
+      if (el === row) paths.push(frames as Keyframe[])
+      return { cancel() { offset = 0 } } as Animation
+    })
+  }
+  rerender(table('descending', 1))
+  expect(paths[0][0].transform).toBe('translateY(-45px)')
+  offset = -30
+  row.style.opacity = '.7'
+  rerender(table('descending', 1))
+  expect(paths).toHaveLength(1)
+  rerender(table('descending', 3))
+  expect(body.rows[0]).toBe(row)
+  expect(paths).toHaveLength(2)
+  expect(paths[1][0]).toEqual({ transform: 'translateY(15px)', opacity: .7 })
+  expect(paths[1].at(-1)).toEqual({ transform: 'translateY(0px)', opacity: 1 })
+})

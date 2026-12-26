@@ -87,7 +87,8 @@ function rowSpace(body: HTMLTableSectionElement) {
 
 // Sort paths use the same tbody origin before and after React moves nodes.
 // A reflow, a wrapped label or a running sort can invalidate cached offsets.
-export class TableBody<Layout> extends Component<Props<Layout>, {}, Snapshot | null> {
+export class TableBody<Layout extends { data: readonly { rowKey: string }[] }>
+  extends Component<Props<Layout>, {}, Snapshot | null> {
   private body = createRef<HTMLTableSectionElement>()
   private clearBulk?: () => void
   private moves = new Map<HTMLTableRowElement, Animation>()
@@ -119,7 +120,13 @@ export class TableBody<Layout> extends Component<Props<Layout>, {}, Snapshot | n
     const body = this.body.current!
     const win = body.ownerDocument.defaultView!
     if (this.props.reduced) return null
-    const sorting = this.props.column !== previous.column || this.props.direction !== previous.direction
+    // A background update can reorder records under the same sort header.
+    // Retarget an active move from its painted position. Leave idle refreshes
+    // and changes to selection or cell text out of the measurement path.
+    const rows = this.props.layout.data
+    const prior = previous.layout.data
+    const sorting = this.props.column !== previous.column || this.props.direction !== previous.direction ||
+      (this.moves.size > 0 && rows !== prior && rows.some((row, i) => row.rowKey !== prior[i]?.rowKey))
     // Only a large change to a stable set of rows justifies a scan.
     if (!sorting && (this.moves.size || !win.requestAnimationFrame ||
         Math.abs(this.props.selectedCount - previous.selectedCount) < 64 ||

@@ -117,7 +117,12 @@
   /* Only the fixed 44px check has no intrinsic column contribution. Leave
      every row, label and cell in native layout, including those off screen. */
   .eu-data-table tbody .eu-row-check { content-visibility:auto; }
-  .eu-data-table > tbody > tr[data-bulk-offscreen]:not(:hover,:focus-within) { transition-property:none; }
+  /* WebKit can still start check transitions inside skipped labels. Use
+     the row's existing two-viewport buffer, excluding nested cell content. */
+  .eu-data-table > tbody > tr[data-bulk-offscreen]:not(:hover,:focus-within),
+  .eu-data-table > tbody > tr[data-bulk-offscreen]:not(:hover,:focus-within) > .eu-check-cell > .eu-row-check :is(span,path) {
+    transition-property:none;
+  }
 }
 
 .eu-table-frame {

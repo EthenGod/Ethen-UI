@@ -102,24 +102,35 @@ GlassSlider 的输出在轨道末端，读数与命中面分离。图标场景�
 
 列表页在有筛选和焦点行时切换 `refreshing`，检查行节点、焦点和位置，再用同一键更新内容，确认 Enter 打开最新数据。另测首次加载、失败和重试，避免操作失效记录。分别从普通和更新中列表用 Enter 打开详情，刚可见即按 Esc，核对原行回焦。不要以等待动画结束替代入场验证。
 
-GlassField、GlassDatePicker、展厅搜索和 GlassSelect 聚焦时保留静止时的细边颜色、内高光和投影。普通焦点沿同一轮廓向外叠加柔光。玻璃区域可用 `--eu-glass-environment` 指定附近的环境色，未设置时使用当前主题的默认色。玻璃主题按 `2c54183` 的光照曲线生成鼠标光晕、表面光斑与按压扩散。纹理在需要时生成，输入帧移动现有画布。默认入口独立加载。玻璃建议菜单和增强字号菜单共用面板着色、曲面折射及进退场的分层处理。两套建议列表的局部聚焦、键盘与滚动复验见[搜索与光照](verification/gallery-v16.md)。增强选择器的展开态沿用同一光晕，错误字段使用主题错误色，高对比及系统强制配色使用实线轮廓。玻璃弹层动作区的末端内距与底部内距相等，正文仍可独立滚动。Portal 中的按钮以捕获阶段观察按压和释放，点击、Enter 和空格由原语义控件处理。GlassSlider 在原裁剪轨内平移完整圆条，填充端与把手共用数值与方向。拖动时光条端点最多短暂后随 3.4 CSS px，过渡时长为 80ms。键盘和减少动效模式立即贴合。GlassSlider 在固定采样面柔化背景后再做带色散的折射。按住、移动、暂停和折返共用同一个清晰度目标和低色罩。局部轮廓可随拉动形变，采样面尺寸保持稳定。松手从当前柔化值过渡到静止值。强制配色、增强对比和降低透明度走现有无滤镜回退。
+GlassField、GlassTextArea、GlassDatePicker、展厅搜索和 GlassSelect 聚焦时保留静止时的细边颜色、内高光和投影。普通焦点沿同一轮廓向外叠加柔光。玻璃区域可用 `--eu-glass-environment` 指定附近的环境色，未设置时使用当前主题的默认色。玻璃主题按 `2c54183` 的光照曲线生成鼠标光晕、表面光斑与按压扩散。纹理在需要时生成，输入帧移动现有画布。默认入口独立加载。玻璃建议菜单和增强字号菜单共用面板着色、曲面折射及进退场的分层处理。两套建议列表的局部聚焦、键盘与滚动复验见[搜索与光照](verification/gallery-v16.md)。增强选择器的展开态沿用同一光晕，错误字段使用主题错误色，高对比及系统强制配色使用实线轮廓。玻璃弹层动作区的末端内距与底部内距相等，正文仍可独立滚动。Portal 中的按钮以捕获阶段观察按压和释放，点击、Enter 和空格由原语义控件处理。GlassSlider 在原裁剪轨内平移完整圆条，填充端与把手共用数值与方向。拖动时光条端点最多短暂后随 3.4 CSS px，过渡时长为 80ms。键盘和减少动效模式立即贴合。GlassSlider 在固定采样面柔化背景后再做带色散的折射。按住、移动、暂停和折返共用同一个清晰度目标和低色罩。局部轮廓可随拉动形变，采样面尺寸保持稳定。松手从当前柔化值过渡到静止值。强制配色、增强对比和降低透明度走现有无滤镜回退。
 
 默认控件保留 HeroUI v3 API。Button 使用 `onPress`、`isDisabled`、`isPending`；RadioGroup 内使用 Radio，没有 `.Item`。复合组件查已安装版本的 `node_modules/@heroui/react/docs/components/`，不能混入 v2 或其他库的属性。
 
 两套接口对照以 [COMPONENTS.md](../COMPONENTS.md) 为准，维护时尤其留意：
 
-- 默认 Field 使用 `onValueChange(string)`；GlassField、GlassSelect 使用原生 `onChange(event)` 和 `disabled`。
+- 默认 Field 使用 `onValueChange(string)`；GlassField、GlassTextArea、GlassSelect 使用原生 `onChange(event)` 和 `disabled`。
+- 玻璃多行输入保留原生 textarea 的表单、ref、换行和校验行为，独立引入 glass.css 时也要计入内边距。GlassCheckbox 与数据表的行选择共用勾选样式和动效，各自管理原生输入。半选时独立控件显示横线，表头保持原有空框，两者都应持有 `indeterminate` 并能切到全选。
 - 默认 SelectField 单行选项至少 44px，展开期间换用另一设备仍按原坐标选值，重新展开后行高相同。长内容可以自然增高。
 - 默认 ToggleField 使用 `isSelected/onChange`，GlassSwitch 使用 `checked/onCheckedChange`。GlassSwitch 的 `label` 是可访问名称。外部可见标签以 `htmlFor` 关联开关的 `id`，点击文字也能操作。
 - GlassButton 首选 `pending`，也兼容继承的 React Aria `isPending`；两者任一为 true 时进入等待状态。按钮禁用使用 `isDisabled`。
 - GlassSegmented 保留 radio 语义、方向键、Home/End、禁用项跳过与单块 GlassSelection。选中底保留像素位移，窗口收窄时及时对齐，实际内容横溢和用户缩放仍由浏览器处理。拖动玻璃标题栏内显式配对的分段控件时，只有标题栏驱动物理形变。文字、图标、各子项和选中底板随外层一起位移、双轴缩放和回弹，不再叠加子控件的弹簧。
+- GlassTabs 切换关联的 tabpanel，GlassSegmented 选择单个值。两者共用一块移动的选中底。用方向键跳过禁用项，检查自动切换、手动确认和 `keepMounted` 下的表单保留。GlassPopover 的 `trigger` 接收一个真实按钮，复用菜单、日历的玻璃浮层，允许任意表单内容。
 - GlassDialog 的 `trigger` 是按钮内文字或图标内容，不能传入另一个 button。省略 trigger 时，以 `open/onOpenChange` 接外部触发器。`className` 作用于实际材质面板，`hideFooter` 隐藏内置页脚，`closeButtonLabel` 命名右上关闭按钮。
-- DialogPanel、DetailDrawer 和 GlassDialog 共用 `src/lib/overlay-input.tsx` 的入场按键处理。触控拖动窄屏顶栏后打开「接入项目」，以及在影集标题栏按 Enter 提交，均要能在焦点进入前用 Escape 关闭最上层。保留读屏设备的延迟聚焦，输入法组合过程不拦截，焦点进入后交还给内部控件。提前退出时，只有原控制项仍可用且焦点落在正文上，才在弹层卸载后恢复它。复测详情抽屉时，窄屏也要在普通列表和更新中连续打开、立即关闭，确认尚被裁切的遮罩能卸载并回焦。
+- DialogPanel、DetailDrawer 和 GlassDialog 共用 `src/lib/overlay-input.tsx` 的入场按键处理。触控拖动窄屏顶栏后打开「接入项目」，以及在影集标题栏按 Enter 提交，均要能在焦点进入前用 Escape 关闭最上层。保留读屏设备的延迟聚焦，输入法组合过程不拦截，焦点进入后交还给内部控件。若原生子弹窗正在顶层，焦点短暂落回正文时也保留浏览器的 Escape 处理。提前退出时，只有原控制项仍可用且焦点落在正文上，才在弹层卸载后恢复它。复测详情抽屉时，窄屏也要在普通列表和更新中连续打开、立即关闭，确认尚被裁切的遮罩能卸载并回焦。
 - 默认 Drawer 的尺寸设置在 `Drawer.Dialog`，`Drawer.Content` 是全屏定位层。玻璃抽屉使用 `GlassDialog variant="sheet"`，保留四边间距与四角圆角。
 
 玻璃控件保留原材质 DOM 契约，不能通过给 HeroUI 复合节点添加 `dk-*` 类伪装实现。`eu-*` 与继承的 `dk-*` 是内部样式；业务代码应使用公开 props 和自身布局容器。
 
 页面组合不提供后端。SettingsStarter 的 save 由应用接入真实请求，失败保留输入，成功才推进已保存快照；DataListPage 是内存筛选，未提供服务端分页或虚拟滚动。整行已作为操作按钮时，其 renderItem 内不嵌套独立交互控件。
+
+**重要确认、通知和局部滚动**
+
+- DialogPanel 和 GlassDialog 使用 `role="alertdialog"` 时默认不接受遮罩点击关闭。初始焦点放在取消操作，检查点击遮罩后 Escape、显式提交和逐层回焦。通用关闭事件不代表用户确认。
+- 两个通知提供器共用 Base UI 的队列、计时和焦点机制。普通消息保留当前焦点，高优先级播报节点和通知区须一起置于主题内独立的可访问层，不能放开整个弹窗背景。用 F6、Tab、Escape 检查超时暂停和焦点返回。更新和异步结果复用同一条消息，玻璃退出保持材质，短屏优先保证长消息可滚动。
+- 玻璃通知从根节点传递弹层动画的当前强度。WebKit 中子节点对不继承的注册属性使用显式 `inherit` 会让文字透明度滞留在初值。可用镜片时单独衰减滤镜和文字，使用不透明底板时整块底板与文字同步。两条路径都要核对静止时正文透明度为 1。
+- ScrollArea 与 GlassScrollArea 复用现有局部轨道。无溢出不留额外停靠点。首次键盘操作需在双轴溢出和 RTL 下实际位移。只改变 `resetKey` 时保留横向位置。正文仍使用文档级轨道。
+- 先运行 `npm run verify`，再用 `npm run check:consumer -- --browser` 验证安装包的独立样式与行为。展厅同时载入两份样式，可能遮住单独接入时的尺寸错误。
+- 通知和编辑浮层与日历等功能共用构建文件。保留静态组件定义上的 `/* @__PURE__ */` 标记，让消费构建裁掉未使用的组件。只给可安全移除的初始化加标记。`check:consumer` 会独立打包两套通知和玻璃浮层，核对实际保留的依赖。
 
 **操作与焦点**
 

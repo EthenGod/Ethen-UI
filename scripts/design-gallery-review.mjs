@@ -1,4 +1,5 @@
 import { gallerySize } from './gallery-inventory.mjs'
+import { checkCompactTargets } from './check-input-capabilities.mjs'
 // Photograph the actual production entry, inspectors and samples. Full-size JPEGs
 // stay outside the package. Run once per revision with the same viewport matrix.
 import assert from 'node:assert/strict'
@@ -95,7 +96,8 @@ async function gallery(page, library, size, mode, touch) {
     if (phase === 'after') {
       assert.deepEqual(measure.overflow, [], prefix + ' / ' + id + ' stage bounds')
       if (id === 'resizable') assert((await card.getByRole('separator').boundingBox()).height >= 155)
-      if (touch) assert((await card.getByRole('button', { name: /^放大/ }).boundingBox()).height >= 44)
+      // Each compact 28px control has a transparent 44px hit area.
+      if (touch) await checkCompactTargets(card.locator(':scope > :is(header,footer) > button'), 28)
     }
     if (size !== 'short') await photograph(page, prefix + '-card-' + id, card)
     if (size === 'wide' && mode === 'light') await inspect(page, card, library, id)
@@ -150,6 +152,10 @@ try {
   }
   assert.deepEqual(errors, [])
   if (phase === 'after') {
+    for (const [name, size] of [['profileName', 21], ['tearoffDay', 28]]) {
+      const values = typography.flatMap(frame => frame.specimens[name])
+      assert(values.length && values.every(value => value === size), name + ' must be ' + size + 'px')
+    }
     const missed = typography.filter(({ sizes, clipped, pageOverflow }) =>
       Object.keys(sizes).some(n => !interfaceFontSizes.includes(Number(n))) || clipped.length || pageOverflow > 1)
     assert.equal(missed.length, 0, 'Review the recorded typography and bounds for: ' + missed.slice(0, 8).map(m => m.name).join(', '))

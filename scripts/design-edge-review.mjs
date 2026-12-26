@@ -90,6 +90,9 @@ async function edge(page, name) {
 
 async function enter(page,lib,mode) {
   await page.goto(base+'?mode='+mode+'#'+lib)
+  // Both galleries have the same size. On hash navigation the previous
+  // rail stays live until the new library and its material have mounted.
+  await expect(page.locator('.eu-suite-root')).toHaveAttribute('data-library',lib)
   // The historical before build predates the two skeleton cards.
   await page.locator('[data-component]').first().waitFor({ state: 'attached' })
   const skeleton = page.locator('[data-component$="skeleton"]')
@@ -264,7 +267,10 @@ async function glassForms(page) {
     await page.keyboard.press('Escape')
     for(const id of ['fields','select','switch','slider','segmented']) {
       const card=page.locator('[data-component="glass-'+id+'"] .eu-lg-content')
-      await textContrast(page,card,prefix+id,sel)
+      // The gallery hides its legend. Verify all three painted labels.
+      const segments = '.eu-glass-segment-label > span'
+      if (id === 'segmented') await textContrast(page,card,prefix+id,segments,{ required: { [segments]: 3 } })
+      else await textContrast(page,card,prefix+id,sel)
     }
     for(const [id,button] of [['dialog','新建项目'],['sheet','打开侧边面板']]) {
       const trigger=page.locator('[data-component="glass-'+id+'"]').getByRole('button',{name:button,exact:true})
@@ -283,6 +289,8 @@ async function glassCaptions(page) {
   const narrow = page.viewportSize()
   const parts = {
     segmented: { '.eu-glass-segment-label > span': 3 },
+    tabs: { '.eu-glass-segment-label > span': 3, '.eu-show-tab-file small': 2 },
+    notes: { '.dk-field label': 1, '.dk-muted': 1, '.eu-glass-checkbox label': 1 },
     slider: { '.dk-range output > span': 1 },
     select: { '.dk-muted': 1 },
     buttons: { '.dk-button[data-variant="ghost"]': 1 },
@@ -300,6 +308,32 @@ async function glassCaptions(page) {
           const card = page.locator('[data-component="glass-' + id + '"]')
           await textContrast(page, card, 'captions-' + mode + '-' + scene + '-' + id, selector, { capture: false, required })
         }
+        // Translucent overlays need actual background pixels, including the underlying cards.
+        const prefix = 'feedback-' + mode + '-' + scene
+        const archive = page.locator('[data-component="glass-toast"]').getByRole('button', { name: '归档影集' })
+        await archive.click()
+        const confirm = page.getByRole('alertdialog', { name: '归档「海岸」？' })
+        await textContrast(page, confirm, prefix + '-confirm', 'h2,p', {
+          center: false, capture: false, required: { h2: 1, p: 1 },
+        })
+        await confirm.getByRole('button', { name: '归档', exact: true }).click()
+        const toast = page.getByRole('dialog', { name: '已归档「海岸」' })
+        const measureToast = name => textContrast(page, toast, name, '.eu-toast-title,button', {
+          center: false, capture: false, required: { '.eu-toast-title': 1, button: 1 },
+        })
+        await measureToast(prefix + '-undo')
+        if (scene === 'blue') {
+          // An unshielded notification can land on a white highlight or a black shadow.
+          const backdrop = mode === 'dark' ? 'white' : 'black'
+          const layer = await page.addStyleTag({ content:
+            '.eu-toast-region::before { content: ""; position: fixed; inset: 0; z-index: -1; background: ' + backdrop + '; }',
+          })
+          try { await measureToast(prefix + '-' + backdrop) } finally { await layer.evaluate(el => el.remove()) }
+        }
+        await toast.getByRole('button', { name: '撤销' }).click()
+        await page.getByRole('dialog', { name: '已恢复「海岸」' }).getByRole('button', { name: '关闭通知' }).click()
+        await expect(page.locator('.eu-toast')).toHaveCount(0)
+        await expect(archive).toBeVisible()
       }
     }
   } finally { await page.setViewportSize(narrow) }

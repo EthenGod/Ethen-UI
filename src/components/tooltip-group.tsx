@@ -25,7 +25,7 @@ type GroupActions = {
   show: (item: Item) => void
   hide: (ref: Item['triggerRef'], handoff: boolean) => void
 }
-const GroupContext = createContext<GroupActions | null>(null)
+const GroupContext = /* @__PURE__ */ createContext<GroupActions | null>(null)
 
 // The bubble scales linearly in eased time but the text needs the reciprocal.
 // Bound the scale ratio between samples on each axis. A ratio of 1.18 keeps
@@ -243,4 +243,4 @@ function DefaultTooltipGroup({ children }: { children: ReactNode }) {
   return <SharedTooltipGroup reduced={useTheme().reducedMotion}>{children}</SharedTooltipGroup>
 }
 
-export const TooltipGroup = Object.assign(DefaultTooltipGroup, { Item: TooltipGroupItem })
+export const TooltipGroup = /* @__PURE__ */ Object.assign(DefaultTooltipGroup, { Item: TooltipGroupItem })

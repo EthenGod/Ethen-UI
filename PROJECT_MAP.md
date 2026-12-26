@@ -6,7 +6,7 @@
 .
 ├── src/                组件库源码与公共入口
 │   ├── collections/   两套风格共用的操作菜单、数据表格、日历和日期选择器
-│   ├── components/    默认风格控件
+│   ├── components/    默认风格控件、两套风格共用的通知队列与局部滚动
 │   ├── glass/         液态玻璃控件、样式和增强运行时
 │   ├── layout/        按需使用的分栏
 │   ├── motion/        按需使用的动效
@@ -15,7 +15,7 @@
 │   ├── search/        两套搜索控件的共享逻辑和样式
 │   └── lib/           内部交互与样式工具
 ├── preview/           展厅源码
-│   ├── gallery/       组件预览、阅读示例和筛选
+│   ├── gallery/       组件预览、阅读示例和筛选，essentials.tsx 共用归档与滚动演示
 │   ├── samples/       两套影集封面样板
 │   └── shell/         导航、主题、滚动条、接入和浮层
 ├── registry/          接入规则、设置页和分页列表模板
@@ -49,6 +49,11 @@
 | tests/collections/ | 按菜单、表格和日期拆分两套公开入口的行为测试 |
 | scripts/performance/check-overlay-retention.mjs | 展厅菜单与日期弹层反复开关、风格切换后的节点和监听器计数 |
 | scripts/performance/check-replacement.mjs、replace-fixture.tsx | 消费项目在勾选、悬停、按下途中换页，检查卸载控件是否仍被引用 |
+| scripts/check-essentials.mjs、scripts/check-installed-controls.mjs | 两套展厅与独立安装后的表单、通知、浮层和滚动复验 |
+| src/components/toast-host.tsx、toast.tsx、toast.css、src/glass/toast.tsx | 两套通知提供器、共享队列和触摸行为 |
+| src/components/scroll-area.tsx、scroll-area.css | 两套局部滚动区域、方向和滚动条 |
+| src/glass/fields.tsx、collection-material.css | 原生多行输入、字段提示与复选框 |
+| src/glass/tabs.tsx、popover.tsx、src/collections/popup.tsx | 玻璃标签页、编辑浮层与共用的弹层生命周期 |
 | src/components/button.tsx、src/lib/button-actions.ts、src/lib/form-activation.tsx | 默认按钮入口、两套按钮的插槽与松手回调、空格触发表单的处理 |
 | src/components/collection-popover.tsx、src/lib/overlay-input.tsx、overlay-exit.ts、detached-transitions.ts | 浮层的关闭、动画中断、重开、焦点与滚动 |
 | src/components/tooltip.tsx、tooltip-group.tsx、tooltip-focus.tsx、tooltip-placement.ts、tooltip-target.ts | 两套提示的键盘滚动、相邻交接与定位 |

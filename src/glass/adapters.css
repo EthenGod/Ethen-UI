@@ -8,6 +8,7 @@
   /* Static and reduced themes must not inherit an outer surface's map. */
   --dk-glass-optics: initial;
   --eu-glass-secondary-text: var(--dk-muted);
+  --eu-glass-overlay-secondary: color-mix(in srgb, var(--dk-text) 84%, var(--dk-muted));
   --dk-font: var(--eu-font-ui);
   --dk-body: var(--eu-type-body);
   --dk-caption: var(--eu-type-caption);
@@ -29,9 +30,26 @@
     --eu-glass-error: #a92319;
     --eu-glass-secondary-text: color-mix(in srgb, var(--dk-muted) 70%, var(--dk-text));
   }
-  :scope[data-dk-mode='dark'] { --eu-glass-error: #ff9b91; }
+  :scope[data-dk-mode='dark'] {
+    --eu-glass-error: #ff9b91;
+    --eu-glass-secondary-text: color-mix(in srgb, var(--dk-muted) 80%, var(--dk-text));
+  }
   /* A sibling's wrapped error must not stretch the label, control or help rows. */
   .dk-field { align-content: start; }
+  .dk-field textarea { resize: vertical; line-height: 1.5; scrollbar-width: thin; }
+  .eu-glass-checkbox {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 8px;
+    min-block-size: 44px;
+    font: 400 var(--dk-body)/1.45 var(--dk-font);
+    overflow-wrap: anywhere;
+  }
+  .eu-glass-checkbox label { display: block; cursor: pointer; }
+  .eu-glass-checkbox .dk-error { font-size: var(--dk-caption); }
+  .eu-glass-checkbox:has(:disabled) label { color: var(--dk-muted); cursor: default; }
+  .eu-glass-checkbox input[aria-invalid] + span { border-color: var(--eu-glass-error); }
   .dk-field > label, :scope .eu-date-picker > label, .dk-segmented > legend, .dk-range > label {
     color: var(--dk-text);
     font-size: var(--dk-body);
@@ -39,31 +57,51 @@
   }
   .dk-field > label, .dk-segmented > legend, .dk-range > label,
   .dk-button:not([data-size="icon"]) { line-height: max(20px, 1.42857em); }
-  :is(.dk-segments, .dk-tab-list) > button { font-size: var(--dk-caption); }
-  .dk-field:has(:is(input, select):disabled) > label { color: var(--dk-muted); }
-  .dk-field :is(input, select)[aria-invalid='true'] {
+  :is(.dk-segments, .dk-tab-list) > :is(button,:where(.eu-glass-tab)) { font-size: var(--dk-caption); }
+  .dk-field:has(:is(input, textarea, select):disabled) > label { color: var(--dk-muted); }
+  .dk-field :is(input, textarea, select)[aria-invalid='true'] {
     --dk-field-ring: var(--eu-glass-error, #b42318);
     border-color: var(--dk-field-ring);
   }
   .dk-field :is(.dk-muted, .dk-error) { font-size: var(--dk-caption); line-height: 1.45; overflow-wrap: anywhere; }
-  .dk-field > :is(.dk-muted, input[readonly]) {
+  .dk-field > :is(.dk-muted, input[readonly], textarea[readonly]) {
     color: color-mix(in srgb, var(--dk-muted) 84%, var(--dk-text));
   }
 
   /* Text sits on both the scene and the moving pane. Leave the shared
      material colors alone so the blur, tint and hover wash stay the same. */
-  .dk-range > output, .dk-segments > button,
+  .dk-range > output, .dk-segments > button, .dk-tab-list > .eu-glass-tab,
   .dk-button[data-variant='ghost'] { color: var(--eu-glass-secondary-text); }
-  :scope[data-dk-mode='light'] .dk-field > :is(.dk-muted, input[readonly]) { color: var(--eu-glass-secondary-text); }
-  :scope[data-dk-mode='light'] .dk-segments { --dk-glass-selected-text: color-mix(in srgb, var(--dk-accent) 74%, black); }
-  :scope[data-dk-mode='dark'] .dk-segments { --dk-glass-selected-text: color-mix(in srgb, var(--dk-accent) 91%, white); }
+  :scope[data-dk-mode='light'] .dk-field > :is(.dk-muted, input[readonly], textarea[readonly]) { color: var(--eu-glass-secondary-text); }
+  :scope[data-dk-mode='light'] :is(.dk-segments,.dk-tab-list) { --dk-glass-selected-text: color-mix(in srgb, var(--dk-accent) 74%, black); }
+  :scope[data-dk-mode='dark'] :is(.dk-segments,.dk-tab-list) { --dk-glass-selected-text: color-mix(in srgb, var(--dk-accent) 78%, white); }
 
   /* Glass surfaces can live in horizontal as well as vertical scrollports. */
   .dk-glass-surface, .dk-button, .dk-segments, .dk-tab-list,
-  .dk-segments > button, .dk-tab-list > button { touch-action: manipulation; }
-  :is(.dk-segments, .dk-tab-list) > button { max-inline-size: 100%; overflow-wrap: anywhere; }
+  .dk-segments > button, .dk-tab-list > :is(button,:where(.eu-glass-tab)) { touch-action: manipulation; }
+  :is(.dk-segments, .dk-tab-list) > :is(button,:where(.eu-glass-tab)) { max-inline-size: 100%; overflow-wrap: anywhere; }
   /* Reserve the selected weight before it is needed. Both versions share
      the same grid cell so a longer caption also reserves its line breaks. */
+  .eu-glass-tabs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .eu-glass-tabs .dk-tab-list { inline-size: fit-content; max-inline-size: 100%; }
+  .dk-tab-list > .eu-glass-tab { display: grid; place-items: center; }
+  .dk-tab-list > .eu-glass-tab[data-disabled] { opacity: .5; cursor: default; }
+  .eu-glass-tab-panel { grid-area: 2 / 1; min-inline-size: 0; outline: none; }
+  .eu-glass-tab-panel[data-focus-visible] { outline: 2px solid var(--dk-focus); outline-offset: 2px; }
+  .eu-glass-tab-panel[data-inert]:not([data-exiting]) { display: none; }
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    :scope:not([data-eu-glass-reduced]) .eu-glass-tab-panel {
+      transition: opacity 175ms cubic-bezier(.25,.65,.35,1);
+      &[data-entering] { opacity: 0; }
+      &[data-exiting] { opacity: 0; transition: opacity 105ms ease-in; pointer-events: none; }
+    }
+  }
+  .eu-glass-popover {
+    inline-size: min(300px, calc(100vw - 24px));
+    padding: 16px;
+    outline: none;
+    overflow-wrap: anywhere;
+  }
   .eu-glass-segment-label { display: grid; pointer-events: none; }
   .eu-glass-segment-label > span, .eu-glass-segment-label::after {
     grid-area: 1 / 1;
@@ -116,7 +154,7 @@
      editing and uses a CSS material only; it does not add a refraction surface. */
   @supports (backdrop-filter: blur(1px)) {
     @media screen and (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
-      .dk-field input,
+      .dk-field :is(input,textarea),
       :scope .eu-date-control {
         --dk-glass-optics: initial;
         --dk-glass-blur: var(--dk-glass-control-blur);
@@ -215,8 +253,9 @@
     letter-spacing: var(--eu-tracking-title);
   }
   .dk-dialog-header p { margin-block-start: 0; font-size: var(--dk-body); line-height: 1.45; }
-  /* Refraction can put a bright patch of page content behind the description. */
-  :scope[data-dk-mode='dark'] .dk-dialog-header p { color: color-mix(in srgb, var(--dk-text) 84%, var(--dk-muted)); }
+  /* Check both light and dark scene colors through the refracted surface. */
+  :scope[data-dk-mode='light'] .dk-dialog-header p { color: var(--eu-glass-secondary-text); }
+  :scope[data-dk-mode='dark'] .dk-dialog-header p { color: var(--eu-glass-overlay-secondary); }
   .dk-dialog-header > .dk-button {
     --dk-button-hover: transparent;
     --dk-button-active: transparent;
@@ -386,17 +425,17 @@
     /* Keep the system selection colors paired. Automatic text backplates
        would otherwise put a Canvas patch behind HighlightText. */
     [data-dk-selection-ready] > .dk-selection-pane,
-    :is(.dk-segments, .dk-tab-list) > button { transition: none; }
-    [data-dk-selection-ready] > button:is([aria-checked='true'], [aria-selected='true']) {
+    :is(.dk-segments, .dk-tab-list) > :is(button,:where(.eu-glass-tab)) { transition: none; }
+    [data-dk-selection-ready] > :is(button,:where(.eu-glass-tab)):is([aria-checked='true'], [aria-selected='true']) {
       forced-color-adjust: none;
       color: HighlightText;
       background: transparent;
     }
-    [data-dk-selection-ready] > button:is([aria-checked='true'], [aria-selected='true']):focus-visible {
+    [data-dk-selection-ready] > :is(button,:where(.eu-glass-tab)):is([aria-checked='true'], [aria-selected='true']):focus-visible {
       outline: 2px solid HighlightText;
       outline-offset: -4px;
     }
-    .dk-field :is(input, select), .dk-dialog, .dk-tooltip { background: Canvas; color: CanvasText; border-color: ButtonText; }
+    .dk-field :is(input, textarea, select), .dk-dialog, .dk-tooltip { background: Canvas; color: CanvasText; border-color: ButtonText; }
     .eu-glass-shade { background: Canvas; opacity: .8; }
     .dk-switch { background: ButtonFace; border-color: ButtonText; forced-color-adjust: none; }
     .dk-switch[data-checked] { background: Highlight; }
@@ -424,6 +463,58 @@
       background: color-mix(in srgb, var(--dk-surface) var(--dk-glass-control-tint), transparent);
       backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-blur))) saturate(145%);
       box-shadow: var(--dk-glass-control-shadow);
+    }
+  }
+}
+
+/* The lens stays on a separate surface. Fading its parent would cut it
+   off from the page being sampled during entry and exit. */
+@scope (.eu-glass-theme) to ([data-dk-theme]) {
+  [data-eu-toast-skin=glass] .eu-toast {
+    border-radius: var(--dk-overlay-radius);
+    --eu-glass-popup-strength: 1;
+    /* WebKit can retain the first opacity when descendants explicitly
+       inherit a registered, non-inheriting property. Forward its live value. */
+    --eu-toast-strength: var(--eu-glass-popup-strength);
+    --eu-glass-secondary-text: var(--eu-glass-overlay-secondary);
+  }
+  .eu-toast > .eu-toast-surface {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    transition: none;
+    --dk-glass-optics: initial;
+    /* No modal scrim. Keep labels legible over both white and black photos. */
+    --dk-glass-panel-tint: 70%;
+    --dk-glass-control-tint: var(--dk-glass-panel-tint);
+    --dk-glass-blur: var(--dk-glass-panel-blur);
+  }
+  .eu-toast[data-tone=danger] { --eu-toast-tone: var(--eu-glass-error); }
+  .eu-toast-content { color: var(--dk-text); }
+  .eu-toast-description { color: var(--eu-glass-secondary-text); }
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    :scope:not([data-eu-glass-reduced]) [data-eu-toast-skin=glass] .eu-toast {
+      transition: transform var(--dk-enter) var(--dk-spring), --eu-glass-popup-strength var(--dk-enter) linear;
+      &:is([data-starting-style],[data-ending-style]) { --eu-glass-popup-strength: 0; }
+      &[data-ending-style] { transition-duration: var(--dk-exit); transition-timing-function: ease-in; }
+    }
+    .eu-toast > :is(.eu-toast-content,.eu-toast-surface) {
+      opacity: var(--eu-toast-strength);
+    }
+    @supports (backdrop-filter: blur(1px)) {
+      @media screen and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
+        .eu-toast > .eu-toast-surface {
+          opacity: 1;
+          border-color: color-mix(in srgb, var(--dk-border) calc(32% * var(--eu-toast-strength)), transparent);
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dk-glass-edge) calc(100% * var(--eu-toast-strength)), transparent),
+            0 8px 28px color-mix(in srgb, var(--dk-glass-cast) calc(100% * var(--eu-toast-strength)), transparent);
+          &::before {
+            background: color-mix(in srgb, var(--dk-surface) calc(var(--dk-glass-panel-tint) * var(--eu-toast-strength)), transparent);
+            backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-panel-blur))) saturate(145%) opacity(var(--eu-toast-strength));
+          }
+        }
+      }
     }
   }
 }

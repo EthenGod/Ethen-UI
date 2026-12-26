@@ -194,6 +194,13 @@
         "@ethengod/ui/styles.css"
       ],
       "useWhen": "独立或多选确认 checkbox",
+      "keywords": [
+        "复选框",
+        "勾选框",
+        "半选",
+        "checkbox",
+        "indeterminate"
+      ],
       "source": {
         "name": "HeroUI",
         "version": "3.2.8",
@@ -470,6 +477,12 @@
         "@ethengod/ui/styles.css"
       ],
       "useWhen": "锚定触发器的浮层 overlay popover",
+      "keywords": [
+        "浮层",
+        "交互浮层",
+        "气泡面板",
+        "popover"
+      ],
       "source": {
         "name": "HeroUI",
         "version": "3.2.8",
@@ -700,6 +713,15 @@
         "@ethengod/ui/styles.css"
       ],
       "useWhen": "同一上下文内互斥的内容视图 tabs",
+      "keywords": [
+        "标签页",
+        "页签",
+        "选项卡",
+        "内容面板",
+        "tabs",
+        "tablist",
+        "tabpanel"
+      ],
       "source": {
         "name": "HeroUI",
         "version": "3.2.8",
@@ -723,6 +745,13 @@
         "@ethengod/ui/styles.css"
       ],
       "useWhen": "多行文本输入 textarea",
+      "keywords": [
+        "多行输入",
+        "多行文本",
+        "文本域",
+        "textarea",
+        "multiline"
+      ],
       "source": {
         "name": "HeroUI",
         "version": "3.2.8",
@@ -1031,6 +1060,87 @@
       "example": "<Kbd>Enter</Kbd>"
     },
     {
+      "name": "ToastProvider",
+      "library": "default",
+      "category": "provider",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "临时通知队列与可撤销操作 toast notifications",
+      "keywords": [
+        "临时通知",
+        "操作通知",
+        "撤销",
+        "toast",
+        "sonner",
+        "undo"
+      ],
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/toast.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<ToastProvider>{children}</ToastProvider>",
+      "constraints": [
+        "放在 Theme 内，由后代调用 useToast。同一主题通常只放一处。"
+      ]
+    },
+    {
+      "name": "useToast",
+      "library": "default",
+      "category": "hook",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "发送、更新和关闭操作通知，跟随异步任务显示结果 toast promise",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/toast-host.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "const toast = useToast()",
+      "constraints": [
+        "需要 ToastProvider。add 返回 id，update 局部更新，close 可关闭指定消息或全部，promise 保留原始结果与异常。"
+      ]
+    },
+    {
+      "name": "ScrollArea",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "在有限高度或宽度内滚动长内容 scroll area",
+      "keywords": [
+        "滚动区",
+        "滚动区域",
+        "滚动条",
+        "scroll area",
+        "scrollbar"
+      ],
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/scroll-area.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<ScrollArea label=\"最近影集\" style={{ maxHeight: 160 }}>{children}</ScrollArea>",
+      "constraints": [
+        "独立使用时传入 label，限定外框尺寸。resetKey 变化只回到纵向起点。"
+      ]
+    },
+    {
       "name": "DialogPanel",
       "library": "default",
       "category": "composition",
@@ -1040,6 +1150,12 @@
         "@ethengod/ui/styles.css"
       ],
       "useWhen": "自带标题和操作区的受控弹窗或右侧抽屉 modal dialog drawer",
+      "keywords": [
+        "重要确认",
+        "确认框",
+        "alertdialog",
+        "alert dialog"
+      ],
       "source": {
         "name": "Ethen UI",
         "version": "0.1.0",
@@ -1047,6 +1163,9 @@
       },
       "sourcePath": "src/components/dialog-panel.tsx",
       "docs": "COMPONENTS.md",
+      "constraints": [
+        "重要确认使用 role=\"alertdialog\"，默认忽略遮罩点击。给取消操作设置 autoFocus。"
+      ],
       "example": "<DialogPanel variant=\"sheet\" open={open} onOpenChange={setOpen} title=\"设置\">{children}</DialogPanel>"
     },
     {
@@ -1613,6 +1732,87 @@
       ]
     },
     {
+      "name": "GlassToastProvider",
+      "library": "glass",
+      "category": "provider",
+      "status": "available",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "临时通知队列与可撤销操作 toast notifications",
+      "keywords": [
+        "临时通知",
+        "操作通知",
+        "撤销",
+        "toast",
+        "sonner",
+        "undo"
+      ],
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/toast.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassToastProvider>{children}</GlassToastProvider>",
+      "constraints": [
+        "放在 GlassTheme 内，由后代调用 useGlassToast。同一主题通常只放一处。"
+      ]
+    },
+    {
+      "name": "useGlassToast",
+      "library": "glass",
+      "category": "hook",
+      "status": "available",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "发送、更新和关闭操作通知，跟随异步任务显示结果 toast promise",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/toast-host.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "const toast = useGlassToast()",
+      "constraints": [
+        "需要 GlassToastProvider。add 返回 id，update 局部更新，close 可关闭指定消息或全部，promise 保留原始结果与异常。"
+      ]
+    },
+    {
+      "name": "GlassScrollArea",
+      "library": "glass",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "在有限高度或宽度内滚动长内容 scroll area",
+      "keywords": [
+        "滚动区",
+        "滚动区域",
+        "滚动条",
+        "scroll area",
+        "scrollbar"
+      ],
+      "source": {
+        "name": "Desktop-UI-Kit",
+        "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/components/scroll-area.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassScrollArea label=\"最近影集\" style={{ maxHeight: 160 }}>{children}</GlassScrollArea>",
+      "constraints": [
+        "独立使用时传入 label，限定外框尺寸。resetKey 变化只回到纵向起点。"
+      ]
+    },
+    {
       "name": "GlassTheme",
       "library": "glass",
       "category": "glass",
@@ -1680,6 +1880,68 @@
       "example": "<GlassField label=\"名称\" value={name} onChange={event => setName(event.currentTarget.value)} />",
       "constraints": [
         "使用原生 input 的 value/defaultValue、onChange、disabled、required；不是 onValueChange。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassTextArea",
+      "library": "glass",
+      "category": "glass",
+      "status": "available",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "玻璃多行文本输入与字段说明 glass textarea",
+      "keywords": [
+        "多行输入",
+        "多行文本",
+        "文本域",
+        "textarea",
+        "multiline"
+      ],
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/fields.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassTextArea label=\"照片说明\" name=\"note\" value={note} onChange={event => setNote(event.target.value)} />",
+      "constraints": [
+        "使用原生 textarea 的 rows、name、required、disabled 和 onChange 事件。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassCheckbox",
+      "library": "glass",
+      "category": "glass",
+      "status": "available",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "玻璃表单复选、独立确认与混合状态 glass checkbox",
+      "keywords": [
+        "复选框",
+        "勾选框",
+        "半选",
+        "checkbox",
+        "indeterminate"
+      ],
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/fields.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassCheckbox label=\"附上说明\" checked={share} onCheckedChange={setShare} />",
+      "constraints": [
+        "checked 接受布尔值或 mixed，onCheckedChange 只返回布尔值。即时偏好使用 GlassSwitch。",
         "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
         "GlassTheme effects=false 或减少动画时关闭可选运行时。"
       ]
@@ -1783,6 +2045,69 @@
       ]
     },
     {
+      "name": "GlassTabs",
+      "library": "glass",
+      "category": "glass",
+      "status": "available",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "带独立内容面板的玻璃页签 glass tabs",
+      "keywords": [
+        "标签页",
+        "页签",
+        "选项卡",
+        "内容面板",
+        "tabs",
+        "tablist",
+        "tabpanel"
+      ],
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/tabs.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassTabs label=\"工作区\" items={items} value={tab} onValueChange={setTab} />",
+      "constraints": [
+        "items 提供唯一 value、label、content 和可选 disabled。仅选择一个值时使用 GlassSegmented。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "GlassPopover",
+      "library": "glass",
+      "category": "glass",
+      "status": "available",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "锚定按钮的交互式玻璃浮层 glass popover",
+      "keywords": [
+        "浮层",
+        "交互浮层",
+        "气泡面板",
+        "popover"
+      ],
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/glass/popover.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassPopover label=\"编辑\" trigger={<GlassButton>编辑</GlassButton>}>{children}</GlassPopover>",
+      "constraints": [
+        "trigger 传入单个 GlassButton。可用函数子节点接收 close。仅作说明时使用 GlassTooltip。",
+        "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
+        "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
       "name": "GlassDialog",
       "library": "glass",
       "category": "glass",
@@ -1792,6 +2117,12 @@
         "@ethengod/ui/glass.css"
       ],
       "useWhen": "液态玻璃弹窗或四边留空的圆角抽屉 glass modal dialog drawer sheet",
+      "keywords": [
+        "重要确认",
+        "确认框",
+        "alertdialog",
+        "alert dialog"
+      ],
       "source": {
         "name": "Desktop-UI-Kit",
         "revision": "6e2c8a657069e7e8a73dc69a2fae6f25241def5b",
@@ -1801,6 +2132,7 @@
       "docs": "COMPONENTS.md",
       "example": "<GlassDialog title=\"详情\" variant=\"sheet\" trigger=\"打开详情\">{children}</GlassDialog>",
       "constraints": [
+        "重要确认使用 role=\"alertdialog\"，默认忽略遮罩点击，焦点优先进入取消按钮。",
         "trigger 可省略；提供时是按钮内容（文字或图标片段），不能传入另一个 button。",
         "variant 为 dialog 或 sheet；受控时配合 open 与 onOpenChange，省略 trigger 可接外部触发器。",
         "className 作用于材质面板；hideFooter 隐藏内置页脚，closeButtonLabel 命名右上关闭按钮。",

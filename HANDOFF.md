@@ -13,6 +13,10 @@
 - [项目地图](PROJECT_MAP.md)、[维护约定](docs/MAINTENANCE.md)、[开放问题](docs/handoff/ISSUES.md)：分别查位置、长期契约和未验证边界。
 - [接入指南](AI_INTEGRATION.md)、[组件目录](catalog.json)、[组件手册](COMPONENTS.md)：接入者使用实际安装版，并在目标项目记录所选风格、范围、环境与验收要求。
 
+## 表单、确认与反馈
+
+`work/essential-controls` 基于 `92dc3e7`，独立于性能优化分支。两套展厅可搜索「多行输入」「重要确认」「滚动区域」，检查表单提交、归档后撤销和键盘滚动。玻璃展厅另测「标签页」「交互浮层」。运行 `npm run check:consumer -- --browser` 检查真实安装后的两套独立样式、弹窗通知播报节点、焦点与双轴滚动。见[组件手册](COMPONENTS.md#确认与通知)和[分支复验](docs/verification/essential-controls-2026-12-26.md)。
+
 ## 本地开发和交接复验
 
 用源码工具链支持的 Node 版本。开发与成品包的要求不同，见 [README](README.md#开发与验证)。

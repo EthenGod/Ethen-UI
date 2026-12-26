@@ -84,7 +84,7 @@ function skippedDay(start: CalendarDate, end: CalendarDate, zone: string, locale
 
 // Year paging changes only the month buttons. Keep the mounted grid for
 // the reveal, and let CalendarGrid subscribe to date and locale changes.
-export const Days = memo(function Days() {
+export const Days = /* @__PURE__ */ memo(function Days() {
   const { locale } = useLocale()
   const { visibleRange: { start }, timeZone } = useContext(CalendarStateContext)!
   const gap = useMemo(() => skippedDay(start, endOfMonth(start), timeZone, locale), [start, timeZone, locale])

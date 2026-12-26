@@ -45,7 +45,7 @@
 
 `overlay-lifecycle.ts` 使用 React Aria Components 1.22.1 的公开 onEnter/onExit Promise 接口。核对的已安装实现为 `react-aria-components/dist/private/Modal.mjs` 与 `react-aria@3.53.1/dist/private/utils/animation.mjs`：上游分别检测 ModalOverlay 与 Modal 的 running 动画，不能依靠它发现尚为 pending 的 WebKit 动画或任意后代节点。
 
-`src/lib/overlay-input.tsx` 内的 `useDialogEntryEscape` 适配虚拟焦点延迟。核对 `react-aria/dist/private/interactions/focusSafely.mjs` 与 `react-aria/dist/private/dialog/useDialog.mjs` 后，保留上游的聚焦时机。只在焦点尚未进入弹窗时处理落在原控制项或正文上的 Escape，首次聚焦或卸载即清除监听。
+`src/lib/overlay-input.tsx` 内的 `useDialogEntryEscape` 适配虚拟焦点延迟。核对 `react-aria/dist/private/interactions/focusSafely.mjs` 与 `react-aria/dist/private/dialog/useDialog.mjs` 后，保留上游的聚焦时机。只在焦点尚未进入弹窗时处理落在原控制项或正文上的 Escape，首次聚焦或卸载即清除监听。上层原生模态窗即使失焦，仍由浏览器接收落在正文上的 Escape。
 
 本层参考已采用的 `@heroui/react@3.2.8/dist/utils/use-overlay-exit-hold.js` 的原生动画等待策略。遮罩为独立 aria-hidden 节点，等待范围仅包括它和实际玻璃 Modal；同时接受 pending 状态，若浏览器下一帧才提供动画对象，则等待下一帧与实际结束信号。两层都完成后才释放退出 Promise，使用原生 finished Promise 与 React Aria 自身的同步卸载；CSS fill-mode 保持 both，不给镜片加 opacity=0。重新打开或卸载时释放旧等待与监听。
 
@@ -54,6 +54,12 @@ Portal 实际挂载期间另外持有公开 usePreventScroll 的计数锁，因�
 本轮在本机 Desktop UI Kit 的相同修订对照了原生选择器、按钮、菜单镜片和浮层实现。GlassSelect 沿用上游 picker、option 和两层 hr，增加说明、错误与原生 ref；GlassButton 通过 React Aria 的 DOM 渲染接口保留原按钮的等待状态。GlassDialog 可显式接收主题内的 portalContainer，材质层和开关协议由原有实现负责。
 
 在支持现代过渡的浏览器，遮罩与面板从当前透明度或位置向目标过渡，关闭中断入场时也能连续。镜片自身透明度为 1。退出等待监听所拥有两层的 CSS transition 或动画，保留下一帧探测和清理机制。早期浏览器使用既有关键帧。
+
+## 表单、标签页与反馈
+
+`fields.tsx` 在原生 textarea 和 checkbox 上关联标签、说明与错误。独立复选框沿用表格的勾选样式、笔画和动效，半选时绘制横线。`tabs.tsx` 和 `popover.tsx` 使用项目已安装的 React Aria Components 管理选项、焦点与内容。标签页接入原来的 `.dk-tab-list` 和 `GlassSelection`。材质运行时识别 `role="tab"` 和多行字段。交互浮层复用菜单、日历的独立镜片。
+
+`toast.tsx` 使用 `GlassButton`、`GlassSurface` 和共享的 `toast-host.tsx`。队列与轻扫使用已安装的 Base UI Toast。两套滚动入口来自[同一份 ScrollArea](../../THIRD-PARTY.md)。本轮沿用上述上游修订和许可证。
 
 ## 作用域与级联
 

@@ -19,6 +19,12 @@
 
 两套主题默认禁止选中界面文字。文本输入、可编辑区、表格数据、代码块和引文保留原生选字。对需要复制的正文或说明，用 `<p data-eu-selectable="">…</p>` 标记内容，避免给整个面板开启选字。
 
+## 表单、确认与反馈
+
+默认库用 `TextField` 组合 `TextArea`，复选框使用 `Checkbox`。玻璃库用 `GlassTextArea onChange(event)` 和 `GlassCheckbox onCheckedChange(boolean)`。在一组值中单选用 `GlassSegmented`，展示不同内容面板用 `GlassTabs`。编辑浮层用 `GlassPopover` 并传入完整的 `GlassButton` 作为 trigger。局部滚动列表给 `ScrollArea` 或 `GlassScrollArea` 传可访问名称和高度上限。
+
+重要确认复用 `DialogPanel` 或 `GlassDialog` 的 `role="alertdialog"`，初始焦点放在取消操作。操作完成后，默认主题内使用 `ToastProvider` 和 `useToast()`，玻璃主题内使用 `GlassToastProvider` 和 `useGlassToast()`。把提供器放在触发操作的弹窗外，给用户保留操作恢复入口。[确认与通知](COMPONENTS.md#确认与通知)
+
 ## 操作、表格和日期
 
 触发动作使用同套 `ActionMenu` 或 `ContextMenu`，右键操作同时提供可见入口。需要列排序、多行选择时用 `DataTable` 并提供稳定行键。张数等计量列传 `isQuantity: true` 与业务比较函数，编号仍按标识处理。单日表单用 `DatePicker`，常驻月历用 `Calendar`，以 `YYYY-MM-DD` 传值。玻璃入口均加 `Glass` 前缀。详见[组件手册](COMPONENTS.md#操作菜单)。

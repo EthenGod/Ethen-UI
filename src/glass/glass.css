@@ -7,6 +7,7 @@
 @import '../components/text-selection.css';
 @import '../components/scroll-area.css';
 @import '../components/icon-actions.css';
+@import '../components/toast.css';
 @import "../navigation/navigation.css";
 @import "../collections/collections.css";
 @import '../search/inline.css';

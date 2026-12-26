@@ -1,0 +1,163 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { type ReactNode, useEffect } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import { Theme, ToastProvider, useToast, type ToastApi } from '../src/index.js'
+import { GlassTheme, GlassToastProvider, useGlassToast } from '../src/glass/index.js'
+
+function Queue({ glass, children, limit, timeout = 0 }: { glass: boolean; children: ReactNode; limit?: number; timeout?: number }) {
+  const props = { limit, timeout, label: glass ? '玻璃通知' : '默认通知', children }
+  return glass ? <GlassTheme effects={false}><GlassToastProvider {...props} /></GlassTheme>
+    : <Theme><ToastProvider {...props} /></Theme>
+}
+
+for (const glass of [false, true]) describe(glass ? 'glass toasts' : 'default toasts', () => {
+  const useMessages = glass ? useGlassToast : useToast
+  function setup(limit?: number, timeout?: number) {
+    let api!: ToastApi
+    const renders = vi.fn()
+    function Trigger() {
+      api = useMessages()
+      renders()
+      return <button>归档</button>
+    }
+    const view = render(<Queue glass={glass} limit={limit} timeout={timeout}><Trigger /></Queue>)
+    return { api, renders, view }
+  }
+
+  it('replaces the same id, updates in place and never refreshes a subscribed trigger', async () => {
+    const { api, renders } = setup()
+    const undo = vi.fn(), onClose = vi.fn()
+    const count = renders.mock.calls.length
+    act(() => { api.add({ id: 'archive', title: '正在归档', tone: 'loading' }) })
+    const message = screen.getByRole('dialog', { name: '正在归档' })
+    expect(message.closest(glass ? '.eu-glass-theme' : '.eu-theme')).toBeTruthy()
+    expect(!!message.querySelector('.dk-glass-surface')).toBe(glass)
+    act(() => api.update('archive', { title: '已归档', description: '2 张照片', tone: 'success' }))
+    expect(screen.getByRole('dialog', { name: '已归档' })).toBe(message)
+    expect(message).toHaveAccessibleDescription('2 张照片')
+    act(() => { api.add({ id: 'archive', title: '已归档 3 张照片', action: { label: '撤销', onPress: undo }, onClose }) })
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(message).not.toHaveAccessibleDescription()
+    expect(message).toHaveAttribute('data-tone', 'info')
+    expect(renders).toHaveBeenCalledTimes(count)
+    await userEvent.click(screen.getByRole('button', { name: '撤销' }))
+    await waitFor(() => expect(message).not.toBeInTheDocument())
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(undo).toHaveBeenCalledOnce()
+  })
+
+  it('limits visible notifications, reveals queued items and supports closing all', async () => {
+    const { api } = setup(1)
+    act(() => {
+      api.add({ id: 'older', title: '稍早' })
+      api.add({ id: 'newer', title: '刚刚' })
+    })
+    const older = screen.getByText('稍早').closest('.eu-toast')
+    expect(older).toHaveAttribute('inert')
+    expect(older).toHaveAttribute('data-limited')
+    const current = screen.getByRole('dialog', { name: '刚刚' })
+    await userEvent.click(within(current).getByRole('button', { name: '关闭通知' }))
+    await waitFor(() => expect(current).not.toBeInTheDocument())
+    expect(older).not.toHaveAttribute('inert')
+    act(() => api.close())
+    await waitFor(() => expect(older).not.toBeInTheDocument())
+    expect(screen.getByRole('region')).toHaveAttribute('aria-live', 'polite')
+  })
+
+  it('keeps a single pending message and passes the original result and rejection through', async () => {
+    const { api } = setup()
+    const messages = { loading: '正在保存', success: (count: number) => '已保存 ' + count, error: '保存失败' }
+    let resolve!: (value: number) => void
+    let promise!: Promise<number>
+    act(() => { promise = api.promise(new Promise<number>(done => { resolve = done }), messages) })
+    const pending = screen.getByRole('dialog', { name: '正在保存' })
+    await act(async () => { resolve(7); expect(await promise).toBe(7) })
+    expect(screen.getByRole('dialog', { name: '已保存 7' })).toBe(pending)
+    expect(pending).toHaveAttribute('data-tone', 'success')
+    const failure = new Error('离线')
+    await act(async () => {
+      await expect(api.promise(Promise.reject(failure), messages)).rejects.toBe(failure)
+    })
+    expect(screen.getByRole('dialog', { name: '保存失败' })).toHaveAttribute('data-tone', 'danger')
+  })
+
+  it('keeps the assertive announcement and focus guards inside the accessible portal layer', async () => {
+    const { api } = setup()
+    act(() => { api.add({ id: 'urgent', title: '同步失败', tone: 'danger', priority: 'high', description: '请重试' }) })
+    const region = screen.getByRole('region')
+    const layer = region.closest('[data-react-aria-top-layer]')
+    expect(layer).toContainElement(screen.getByRole('alert'))
+    expect(screen.getByRole('alert')).toHaveTextContent('同步失败请重试')
+    act(() => api.update('urgent', { title: '同步完成', tone: 'success', description: undefined, priority: 'low' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('dialog', { name: '同步完成' })).not.toHaveAccessibleDescription()
+  })
+
+  it('restarts a replacement timer, never expires a pending message and ignores duplicate closes', () => {
+    const { api } = setup(3, 1000), onClose = vi.fn()
+    vi.useFakeTimers()
+    try {
+      act(() => { api.add({ id: 'one', title: '加载中', tone: 'loading', onClose }) })
+      act(() => vi.advanceTimersByTime(5000))
+      expect(onClose).not.toHaveBeenCalled()
+      act(() => api.update('one', { tone: 'success', title: '好了' }))
+      act(() => vi.advanceTimersByTime(850))
+      act(() => { api.add({ id: 'one', title: '又一条', onClose }) })
+      act(() => vi.advanceTimersByTime(200))
+      expect(onClose).not.toHaveBeenCalled()
+      act(() => vi.advanceTimersByTime(850))
+      act(() => { api.close('one'); api.close() })
+      expect(onClose).toHaveBeenCalledOnce()
+    } finally { vi.useRealTimers() }
+  })
+
+  it('does not resurrect a dismissed task after a late resolution', async () => {
+    const { api } = setup()
+    let done!: (value: string) => void
+    act(() => {
+      void api.promise(new Promise<string>(resolve => { done = resolve }),
+        { loading: '正在同步', success: '同步完成', error: '同步失败' })
+    })
+    const pending = screen.getByRole('dialog')
+    act(() => api.close())
+    await act(async () => { done('ok') })
+    await waitFor(() => expect(pending).not.toBeInTheDocument())
+    expect(screen.queryByText('同步完成')).toBeNull()
+  })
+
+  it('pauses on hover, resumes on leave, and stops work on unmount', async () => {
+    const { api, view } = setup(3, 1000)
+    const closed = vi.fn()
+    vi.useFakeTimers()
+    try {
+      act(() => { api.add({ title: '已导出', onClose: closed }) })
+      const region = screen.getByRole('region')
+      fireEvent.mouseOver(region)
+      act(() => vi.advanceTimersByTime(1400))
+      expect(closed).not.toHaveBeenCalled()
+      fireEvent.mouseOut(region)
+      act(() => vi.advanceTimersByTime(1200))
+      expect(closed).toHaveBeenCalledOnce()
+      act(() => { api.add({ title: '下一条', onClose: closed }) })
+      view.unmount()
+      act(() => vi.advanceTimersByTime(1200))
+      expect(closed).toHaveBeenCalledOnce()
+    } finally { vi.useRealTimers() }
+  })
+})
+
+it('keeps sibling themes and same-named notifications independent, including mount-time messages', async () => {
+  function Trigger({ title }: { title: string }) {
+    const api = useToast()
+    useEffect(() => { api.add({ id: 'a', title }) }, [api, title])
+    return null
+  }
+  render(<><Queue glass={false}><Trigger title="一" /></Queue><Queue glass><Trigger title="二" /></Queue></>)
+  const first = screen.getByRole('region', { name: '默认通知' })
+  const second = screen.getByRole('region', { name: '玻璃通知' })
+  expect(within(first).getByRole('dialog', { name: '一' })).toBeInTheDocument()
+  await userEvent.click(within(first).getByRole('button', { name: '关闭通知' }))
+  await waitFor(() => expect(within(first).queryByRole('dialog')).toBeNull())
+  expect(within(second).getByRole('dialog', { name: '二' })).toBeInTheDocument()
+})

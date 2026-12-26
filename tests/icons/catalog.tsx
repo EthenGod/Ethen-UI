@@ -40,10 +40,15 @@ export function specimens(skin: Skin) {
   const glass = skin === 'glass'
   const components = [
     component('buttons', '按钮', '光标移向按钮，按钮本身保持原位。'),
+    component('notes', '多行输入与复选', '文字从行首伸展，输入区域保持不动。'),
+    component('toast', '确认与通知', '完成消息从底部轻轻上移。'),
+    component('scroll', '滚动区域', '滚动条沿内容边缘下移。'),
     component('fields', '输入框', '输入框轮廓不动，插入光标向右移一格。'),
     component('select', '下拉选择', '箭头上下翻折，表示展开和收起。'),
     component('slider', '滑块', '一个圆钮沿单条轨道滑动，轨道两端不变。'),
     ...(glass ? [
+      component('tabs', '页签', '选中页签滑到另一侧。'),
+      component('popover', '交互浮层', '浮层从触发点上方升起。'),
       component('switch', '开关', '实心圆钮从关滑到开，左右留白相同。'),
       component('segmented', '分段选择', '选中块在同一组内平移。', false),
       component('sheet', '浮动抽屉', '面板从右侧向内展开，外框保持不动。'),

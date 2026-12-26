@@ -118,7 +118,7 @@
 .dk-field { display: grid; min-width: 0; gap: 6px; overflow-wrap: anywhere; }
 .dk-field > .dk-picker-anchor { min-inline-size: 0; }
 .dk-field > label { font-size: var(--dk-caption); line-height: 18px; color: var(--dk-muted); }
-.dk-field :is(input, select) {
+.dk-field :is(input, textarea, select) {
   width: 100%;
   min-width: 0;
   min-height: var(--dk-control-height);
@@ -131,7 +131,7 @@
   transition: border-color var(--dk-fast) ease-out, background-color var(--dk-fast) ease-out,
     box-shadow var(--dk-fast) ease-out;
 }
-.dk-field :is(input, select):enabled:is(:focus, :open),
+.dk-field :is(input, textarea, select):enabled:is(:focus, :open),
   :scope .eu-date-picker:is([data-open],:has(:where(.eu-date-part:focus,.eu-date-open[data-focus-visible]))) .eu-date-control {
   --dk-field-focus: var(--dk-field-ring, color-mix(in oklab,
     var(--eu-glass-environment, var(--dk-muted)) 54%, var(--dk-text)));
@@ -142,7 +142,7 @@
     0 0 9px 1px color-mix(in srgb, var(--dk-field-focus) 24%, transparent);
 }
 @media (prefers-contrast: more), (forced-colors: active) {
-  .dk-field :is(input, select):enabled:is(:focus, :open),
+  .dk-field :is(input, textarea, select):enabled:is(:focus, :open),
   :scope .eu-date-picker:is([data-open],:has(:where(.eu-date-part:focus,.eu-date-open[data-focus-visible]))) .eu-date-control {
     outline: 2px solid var(--dk-field-ring, var(--dk-text));
     outline-offset: -2px;
@@ -150,11 +150,11 @@
   }
 }
 @media (forced-colors: active) {
-  .dk-field :is(input, select):enabled:is(:focus, :open),
+  .dk-field :is(input, textarea, select):enabled:is(:focus, :open),
   :scope .eu-date-picker:is([data-open],:has(:where(.eu-date-part:focus,.eu-date-open[data-focus-visible]))) .eu-date-control { outline-color: Highlight; }
 }
-.dk-field input::placeholder { color: var(--dk-muted); }
-.dk-field input[aria-invalid="true"] { border-color: var(--red-9); }
+.dk-field :is(input, textarea)::placeholder { color: var(--dk-muted); }
+.dk-field :is(input, textarea)[aria-invalid="true"] { border-color: var(--red-9); }
 .dk-field :disabled { opacity: .6; }
 .dk-error { color: var(--red-11); font-size: var(--dk-caption); }
 

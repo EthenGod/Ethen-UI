@@ -144,6 +144,34 @@ const navigation = async scope => {
   await press(scope, '下一页')
   await expect(scope.getByRole('status')).toContainText('风口')
 }
+const notes = async scope => {
+  const field = scope.getByRole('textbox', { name: '照片说明' })
+  await field.fill('影集\n退潮')
+  const check = scope.getByRole('checkbox', { name: '分享时附上说明' })
+  await check.press('Space')
+  await expect(check).not.toBeChecked()
+  await expect(field).toHaveValue('影集\n退潮')
+}
+const tabs = async scope => {
+  await scope.getByRole('tab', { name: '浏览', exact: true }).press('Enter')
+  await checkText(scope, '颜色与间距')
+}
+const scroll = async scope => {
+  const region = scope.getByRole('region', { name: '最近影集' })
+  await region.press('End')
+  await expect.poll(() => region.evaluate(el => el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 1)).toBe(true)
+}
+const toast = async (scope, page) => {
+  await press(scope, '归档影集')
+  const dialog = page.getByRole('alertdialog', { name: '归档「海岸」？' })
+  await expect(button(dialog, '取消')).toBeFocused()
+  await press(dialog, '归档')
+  await expect(dialog).toHaveCount(0)
+  await press(page, '撤销')
+  await expect(button(scope, '归档影集')).toBeVisible()
+  await press(page.getByRole('dialog', { name: '已恢复「海岸」' }), '关闭通知')
+  await expect(page.locator('.eu-toast')).toHaveCount(0)
+}
 const scenarios = {
   default: {
     buttons: async scope => flip(scope, 'button', '收藏', 'aria-pressed'),
@@ -158,10 +186,7 @@ const scenarios = {
       await expect(check).toBeChecked()
     },
     select: select('强调色', /松石绿/),
-    tabs: async scope => {
-      await scope.getByRole('tab', { name: '浏览', exact: true }).press('Enter')
-      await checkText(scope, '颜色与间距')
-    },
+    tabs, notes, scroll, toast,
     accordion: async scope => { await press(scope, '交互与动效'); await expect(button(scope, '交互与动效')).toHaveAttribute('aria-expanded', 'true') },
     modal: modal('打开弹窗', '新建项目'),
     popover: async (scope, page) => {
@@ -187,6 +212,18 @@ const scenarios = {
   glass: {
     'glass-buttons': async scope => { await press(scope, '添加到项目'); await expect(button(scope, '已添加')).toBeVisible() },
     'glass-fields': useField,
+    'glass-notes': notes,
+    'glass-tabs': tabs,
+    'glass-scroll': scroll,
+    'glass-toast': toast,
+    'glass-popover': async (scope, page) => {
+      await press(scope, '编辑说明')
+      const editor = page.getByRole('dialog', { name: '编辑照片说明' })
+      await editor.getByRole('textbox').fill('堤岸和白帆')
+      await press(editor, '保存说明')
+      await expect(editor).toHaveCount(0)
+      await checkText(scope, '堤岸和白帆')
+    },
     'glass-select': select('导出画质', /高清/),
     'glass-switch': async scope => {
       const control = scope.getByRole('switch', { name: '无线连接', exact: true })

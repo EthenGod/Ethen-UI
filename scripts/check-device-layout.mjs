@@ -23,6 +23,16 @@ export async function checkAdaptiveSuggestions(page) {
     await viewport.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
     await expect(rail).not.toHaveAttribute('data-scroll-travel', '')
     await expect(rail).toHaveCSS('opacity', '0')
+    // The final gutter resize can start a second thumb-length transition
+    // after the rail is transparent. Let that keyboard scroll finish before
+    // changing input devices. The geometry probe still samples every frame.
+    await expect.poll(() => rail.evaluate(async el => {
+      const idle = () => !el.getAnimations({ subtree: true }).some(a =>
+        a.transitionProperty === '--eu-thumb-length')
+      if (!idle()) return false
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+      return idle()
+    })).toBe(true)
     const active = await field.getAttribute('aria-activedescendant')
     assert(active)
     const offset = await viewport.evaluate(el => el.scrollTop)

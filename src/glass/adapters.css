@@ -29,7 +29,10 @@
     --eu-glass-error: #a92319;
     --eu-glass-secondary-text: color-mix(in srgb, var(--dk-muted) 70%, var(--dk-text));
   }
-  :scope[data-dk-mode='dark'] { --eu-glass-error: #ff9b91; }
+  :scope[data-dk-mode='dark'] {
+    --eu-glass-error: #ff9b91;
+    --eu-glass-secondary-text: color-mix(in srgb, var(--dk-muted) 80%, var(--dk-text));
+  }
   /* A sibling's wrapped error must not stretch the label, control or help rows. */
   .dk-field { align-content: start; }
   .dk-field textarea { resize: vertical; line-height: 1.5; scrollbar-width: thin; }
@@ -70,7 +73,7 @@
   .dk-button[data-variant='ghost'] { color: var(--eu-glass-secondary-text); }
   :scope[data-dk-mode='light'] .dk-field > :is(.dk-muted, input[readonly], textarea[readonly]) { color: var(--eu-glass-secondary-text); }
   :scope[data-dk-mode='light'] :is(.dk-segments,.dk-tab-list) { --dk-glass-selected-text: color-mix(in srgb, var(--dk-accent) 74%, black); }
-  :scope[data-dk-mode='dark'] :is(.dk-segments,.dk-tab-list) { --dk-glass-selected-text: color-mix(in srgb, var(--dk-accent) 91%, white); }
+  :scope[data-dk-mode='dark'] :is(.dk-segments,.dk-tab-list) { --dk-glass-selected-text: color-mix(in srgb, var(--dk-accent) 78%, white); }
 
   /* Glass surfaces can live in horizontal as well as vertical scrollports. */
   .dk-glass-surface, .dk-button, .dk-segments, .dk-tab-list,

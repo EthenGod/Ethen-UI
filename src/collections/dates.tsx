@@ -228,7 +228,7 @@ export function Calendar(props: CalendarProps) {
   return <CalendarView {...props} onChange={onChange} />
 }
 
-const CalendarView = memo(function CalendarView({ label, locale = 'zh-CN', className = '', ...props }: CalendarProps) {
+const CalendarView = /* @__PURE__ */ memo(function CalendarView({ label, locale = 'zh-CN', className = '', ...props }: CalendarProps) {
   const { displayLocale, dir, fields } = useDateValues(locale, props)
   return <I18nProvider locale={displayLocale}>
     <CivilCalendar {...fields} dir={dir} aria-label={label} className={'eu-calendar ' + className}>
@@ -243,7 +243,7 @@ export function DatePicker(props: DatePickerProps) {
   return <DatePickerView {...props} onChange={onChange} isOpen={open} onOpenChange={changeOpen} />
 }
 
-const DatePickerView = memo(function DatePickerView({ label, locale = 'zh-CN', className = '', name, description, error,
+const DatePickerView = /* @__PURE__ */ memo(function DatePickerView({ label, locale = 'zh-CN', className = '', name, description, error,
   isRequired, isOpen, onOpenChange, ...props }: DatePickerProps) {
   useLayoutEffect(() => releaseDetachedTransitions, [])
   const outsideTouch = useRef(false)

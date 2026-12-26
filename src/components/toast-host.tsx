@@ -49,7 +49,7 @@ export interface ToastButtonProps {
 }
 type Skin = { Control: ComponentType<ToastButtonProps>; surface?: ReactNode }
 type ToastData = Pick<ToastOptions, 'action'>
-const ToastContext = createContext<ToastApi | null>(null)
+const ToastContext = /* @__PURE__ */ createContext<ToastApi | null>(null)
 
 export function useToast() {
   const api = useContext(ToastContext)

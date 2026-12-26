@@ -111,6 +111,14 @@ createRoot(document.getElementById('root')!).render(<SearchPage />);
   // generic inference and the controlled event signatures used in applications.
   for (const skin of ['', 'Glass']) {
     const source = skin ? '@ethengod/ui/glass' : '@ethengod/ui'
+    writeFileSync(join(work, skin ? 'toast-glass.tsx' : 'toast-default.tsx'), `import { createRoot } from 'react-dom/client';
+import { ${skin}Theme as Theme, ${skin}Button as Button, ${skin}ToastProvider as ToastProvider, use${skin}Toast as useToast } from '${source}';
+function Save() {
+  const api = useToast();
+  return <Button onPress={() => api.add({ title: '已保存' })}>保存</Button>;
+}
+createRoot(document.getElementById('root')!).render(<Theme><ToastProvider><Save /></ToastProvider></Theme>);
+`)
     const names = ['ActionMenu', 'ContextMenu', 'DataTable', 'Calendar', 'DatePicker', 'Button', 'ToastProvider', 'ScrollArea']
     const bindings = names.map(name => skin ? skin + name + ' as ' + name : name)
     bindings.push(skin ? 'useGlassToast as useToast' : 'useToast', skin ? 'GlassDialog as Prompt' : 'DialogPanel as Prompt')
@@ -175,6 +183,12 @@ export const editor = <GlassPopover label="编辑" trigger={<GlassButton>编辑<
     <GlassButton onPress={close}>完成</GlassButton>
   </>}
 </GlassPopover>;
+`)
+  writeFileSync(join(work, 'popover-glass.tsx'), `import { createRoot } from 'react-dom/client';
+import { GlassTheme, GlassButton, GlassPopover } from '@ethengod/ui/glass';
+createRoot(document.getElementById('root')!).render(<GlassTheme>
+  <GlassPopover trigger={<GlassButton>编辑</GlassButton>} label="编辑">照片说明</GlassPopover>
+</GlassTheme>);
 `)
   const groups = Object.groupBy(catalog.entries, item => item.import)
   const imports = Object.entries(groups).map(([path, entries]) => `import {${entries.map(item => item.name).join(',')}} from '${path}';`).join('\n')
@@ -244,6 +258,23 @@ export const editor = <GlassPopover label="编辑" trigger={<GlassButton>编辑<
   if (!searchModules.length || searchModules.some(id => /glass-runtime|[/\\]dist[/\\]glass(?:[./\\])/.test(id))) {
     throw new Error('Standalone default search must bundle without the glass runtime')
   }
+  // Both entry points share a chunk with the calendar. Check its rendered
+  // dependencies to catch regressions even if the chunk filenames change.
+  for (const entry of ['toast-default', 'toast-glass', 'popover-glass']) {
+    stage = 'check standalone ' + entry + ' consumer'
+    writeFileSync(join(work, 'minimal.config.js'), `import basic from './vite.config.js';
+export default {...basic,build:{outDir:'dist-${entry}',rolldownOptions:{input:'${entry}.tsx'}}};
+`)
+    runBin('vite', 'vite', ['build', '--config', 'minimal.config.js'])
+    const included = JSON.parse(readFileSync(join(work, 'included-modules.json'), 'utf8')).map(moduleName)
+    const toast = entry.startsWith('toast-')
+    const unrelated = included.filter(id =>
+      /\/@internationalized\/date\/|\/@base-ui\/react\/scroll-area\/|\/react-aria-components\/.*\/(?:Calendar|DatePicker)\./.test(id) ||
+      (toast && /\/react-aria-components\/.*\/(?:Menu|Tooltip)\./.test(id)))
+    if (!included.length || included.some(id => id.includes('/@base-ui/react/toast/')) !== toast || unrelated.length) {
+      throw new Error(`Unexpected ${entry} bundle: ${unrelated.join(', ')}`)
+    }
+  }
   writeFileSync(join(work, 'glass.config.js'), `export default {build:{outDir:'dist-glass',rolldownOptions:{input:'glass.html'}}};`)
   runBin('vite', 'vite', ['build', '--config', 'glass.config.js'])
   writeFileSync(join(work, 'api.config.js'), `export default {build:{outDir:'dist-api',lib:{entry:'api-check.tsx',formats:['es'],fileName:'api'},minify:false}};`)
@@ -292,6 +323,7 @@ export const editor = <GlassPopover label="编辑" trigger={<GlassButton>编辑<
       'all public runtime exports bundled', 'registry components typechecked against installed package',
       'installed catalog CLI search', 'production Vite build without a Tailwind plugin',
       'standalone default searches build without glass runtime', 'independent glass consumer uses glass.css only', 'all new glass control props typechecked against installed package',
+      'standalone toasts and glass popover exclude calendar and scroll area',
       'packaged AI documentation and source notices', 'no motion, glass, toast, ScrollArea, Drawer or resizable runtime in basic consumer',
       ...(browserCheck ? ['installed controls in Chromium with separate default and glass CSS'] : []),
     ],

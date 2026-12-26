@@ -19,7 +19,7 @@
 }
 .eu-example-scroll li + li { border-block-start: 1px solid color-mix(in srgb,var(--eu-nav-border) 45%,transparent); }
 .eu-example-scroll li span:last-child, .eu-example-archive span {
-  color: var(--eu-nav-muted); font-size: var(--eu-type-caption); font-variant-numeric: tabular-nums;
+  color: var(--eu-glass-secondary-text,var(--eu-nav-muted)); font-size: var(--eu-type-caption); font-variant-numeric: tabular-nums;
 }
 .eu-example-archive { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 .eu-example-archive > div { display: grid; gap: 4px; }

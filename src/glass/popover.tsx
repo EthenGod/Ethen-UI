@@ -23,7 +23,8 @@ export function GlassPopover({ trigger, label, children, placement = 'bottom sta
   defaultOpen, onOpenChange, className }: GlassPopoverProps) {
   return <DialogTrigger isOpen={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
     {trigger}
-    <CollectionPopup placement={placement}>
+    {/* DialogTrigger also labels the outer Popover. Only the nested Dialog has a role. */}
+    <CollectionPopup placement={placement} render={props => <div {...props} aria-labelledby={undefined} />}>
       <Dialog aria-label={label} className={['eu-glass-popover', className].filter(Boolean).join(' ')}>
         {children}
       </Dialog>

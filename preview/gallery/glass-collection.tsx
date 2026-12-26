@@ -1,4 +1,5 @@
 import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { keywords } from '../../scripts/catalog-search.mjs'
 import { MenuPreview, TablePreview, DatesPreview } from './collections.js'
 import { ArchivePreview, ScrollPreview, tabSections } from './essentials.js'
@@ -33,15 +34,18 @@ function GlassScene({ children, className = '' }: { children: ReactNode; classNa
     document.addEventListener('visibilitychange', update)
     return () => { observer.disconnect(); document.removeEventListener('visibilitychange', update) }
   }, [])
-  // A Tab jump can scroll a card into view and reach Space before the
-  // intersection callback. Arm that visible scene for the first keypress.
-  function activateOnFocus() {
+  // A jump can reveal the stage and deliver input before the observer reports it.
+  function activateIfVisible() {
     const stage = element.current
     if (active || !stage || document.hidden || typeof IntersectionObserver === 'undefined') return
     const box = stage.getBoundingClientRect()
     if (box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth) setActive(true)
   }
-  return <div ref={element} className={'eu-lg-stage ' + className} onFocusCapture={activateOnFocus}>
+  return <div ref={element} className={'eu-lg-stage ' + className} onFocusCapture={activateIfVisible}
+    onPointerEnter={active || reducedMotion ? undefined : event => {
+      // Install the light listener before the first pointermove. The cursor may stop here.
+      if (event.pointerType === 'mouse' && !event.buttons) flushSync(activateIfVisible)
+    }}>
     <GlassTheme mode={resolvedMode} motion={reducedMotion ? 'reduced' : 'system'} effects={active} className="eu-lg-theme">
       {portalTarget
         ? <UNSAFE_PortalProvider getContainer={() => portalTarget}><div className="eu-lg-content">{children}</div></UNSAFE_PortalProvider>

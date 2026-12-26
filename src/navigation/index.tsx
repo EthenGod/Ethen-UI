@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, type ComponentPropsWithRef, type FocusEvent, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { digitShift } from '../lib/digit-alignment.js'
 import { cn } from '../lib/cn.js'
 
 type Landmark = Omit<ComponentPropsWithRef<'nav'>, 'children'>
@@ -106,7 +107,7 @@ export function Pagination({ page, pageCount, onPageChange, hrefForPage, classNa
     const attrs = { ref: watch, onFocus: pageFocus, 'aria-label': label, 'aria-current': active ? 'page' as const : undefined }
     const face = typeof key === 'number' ? <>
       {active && <span ref={marker} className="eu-page-marker" aria-hidden="true" />}
-      <span key={start} className="eu-page-number">{content}</span>
+      <span key={start} className="eu-page-number" style={{ left: digitShift(String(target)) + 'em' }}>{content}</span>
     </> : content
     const stroke = <span key={start} ref={placeStroke} className="eu-page-stroke" aria-hidden="true" />
     if (hrefForPage && !disabled) {

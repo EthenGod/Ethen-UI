@@ -234,7 +234,7 @@
 }
 .eu-date-ink > span { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
 .eu-date-ink > span + span { mix-blend-mode:plus-lighter; }
-.eu-date-ink > span[data-offset] > span { position:absolute; top:50%; translate:0 -50%; }
+.eu-date-ink > span[data-offset] > span { position:absolute; inset-block:0; display:flex; align-items:center; }
 .eu-date-ink [data-retained] { visibility:hidden; }
 .eu-date-ink > span > span::before { content:attr(data-digit); }
 .eu-date-slot:has(.eu-date-ink:not(:empty)) .eu-date-part { -webkit-text-fill-color:transparent; }

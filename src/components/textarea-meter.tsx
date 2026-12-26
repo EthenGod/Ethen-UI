@@ -2,6 +2,7 @@
 
 import { mergeRefs } from '@react-aria/utils'
 import { useEffect, useId, useMemo, useRef, useState, type ComponentPropsWithRef } from 'react'
+import { digitShift, meterAdvance } from '../lib/digit-alignment.js'
 
 export type CounterMode = 'always' | 'warning'
 
@@ -13,35 +14,22 @@ function units(value: Field['value']) {
   return String(value ?? '').replace(/\r\n?/g, '\n').length
 }
 
-// Open Sans 700 proportional numerals, measured at 10x and normalized to
-// 14px. Each row holds advance, left/right bearings, ink area and centroid
-// offset from the advance center. No font measurement during input.
-const digitMetrics = [
-  [8.47, .70, .77, 44, 0],   [7.24, .23, 2.11, 26, .03],
-  [7.83, .49, .34, 37, .24], [8.01, .56, .55, 38, .42],
-  [8.14, .25, .38, 38, .38], [8.01, .72, .59, 40, -.03],
-  [8.43, .71, .62, 43, -.05], [7.48, .18, .10, 30, .30],
-  [8.36, .70, .66, 46, -.02], [8.43, .64, .79, 43, .05],
-] as const
-
-function opticalShift(digits: string) {
-  if (digits.length > 4) return 0
-  let width = 0
-  let weight = 0
-  let moment = 0
-  for (const digit of digits) {
-    const [advance, , , area, offset] = digitMetrics[Number(digit)]
-    moment += area * (width + advance / 2 + offset)
-    width += advance
-    weight += area
-  }
-  // Balance the gaps to the ring first. Ink alone pushes a wide, light
-  // outer stroke (e.g. the top of 7) too close to the rim.
-  const left = digitMetrics[Number(digits[0])][1]
-  const right = digitMetrics[Number(digits[digits.length - 1])][2]
-  const gaps = (right - left) / 2
-  const ink = width / 2 - moment / weight
-  return Math.max(-.6, Math.min(.6, .82 * gaps + .18 * ink))
+// Anchor each decimal place independently. Retained places can move
+// horizontally on a width change without restarting their fade.
+function MeterDigits({ digits, center }: { digits: string; center: number }) {
+  const scale = digits.length > 2 ? 12 / 14 : 1
+  const widths = Array.from(digits, meterAdvance)
+  let edge = digitShift(digits, 'bold') * 14 - widths.reduce((sum, width) => sum + width, 0) / 2
+  return <g className="eu-meter-digits" fill="currentColor" stroke="none" direction="ltr" textAnchor="middle"
+    fontSize="14" transform={`translate(${center} ${center})`}>
+    {widths.map((width, index) => {
+      const x = (edge + width / 2) * scale
+      edge += width
+      return <text key={digits.length - index} y="5" style={{ transform: `translateX(${x}px) scale(${scale})` }}>
+        <tspan key={digits[index]}>{digits[index]}</tspan>
+      </text>
+    })}
+  </g>
 }
 
 export function useTextAreaMeter({ value, defaultValue, maxLength, ref, 'aria-describedby': description, counterMode }: Field & { counterMode?: CounterMode }) {
@@ -72,7 +60,6 @@ export function useTextAreaMeter({ value, defaultValue, maxLength, ref, 'aria-de
   const ratio = maxLength ? Math.max(0, left / maxLength) : 0
   const hint = left < 0 ? '已超出 ' + -left + ' 个字' : '还可输入 ' + left + ' 个字'
   const digits = String(Math.abs(left))
-  const size = digits.length > 2 ? 12 : 14
   const diameter = 32 + Math.max(0, digits.length - 3) * 8
   const center = diameter / 2
   const muted = counterMode === 'warning' && ratio > .1
@@ -86,10 +73,7 @@ export function useTextAreaMeter({ value, defaultValue, maxLength, ref, 'aria-de
         <circle cx={center} cy={center} r={center - 2} />
         <circle cx={center} cy={center} r={center - 2} transform={`rotate(-90 ${center} ${center})`} strokeLinecap="round"
           pathLength="100" strokeDasharray="100" strokeDashoffset={100 * ratio} />
-        <text fill="currentColor" stroke="none" direction="ltr" textAnchor="middle" fontSize={size}
-          x={center + opticalShift(digits) * size / 14} y={center + size * 5 / 14}>
-          {Array.from(digits, (digit, index) => <tspan key={digits.length - index + ':' + digit}>{digit}</tspan>)}
-        </text>
+        <MeterDigits digits={digits} center={center} />
       </svg>
       <span className="eu-meter-description">{hint}</span>
     </span>,

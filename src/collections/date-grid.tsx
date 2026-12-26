@@ -1,5 +1,6 @@
 'use client'
 
+import { digitIndent } from '../lib/digit-alignment.js'
 import { memo, useContext, useMemo, useState } from 'react'
 import { DateFormatter, endOfMonth, fromDate, getLocalTimeZone, isSameDay, toCalendarDate, today, ZonedDateTime,
   type CalendarDate } from '@internationalized/date'
@@ -92,7 +93,10 @@ export const Days = /* @__PURE__ */ memo(function Days() {
     {date => {
       const correction = gap && isSameDay(date, gap.date) ? gap : undefined
       return <CalendarCell className="eu-day" date={date} render={correction?.render}>
-        {({ formattedDate }) => <span key={date.toString()}>{correction?.day ?? formattedDate}</span>}
+        {({ formattedDate }) => {
+          const day = correction?.day ?? formattedDate
+          return <span key={date.toString()} style={digitIndent(day)}>{day}</span>
+        }}
       </CalendarCell>
     }}
   </CalendarGrid>

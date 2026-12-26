@@ -58,7 +58,8 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       await page.mouse.move(2, 2)
     }
     await expect(field).toHaveAccessibleDescription('还可输入 63 个字')
-    await expect(meter.locator('text')).toHaveText('63')
+    const digits = meter.locator('.eu-meter-digits')
+    await expect(digits).toHaveText('63')
     await press(button(card('notes'), '始终提示'))
     await expect(meter).toHaveCSS('opacity', '0')
     await field.fill('岸'.repeat(72))
@@ -72,7 +73,6 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     await page.keyboard.insertText('海')
     await expect(field).toHaveValue('岸'.repeat(80) + '海')
     await expect(field).toHaveAccessibleDescription('已超出 1 个字')
-    const digits = meter.locator('text')
     await expect(digits).toHaveText('1')
     const origin = await meter.boundingBox()
     const value = await digits.boundingBox()
@@ -82,8 +82,20 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     await field.fill('岸'.repeat(147))
     await expect(field).toHaveAccessibleDescription('已超出 67 个字')
     await expect(digits).toHaveText('67')
-    assert(await digits.evaluate(el => el.getAttribute('text-anchor') === 'middle' &&
-      Number(el.getAttribute('x')) < el.ownerSVGElement.viewBox.baseVal.width / 2))
+    await expect.poll(() => digits.evaluate(el => {
+      const [tens, ones] = Array.from(el.children, n => new DOMMatrixReadOnly(getComputedStyle(n).transform).e)
+      // Compare the leading and trailing advance edges in the ring's coordinate system.
+      return el.getAttribute('text-anchor') === 'middle' && tens < 0 && ones > 0 &&
+        Math.abs(tens - 8.43 / 2 + ones + 7.48 / 2 + .38) < .1
+    })).toBe(true)
+    if (!touch) {
+      const [arc, slot] = await meter.evaluate(el => ['circle + circle', 'text'].map(selector => {
+        const style = getComputedStyle(el.querySelector(selector))
+        return [style.transitionDuration.split(',')[0], style.transitionTimingFunction.split('),')[0]]
+      }))
+      assert.notEqual(arc[0], '0s')
+      assert.deepEqual(arc, slot)
+    }
     await field.fill('长文本\n'.repeat(20))
     await expect(rail).toHaveAttribute('data-overflow')
     await expect(field).toHaveCSS('scrollbar-width', 'none')
@@ -179,25 +191,29 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     })
     assert(Math.abs(partial - .5) < .1, 'Visible fraction of fifth album: ' + partial)
     await expect(region).toHaveAttribute('data-overflow-y-end')
-    const softEdges = () => region.evaluate(el => ['::before', '::after'].map(part =>
-      getComputedStyle(el, part).maskImage.includes('34px')))
-    const hasBlur = await region.evaluate(() => CSS.supports('backdrop-filter', 'blur(4px)') &&
-      matchMedia('(forced-colors: none) and (prefers-contrast: no-preference)').matches &&
-      !matchMedia('(prefers-reduced-transparency: reduce)').matches)
-    if (hasBlur) {
-      await expect.poll(softEdges).toEqual([false, true])
+    const mask = () => region.evaluate(el => getComputedStyle(el).maskImage)
+    const atTop = await mask()
+    const fades = await region.evaluate(() =>
+      matchMedia('(forced-colors: none) and (prefers-contrast: no-preference)').matches)
+    if (fades) {
+      assert.match(atTop, /linear-gradient/)
       await region.evaluate(el => { el.scrollTop = 80 })
-      await expect.poll(softEdges).toEqual([true, true])
+      await expect.poll(mask).not.toBe(atTop)
     }
+    const inMiddle = await mask()
     await region.focus()
     await expect(region).toBeInViewport({ ratio: .95 })
     const before = await page.evaluate(() => scrollY)
     await region.press('End')
     await expect.poll(() => region.evaluate(el => el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 1)).toBe(true)
     await expect(region).not.toHaveAttribute('data-overflow-y-end')
-    if (hasBlur) await expect.poll(softEdges).toEqual([true, false])
+    if (fades) {
+      await expect.poll(mask).not.toBe(inMiddle)
+      assert.notEqual(await mask(), atTop)
+    }
     await region.press('Home')
     await expect.poll(() => region.evaluate(el => el.scrollTop)).toBe(0)
+    if (fades) await expect.poll(mask).toBe(atTop)
     assert.equal(await page.evaluate(() => scrollY), before)
 
     const trigger = button(card('toast'), '归档影集')

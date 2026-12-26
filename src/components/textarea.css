@@ -97,10 +97,18 @@
 @media (prefers-reduced-motion: no-preference) {
   :is(.eu-textarea-meter, .eu-textarea-frame):not(:where([data-reduce-motion=true] *, [data-eu-glass-reduced=true] *)) {
     transition: color 160ms ease-out, opacity 160ms ease-out;
-    & circle + circle { transition: stroke-dashoffset 170ms cubic-bezier(.2,.7,.25,1), opacity 120ms ease-out, color 150ms ease-out; }
+    --eu-meter-motion: 170ms cubic-bezier(.2,.7,.25,1);
+    & circle + circle { transition: stroke-dashoffset var(--eu-meter-motion), opacity 120ms ease-out, color 150ms ease-out; }
+    & .eu-meter-digits text {
+      transition: transform var(--eu-meter-motion), translate var(--eu-meter-motion), opacity var(--eu-meter-motion);
+      /* Leave room for the old units place while the new leading digit enters. */
+      &:not(:last-child) {
+        @starting-style { translate: -.32em 0; opacity: 0; }
+      }
+    }
     & tspan {
-      transition: opacity 130ms ease-out;
-      @starting-style { opacity: .55; }
+      transition: opacity var(--eu-meter-motion);
+      @starting-style { opacity: .6; }
     }
     & :is(.eu-textarea-grip, .eu-textarea-rail) { transition: opacity 160ms ease-out, color 160ms ease-out; }
     & .eu-textarea-grip svg { transition: transform 200ms cubic-bezier(.2,.75,.25,1); }

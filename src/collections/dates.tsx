@@ -9,6 +9,7 @@ import { CalendarStateContext, Button } from 'react-aria-components/Calendar'
 import { DatePicker as AriaPicker, DateInput, DateSegment, FieldError, Group, Label, Text } from 'react-aria-components/DatePicker'
 import { Dialog } from 'react-aria-components/Dialog'
 import { DateFieldStateContext, type DateSegmentProps } from 'react-aria-components/DateField'
+import { digitIndent } from '../lib/digit-alignment.js'
 import { useWheelStep } from '../lib/wheel-step.js'
 import { releaseDetachedTransitions } from '../lib/detached-transitions.js'
 import { useStaticMotion } from '../lib/theme-motion.js'
@@ -51,9 +52,10 @@ function EditableDatePart({ segment }: Pick<DateSegmentProps, 'segment'>) {
     if (field.isDisabled || field.isReadOnly) return null
     return () => direction < 0 ? field.increment(segment.type) : field.decrement(segment.type)
   }, 'continuous')
-  const ink = useDateDigits(segment.isPlaceholder ? '' : segment.text)
+  const text = segment.isPlaceholder ? '' : segment.text
+  const ink = useDateDigits(text)
   return <span className="eu-date-slot">
-    <DateSegment className="eu-date-part" ref={ref} segment={segment} />
+    <DateSegment className="eu-date-part" ref={ref} segment={segment} style={digitIndent(text)} />
     <span className="eu-date-ink" ref={ink} aria-hidden="true" />
   </span>
 }

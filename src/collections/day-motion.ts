@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { digitIndent } from '../lib/digit-alignment.js'
 import { localPixels } from './date-space.js'
 
 // Cache the selected day in calendar coordinates before another month
@@ -45,6 +46,7 @@ export function useDayMotion(header: RefObject<HTMLElement | null>, value: strin
       Object.assign(tile.style, position)
       const label = document.createElement('span')
       label.textContent = text
+      Object.assign(label.style, digitIndent(text ?? ''))
       tile.append(label)
       calendar.append(tile)
       // Only delay digits directly behind the retiring tile. In a six-week

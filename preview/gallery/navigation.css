@@ -93,7 +93,7 @@
   color: var(--eu-nav-tint);
   background-color: color-mix(in srgb, currentColor 9%, transparent);
 }
-.eu-show-jump b { font-weight: 600; font-variant-numeric: lining-nums proportional-nums; }
+.eu-show-jump b { position: relative; font-weight: 600; font-variant-numeric: lining-nums proportional-nums; }
 .eu-show-count .eu-show-jump::after, .eu-show-count label {
   content: "";
   position: absolute;

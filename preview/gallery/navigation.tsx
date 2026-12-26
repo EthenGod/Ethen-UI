@@ -1,3 +1,4 @@
+import { digitShift } from '../../src/lib/digit-alignment.js'
 import { useWheelStep } from '../../src/lib/wheel-step.js'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronRight, Mountain, Waves } from 'lucide-react'
@@ -69,7 +70,7 @@ function PageJump({ glass, page, count, onTurn }: { glass: boolean; page: number
       : <ShellTooltip label="输入页码跳转">
         <ShellButton type="button" variant={glass ? 'secondary' : 'ghost'} className="eu-show-jump" ref={trigger}
           aria-label={`跳转页码，当前第 ${page} 页，共 ${count} 页`} onPress={() => setEditing(true)}>
-          <b key={page}>{page}</b>
+          <b key={page} style={{ left: digitShift(String(page)) + 'em' }}>{page}</b>
         </ShellButton>
       </ShellTooltip>}
     <span aria-hidden="true">/ {count}</span>

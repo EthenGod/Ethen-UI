@@ -4,6 +4,7 @@ import { ShellButton } from '../shell/skin.js'
 import { ActionMenu, ContextMenu } from '../../src/collections/menu.js'
 import { DataTable, type DataColumn } from '../../src/collections/table.js'
 import { pointerLeftViewport, pointerPressInterrupted, pressRegion } from '../../src/lib/pointer-boundary.js'
+import { digitShift } from '../../src/lib/digit-alignment.js'
 import { useDateDigits } from '../../src/collections/date-digits.js'
 import { Calendar, DatePicker } from '../../src/collections/dates.js'
 import coast from '../samples/little-bahama-bank.jpg'
@@ -115,10 +116,11 @@ export function TablePreview() {
     getRowLabel={row => row.name} selectOnRowClick defaultSelectedKeys={['shore']} />
 }
 
-// A stable slot per decimal place keeps an unchanged digit completely still.
+// Keep the original and both fading layers on the same baseline.
 function TearoffDigits({ value }: { value: string }) {
   const ink = useDateDigits(value, 'tabular')
-  return <span className="eu-tearoff-digits" data-short={value.length < 2 || undefined}>
+  return <span className="eu-tearoff-digits" data-short={value.length < 2 || undefined}
+    style={{ translate: digitShift(value, 'tabular') + 'em' }}>
     <span>{value}</span>
     <span className="eu-date-ink" ref={ink} aria-hidden="true" />
   </span>

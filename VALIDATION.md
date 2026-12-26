@@ -1,5 +1,9 @@
 # 验证状态与证据
 
+## 多行输入、复选与通知
+
+`work/notes-toast-polish` 的组件源码为 `207af79`。见[展厅复验与已知边界](docs/verification/notes-toast-2026-12-26.md)，包含两套样式的调整柄、计数、勾选范围、确认框留白和通知历史。
+
 ## 菜单刷新与表格更新
 
 待审分支 `work/collection-performance` 的组件源码为 `c18cc80`。主线对照 `92dc3e7`，历史展厅对照 `411c3d4`。见[配对结果、回归与复跑方法](docs/verification/collections-2026-12-26.md)。

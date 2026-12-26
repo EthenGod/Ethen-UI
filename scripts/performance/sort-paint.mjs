@@ -35,7 +35,9 @@ export async function sortPaint(page) {
   })
   await page.waitForTimeout(120)
   await page.keyboard.press('Enter')
-  await page.waitForTimeout(1300)
+  // A busy compositor can still be presenting old glass rows after 1.3 s.
+  // Leave room for the settled reference without polling layout mid-trace.
+  await page.waitForTimeout(3500)
   const complete = new Promise(resolve => client.once('Tracing.tracingComplete', resolve))
   await client.send('Tracing.end')
   await complete

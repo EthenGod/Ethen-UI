@@ -7,17 +7,17 @@ import { comparisonArgs } from './performance/benchmark-args.mjs'
 import { elapsedMs, median, rendererProbe, statKeys } from './performance/renderer-metrics.mjs'
 
 // Run against two already built production galleries, not the development server.
-// node scripts/check-component-performance.mjs BASELINE CANDIDATE [PAIRS=3] [--collections [--legacy-clock]]
+// node scripts/check-component-performance.mjs BASELINE CANDIDATE [PAIRS=3] [--collections [--legacy-clock]] [--fresh-browser]
 const { baseline: base, candidate, count, values } = comparisonArgs({ options: {
   collections: { type: 'boolean', default: false },
   'legacy-clock': { type: 'boolean', default: false },
+  'fresh-browser': { type: 'boolean', default: false },
 } })
-const { collections, 'legacy-clock': legacyClock } = values
+const { collections, 'legacy-clock': legacyClock, 'fresh-browser': freshBrowser } = values
 assert(!legacyClock || collections, '--legacy-clock requires --collections')
-const launch = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+const launch = () => chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
 const visual = process.env.ETHEN_PERF_SCREENSHOTS
 if (visual) mkdirSync(visual, { recursive: true })
-const browser = await chromium.launch(launch ? { executablePath: launch } : {})
 const button = (scope, name) => scope.getByRole('button', { name, exact: true })
 const press = (scope, name, key = 'Enter') => button(scope, name).press(key)
 const checkText = (scope, value) => expect(scope.getByText(value, { exact: true }).first()).toBeVisible()
@@ -215,7 +215,7 @@ const scenarios = {
   },
 }
 const tick = page => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
-async function run(root, style, pair, side) {
+async function run(browser, root, style, pair, side) {
   const context = await browser.newContext({ viewport: { width: 1221, height: 1000 }, colorScheme: 'dark', timezoneId: 'UTC', reducedMotion: visual ? 'reduce' : 'no-preference' })
   try {
     const page = await context.newPage()
@@ -264,6 +264,8 @@ async function run(root, style, pair, side) {
     return results
   } finally { await context.close() }
 }
+const shared = freshBrowser ? null : await launch()
+let version
 try {
   const samples = []
   for (let pair = 0; pair < count; pair++) {
@@ -272,7 +274,15 @@ try {
     if (pair % 2) sides.reverse()
     for (const [side, root] of sides) {
       row[side] = {}
-      for (const style of Object.keys(scenarios)) row[side][style] = await run(root, style, pair, side)
+      for (const style of Object.keys(scenarios)) {
+        const browser = shared ?? await launch()
+        try {
+          version = browser.version()
+          row[side][style] = await run(browser, root, style, pair, side)
+        } finally {
+          if (!shared) await browser.close()
+        }
+      }
     }
     samples.push(row)
     process.stderr.write('completed pair ' + (pair + 1) + '\n')
@@ -283,5 +293,5 @@ try {
     ]))])),
   ]))
   const clock = !collections ? 'native' : legacyClock ? 'playwright' : 'date-only'
-  console.log(JSON.stringify({ browser: browser.version(), pairs: count, collections, clock, reducedMotion: Boolean(visual), units: 'cumulative renderer milliseconds (ThreadTime is thread CPU time, TaskDuration is elapsed time in tasks), excluding GPU and presentation delay', medianMs, samples }, null, 2))
-} finally { await browser.close() }
+  console.log(JSON.stringify({ browser: version, freshBrowser, pairs: count, collections, clock, reducedMotion: Boolean(visual), units: 'cumulative renderer milliseconds (ThreadTime is thread CPU time, TaskDuration is elapsed time in tasks), excluding GPU and presentation delay', medianMs, samples }, null, 2))
+} finally { await shared?.close() }

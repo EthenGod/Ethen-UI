@@ -4,7 +4,7 @@
 
 先用 `git status --short --branch` 和 `git rev-parse HEAD` 核对分支与提交。工作分支提交、预览和两处正式展厅分别登记。
 
-- `work/notes-toast-polish` 从 `85a3759` 单独建立，组件源码 `207af79`。复看两套展厅的「多行输入与复选」「确认与通知」「滚动区域」，详见[尺寸、触摸和通知记录](docs/verification/notes-toast-2026-12-26.md)。未合并或部署。
+- `work/notes-toast-polish` 从 `85a3759` 建立。私有展厅 v45 对应 `26ec86b`。后续组件源码 `771d078`，复看两套展厅的「多行输入与复选」「确认与通知」「滚动区域」。重点检查[超限编辑、触屏拖动和按时间保留通知](VALIDATION.md#多行输入复选与通知)。工作分支与 GitHub Pages 独立。
 - 待审分支 `work/collection-performance` 基于主线 `92dc3e7`，组件源码 `c18cc80`。先看[菜单刷新与表格更新](docs/verification/collections-2026-12-26.md)。检查菜单更新时的焦点、退场图标与文案，千行表旁输入时的选择与回调，排序中途数据改序时的首帧。两套展厅合计 CPU 相对主线未稳定下降。未更新线上展厅。
 - PR #30 已合入主线。可从两个入口检索「表格 排序」「批量选择」，切换效果预览与代码，检查计量列顺序和勾选。另测列表更新中打开详情立即按 Esc。见[组件检索](VALIDATION.md#组件检索)和[增量更新与计量列](VALIDATION.md#增量更新与计量列)。
 - [第三轮验收](docs/verification/collections-2026-12-21.md#分支验收)的组件源码为 `09c7984`。七项展厅操作对照 v39，千行表格对照 `ac8704d`。优先在目标设备复核换向首帧。另可按[菜单高光折返](docs/verification/collections-2026-12-21.md#菜单高光折返)和[改选日期后立即重开](docs/verification/collections-2026-12-21.md#改选日期后立即重开)复查中断场景。

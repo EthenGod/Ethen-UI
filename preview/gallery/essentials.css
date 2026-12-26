@@ -30,23 +30,40 @@
 .eu-example-scroll .eu-scroll-viewport { border-radius: inherit; }
 .eu-example-scroll ul { margin: 0; list-style: none; padding: 4px 16px; }
 .eu-example-scroll > strong { display: block; margin-block-end: 12px; font-weight: 600; }
-/* Keep the border, scrollbar and focus outline out of the soft edge. */
+/* Base UI reports distances on the viewport. Keep both soft edges inside
+   it, clear of the frame, focus ring and thumb. No scroll handlers. */
 @media (forced-colors: none) and (prefers-contrast: no-preference) {
-  .eu-example-scroll .eu-scroll-viewport[data-overflow-y-end]:not(:focus-visible) {
-    --eu-album-fade: min(17px, var(--scroll-area-overflow-y-end, 17px));
-    mask-image: linear-gradient(to top, transparent, #000a calc(var(--eu-album-fade) * .4), #000 var(--eu-album-fade));
-  }
-  @media not (prefers-reduced-transparency: reduce) {
-    .eu-example-scroll .eu-scroll-frame[data-overflow-y-end]::after {
+  .eu-example-scroll .eu-scroll-viewport {
+    --eu-album-depth: 34px;
+    --eu-album-top: min(var(--eu-album-depth), var(--scroll-area-overflow-y-start, 0px));
+    --eu-album-bottom: min(var(--eu-album-depth), var(--scroll-area-overflow-y-end, 0px));
+    &:not(:focus-visible) {
+      mask-image: linear-gradient(transparent, #000a calc(var(--eu-album-top) * .5),
+        #000 var(--eu-album-top) calc(100% - var(--eu-album-bottom)),
+        #000a calc(100% - var(--eu-album-bottom) * .5), transparent);
+    }
+    &::before, &::after {
       content: "";
-      position: absolute;
+      position: sticky;
+      display: block;
       pointer-events: none;
-      inset-inline: 3px;
-      inset-inline-end: calc(3px + var(--eu-scroll-reveal-y) * var(--dk-rail-width));
-      inset-block-end: 2px;
-      block-size: min(16px, var(--scroll-area-overflow-y-end, 16px));
-      backdrop-filter: blur(2px);
-      mask-image: linear-gradient(transparent, #000);
+      z-index: 1;
+      margin-inline: 3px;
+      block-size: var(--eu-album-depth);
+      backdrop-filter: blur(4px);
+    }
+    &::before {
+      inset-block-start: 0;
+      margin-block-end: calc(-1 * var(--eu-album-depth));
+      mask-image: linear-gradient(#000, transparent var(--eu-album-top));
+    }
+    &::after {
+      inset-block-end: 0;
+      margin-block-start: calc(-1 * var(--eu-album-depth));
+      mask-image: linear-gradient(to top, #000, transparent var(--eu-album-bottom));
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      &::before, &::after { content: none; }
     }
   }
 }

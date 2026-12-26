@@ -195,9 +195,9 @@ async function textContrast(page, target, prefix, selector, { center = true, cap
       let node
       while ((node=walker.nextNode())) {
         const text=node.textContent.trim()
-        if (!text || node.parentElement.closest('svg,option,[hidden]') || node.parentElement!==el) continue
+        if (!text || node.parentElement!==el || el.closest('option,[hidden]') || (el.closest('svg') && !el.matches('tspan'))) continue
         const range=document.createRange(); range.selectNodeContents(node)
-        const boxes=[...range.getClientRects()].filter(r=>r.width>1 && r.height>3 && r.top>=0 && r.bottom<=innerHeight).map(rect)
+        const boxes=(el.matches('tspan') ? [el.getBoundingClientRect()] : [...range.getClientRects()]).filter(r=>r.width>1 && r.height>3 && r.top>=0 && r.bottom<=innerHeight).map(rect)
         if(!boxes.length) continue
         c.clearRect(0,0,1,1); c.fillStyle=css.color; c.fillRect(0,0,1,1)
         const rgba=[...c.getImageData(0,0,1,1).data]
@@ -217,7 +217,7 @@ async function textContrast(page, target, prefix, selector, { center = true, cap
   },{selector,required,prefix})
   const normal = await screenshot(page,capture ? prefix : undefined)
   let hidden
-  const style = await page.addStyleTag({content:'[data-measure-glyphs], [data-measure-glyphs] * { -webkit-text-fill-color:transparent!important; text-shadow:none!important; }'})
+  const style = await page.addStyleTag({content:'[data-measure-glyphs], [data-measure-glyphs] * { -webkit-text-fill-color:transparent!important; text-shadow:none!important; } [data-measure-glyphs] tspan { fill:transparent!important; }'})
   try { hidden=(await page.screenshot({caret:'hide'})).toString('base64') }
   finally { await style.evaluate(el=>el.remove()); await target.evaluate(el=>el.removeAttribute('data-measure-glyphs')) }
   const scores = await page.evaluate(async ({normal,hidden,regions})=>{
@@ -290,7 +290,7 @@ async function glassCaptions(page) {
   const parts = {
     segmented: { '.eu-glass-segment-label > span': 3 },
     tabs: { '.eu-glass-segment-label > span': 3, '.eu-show-tab-file small': 2 },
-    notes: { '.dk-field label': 1, '.eu-textarea-meter > span[aria-hidden]': 1, '.eu-glass-checkbox > div > span': 1 },
+    notes: { '.dk-field label': 1, '.eu-textarea-meter tspan': 2, '.eu-glass-checkbox > div > span': 1 },
     slider: { '.dk-range output > span': 1 },
     select: { '.dk-muted': 1 },
     buttons: { '.dk-button[data-variant="ghost"]': 1 },

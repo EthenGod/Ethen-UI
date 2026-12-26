@@ -1,7 +1,7 @@
 'use client'
 
 import { Toast } from '@base-ui/react/toast'
-import { ChevronDown, LoaderCircle, X } from 'lucide-react'
+import { LoaderCircle, X } from 'lucide-react'
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { useUNSAFE_PortalContext } from 'react-aria/PortalProvider'
 import { createPortal } from 'react-dom'
@@ -51,7 +51,6 @@ export interface ToastProviderProps {
 export interface ToastButtonProps {
   children: ReactNode
   onPress: () => void
-  'aria-expanded'?: boolean
   'aria-label'?: string
 }
 type Skin = { Control: ComponentType<ToastButtonProps>; surface?: ReactNode }
@@ -147,6 +146,7 @@ function ToastScope({ children, historyLimit, historyDuration = 0, label = '通�
       return <Toast.Root key={id} toast={toast} data-base-ui-swipe-ignore=""
         className="eu-toast" data-tone={tone} inert={toast.limited || transitionStatus === 'ending' || folded}
         data-behind={behind || undefined}
+        aria-keyshortcuts={multiple && id === front?.id ? 'Enter Space' : undefined}
         data-folded={folded ? (id === active[1]?.id ? 'middle' : id === active[2]?.id ? 'back' : 'hidden') : undefined}
         onKeyDown={event => {
           if (event.target === event.currentTarget && multiple && (event.key === 'Enter' || event.key === ' ')) {
@@ -178,10 +178,6 @@ function ToastScope({ children, historyLimit, historyDuration = 0, label = '通�
                 {toast.description && <Toast.Description className="eu-toast-description" />}
               </div>
               {action && <Control onPress={() => { dismiss(); action.onPress() }}>{action.label}</Control>}
-              {multiple && id === front?.id && <Control aria-expanded={expanded}
-                aria-label={expanded ? '折叠通知' : '展开通知'} onPress={toggle}>
-                <ChevronDown size={16} className="eu-toast-chevron" aria-hidden="true" />
-              </Control>}
             </div>
             <Control aria-label={closeLabel} onPress={dismiss}>
               <X data-eu-icon-action="dismiss" size={16} aria-hidden="true" />

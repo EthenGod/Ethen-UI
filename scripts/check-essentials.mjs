@@ -58,7 +58,7 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       await page.mouse.move(2, 2)
     }
     await expect(field).toHaveAccessibleDescription('还可输入 63 个字')
-    await expect(card('notes').locator('.eu-textarea-meter > span[aria-hidden]')).toHaveText('63')
+    await expect(meter.locator('text')).toHaveText('63')
     await press(button(card('notes'), '始终提示'))
     await expect(meter).toHaveCSS('opacity', '0')
     await field.fill('岸'.repeat(72))
@@ -72,12 +72,18 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     await page.keyboard.insertText('海')
     await expect(field).toHaveValue('岸'.repeat(80) + '海')
     await expect(field).toHaveAccessibleDescription('已超出 1 个字')
-    const digits = meter.locator('span[dir]')
+    const digits = meter.locator('text')
     await expect(digits).toHaveText('1')
     const origin = await meter.boundingBox()
     const value = await digits.boundingBox()
     assert(Math.abs(origin.x + origin.width / 2 - value.x - value.width / 2) < 1)
     assert(Math.abs(origin.y + origin.height / 2 - value.y - value.height / 2) < 1)
+    // A light trailing 7 used to pull the outside edge past the ring center.
+    await field.fill('岸'.repeat(147))
+    await expect(field).toHaveAccessibleDescription('已超出 67 个字')
+    await expect(digits).toHaveText('67')
+    assert(await digits.evaluate(el => el.getAttribute('text-anchor') === 'middle' &&
+      Number(el.getAttribute('x')) < el.ownerSVGElement.viewBox.baseVal.width / 2))
     await field.fill('长文本\n'.repeat(20))
     await expect(rail).toHaveAttribute('data-overflow')
     await expect(field).toHaveCSS('scrollbar-width', 'none')
@@ -173,12 +179,23 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     })
     assert(Math.abs(partial - .5) < .1, 'Visible fraction of fifth album: ' + partial)
     await expect(region).toHaveAttribute('data-overflow-y-end')
+    const softEdges = () => region.evaluate(el => ['::before', '::after'].map(part =>
+      getComputedStyle(el, part).maskImage.includes('34px')))
+    const hasBlur = await region.evaluate(() => CSS.supports('backdrop-filter', 'blur(4px)') &&
+      matchMedia('(forced-colors: none) and (prefers-contrast: no-preference)').matches &&
+      !matchMedia('(prefers-reduced-transparency: reduce)').matches)
+    if (hasBlur) {
+      await expect.poll(softEdges).toEqual([false, true])
+      await region.evaluate(el => { el.scrollTop = 80 })
+      await expect.poll(softEdges).toEqual([true, true])
+    }
     await region.focus()
     await expect(region).toBeInViewport({ ratio: .95 })
     const before = await page.evaluate(() => scrollY)
     await region.press('End')
     await expect.poll(() => region.evaluate(el => el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 1)).toBe(true)
     await expect(region).not.toHaveAttribute('data-overflow-y-end')
+    if (hasBlur) await expect.poll(softEdges).toEqual([true, false])
     await region.press('Home')
     await expect.poll(() => region.evaluate(el => el.scrollTop)).toBe(0)
     assert.equal(await page.evaluate(() => scrollY), before)
@@ -299,6 +316,8 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     await press(button(example, '置顶影集'))
     const older = target.locator('[data-behind] .eu-toast-content')
     const front = target.locator('.eu-toast').first()
+    await expect(front.getByRole('button')).toHaveCount(1)
+    await expect(button(front, '关闭通知')).toBeVisible()
     await expect(older).toHaveCSS('visibility', 'hidden')
     await expect.poll(() => front.evaluate(el => {
       const middle = el.parentElement.querySelector('[data-folded=middle]')
@@ -320,7 +339,7 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       await expect(older).toBeVisible()
       await page.mouse.move(2, 2)
       await expect(older).toBeVisible()
-      await press(button(front, '折叠通知'))
+      await press(front.locator('.eu-toast-title'))
       await expect(older).toHaveCSS('visibility', 'hidden')
       await page.keyboard.press('F6')
       await expect(older).toBeVisible()

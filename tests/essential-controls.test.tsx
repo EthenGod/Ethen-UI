@@ -41,7 +41,7 @@ for (const glass of [false, true]) describe(glass ? 'glass text limit' : 'defaul
     expect(meter).toHaveAttribute('data-state', 'full')
     await user.paste('🌊')
     expect(input).toHaveAccessibleDescription('已超出 2 个字')
-    expect(meter?.querySelector('[dir]')).toHaveTextContent(/^2$/)
+    expect(meter?.querySelector('svg text')).toHaveTextContent(/^2$/)
     const form = screen.getByRole<HTMLFormElement>('form')
     expect(new FormData(form).get('note')).toEqual('1234567890🌊')
     await act(async () => form.reset())

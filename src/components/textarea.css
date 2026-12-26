@@ -12,18 +12,13 @@
   position: relative;
   display: inline-grid;
   place-items: center;
-  min-inline-size: max(32px, 2.66em);
-  aspect-ratio: 1;
-  /* Keep one to three digits in the same ring as the count crosses 100. */
-  padding-inline: .28em;
-  box-sizing: border-box;
   font: 700 var(--eu-type-caption)/1 var(--eu-font-ui);
   font-variant-numeric: lining-nums proportional-nums;
   text-rendering: geometricPrecision;
   color: var(--eu-glass-secondary-text, var(--eu-nav-muted));
   white-space: nowrap;
 }
-.eu-textarea-meter svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.eu-textarea-meter svg { display: block; min-width: 32px; aspect-ratio: 1; }
 .eu-textarea-meter circle:first-child { opacity: .2; }
 .eu-textarea-meter circle + circle { color: var(--eu-meter-ink); }
 .eu-textarea-meter:has(circle[stroke-dashoffset="100"]) circle + circle { opacity: 0; }
@@ -33,10 +28,6 @@
 .eu-meter-description { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); overflow: hidden; }
 /* Reserve the label cell even when the warning hasn't appeared yet. */
 .eu-textarea-meter[aria-hidden=true] { opacity: 0; pointer-events: none; }
-.eu-textarea-meter > span[dir] { position: relative; font-size: calc(7em / 6); }
-.eu-textarea-meter > span[dir]:has(> :nth-child(3)) { font-size: 1em; }
-.eu-textarea-meter > span[aria-hidden] { display: flex; align-items: center; justify-content: center; }
-.eu-textarea-meter > span[dir] > span { text-box: trim-both cap alphabetic; }
 
 .eu-textarea-frame[data-eu-sized], :is(.textfield, .dk-field)[data-eu-sized]:has(> .eu-textarea-frame) {
   inline-size: clamp(min(9rem, 100%), var(--eu-textarea-width), 100%);
@@ -107,7 +98,7 @@
   :is(.eu-textarea-meter, .eu-textarea-frame):not(:where([data-reduce-motion=true] *, [data-eu-glass-reduced=true] *)) {
     transition: color 160ms ease-out, opacity 160ms ease-out;
     & circle + circle { transition: stroke-dashoffset 170ms cubic-bezier(.2,.7,.25,1), opacity 120ms ease-out, color 150ms ease-out; }
-    & > span[aria-hidden][dir] > span {
+    & tspan {
       transition: opacity 130ms ease-out;
       @starting-style { opacity: .55; }
     }

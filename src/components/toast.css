@@ -70,8 +70,6 @@
 .eu-toast-region:focus-visible { outline-offset: -4px; }
 .eu-toast[data-limited] { display: none; }
 .eu-toast-region[data-stack] .eu-toast:not([data-behind]) { cursor: pointer; }
-.eu-toast-message button[aria-expanded] { margin-inline-start: 0; }
-.eu-toast-message [aria-expanded=false] .eu-toast-chevron { transform: rotate(-180deg); }
 .eu-toast[data-ending-style] { pointer-events: none; }
 .eu-toast-content {
   position: relative;
@@ -154,7 +152,6 @@
       grid-template-rows var(--eu-toast-shift), margin-block-end var(--eu-toast-shift), visibility 220ms;
     transition: opacity 195ms ease-out, transform var(--eu-toast-shift), var(--eu-toast-flow);
     &[data-folded=hidden] { transform: translateY(8px); }
-    & .eu-toast-chevron { transition: transform 240ms var(--eu-toast-ease); }
     &:is([data-starting-style], [data-ending-style]):not([data-folded]) {
       transform: translateY(12px) scale(.98);
     }

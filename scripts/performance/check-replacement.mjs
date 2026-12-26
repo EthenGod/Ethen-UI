@@ -15,6 +15,16 @@ const selectors = {
   rows: 'tbody tr', table: 'table', field: '[role=spinbutton]', button: 'button:not(#next)', menu: 'button:not(#next)',
 }
 
+async function retainedTargets(page, cdp) {
+  await cdp.send('HeapProfiler.collectGarbage')
+  await cdp.send('HeapProfiler.collectGarbage')
+  return page.evaluate(() => {
+    const live = window.targets.map(ref => ref.deref()).filter(Boolean)
+    if (live.some(node => node.isConnected)) throw new Error('Host did not replace the selected nodes')
+    return live.length
+  })
+}
+
 async function run(files, style, kind) {
   const page = await browser.newPage({ ...tableOptions, reducedMotion: 'no-preference' })
   const errors = []
@@ -53,15 +63,26 @@ async function run(files, style, kind) {
       if (round !== count && round !== Math.ceil(count / 2)) continue
       // Let React's last editable target move to the new page too.
       if (kind === 'field') await nodes.last().focus()
-      await page.waitForTimeout(500)
-      await cdp.send('HeapProfiler.collectGarbage')
-      await cdp.send('HeapProfiler.collectGarbage')
-      const retained = await page.evaluate(() => {
-        const live = window.targets.map(ref => ref.deref()).filter(Boolean)
-        if (live.some(node => node.isConnected)) throw new Error('Host did not replace the selected nodes')
-        return live.length
+      // React Aria prunes disconnected transition targets on the next frame.
+      // On a busy renderer the timer can expire before even that frame runs.
+      await page.evaluate(() => {
+        window.cleanupFrames = 0
+        requestAnimationFrame(() => {
+          window.cleanupFrames++
+          requestAnimationFrame(() => { window.cleanupFrames++ })
+        })
       })
-      samples.push({ round, retained, ...await cdp.send('Memory.getDOMCounters') })
+      await page.waitForTimeout(500)
+      const cleanupFrames = await page.evaluate(() => window.cleanupFrames)
+      const initial = await retainedTargets(page, cdp)
+      let retained = initial
+      // Preserve the timer sample. Only finish an incomplete frame checkpoint,
+      // without another host update, scroll, or interaction.
+      if (initial && cleanupFrames < 2) {
+        await page.waitForFunction(() => window.cleanupFrames === 2)
+        retained = await retainedTargets(page, cdp)
+      }
+      samples.push({ round, cleanupFrames, initial, retained, ...await cdp.send('Memory.getDOMCounters') })
     }
     assert.deepEqual(errors, [])
     return samples

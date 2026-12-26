@@ -90,6 +90,9 @@ async function edge(page, name) {
 
 async function enter(page,lib,mode) {
   await page.goto(base+'?mode='+mode+'#'+lib)
+  // Both galleries have the same size. On hash navigation the previous
+  // rail stays live until the new library and its material have mounted.
+  await expect(page.locator('.eu-suite-root')).toHaveAttribute('data-library',lib)
   // The historical before build predates the two skeleton cards.
   await page.locator('[data-component]').first().waitFor({ state: 'attached' })
   const skeleton = page.locator('[data-component$="skeleton"]')

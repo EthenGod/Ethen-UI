@@ -226,10 +226,19 @@ async function exercise(page, id, shot, touch, size, mode) {
     await page.keyboard.press('Escape')
     await expect(area).toBeFocused()
   } else if (id.endsWith('-table')) {
-    await press(role('checkbox', '选择海岸'))
+    const selected = role('checkbox', '选择海岸')
+    const count = role('columnheader', '张数')
+    const first = content.locator('tbody tr').first()
+    await press(selected)
+    // Quantities sort largest first. The selected record follows both reorders.
     await press(button('张数'))
-    await expect(content.locator('tbody tr').first()).toHaveText('海岸7')
-    await expect(role('checkbox', '选择海岸')).toBeChecked()
+    await expect(count).toHaveAttribute('aria-sort', 'descending')
+    await expect(first).toHaveText('山野18')
+    await expect(selected).toBeChecked()
+    await press(button('张数'))
+    await expect(count).toHaveAttribute('aria-sort', 'ascending')
+    await expect(first).toHaveText('海岸7')
+    await expect(selected).toBeChecked()
   } else if (id.endsWith('-dates')) {
     const calendar = content.locator('.eu-calendar')
     const field = content.locator('input[hidden][name=opening]')

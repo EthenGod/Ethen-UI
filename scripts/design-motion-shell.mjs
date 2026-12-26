@@ -54,6 +54,7 @@ async function reverseWhileLoading() {
     await gate.requested
     await expect(page.locator('.eu-suite-main')).toHaveAttribute('aria-busy', 'true')
     const cards = page.locator('[data-component]')
+    await expect(page.locator('.eu-suite-root')).toHaveAttribute('data-library', 'default')
     await expect(cards).toHaveCount(gallerySize('default'))
     const retainedCards = await cards.count()
     await nav.getByText('默认风格', { exact: true }).click()
@@ -65,7 +66,7 @@ async function reverseWhileLoading() {
     assert.equal(new URL(page.url()).hash, '#default')
     await expect(page.locator('.eu-suite-root')).toHaveAttribute('data-library', 'default')
     await nav.getByText('液态玻璃', { exact: true }).click()
-    await expect(page.locator('[data-component]')).toHaveCount(gallerySize('glass'))
+    await expect(page.locator('.eu-suite-root[data-library="glass"] [data-component]')).toHaveCount(gallerySize('glass'))
     await expect(nav.locator('button[aria-pressed=true],button[aria-checked=true]')).toBeFocused()
     evidence.reversal = { retainedCards, reversedTo: 'default', openedAgain: 'glass' }
   } finally { gate.release(); await page.close() }
@@ -218,7 +219,7 @@ async function actWhileLoading(openPanel) {
       await expect(page.locator('.eu-suite-root')).toHaveAttribute('data-library', 'default')
       await page.keyboard.press('Escape')
     }
-    await expect(page.locator('[data-component]')).toHaveCount(gallerySize('glass'))
+    await expect(page.locator('.eu-suite-root[data-library="glass"] [data-component]')).toHaveCount(gallerySize('glass'))
     if (openPanel) await expect(trigger).toBeFocused()
     else {
       await expect(title).toHaveValue('正在校对一篇文章')

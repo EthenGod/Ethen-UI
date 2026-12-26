@@ -167,13 +167,12 @@ function ToastScope({ children, historyLimit, historyDuration = 0, label = 'é€šç
           if (tone !== 'loading' && toast.timeout !== 0) update(id, { timeout: toast.timeout })
         }}
         onPointerDown={event => {
-          // Base UI takes ownership of touchmove while swiping. Prefer native
-          // vertical scrolling when a long message or a short screen needs it.
+          // Opt out of swipe capture, not the whole press. Base UI still
+          // pauses expiry while a finger scrolls through a tall stack.
           contact.current = { x: event.clientX, y: event.clientY, moved: false }
           const viewport = region.current
-          if (event.pointerType === 'touch' && viewport && viewport.scrollHeight > viewport.clientHeight) {
-            event.preventBaseUIHandler()
-          }
+          event.currentTarget.toggleAttribute('data-base-ui-swipe-ignore',
+            event.pointerType === 'touch' && !!viewport && viewport.scrollHeight > viewport.clientHeight)
         }}>
         {surface}
         <div className="eu-toast-content">

@@ -222,6 +222,30 @@ for (const glass of [false, true]) describe(glass ? 'glass toasts' : 'default to
     } finally { vi.useRealTimers() }
   })
 
+  it('keeps a long stack readable while touch scrolling until an outside tap', () => {
+    const { api } = setup(undefined, 1500)
+    const closed = vi.fn()
+    vi.useFakeTimers()
+    try {
+      act(() => {
+        api.add({ title: '第一条', onClose: closed })
+        api.add({ title: '第二条', onClose: closed })
+      })
+      const region = screen.getByRole('region')
+      fireEvent.click(screen.getByText('第二条'))
+      Object.defineProperties(region, { scrollHeight: { value: 900 }, clientHeight: { value: 400 } })
+      const touch = { pointerType: 'touch', pointerId: 1, button: 0 }
+      const row = screen.getByText('第一条')
+      fireEvent.pointerDown(row, touch)
+      act(() => vi.advanceTimersByTime(1600))
+      expect(closed).not.toHaveBeenCalled()
+      fireEvent.pointerCancel(row, touch)
+      fireEvent.pointerDown(document.body, touch)
+      act(() => vi.advanceTimersByTime(1600))
+      expect(closed).toHaveBeenCalledTimes(2)
+    } finally { vi.useRealTimers() }
+  })
+
   it('pauses on hover, resumes on leave, and stops work on unmount', async () => {
     const { api, view } = setup(3, 1000)
     const closed = vi.fn()

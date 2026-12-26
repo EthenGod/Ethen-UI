@@ -71,7 +71,9 @@
   & > span { position: absolute; }
   /* WebKit skips custom highlights in inert or unselectable text.
      The clipped layer remains aria-hidden and ignores pointer events. */
+  & > span > span { display: block; position: relative; min-block-size: 1lh; }
   & .eu-reflow-text { display: block; -webkit-user-select: text; user-select: text; }
+  & .eu-reflow-previous { position: absolute; left: 0; top: 0; }
   & .eu-reflow-text::highlight(eu-reflow-moving) { color: transparent; }
   & i { position: absolute; font: inherit; white-space: pre; }
   & i::before { content: attr(data-copy); }
@@ -102,7 +104,8 @@
 .eu-textarea-frame > textarea:disabled ~ .eu-textarea-grip { display: none; }
 .eu-textarea-rail {
   inset-block: 7px;
-  width: 13px;
+  inset-inline-end: 0;
+  width: 16px;
   pointer-events: none;
 }
 .eu-textarea-frame:has(> .eu-textarea-grip) .eu-textarea-rail { inset-block-end: 21px; }
@@ -113,7 +116,8 @@
 .eu-textarea-rail[data-scrolling] { --eu-rail-strength: .86; }
 .eu-textarea-rail > span {
   display: block;
-  margin-inline: auto;
+  /* The arc's tangent is 6.5px from the edge in either direction. */
+  margin-inline: auto 5px;
   width: 3px;
   background: currentColor;
   border-radius: 99px;
@@ -128,7 +132,7 @@
 .eu-textarea-grip[data-dragging] path { stroke-width: 3; }
 .eu-textarea-frame .eu-textarea-grip[data-dragging] { color: var(--eu-nav-tint); opacity: 1; }
 .eu-textarea-rail[data-overflow][data-dragging] { --eu-rail-strength: 1; color: var(--eu-nav-tint); }
-.eu-textarea-frame:has(.eu-textarea-grip[data-dragging]) textarea { border-color: var(--eu-nav-tint); }
+.eu-textarea-frame:has(.eu-textarea-grip[data-dragging]) textarea:not([aria-invalid=true]) { border-color: var(--eu-nav-tint); }
 @media (prefers-reduced-motion: no-preference) {
   :is(.eu-textarea-meter, .eu-textarea-frame):not(:where([data-reduce-motion=true] *, [data-eu-glass-reduced=true] *)) {
     transition: color 160ms ease-out, opacity 160ms ease-out;

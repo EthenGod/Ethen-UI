@@ -38,7 +38,7 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
   value: unknown
   children: ReactNode
 }) {
-  const composing = useTextAreaReflow(input, value)
+  const composing = useRef(false)
   const viewport = useRef<ScrollAnchor | null>(null)
   const horizontal = resize === 'horizontal' || resize === 'both'
   const vertical = resize === 'vertical' || resize === 'both'
@@ -102,15 +102,16 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
       clearTimeout(timer)
       timer = setTimeout(idle, 360)
     }
-    // The custom rail sits beside the native scrollport. Keep the wheel
-    // working over the thumb, letting the page take over at either end.
+    // Only forward wheel input from the gutter and grip. Native wheel
+    // input over the editable surface must not be applied twice.
+    const frame = track.parentElement!
     function wheel(event: WheelEvent) {
-      if (!event.deltaY || event.ctrlKey || !event.cancelable) return
+      if (event.target === node || !event.deltaY || event.ctrlKey || event.defaultPrevented) return
       const unit = event.deltaMode === 1 ? parseFloat(getComputedStyle(node).lineHeight) || 16 :
         event.deltaMode === 2 ? node.clientHeight : 1
       const before = node.scrollTop
       node.scrollTop += event.deltaY * unit
-      if (node.scrollTop !== before) event.preventDefault()
+      if (event.cancelable && node.scrollTop !== before) event.preventDefault()
     }
     const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : undefined
     resize?.observe(node)
@@ -118,7 +119,7 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
     node.addEventListener('scroll', scroll, { passive: true })
     node.addEventListener('focus', measure)
     node.addEventListener('blur', idle)
-    track.addEventListener('wheel', wheel, { passive: false })
+    frame.addEventListener('wheel', wheel, { passive: false })
     node.addEventListener('input', measure)
     form?.addEventListener('reset', reset)
     node.ownerDocument.fonts?.addEventListener('loadingdone', measure)
@@ -129,12 +130,15 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
       node.removeEventListener('scroll', scroll)
       node.removeEventListener('focus', measure)
       node.removeEventListener('blur', idle)
-      track.removeEventListener('wheel', wheel)
+      frame.removeEventListener('wheel', wheel)
       node.removeEventListener('input', measure)
       form?.removeEventListener('reset', reset)
       node.ownerDocument.fonts?.removeEventListener('loadingdone', measure)
     }
   }, [input, measure])
+
+  // Restore the scroll anchor before positioning temporary text.
+  useTextAreaReflow(input, value, composing)
 
   function start(event: PointerEvent<HTMLSpanElement>) {
     if (event.button !== 0 || !event.isPrimary || drag.current) return
@@ -151,8 +155,11 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
       const travel = control.clientHeight - handle.offsetHeight
       if (travel <= 0) return
       scale *= (node.scrollHeight - node.clientHeight) / travel
-      if (event.target !== handle) {
-        node.scrollTop = (event.clientY - control.getBoundingClientRect().top - handle.getBoundingClientRect().height / 2) * scale
+      // The entire gutter alongside the thumb is grabbable, including
+      // its rounded ends. Only a press beyond them recenters the thumb.
+      const bounds = handle.getBoundingClientRect()
+      if (event.clientY < bounds.top - 1 || event.clientY > bounds.bottom + 1) {
+        node.scrollTop = (event.clientY - control.getBoundingClientRect().top - bounds.height / 2) * scale
       }
       start = node.scrollTop
     }
@@ -170,7 +177,12 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
     if (!action || event.pointerId !== action.id) return
     const node = input.current!
     if (!action.resize) {
-      node.scrollTop = action.start + (event.clientY - action.y) * action.factor
+      // Discard overshoot at both ends. Reverse on the very next move,
+      // retaining fractional travel between events inside the track.
+      const next = action.start + (event.clientY - action.y) * action.factor
+      action.start = Math.max(0, Math.min(next, node.scrollHeight - node.clientHeight))
+      action.y = event.clientY
+      node.scrollTop = action.start
       return
     }
     // Account for a moving origin, e.g. when the parent centers its children.
@@ -193,7 +205,7 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
   }
   function stop(event: PointerEvent<HTMLSpanElement>) {
     if (drag.current?.id !== event.pointerId) return
-    if (event.type === 'pointerup' && drag.current.resize) move(event)
+    if (event.type === 'pointerup') move(event)
     event.currentTarget.removeAttribute('data-dragging')
     drag.current = null
   }

@@ -169,6 +169,73 @@
         border-color: color-mix(in srgb, var(--dk-control-border) 50%, transparent);
         box-shadow: var(--dk-glass-control-shadow);
       }
+      /* A stationary glass well for the editor and framed lists. Never
+         transform the scrollport, its caret or the scrollbar hit targets. */
+      :scope :is(.eu-textarea-frame, .eu-scroll-frame.eu-scroll-fade, .eu-textarea-meter) {
+        --eu-well-scene: var(--eu-glass-environment, var(--dk-surface));
+        --eu-well-glint: light-dark(#ffffff8c, #e4f2ff24);
+        --eu-well-accent: color-mix(in oklab, var(--dk-accent) 86%, var(--eu-well-scene));
+      }
+      :scope .eu-textarea-frame {
+        --eu-grip-ink: color-mix(in oklab, var(--dk-text) 72%, var(--eu-well-scene));
+        border-radius: var(--dk-radius);
+      }
+      :scope .eu-textarea-frame:has(> textarea:enabled):is(:focus-within, :has([data-dragging])) > textarea {
+        background-color: color-mix(in srgb, var(--dk-surface) 49%, transparent);
+      }
+      :scope .eu-textarea-frame:has(> [data-dragging]) > textarea:enabled:not([aria-invalid=true]) {
+        border-color: color-mix(in srgb, var(--eu-well-accent) 62%, transparent);
+      }
+      :scope .eu-textarea-rail > span {
+        background: linear-gradient(to right, var(--eu-well-glint), transparent 65%),
+          color-mix(in srgb, currentColor 92%, transparent);
+        box-shadow: inset 0 1px var(--eu-well-glint);
+      }
+      :scope .eu-textarea-grip svg { filter: drop-shadow(0 -1px var(--eu-well-glint)); }
+      :scope .eu-textarea-meter:not([data-state]) {
+        --eu-meter-ink: var(--dk-accent);
+        color: color-mix(in oklab, var(--dk-text) 80%, var(--eu-well-scene));
+      }
+      :scope .eu-textarea-meter rect:first-child {
+        fill: color-mix(in srgb, var(--dk-surface) 86%, currentColor);
+        opacity: .24;
+      }
+      :scope .eu-scroll-frame.eu-scroll-fade {
+        --eu-scroll-focus: var(--dk-focus);
+        border-color: color-mix(in srgb, var(--dk-control-border) 50%, transparent);
+        background: linear-gradient(150deg, color-mix(in srgb, var(--eu-well-scene) 14%, transparent), transparent 68%),
+          color-mix(in srgb, var(--dk-surface) 32%, transparent);
+        backdrop-filter: blur(var(--dk-glass-control-blur, 4px)) saturate(145%);
+        box-shadow: var(--dk-glass-control-shadow);
+      }
+      :scope .eu-scroll-fade > .eu-scrollbar[data-eu-scroll-grabbed] > .eu-scroll-thumb::after {
+        background: linear-gradient(var(--eu-rail-sheen-direction, to right), var(--eu-well-glint), transparent 62%),
+          var(--eu-well-accent);
+      }
+      /* A non-interactive glint can fade independently of the track's
+         reveal animation and the field's existing keyboard focus halo. */
+      :scope :is(.eu-textarea-frame, .eu-scroll-frame.eu-scroll-fade)::after {
+        content: '';
+        pointer-events: none;
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: inset 0 1px var(--eu-well-glint), inset 0 0 0 1px var(--dk-glass-edge);
+        opacity: 0;
+      }
+      :scope :is(.eu-textarea-frame, .eu-scroll-frame.eu-scroll-fade):is(:focus-within, :has([data-dragging], [data-eu-scroll-grabbed]))::after {
+        opacity: 1;
+      }
+      @media (any-hover: hover) {
+        :scope :is(.eu-textarea-frame:has(textarea:enabled), .eu-scroll-frame.eu-scroll-fade):hover:not(:where([data-eu-touch] *, :focus-within, :has([data-dragging], [data-eu-scroll-grabbed])))::after {
+          opacity: .8;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        :scope:not([data-eu-glass-reduced]) :is(.eu-textarea-frame, .eu-scroll-frame.eu-scroll-fade)::after {
+          transition: opacity var(--dk-fast) ease-out;
+        }
+      }
     }
   }
   .dk-button { font-weight: 420; }

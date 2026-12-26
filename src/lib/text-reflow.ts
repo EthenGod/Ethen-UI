@@ -197,5 +197,10 @@ export function createTextReflow(root: HTMLElement, finished?: () => void) {
     }
     return () => transitions.get(node)?.()
   }
-  return { read, reset, stop, playing: (node: HTMLElement) => transitions.has(node) }
+  function discard(node: HTMLElement) {
+    transitions.get(node)?.()
+    samples.delete(node)
+    previous.delete(node)
+  }
+  return { read, reset, stop, discard, playing: (node: HTMLElement) => transitions.has(node) }
 }

@@ -590,7 +590,7 @@ import '@ethengod/ui/styles.css'
 export function RecentAlbums({ mode }: Pick<ThemeProps, 'mode'> = {}) {
   const albums = ['山野', '海岸', '林间', '风口', '薄雾', '雪线', '云海', '潮汐', '灯塔']
   return <Theme mode={mode}>
-    <ScrollArea label="最近影集" style={{ maxHeight: 148 }}>
+    <ScrollArea label="最近影集" className="eu-scroll-fade" style={{ maxHeight: 148 }}>
       {albums.map(name => <p key={name}>{name}</p>)}
     </ScrollArea>
   </Theme>

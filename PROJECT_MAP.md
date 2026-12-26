@@ -54,7 +54,7 @@
 | src/lib/text-reflow.ts、preview/shell/text-reflow.ts | 阅读示例与多行输入共用的换行测量和文字过渡，展厅独立管理阅读区观察器 |
 | src/components/toast-host.tsx、toast-swipe.ts、toast-history.tsx、toast.tsx、toast.css、src/glass/toast.tsx | 两套通知提供器、共享队列、堆叠交互和可选的只读记录 |
 | src/components/scroll-area.tsx、scroll-area.css | 两套局部滚动区域、方向和滚动条 |
-| src/glass/fields.tsx、collection-material.css | 原生多行输入、字段提示与复选框 |
+| src/glass/fields.tsx、collection-material.css | 原生多行输入、字段提示与复选框。输入框、计数与独立滚动区域的玻璃材质在 `src/glass/adapters.css` |
 | src/glass/tabs.tsx、popover.tsx、src/collections/popup.tsx | 玻璃标签页、编辑浮层与共用的弹层生命周期 |
 | src/components/button.tsx、src/lib/button-actions.ts、src/lib/form-activation.tsx | 默认按钮入口、两套按钮的插槽与松手回调、空格触发表单的处理 |
 | src/components/collection-popover.tsx、src/lib/overlay-input.tsx、overlay-exit.ts、detached-transitions.ts | 浮层的关闭、动画中断、重开、焦点与滚动 |

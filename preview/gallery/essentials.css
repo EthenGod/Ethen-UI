@@ -24,10 +24,7 @@
   --eu-album-row: max(38px, 2.375rem);
   /* Four rows, a half-row hint and the top inset, inside the two borders. */
   block-size: calc(4.5 * var(--eu-album-row) + 6px);
-  border: 1px solid var(--dk-control-border, var(--eu-control-border));
-  border-radius: var(--dk-radius, var(--eu-radius-md));
 }
-.eu-example-scroll .eu-scroll-viewport { border-radius: inherit; }
 .eu-example-scroll ul { margin: 0; list-style: none; padding: 4px 16px; }
 .eu-example-scroll > strong { display: block; margin-block-end: 12px; font-weight: 600; }
 .eu-example-scroll li {

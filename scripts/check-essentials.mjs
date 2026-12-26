@@ -135,17 +135,44 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       assert(Math.abs((await field.boundingBox()).y - fieldY) < 1)
       assert(await digits.evaluate(g => [...g.children].every(n => new DOMMatrixReadOnly(getComputedStyle(n).transform).d === 1)))
     }
+    // Keep local word motion independent of a cascading paragraph.
+    await field.fill('午后退潮，浅滩露出一条白色的沙脊。\n' + 'a'.repeat(91))
+    const mixed = await field.evaluate(async node => {
+      const frame = node.parentElement
+      const paint = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      node.setSelectionRange(0, 0)
+      node.scrollTop = 0
+      await paint()
+      let slide = false, fade = false, fragmented = false
+      const watch = new MutationObserver(() => {
+        const blocks = frame.querySelectorAll('.eu-textarea-flow > span > span')
+        slide ||= !!blocks[0]?.querySelector('.eu-reflow-in')
+        fade ||= !!blocks[1]?.querySelector('.eu-reflow-previous')
+        fragmented ||= !!blocks[1]?.querySelector('i')
+      })
+      watch.observe(frame, { childList: true, subtree: true })
+      node.style.width = '170px'
+      await paint()
+      node.style.removeProperty('width')
+      await paint()
+      watch.disconnect()
+      return [slide, fade, fragmented]
+    })
+    assert.deepEqual(mixed, [!touch && wrap[3], !touch, false])
+    await expect(card('notes').locator('.eu-textarea-flow')).toHaveCount(0)
     // Continuous, unbroken text used to move off the end as the box
     // narrowed. Exercise the middle and the end including reduced motion.
     await field.fill('a'.repeat(1080))
     const long = await field.evaluate(async node => {
       const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       const range = () => node.scrollHeight - node.clientHeight
-      let mirrors = 0, moving = false, error = 0
-      const watch = new MutationObserver(records => {
-        for (const r of records) for (const n of r.addedNodes) if (n.classList?.contains('eu-textarea-flow')) mirrors++
+      let snapshots = 0, fragments = 0, error = 0
+      const watch = new MutationObserver(() => {
+        const frame = node.parentElement
+        snapshots = Math.max(snapshots, frame.querySelectorAll('.eu-reflow-previous').length)
+        fragments = Math.max(fragments, frame.querySelectorAll('.eu-textarea-flow i').length)
       })
-      watch.observe(node.parentElement, { childList: true })
+      watch.observe(node.parentElement, { childList: true, subtree: true })
       for (const place of [1, .45]) {
         node.scrollTop = Math.round(range() * place)
         await frame()
@@ -154,18 +181,17 @@ export async function checkEssentials(browser, base, skin, touch = false) {
           node.style.width = w ? w + 'px' : ''
           await frame()
           error = Math.max(error, Math.abs(fraction * range() - node.scrollTop))
-          moving ||= node.getAnimations().some(a => a.id === 'eu-textarea-wrap')
         }
       }
       watch.disconnect()
-      return { mirrors, error, moving, length: node.textLength }
+      return { snapshots, fragments, error, length: node.textLength }
     })
-    assert.equal(long.mirrors, 0)
+    assert.equal(long.fragments, 0)
+    assert.equal(long.snapshots, touch ? 0 : 1)
     assert.equal(long.length, 1080)
     assert(long.error <= 1, JSON.stringify(long))
-    assert.equal(long.moving, !touch)
     await field.fill('长文本\n'.repeat(20))
-    assert.equal(await field.evaluate(el => el.getAnimations().some(a => a.id === 'eu-textarea-wrap')), false)
+    await expect(card('notes').locator('.eu-textarea-flow')).toHaveCount(0)
     await expect(rail).toHaveAttribute('data-overflow')
     await expect(field).toHaveCSS('scrollbar-width', 'none')
     await expect(field).toHaveCSS('padding-inline-start', '16px')
@@ -186,6 +212,9 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     await expect(rail.locator('span')).toHaveCSS('width', '3px')
     await field.evaluate(el => { el.scrollTop = 0 })
     await expect(rail.locator('span')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
+    // WebKit can reveal the caret underneath the sticky gallery header
+    // after the resize-mode buttons move focus. Aim at the visible rail.
+    await center(field)
     const track = await rail.boundingBox()
     const trackX = track.x + track.width / 2
     const trackY = track.y + track.height - 4
@@ -200,6 +229,36 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     }
     await expect.poll(() => field.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
     await expect(rail.locator('span')).not.toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
+    if (!touch) {
+      // Grab the edge of a nearly full thumb. A reversal after dragging
+      // past the bottom must move up immediately, without a dead zone.
+      await field.fill('a'.repeat(91))
+      await center(field)
+      await field.evaluate(el => { el.scrollTop = el.scrollHeight })
+      const pos = () => field.evaluate(el => el.scrollTop)
+      const max = await field.evaluate(el => el.scrollHeight - el.clientHeight)
+      assert(max > 0)
+      const handle = rail.locator('span')
+      await expect.poll(() => handle.evaluate(t =>
+        Math.abs(t.parentElement.getBoundingClientRect().bottom - t.getBoundingClientRect().bottom))).toBeLessThan(1)
+      const t = await handle.boundingBox()
+      const arc = await grip.locator('svg').boundingBox()
+      assert(Math.abs(t.x + t.width / 2 - (arc.x + arc.width * 12.5 / 16)) < .6)
+      const x = t.x - 5, y = t.y + t.height - 3
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      assert.equal(await pos(), max)
+      await page.mouse.move(x, y + 24)
+      await page.mouse.move(x, y + 20)
+      await expect.poll(pos).toBeLessThan(max)
+      await page.mouse.up()
+      await field.evaluate(el => { el.scrollTop = el.scrollHeight })
+      await grip.hover()
+      const pageY = await page.evaluate(() => scrollY)
+      await page.mouse.wheel(0, -60)
+      await expect.poll(pos).toBe(0)
+      assert.equal(await page.evaluate(() => scrollY), pageY)
+    }
     await field.fill('海岸\n退潮')
     await expect(field).toHaveValue('海岸\n退潮')
     await expect(field).toHaveAccessibleDescription('还可输入 75 个字')
@@ -294,12 +353,19 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     await region.press('End')
     await expect.poll(() => region.evaluate(el => el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 1)).toBe(true)
     await expect(region).not.toHaveAttribute('data-overflow-y-end')
+    const clearance = edge => region.evaluate((el, edge) => {
+      const rail = el.parentElement.querySelector('.eu-scrollbar[data-orientation="vertical"]')
+      const thumb = rail.firstElementChild.getBoundingClientRect()
+      return Math.abs(rail.getBoundingClientRect()[edge] - thumb[edge])
+    }, edge)
+    await expect.poll(async () => Math.abs(await clearance('bottom') - 2)).toBeLessThan(1)
     if (fades) {
       await expect.poll(mask).not.toBe(inMiddle)
       assert.notEqual(await mask(), atTop)
     }
     await region.press('Home')
     await expect.poll(() => region.evaluate(el => el.scrollTop)).toBe(0)
+    await expect.poll(async () => Math.abs(await clearance('top') - 2)).toBeLessThan(1)
     if (fades) await expect.poll(mask).toBe(atTop)
     assert.equal(await page.evaluate(() => scrollY), before)
 

@@ -69,6 +69,11 @@
     & > .eu-scroll-viewport[tabindex="0"]:focus-visible { outline: none; }
   }
 }
+.eu-scroll-frame.eu-scroll-fade {
+  border: 1px solid var(--dk-control-border, var(--eu-control-border));
+  border-radius: var(--dk-radius, var(--eu-radius-md));
+}
+.eu-scroll-fade > .eu-scroll-viewport { border-radius: inherit; }
 .eu-scroll-code .eu-scroll-viewport { white-space: pre; overflow-wrap: normal; }
 /* The rail uses the code block's existing bottom inset. Its hit area stays
    still for max-height blocks and for single long lines with intrinsic height. */
@@ -155,6 +160,9 @@
 }
 .eu-scrollbar[data-orientation="vertical"] { inline-size: var(--dk-rail-width); }
 .eu-scrollbar[data-orientation="horizontal"] { block-size: var(--dk-rail-width); }
+/* Base UI subtracts padding when calculating travel. Leave both rounded
+   caps inside the clip even with fractional offsets or a zoomed ancestor. */
+.eu-scroll-fade > .eu-scrollbar[data-orientation="vertical"] { padding-block: 2px; }
 .eu-scrollbar:is([data-orientation="vertical"][data-has-overflow-y], [data-orientation="horizontal"][data-has-overflow-x]) {
   opacity: var(--dk-rest-opacity);
   visibility: visible;

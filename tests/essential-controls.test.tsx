@@ -55,6 +55,30 @@ for (const glass of [false, true]) describe(glass ? 'glass text limit' : 'defaul
     expect(meter).not.toHaveAttribute('data-state')
   })
 
+  it('keeps decimal places and the meter mounted when crossing four digits and resetting', async () => {
+    render(<form aria-label="草稿">{glass
+      ? <GlassTheme effects={false}><GlassTextArea label="说明" characterLimit={1000} /></GlassTheme>
+      : <Theme><TextField><Label>说明</Label><TextArea characterLimit={1000} /></TextField></Theme>}
+    </form>)
+    const input = screen.getByRole('textbox')
+    const svg = document.querySelector<SVGSVGElement>('.eu-textarea-meter svg')!
+    const units = svg.querySelector('text:last-child')
+    const track = svg.querySelector('rect')!
+    expect(svg.style.width).toBe('44px')
+    expect(track).toHaveAttribute('rx', '9')
+    for (const length of [1, 900, 901, 2000, 11000, 1999]) {
+      fireEvent.input(input, { target: { value: '海'.repeat(length) } })
+      const count = Math.abs(length - 1000)
+      expect(svg).toHaveTextContent(String(count))
+      expect(svg.style.width).toBe(count < 1000 ? '32px' : count < 10000 ? '44px' : '52px')
+      expect(track).toHaveAttribute('rx', count < 1000 ? '14' : '9')
+      expect(svg.querySelector('text:last-child')).toBe(units)
+    }
+    await act(async () => screen.getByRole<HTMLFormElement>('form').reset())
+    expect(svg.style.width).toBe('44px')
+    expect(input).toHaveAccessibleDescription('还可输入 1000 个字')
+  })
+
   it('shows warning-only counts from the last 10% and preserves the field hint', async () => {
     const user = userEvent.setup()
     const props = { characterLimit: 10, counterMode: 'warning', resize: 'none', 'aria-describedby': 'extra' } as const

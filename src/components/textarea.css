@@ -18,10 +18,11 @@
   color: var(--eu-glass-secondary-text, var(--eu-nav-muted));
   white-space: nowrap;
 }
-.eu-textarea-meter svg { display: block; min-width: 32px; aspect-ratio: 1; }
-.eu-textarea-meter circle:first-child { opacity: .2; }
-.eu-textarea-meter circle + circle { color: var(--eu-meter-ink); }
-.eu-textarea-meter:has(circle[stroke-dashoffset="100"]) circle + circle { opacity: 0; }
+.eu-textarea-meter svg { display: block; height: 32px; }
+.eu-textarea-meter rect { width: calc(100% - 4px); }
+.eu-textarea-meter rect:first-child { opacity: .2; }
+.eu-textarea-meter rect + rect { color: var(--eu-meter-ink); }
+.eu-meter-digits { transform: translate(50%, 50%); transform-box: view-box; }
 .eu-textarea-meter[data-state] { --eu-meter-ink: currentColor; }
 .eu-textarea-meter[data-state=low] { color: light-dark(#906300, #ffce59); }
 .eu-textarea-meter[data-state=full] { color: var(--eu-glass-error, var(--eu-field-error)); }
@@ -45,9 +46,27 @@
   min-inline-size: 0;
   resize: none;
   scrollbar-width: none;
-  padding-inline-end: 18px;
+  /* Keep a stable text column when the grip or thumb appears. */
+  padding-inline: 16px;
 }
 .eu-textarea-frame > textarea::-webkit-scrollbar { display: none; }
+.eu-textarea-frame:has(> .eu-textarea-flow) > textarea {
+  -webkit-text-fill-color: transparent;
+  caret-color: currentColor;
+}
+.eu-textarea-flow {
+  position: absolute;
+  overflow: clip;
+  pointer-events: none;
+  user-select: none;
+  & > span { position: absolute; }
+  /* WebKit skips custom highlights in inert or unselectable text.
+     The clipped layer remains aria-hidden and ignores pointer events. */
+  & .eu-reflow-text { display: block; -webkit-user-select: text; user-select: text; }
+  & .eu-reflow-text::highlight(eu-reflow-moving) { color: transparent; }
+  & i { position: absolute; font: inherit; white-space: pre; }
+  & i::before { content: attr(data-copy); }
+}
 .eu-textarea-grip, .eu-textarea-rail {
   position: absolute;
   inset-inline-end: 1px;
@@ -68,16 +87,20 @@
 .eu-textarea-frame[data-resize=horizontal] .eu-textarea-grip { cursor: ew-resize; }
 .eu-textarea-frame[data-resize=both] .eu-textarea-grip { cursor: nwse-resize; }
 .eu-textarea-frame[data-resize=both]:dir(rtl) .eu-textarea-grip { cursor: nesw-resize; }
-.eu-textarea-frame[data-resize=none] .eu-textarea-rail { inset-block-end: 7px; }
 .eu-textarea-grip svg { pointer-events: none; }
 .eu-textarea-grip:dir(rtl) svg { scale: -1 1; }
 .eu-textarea-frame > textarea:disabled ~ .eu-textarea-grip { display: none; }
 .eu-textarea-rail {
-  inset-block: 7px 21px;
+  inset-block: 7px;
   width: 13px;
   pointer-events: none;
 }
-.eu-textarea-rail[data-overflow] { pointer-events: auto; opacity: .68; }
+.eu-textarea-frame:has(> .eu-textarea-grip) .eu-textarea-rail { inset-block-end: 21px; }
+.eu-textarea-frame > textarea:focus ~ .eu-textarea-rail[data-overflow] {
+  pointer-events: auto;
+  opacity: var(--eu-rail-strength, .55);
+}
+.eu-textarea-rail[data-scrolling] { --eu-rail-strength: .86; }
 .eu-textarea-rail > span {
   display: block;
   margin-inline: auto;
@@ -89,16 +112,18 @@
 @media (any-hover: hover) {
   .eu-textarea-frame:hover .eu-textarea-grip { opacity: .72; }
   .eu-textarea-frame .eu-textarea-grip:hover { color: var(--eu-nav-tint); opacity: 1; }
-  .eu-textarea-rail[data-overflow]:hover { opacity: 1; }
+  .eu-textarea-rail[data-overflow]:hover { --eu-rail-strength: 1; color: var(--eu-nav-text, var(--eu-grip-ink)); }
 }
 .eu-textarea-frame .eu-textarea-grip[data-dragging] { color: var(--eu-nav-tint); opacity: 1; }
-.eu-textarea-rail[data-dragging] { opacity: 1; }
+.eu-textarea-rail[data-overflow][data-dragging] { --eu-rail-strength: 1; color: var(--eu-nav-tint); }
 .eu-textarea-frame:has(.eu-textarea-grip[data-dragging]) textarea { border-color: var(--eu-nav-tint); }
 @media (prefers-reduced-motion: no-preference) {
   :is(.eu-textarea-meter, .eu-textarea-frame):not(:where([data-reduce-motion=true] *, [data-eu-glass-reduced=true] *)) {
     transition: color 160ms ease-out, opacity 160ms ease-out;
     --eu-meter-motion: 170ms cubic-bezier(.2,.7,.25,1);
-    & circle + circle { transition: stroke-dashoffset var(--eu-meter-motion), opacity 120ms ease-out, color 150ms ease-out; }
+    & > svg { transition: width var(--eu-meter-motion); }
+    & rect { transition: rx var(--eu-meter-motion), stroke-dasharray var(--eu-meter-motion),
+      stroke-dashoffset var(--eu-meter-motion), opacity 120ms ease-out, color 150ms ease-out; }
     & .eu-meter-digits text {
       transition: transform var(--eu-meter-motion), translate var(--eu-meter-motion), opacity var(--eu-meter-motion);
       /* Leave room for the old units place while the new leading digit enters. */
@@ -113,11 +138,10 @@
     & :is(.eu-textarea-grip, .eu-textarea-rail) { transition: opacity 160ms ease-out, color 160ms ease-out; }
     & .eu-textarea-grip svg { transition: transform 200ms cubic-bezier(.2,.75,.25,1); }
     & .eu-textarea-grip:is(:hover, [data-dragging]) svg { transform: scale(1.14); }
-    & .eu-textarea-rail > span { transition: width 160ms ease-out; }
-    & .eu-textarea-rail:is(:hover, [data-dragging]) > span { width: 6px; }
+    & .eu-textarea-rail:is(:hover, [data-scrolling], [data-dragging]) { transition-duration: 90ms; }
   }
 }
 @media (forced-colors: active) {
   .eu-textarea-rail > span { background: CanvasText; }
-  .eu-textarea-meter circle + circle { stroke: Highlight; }
+  .eu-textarea-meter rect + rect { stroke: Highlight; }
 }

@@ -30,6 +30,27 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     const meter = card('notes').locator('.eu-textarea-meter')
     const grip = card('notes').locator('.eu-textarea-grip')
     const rail = card('notes').locator('.eu-textarea-rail')
+    // Observe an actual line break, even if its short animation finishes
+    // before the next Playwright command. No write to the native value.
+    const wrap = await field.evaluate(async node => {
+      const frame = node.parentElement
+      const paint = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      await paint()
+      let animated = false
+      const observer = new MutationObserver(() => {
+        if (frame.querySelector('.eu-textarea-flow .eu-reflow-in')) animated = true
+      })
+      observer.observe(frame, { subtree: true, childList: true })
+      node.setSelectionRange(4, 4)
+      node.style.width = '155px'
+      await paint()
+      node.style.removeProperty('width')
+      await paint()
+      observer.disconnect()
+      return [animated, node.selectionStart, node.selectionEnd, !!(CSS.highlights && window.Highlight && Intl.Segmenter)]
+    })
+    assert.deepEqual(wrap.slice(0, 3), [!touch && wrap[3], 4, 4])
+    await expect(card('notes').locator('.eu-textarea-flow')).toHaveCount(0)
     if (!touch) {
       await page.mouse.move(2, 2)
       await expect(grip).toHaveCSS('opacity', '0')
@@ -89,24 +110,49 @@ export async function checkEssentials(browser, base, skin, touch = false) {
         Math.abs(tens - 8.43 / 2 + ones + 7.48 / 2 + .38) < .1
     })).toBe(true)
     if (!touch) {
-      const [arc, slot] = await meter.evaluate(el => ['circle + circle', 'text'].map(selector => {
+      const [arc, slot] = await meter.evaluate(el => ['rect + rect', 'text'].map(selector => {
         const style = getComputedStyle(el.querySelector(selector))
         return [style.transitionDuration.split(',')[0], style.transitionTimingFunction.split('),')[0]]
       }))
       assert.notEqual(arc[0], '0s')
       assert.deepEqual(arc, slot)
     }
+    const svg = meter.locator('svg')
+    const fieldY = (await field.boundingBox()).y
+    for (const [count, width] of [[99, 32], [100, 32], [999, 32], [1000, 44], [10000, 52], [999, 32]]) {
+      await field.fill('岸'.repeat(80 + count))
+      await expect(digits).toHaveText(String(count))
+      await expect(svg).toHaveCSS('width', width + 'px')
+      await expect(svg).toHaveCSS('height', '32px')
+      assert(Math.abs((await field.boundingBox()).y - fieldY) < 1)
+      assert(await digits.evaluate(g => [...g.children].every(n => new DOMMatrixReadOnly(getComputedStyle(n).transform).d === 1)))
+    }
     await field.fill('长文本\n'.repeat(20))
     await expect(rail).toHaveAttribute('data-overflow')
     await expect(field).toHaveCSS('scrollbar-width', 'none')
-    assert(await field.evaluate(el => parseFloat(getComputedStyle(el).paddingInlineEnd)) >= 18)
+    await expect(field).toHaveCSS('padding-inline-start', '16px')
+    await expect(field).toHaveCSS('padding-inline-end', '16px')
+    await field.blur()
+    await expect(rail).toHaveCSS('opacity', '0')
+    await expect(rail).toHaveCSS('pointer-events', 'none')
+    const short = (await rail.boundingBox()).height
+    for (const name of ['自由调整', '仅调高度', '仅调宽度']) await press(button(card('notes'), name))
+    await expect(grip).toHaveCount(0)
+    assert.equal((await rail.boundingBox()).height, short + 14)
+    await press(button(card('notes'), '固定尺寸'))
+    await field.focus()
+    await expect(rail).toHaveCSS('pointer-events', 'auto')
+    await expect(rail.locator('span')).toHaveCSS('width', '5px')
     await field.evaluate(el => { el.scrollTop = 0 })
+    await expect(rail.locator('span')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
     const track = await rail.boundingBox()
     const trackX = track.x + track.width / 2
     const trackY = track.y + track.height - 4
     if (touch) await page.touchscreen.tap(trackX, trackY)
     else {
       await page.mouse.move(trackX, track.y + 5)
+      await expect(rail).toHaveCSS('opacity', '1')
+      await expect(rail.locator('span')).toHaveCSS('width', '5px')
       await page.mouse.down()
       await page.mouse.move(trackX, trackY, { steps: 8 })
       await page.mouse.up()

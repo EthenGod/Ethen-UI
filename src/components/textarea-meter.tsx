@@ -16,16 +16,18 @@ function units(value: Field['value']) {
 
 // Anchor each decimal place independently. Retained places can move
 // horizontally on a width change without restarting their fade.
-function MeterDigits({ digits, center }: { digits: string; center: number }) {
-  const scale = digits.length > 2 ? 12 / 14 : 1
+function MeterDigits({ digits }: { digits: string }) {
+  // Keep the exact baseline while crossing 99. Scaling the block axis makes
+  // the rasterized baseline jump by a pixel when the transition settles.
+  const scale = digits.length > 2 ? .88 : 1
   const widths = Array.from(digits, meterAdvance)
   let edge = digitShift(digits, 'bold') * 14 - widths.reduce((sum, width) => sum + width, 0) / 2
   return <g className="eu-meter-digits" fill="currentColor" stroke="none" direction="ltr" textAnchor="middle"
-    fontSize="14" transform={`translate(${center} ${center})`}>
+    fontSize="14">
     {widths.map((width, index) => {
       const x = (edge + width / 2) * scale
       edge += width
-      return <text key={digits.length - index} y="5" style={{ transform: `translateX(${x}px) scale(${scale})` }}>
+      return <text key={digits.length - index} y="5" style={{ transform: `translateX(${x}px) scaleX(${scale})` }}>
         <tspan key={digits[index]}>{digits[index]}</tspan>
       </text>
     })}
@@ -60,20 +62,25 @@ export function useTextAreaMeter({ value, defaultValue, maxLength, ref, 'aria-de
   const ratio = maxLength ? Math.max(0, left / maxLength) : 0
   const hint = left < 0 ? '已超出 ' + -left + ' 个字' : '还可输入 ' + left + ' 个字'
   const digits = String(Math.abs(left))
-  const diameter = 32 + Math.max(0, digits.length - 3) * 8
-  const center = diameter / 2
+  const wide = digits.length > 3
+  const width = wide ? 44 + 8 * (digits.length - 4) : 32
+  const radius = wide ? 9 : 14
+  // SVG rectangles start at the top left tangent. Move the dash origin
+  // to the middle of the top edge so the progress always starts at noon.
+  const straight = width - 4 - 2 * radius
+  const perimeter = 2 * (straight + 28 - 2 * radius + Math.PI * radius)
+  const start = -50 * straight / perimeter
   const muted = counterMode === 'warning' && ratio > .1
   return {
     ref: inputRef, local,
     description: muted ? description : [description, id].filter(Boolean).join(' '),
     meter: <span id={id} className="eu-textarea-meter" aria-hidden={muted || undefined} data-state={left <= 0 ? 'full' : ratio <= .1 ? 'low' : undefined} title={hint}>
       {/* The ring and text share one origin, even at fractional grid positions. */}
-      <svg aria-hidden="true" viewBox={`0 0 ${diameter} ${diameter}`} fill="none" stroke="currentColor"
-        strokeWidth="2.4" style={{ width: diameter / 12 + 'em' }}>
-        <circle cx={center} cy={center} r={center - 2} />
-        <circle cx={center} cy={center} r={center - 2} transform={`rotate(-90 ${center} ${center})`} strokeLinecap="round"
-          pathLength="100" strokeDasharray="100" strokeDashoffset={100 * ratio} />
-        <MeterDigits digits={digits} center={center} />
+      <svg aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" style={{ width }}>
+        <rect x="2" y="2" height="28" rx={radius} />
+        <rect x="2" y="2" height="28" rx={radius} strokeLinecap="round" pathLength="100"
+          strokeDasharray={`${100 * (1 - ratio)} ${100 * ratio}`} strokeDashoffset={start} opacity={ratio === 1 ? 0 : 1} />
+        <MeterDigits digits={digits} />
       </svg>
       <span className="eu-meter-description">{hint}</span>
     </span>,

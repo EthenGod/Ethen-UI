@@ -50,7 +50,8 @@
 | scripts/performance/check-overlay-retention.mjs | 展厅菜单与日期弹层反复开关、风格切换后的节点和监听器计数 |
 | scripts/performance/check-replacement.mjs、replace-fixture.tsx | 消费项目在勾选、悬停、按下途中换页，检查卸载控件是否仍被引用 |
 | scripts/check-essentials.mjs、scripts/check-installed-controls.mjs | 两套展厅与独立安装后的表单、通知、浮层和滚动复验 |
-| src/components/textarea.tsx、textarea-meter.tsx、textarea-frame.tsx、textarea.css | 默认多行输入和两套风格共享的计数环、细滚动条与调整柄 |
+| src/components/textarea.tsx、textarea-meter.tsx、textarea-frame.tsx、textarea-reflow.ts、textarea.css | 默认多行输入和两套风格共享的计数、短文本换行、细滚动条与调整柄 |
+| src/lib/text-reflow.ts、preview/shell/text-reflow.ts | 阅读示例与多行输入共用的换行测量和文字过渡，展厅独立管理阅读区观察器 |
 | src/components/toast-host.tsx、toast-swipe.ts、toast-history.tsx、toast.tsx、toast.css、src/glass/toast.tsx | 两套通知提供器、共享队列、堆叠交互和可选的只读记录 |
 | src/components/scroll-area.tsx、scroll-area.css | 两套局部滚动区域、方向和滚动条 |
 | src/glass/fields.tsx、collection-material.css | 原生多行输入、字段提示与复选框 |

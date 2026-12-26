@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useLayoutEffect, useRef, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
+import { useTextAreaReflow } from './textarea-reflow.js'
 
 export type ResizeMode = 'vertical' | 'horizontal' | 'both' | 'none'
 type Drag = {
@@ -36,6 +37,7 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
   value: unknown
   children: ReactNode
 }) {
+  useTextAreaReflow(input, value)
   const horizontal = resize === 'horizontal' || resize === 'both'
   const vertical = resize === 'vertical' || resize === 'both'
   const rail = useRef<HTMLSpanElement>(null)
@@ -66,17 +68,47 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
     const node = input.current!
     const box = sizingBox(node)
     const form = node.form
+    const track = rail.current!
+    let timer: ReturnType<typeof setTimeout> | undefined
+    function idle() {
+      clearTimeout(timer)
+      track.removeAttribute('data-scrolling')
+    }
+    function scroll() {
+      measure()
+      if (!node.matches(':focus') || !track.hasAttribute('data-overflow')) return
+      track.setAttribute('data-scrolling', '')
+      clearTimeout(timer)
+      timer = setTimeout(idle, 360)
+    }
+    // The custom rail sits beside the native scrollport. Keep the wheel
+    // working over the thumb, letting the page take over at either end.
+    function wheel(event: WheelEvent) {
+      if (!event.deltaY || event.ctrlKey || !event.cancelable) return
+      const unit = event.deltaMode === 1 ? parseFloat(getComputedStyle(node).lineHeight) || 16 :
+        event.deltaMode === 2 ? node.clientHeight : 1
+      const before = node.scrollTop
+      node.scrollTop += event.deltaY * unit
+      if (node.scrollTop !== before) event.preventDefault()
+    }
     const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : undefined
     resize?.observe(node)
     const reset = () => queueMicrotask(measure)
-    node.addEventListener('scroll', measure, { passive: true })
+    node.addEventListener('scroll', scroll, { passive: true })
+    node.addEventListener('focus', measure)
+    node.addEventListener('blur', idle)
+    track.addEventListener('wheel', wheel, { passive: false })
     node.addEventListener('input', measure)
     form?.addEventListener('reset', reset)
     node.ownerDocument.fonts?.addEventListener('loadingdone', measure)
     return () => {
       resize?.disconnect()
       resetWidth(box)
-      node.removeEventListener('scroll', measure)
+      idle()
+      node.removeEventListener('scroll', scroll)
+      node.removeEventListener('focus', measure)
+      node.removeEventListener('blur', idle)
+      track.removeEventListener('wheel', wheel)
       node.removeEventListener('input', measure)
       form?.removeEventListener('reset', reset)
       node.ownerDocument.fonts?.removeEventListener('loadingdone', measure)
@@ -88,7 +120,7 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
     const node = input.current!
     const control = event.currentTarget
     const resizing = control !== rail.current
-    if (resizing && (node.disabled || resize === 'none')) return
+    if (node.disabled || (resizing ? resize === 'none' : !node.matches(':focus'))) return
     const box = node.getBoundingClientRect()
     const factor = node.offsetHeight / box.height
     let start = node.offsetHeight

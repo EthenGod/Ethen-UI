@@ -1,7 +1,9 @@
 'use client'
 
-import { cloneElement, useLayoutEffect, useRef, type ReactElement, type ReactNode } from 'react'
+import { cloneElement, createContext, memo, useContext, useLayoutEffect, useRef, type ReactElement, type ReactNode } from 'react'
+import { Collection } from 'react-aria-components/Collection'
 import { Menu, MenuItem, MenuTrigger } from 'react-aria-components/Menu'
+import { useEffectEvent } from '@react-aria/utils'
 import { useMenuPress } from './menu-press.js'
 import { CollectionPopup, usePopupVisibility } from './popup.js'
 
@@ -26,15 +28,53 @@ export interface ActionMenuProps extends Actions {
   onOpenChange?: (open: boolean) => void
 }
 
-function Commands({ label, items, onAction, close, exiting }: Actions & { close?: () => void; exiting: boolean }) {
-  // The action may immediately change its own label. Keep the outgoing command
-  // visible until the popup closes, without delaying the action itself.
+// Keep an open menu's trigger and collection independent. Input updates
+// can recreate either without changing the other or its focus scope.
+const MenuContent = createContext<{ items: readonly ActionItem[]; trigger?: ReactElement }>({ items: [] })
+
+function CommandItems({ exiting, follow }: { exiting: boolean; follow: (row: HTMLElement) => void }) {
+  const { items } = useContext(MenuContent)
+  // React Aria caches a dynamic item by identity. Snapshot the rendered
+  // fields so an in-place rename invalidates only that item. Hold the last
+  // committed commands during exit, even if acting changes their labels.
+  const visible = useRef<readonly ActionItem[]>([])
+  const commands = exiting ? visible.current : items.map(({ id, label, icon, isDisabled, destructive }, i) => {
+    const prior = visible.current[i]
+    return prior && prior.id === id && prior.label === label && Object.is(prior.icon, icon) &&
+      prior.isDisabled === isDisabled && prior.destructive === destructive
+      ? prior : { id, label, icon, isDisabled, destructive }
+  })
+  useLayoutEffect(() => { visible.current = commands }, [commands])
+  const hasIcons = commands.some(item => item.icon != null)
+  // A cached item must still see the current closing state. Do not
+  // invalidate the whole collection just to suppress input during exit.
+  const onFocus = useEffectEvent((event: React.FocusEvent<Element>) => {
+    if (!exiting && event.currentTarget instanceof HTMLElement) follow(event.currentTarget)
+  })
+  const onPointerMove = useEffectEvent((event: React.PointerEvent<HTMLElement>) => {
+    // A keyboard move can leave the pointer inside the previous item.
+    // HoverStart won't fire again until it leaves and re-enters.
+    const el = event.currentTarget
+    if (!exiting && event.pointerType === 'mouse' && el.ownerDocument.activeElement !== el) {
+      el.focus({ preventScroll: true })
+    }
+  })
+  return <Collection items={commands} dependencies={[hasIcons, onFocus, onPointerMove]}>
+    {item => <MenuItem id={item.id} textValue={item.label}
+      onFocus={onFocus} onPointerMove={item.isDisabled ? undefined : onPointerMove}
+      className="eu-command" isDisabled={item.isDisabled} data-destructive={item.destructive || undefined}>
+      <span className="eu-command-content">
+        {hasIcons && <span aria-hidden="true">{item.icon}</span>}<span>{item.label}</span>
+      </span>
+    </MenuItem>}
+  </Collection>
+}
+
+type CommandProps = Pick<Actions, 'label' | 'onAction'>
+const Commands = memo(function Commands({ label, onAction, close, exiting }:
+  CommandProps & { close?: () => void; exiting: boolean }) {
   const menu = useRef<HTMLDivElement>(null)
   const { follow, cancelRelease } = useMenuPress(menu, exiting)
-  const visible = useRef(items)
-  useLayoutEffect(() => { if (!exiting) visible.current = items }, [exiting, items])
-  const commands = exiting ? visible.current : items
-  const hasIcons = commands.some(item => item.icon != null)
   return <Menu ref={menu} aria-label={label} className="eu-commands" autoFocus={close ? 'first' : undefined}
     onClose={close} onAction={key => {
       // Let React Aria finish its press lifecycle even when a mouse re-enters
@@ -46,25 +86,9 @@ function Commands({ label, items, onAction, close, exiting }: Actions & { close?
       close?.()
       onAction(String(key))
     }}>
-    {commands.map(item => <MenuItem key={item.id} id={item.id} textValue={item.label}
-      onFocus={event => {
-        if (!exiting && event.currentTarget instanceof HTMLElement) follow(event.currentTarget)
-      }}
-      onPointerMove={event => {
-        // A keyboard move can leave the pointer inside the previous item.
-        // HoverStart won't fire again until it leaves and re-enters.
-        const el = event.currentTarget
-        if (!exiting && !item.isDisabled && event.pointerType === 'mouse' && el.ownerDocument.activeElement !== el) {
-          el.focus({ preventScroll: true })
-        }
-      }}
-      className="eu-command" isDisabled={item.isDisabled} data-destructive={item.destructive || undefined}>
-      <span className="eu-command-content">
-        {hasIcons && <span aria-hidden="true">{item.icon}</span>}<span>{item.label}</span>
-      </span>
-    </MenuItem>)}
+    <CommandItems exiting={exiting} follow={follow} />
   </Menu>
-}
+})
 
 // A default Button moves while React Aria measures the list. Its temporary
 // press pose must not resize a tall menu inside its own ResizeObserver.
@@ -86,15 +110,27 @@ function buttonAnchor(target: Element) {
   return new win.DOMRect(box.left + (box.width - width) / 2, snap(top), width, snap(top + height) - snap(top))
 }
 
-export function ActionMenu({ trigger, isOpen, onOpenChange, ...actions }: ActionMenuProps) {
-  const hasItems = actions.items.length > 0
-  const [open, change] = usePopupVisibility(hasItems, isOpen, onOpenChange)
+function Opener() { return useContext(MenuContent).trigger }
+
+const MenuAnchor = memo(function MenuAnchor({ open, change, ...actions }: CommandProps & {
+  open: boolean; change: (value: boolean) => void
+}) {
   return <MenuTrigger isOpen={open} onOpenChange={change}>
-    {hasItems ? trigger : cloneElement(trigger as ReactElement<React.AriaAttributes>, { 'aria-disabled': true })}
+    <Opener />
     <CollectionPopup placement="bottom end" getTargetRect={buttonAnchor}>
       {exiting => <Commands {...actions} exiting={exiting} />}
     </CollectionPopup>
   </MenuTrigger>
+})
+
+export function ActionMenu({ trigger, isOpen, onOpenChange, items, label, onAction }: ActionMenuProps) {
+  const hasItems = items.length > 0
+  const [open, change] = usePopupVisibility(hasItems, isOpen, onOpenChange)
+  const invoke = useEffectEvent(onAction)
+  const button = hasItems ? trigger : cloneElement(trigger as ReactElement<React.AriaAttributes>, { 'aria-disabled': true })
+  return <MenuContent.Provider value={{ trigger: button, items }}>
+    <MenuAnchor open={open} change={change} label={label} onAction={invoke} />
+  </MenuContent.Provider>
 }
 
 export interface ContextMenuProps extends Actions {
@@ -107,6 +143,8 @@ export function ContextMenu({ children, className = '', ...actions }: ContextMen
   const anchor = useRef<HTMLSpanElement>(null)
   const hasItems = actions.items.length > 0
   const [open, setOpen] = usePopupVisibility(hasItems)
+  const invoke = useEffectEvent(actions.onAction)
+  const close = useEffectEvent(() => setOpen(false))
   function show(target: HTMLDivElement, x?: number, y?: number) {
     target.focus({ preventScroll: true })
     const point = anchor.current!
@@ -142,8 +180,10 @@ export function ContextMenu({ children, className = '', ...actions }: ContextMen
     }}>
     {children}
     <span ref={anchor} aria-hidden="true" className="eu-context-point" />
-    <CollectionPopup triggerRef={anchor} offset={2} isOpen={open} onOpenChange={setOpen} aria-label={actions.label}>
-      {exiting => <Commands {...actions} exiting={exiting} close={() => setOpen(false)} />}
-    </CollectionPopup>
+    <MenuContent.Provider value={{ items: actions.items }}>
+      <CollectionPopup triggerRef={anchor} offset={2} isOpen={open} onOpenChange={setOpen} aria-label={actions.label}>
+        {exiting => <Commands label={actions.label} onAction={invoke} exiting={exiting} close={close} />}
+      </CollectionPopup>
+    </MenuContent.Provider>
   </div>
 }

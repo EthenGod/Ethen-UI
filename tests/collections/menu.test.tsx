@@ -136,6 +136,87 @@ for (const [name, Menu, Trigger, Context] of [
     await waitFor(() => expect(screen.getByRole('button')).toHaveFocus())
   })
 
+  it.each(['trigger', 'context'])('keeps the active %s command live across background refreshes', async type => {
+    const user = userEvent.setup()
+    const old = vi.fn(), current = vi.fn()
+    const items = [{ id: 'save', label: '保存', icon: null as React.ReactNode, destructive: false },
+      { id: 'edit', label: '编辑', isDisabled: false }]
+    const menu = (caption: string, onAction: typeof current) => type === 'trigger' ?
+      <Menu label="文件操作" items={items} trigger={<Trigger>{caption}</Trigger>} onAction={onAction} /> :
+      <Context label="文件操作" items={items} onAction={onAction}>{caption}</Context>
+    const view = render(menu('文件', old))
+    const trigger = screen.getByText('文件').closest<HTMLElement>('button, [role=group]')!
+    trigger.focus()
+    await user.keyboard(type === 'trigger' ? '{ArrowDown}' : '{Shift>}{F10}{/Shift}')
+    const save = await screen.findByRole('menuitem', { name: '保存' })
+    await waitFor(() => expect(save).toHaveFocus())
+    view.rerender(menu('新文件', current))
+    expect(trigger).toHaveTextContent('新文件')
+    expect(save).toHaveFocus()
+    items[0].label = '另存为'
+    items[0].icon = <i data-testid="disk" />
+    items[0].destructive = true
+    items[1].isDisabled = true
+    view.rerender(menu('新文件', current))
+    expect(await screen.findByRole('menuitem', { name: '另存为' })).toBe(save)
+    expect(save).toHaveFocus()
+    expect(save).toHaveAttribute('data-destructive')
+    expect(save).toContainElement(screen.getByTestId('disk'))
+    const edit = screen.getByRole('menuitem', { name: '编辑' })
+    expect(edit).toHaveAttribute('aria-disabled', 'true')
+    expect(edit.querySelector('.eu-command-content > [aria-hidden=true]')).not.toBeNull()
+    await user.keyboard('{Enter}')
+    expect(old).not.toHaveBeenCalled()
+    expect(current).toHaveBeenCalledExactlyOnceWith('save')
+    await waitFor(() => expect(trigger).toHaveFocus())
+  })
+
+  it('keeps keyboard navigation keyed to the latest command order and availability', async () => {
+    const user = userEvent.setup()
+    const choose = vi.fn()
+    const items = [{ id: 'edit', label: '编辑' }, { id: 'save', label: '保存', isDisabled: false },
+      { id: 'copy', label: '复制' }]
+    const menu = () => <Menu label="文件操作" items={items} trigger={<Trigger>文件</Trigger>} onAction={choose} />
+    const view = render(menu())
+    screen.getByRole('button').focus()
+    await user.keyboard('{ArrowDown}')
+    const edit = await screen.findByRole('menuitem', { name: '编辑' })
+    await waitFor(() => expect(edit).toHaveFocus())
+    items.reverse()
+    view.rerender(menu())
+    expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual(['复制', '保存', '编辑'])
+    expect(edit).toHaveFocus()
+    await user.keyboard('{ArrowUp}')
+    const save = screen.getByRole('menuitem', { name: '保存' })
+    expect(save).toHaveFocus()
+    items[1].isDisabled = true
+    view.rerender(menu())
+    expect(save).toHaveAttribute('aria-disabled', 'true')
+    await user.keyboard('{Enter}')
+    expect(choose).not.toHaveBeenCalled()
+    await user.keyboard('{Home}{Enter}')
+    expect(choose).toHaveBeenCalledExactlyOnceWith('copy')
+  })
+
+  it('keeps the last visible label on exit even when a host edits its records in place', async () => {
+    const items = [{ id: 'save', label: '收藏' }]
+    const menu = (open: boolean) => <Menu label="照片操作" items={items} trigger={<Trigger>照片</Trigger>}
+      isOpen={open} onAction={vi.fn()} />
+    const view = render(menu(true))
+    const popup = (await screen.findByRole('menu')).closest<HTMLElement>('.eu-collection-popup')!
+    let finish!: () => void
+    const finished = new Promise<void>(resolve => { finish = resolve })
+    Object.defineProperty(popup, 'getAnimations', { value: () => popup.hasAttribute('data-exiting')
+      ? [{ playState: 'running', finished }] : [] })
+    items[0].label = '取消收藏'
+    view.rerender(menu(false))
+    expect(popup).toHaveAttribute('data-exiting')
+    expect(popup.querySelector('[role=menuitem]')?.textContent).toBe('收藏')
+    view.rerender(menu(true))
+    await act(async () => finish())
+    expect(await screen.findByRole('menuitem', { name: '取消收藏' })).toBeVisible()
+  })
+
   it('moves to the first and last command without queuing a native scroll', async () => {
     const user = userEvent.setup()
     const items = [...actions, { id: 'copy', label: '复制' }]

@@ -170,11 +170,11 @@ async function inspectGallery(library, width, height, preference) {
         }
         grid.closest('section').addEventListener('input', listener, true)
       })
-      await search.fill('输入')
+      await search.fill('输入 Field')
       await expect(cards).toHaveCount(1)
       await search.fill('')
       await expect(cards).toHaveCount(gallerySize(library))
-      await search.fill('输入')
+      await search.fill('输入 Field')
       await expect(cards).toHaveCount(1)
       const reversal = await page.evaluate(() => window.filterReversal)
       assert.equal(reversal.length, 3)

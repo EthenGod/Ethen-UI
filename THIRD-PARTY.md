@@ -26,6 +26,8 @@ FieldGroup 从 shadcn/ui 的 FieldSet、FieldLegend、FieldGroup 组合适配而
 
 Motion 14.14.0 提供动效运行时。React / ReactDOM 为使用项目的 peer dependencies。React Aria 与相关包支持 HeroUI 的语义交互、两套主题的 portal，以及玻璃按钮、开关和浮层适配。Lucide 1.84.0 提供图标，ISC 声明位于 `docs/licenses/Lucide-ISC.txt`。clsx 和 tailwind-merge 仅组合类名。精确依赖以 `package.json` 和仓库 `package-lock.json` 为准，安装时依赖包自带其许可证。
 
+两套通知队列使用已有依赖 `@base-ui/react` 1.9.0 的 [Toast](https://base-ui.com/react/components/toast) 公开 API，复用计时、键盘访问和轻扫行为。外观和业务接口由本库提供。[MIT 许可](docs/licenses/Base-UI-MIT.txt)
+
 Tailwind 4.3.5 只在库开发和编译阶段生成样式。消费者直接引入已编译 CSS。
 
 ## 本版本范围

@@ -174,12 +174,12 @@
   display:grid; place-items:center; width:18px; height:18px; box-sizing:border-box; pointer-events:none;
   color:var(--eu-check-edge,var(--eu-nav-muted)); border:1px solid currentColor; border-radius:5px;
 }
-.eu-row-check :checked + span {
+.eu-row-check :checked + span, .eu-glass-checkbox :indeterminate + span {
   background:var(--eu-check-fill,var(--eu-nav-tint)); color:var(--eu-check-fill,var(--eu-nav-tint));
 }
 .eu-row-check svg { color:var(--eu-check-ink,var(--accent-foreground,var(--eu-collection-paper))); }
 .eu-row-check path { stroke-dasharray:1.15; stroke-dashoffset:1.15; }
-.eu-row-check :checked + span path { stroke-dashoffset:0; }
+.eu-row-check :checked + span path, .eu-glass-checkbox :indeterminate + span path { stroke-dashoffset:0; }
 @media (any-hover:hover) {
   .eu-data-table tbody tr[data-selectable]:hover:not([data-selected],[data-eu-touch] *) { background:var(--eu-nav-hover); }
   .eu-data-table .eu-column-sort:hover:not([data-eu-touch] *)::after { background-color:var(--eu-nav-hover); }
@@ -479,12 +479,14 @@
 :is([data-reduce-motion=true],[data-eu-glass-reduced=true]) :is(.eu-day > span,.eu-date-part,.eu-command,.eu-month-options span)::before { animation:none; transition:none; }
 @media (forced-colors:active) {
   .eu-date-picker:is([data-open],:has(:where(.eu-date-part:focus,.eu-date-open[data-focus-visible]))) .eu-date-control { outline:2px solid Highlight; }
-  .eu-day[data-selected],.eu-month-options button[aria-pressed=true],.eu-command:is([data-held],[data-focused]:where(:hover,[data-focus-visible])),.eu-row-check :checked + span,.eu-date-part:focus,.eu-glass-theme .eu-date-part:focus {
+  .eu-day[data-selected],.eu-month-options button[aria-pressed=true],.eu-command:is([data-held],[data-focused]:where(:hover,[data-focus-visible])),.eu-row-check :checked + span,.eu-glass-checkbox :indeterminate + span,.eu-date-part:focus,.eu-glass-theme .eu-date-part:focus {
     forced-color-adjust:none; background:Highlight; color:HighlightText;
   }
   .eu-month-options span::before,.eu-command::before,.eu-day[data-selected] > span::before,.eu-date-part:focus::before { display:none; }
   .eu-data-table tbody tr[data-selected] { outline:1px solid Highlight; outline-offset:-1px; }
+  .eu-glass-checkbox .eu-row-check input + span svg { color:HighlightText; }
   .eu-row-check input:not(:checked) + span svg { visibility:hidden; }
+  .eu-glass-checkbox .eu-row-check input:indeterminate + span svg { visibility:visible; }
   .eu-day[data-focus-visible] > span::before { outline:none; }
   .eu-day[data-focus-visible] { outline:2px solid CanvasText; outline-offset:-2px; }
 }

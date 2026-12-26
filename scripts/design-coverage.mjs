@@ -2,6 +2,14 @@ import { collections } from './gallery-inventory.mjs'
 // Map public exports to the actual rendered program used for inspection.
 // Keep cases explicit so adding an export cannot silently skip visual review.
 export const coverage = [
+  ['default-notes','填写多行说明和分享选项','TextArea'],
+  ['default-toast','重要操作确认、通知与撤销','ToastProvider useToast'],
+  ['default-scroll','用键盘滚动最近影集','ScrollArea'],
+  ['glass-glass-notes','编辑多行说明与复选项','GlassTextArea GlassCheckbox'],
+  ['glass-glass-tabs','焦点移动和独立内容面板','GlassTabs'],
+  ['glass-glass-popover','编辑、保存、关闭及回焦','GlassPopover'],
+  ['glass-glass-toast','重要操作确认、通知与撤销','GlassToastProvider useGlassToast'],
+  ['glass-glass-scroll','用键盘滚动最近影集','GlassScrollArea'],
   ['default-menu','点更多或右键点击照片。键盘聚焦照片后按 Shift + F10。','ActionMenu ContextMenu'],
   ['default-table','按列排序，选择的影集在重新排序后仍保持勾选。','DataTable'],
   ['default-dates','可直接键入年月日，或用方向键在月历上选取日期。','Calendar DatePicker'],
@@ -24,7 +32,7 @@ export const coverage = [
   ['default-modal','输入、取消和确认','Modal'],
   ['default-feedback','保存、警告和失败反馈','Notice StatusBadge'],
   ['default-skeleton','加载时保留形状，减少动效时停止扫光','Skeleton'],
-  ['controls','输入搜索、键盘单选、成组按钮、校验和进度','ButtonGroup CheckboxGroup Chip ComboBox Description FieldError Form Input Label ListBox ProgressBar Radio RadioGroup Separator TextArea TextField Theme Tooltip useTheme useThemeContainer'],
+  ['controls','输入搜索、键盘单选、成组按钮、校验和进度','ButtonGroup CheckboxGroup Chip ComboBox Description FieldError Form Input Label ListBox ProgressBar Radio RadioGroup Separator TextField Theme Tooltip useTheme useThemeContainer'],
   ['list','长文件名、筛选、加载、空、失败、重试、侧栏与详情','AppShell DataListPage DetailDrawer Drawer EmptyState PageHeader SearchInput'],
   ['settings','表单、只读字段、等待、失败、重置和保存','Panel SettingRow SettingsPage'],
   ['default-cover-sample','受控封面表单；展厅样板提供弹窗和抽屉','DialogPanel'],
@@ -50,7 +58,7 @@ export const cases = {
   'manual-glass':'手册 · 玻璃表单与浮层','manual-layout':'手册 · 分栏','readme-readme-1':'README · 默认设置','readme-readme-2':'README · 玻璃设置',
   'default-cover-sample':'默认影集表单','glass-cover-sample':'玻璃影集表单',
 }
-const titles = { buttons:'按钮', fields:'字段', selection:'选择控件', select:'下拉选择', tabs:'页签', slider:'滑块', card:'卡片与头像', popover:'提示与浮层',
+const titles = { notes:'多行输入与复选', toast:'确认与通知', scroll:'滚动区域', buttons:'按钮', fields:'字段', selection:'选择控件', select:'下拉选择', tabs:'页签', slider:'滑块', card:'卡片与头像', popover:'提示与浮层',
   modal:'弹窗', feedback:'反馈', accordion:'折叠项', resizable:'可调分栏', switch:'开关', segmented:'分段选择', surface:'材质卡片', dialog:'玻璃弹窗', sheet:'浮动抽屉', tooltip:'提示', skeleton:'骨架加载', menu:'操作菜单', table:'数据表格', dates:'日历与日期选择', navigation:'分页导航' }
 for (const [skin, collection] of Object.entries(collections)) {
   for (const id of collection.ids) {

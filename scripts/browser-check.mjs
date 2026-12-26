@@ -14,6 +14,7 @@ import { checkFocusSearch } from './check-focus-search.mjs'
 import { checkSpotlightPresence } from './check-spotlight-presence.mjs'
 import { checkGallerySearch } from './check-gallery-search.mjs'
 import { checkCollections } from './check-collections.mjs'
+import { checkEssentials } from './check-essentials.mjs'
 import { checkCivilDates } from './collections/calendar-civil.mjs'
 import { checkNavigationFeedback } from './check-navigation-feedback.mjs'
 import { checkChoiceFeedback } from './check-choice-feedback.mjs'
@@ -566,6 +567,7 @@ try {
   for (const skin of ['default', 'glass']) {
     for (const touch of [false, true]) {
       await check(`collections-${skin}-${touch ? 'touch' : 'keyboard'}`, () => checkCollections(browser, baseUrl, skin, touch))
+      await check(`essentials-${skin}-${touch ? 'touch' : 'keyboard'}`, () => checkEssentials(browser, baseUrl, skin, touch))
     }
     await check(`collections-${skin}-civil-day`, () => checkCivilDates(browser, baseUrl, skin))
   }

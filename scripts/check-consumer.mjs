@@ -8,6 +8,7 @@ import { runNpm } from './run-npm.mjs'
 const root = process.cwd()
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
 const catalog = JSON.parse(readFileSync('catalog.json', 'utf8'))
+const browserCheck = process.argv.includes('--browser')
 const temporaryRoot = realpathSync(tmpdir())
 const prefix = 'ethen-ui-consumer-'
 const work = mkdtempSync(join(temporaryRoot, prefix))
@@ -110,9 +111,34 @@ createRoot(document.getElementById('root')!).render(<SearchPage />);
   // generic inference and the controlled event signatures used in applications.
   for (const skin of ['', 'Glass']) {
     const source = skin ? '@ethengod/ui/glass' : '@ethengod/ui'
-    const names = ['ActionMenu', 'ContextMenu', 'DataTable', 'Calendar', 'DatePicker', 'Button']
+    const names = ['ActionMenu', 'ContextMenu', 'DataTable', 'Calendar', 'DatePicker', 'Button', 'ToastProvider', 'ScrollArea']
     const bindings = names.map(name => skin ? skin + name + ' as ' + name : name)
+    bindings.push(skin ? 'useGlassToast as useToast' : 'useToast', skin ? 'GlassDialog as Prompt' : 'DialogPanel as Prompt')
     writeFileSync(join(work, skin + 'Collections.tsx'), `import {${bindings.join(',')}} from '${source}';
+import type { ${skin}ToastApi, ${skin}ToastOptions, ${skin}ScrollAreaProps } from '${source}';
+import { useState } from 'react';
+function Task() {
+  const [open, setOpen] = useState(false);
+  const api: ${skin}ToastApi = useToast();
+  const pending: ${skin}ToastOptions = { title: '正在同步', tone: 'loading' };
+  const props: ${skin}ScrollAreaProps = { label: '记录', style: { maxHeight: 148 }, children: <div style={{ width: 580, height: 410 }}>条目</div> };
+  return <>
+    <div dir="rtl"><ScrollArea {...props} /></div>
+    <Button onPress={() => {
+      const id = api.add(pending);
+      api.update(id, { tone: 'success', title: '已同步', action: { label: '确认', onPress: () => api.close() } });
+      const count: Promise<number> = api.promise(Promise.resolve(3), {
+        loading: '保存中', success: n => '已保存 ' + n.toFixed() + ' 项', error: reason => String(reason),
+      });
+      void count;
+    }}>同步</Button>
+    <Button onPress={() => setOpen(true)}>打开操作</Button>
+    <Prompt open={open} onOpenChange={setOpen} title="操作详情">
+      <Button onPress={() => api.add({ title: '同步失败', priority: 'high', tone: 'danger' })}>重试同步</Button>
+    </Prompt>
+  </>;
+}
+export const notification = <ToastProvider limit={2} timeout={0}><Task /></ToastProvider>;
 const commands = { label: '文件', items: [{ id: 'save', label: '保存' }], onAction: (key: string) => key };
 const date = { label: '日期', value: '2024-02-29', onChange: (day: string | null) => day };
 export const suite = <>
@@ -123,7 +149,33 @@ export const suite = <>
   <Calendar {...date} /><DatePicker {...date} name="opening" />
 </>;
 `)
+    if (browserCheck) {
+      const entry = skin ? 'glass' : 'default'
+      writeFileSync(join(work, entry + '-check.tsx'), `import { createRoot } from 'react-dom/client'
+import { ${skin}Theme as Root } from '${source}'
+import '@ethengod/ui/${skin ? 'glass' : 'styles'}.css'
+import { notification } from './${skin}Collections'
+${skin ? "import { editor } from './glass-controls'" : ''}
+createRoot(document.getElementById('root')!).render(<Root>{notification}${skin ? '{editor}' : ''}</Root>)
+`)
+      writeFileSync(join(work, entry + '-check.html'), `<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><body style="margin:0">
+<div id="root"></div><script type="module" src="/${entry}-check.tsx"></script></body></html>`)
+    }
   }
+  writeFileSync(join(work, 'glass-controls.tsx'), `import {
+  GlassButton, GlassCheckbox, GlassPopover, GlassTabs, GlassTextArea, type GlassTabsProps,
+} from '@ethengod/ui/glass';
+const items: GlassTabsProps<'photo' | 'video'>['items'] = [
+  { value: 'photo', label: '照片', content: <GlassTextArea label="说明" name="caption" onChange={e => e.currentTarget.value.trim()} /> },
+  { value: 'video', label: '视频', content: <GlassCheckbox label="全选" checked="mixed" onCheckedChange={v => !v} /> },
+];
+export const editor = <GlassPopover label="编辑" trigger={<GlassButton>编辑</GlassButton>}>
+  {({ close }) => <>
+    <GlassTabs label="资料" keepMounted items={items} onValueChange={value => { const id: 'photo' | 'video' = value }} />
+    <GlassButton onPress={close}>完成</GlassButton>
+  </>}
+</GlassPopover>;
+`)
   const groups = Object.groupBy(catalog.entries, item => item.import)
   const imports = Object.entries(groups).map(([path, entries]) => `import {${entries.map(item => item.name).join(',')}} from '${path}';`).join('\n')
   writeFileSync(join(work, 'api-check.tsx'), imports + '\nexport const publicExports = {' + catalog.entries.map(item => item.name).join(',') + '};\n')
@@ -172,15 +224,18 @@ export const suite = <>
   const glassStyles = readFileSync(join(installed, 'dist/glass.css'), 'utf8')
   if (/@import\s+["']/.test(glassStyles)) throw new Error('Glass CSS still has external imports')
   for (const [file, css] of [['styles.css', styles], ['glass.css', glassStyles]]) {
-    for (const selector of ['.eu-commands', '.eu-data-table', '.eu-calendar', '.eu-date-control', '.eu-pages', '.eu-crumbs', '.eu-kbd', '.eu-motion-sr-only', '.eu-animated-number', '.eu-content-transition', '.eu-stagger-list', '.eu-border-beam-light']) {
+    for (const selector of ['.eu-toast-content', '.eu-scroll-frame', '.eu-commands', '.eu-data-table', '.eu-calendar', '.eu-date-control', '.eu-pages', '.eu-crumbs', '.eu-kbd', '.eu-motion-sr-only', '.eu-animated-number', '.eu-content-transition', '.eu-stagger-list', '.eu-border-beam-light']) {
       if (!css.includes(selector)) throw new Error(`Missing compiled style ${selector} in ${file}`)
     }
+  }
+  for (const selector of ['.eu-glass-tab-panel', '.eu-glass-popover', '.eu-glass-checkbox', '.eu-toast-surface']) {
+    if (!glassStyles.includes(selector)) throw new Error('Missing glass component style ' + selector)
   }
   stage = 'check basic consumer bundle'
   const modules = JSON.parse(readFileSync(join(work, 'included-modules.json'), 'utf8'))
   if (!modules.length) throw new Error('Bundler did not expose rendered modules; cannot verify optional runtime boundary')
-  // The basic form needs neither the Drawer gesture adapter nor the search scrollbars.
-  const unwanted = modules.filter(id => /\/motion(?:-dom|-utils)?\/|\/framer-motion\/|glass-runtime|react-resizable-panels|\/@base-ui\/react\/scroll-area\/|\/@heroui\/react\/dist\/components\/drawer\//.test(id.replaceAll('\\', '/')))
+  // The basic form needs no Drawer gestures, search scrollbars or notification manager.
+  const unwanted = modules.filter(id => /\/motion(?:-dom|-utils)?\/|\/framer-motion\/|glass-runtime|react-resizable-panels|\/@base-ui\/react\/(?:scroll-area|toast)\/|\/@heroui\/react\/dist\/components\/drawer\//.test(id.replaceAll('\\', '/')))
   if (unwanted.length) throw new Error(`Unused runtime in basic consumer: ${unwanted.join(', ')}`)
   stage = 'build standalone default search consumer'
   writeFileSync(join(work, 'search.config.js'), `import basic from './vite.config.js'; export default {...basic,build:{outDir:'dist-search',rolldownOptions:{input:'search.html'}}};`)
@@ -210,6 +265,14 @@ export const suite = <>
     execFileSync(process.execPath, [join(import.meta.dirname, 'check-font-consumer.mjs'), work], { stdio: 'inherit' })
   }
 
+  if (browserCheck) {
+    stage = 'exercise each installed style independently'
+    for (const entry of ['default', 'glass']) {
+      writeFileSync(join(work, 'controls.config.js'), `export default {build:{outDir:'dist-${entry}-check',rolldownOptions:{input:'${entry}-check.html'}}};`)
+      runBin('vite', 'vite', ['build', '--config', 'controls.config.js'])
+    }
+    execFileSync(process.execPath, [join(import.meta.dirname, 'check-installed-controls.mjs'), work], { stdio: 'inherit' })
+  }
   stage = 'measure packed tarball and basic JavaScript'
   const assets = join(work, 'dist/assets')
   const basicJavaScript = readdirSync(assets).filter(file => file.endsWith('.js')).sort().map(file => {
@@ -229,7 +292,8 @@ export const suite = <>
       'all public runtime exports bundled', 'registry components typechecked against installed package',
       'installed catalog CLI search', 'production Vite build without a Tailwind plugin',
       'standalone default searches build without glass runtime', 'independent glass consumer uses glass.css only', 'all new glass control props typechecked against installed package',
-      'packaged AI documentation and source notices', 'no motion, glass, ScrollArea, Drawer or resizable runtime in basic consumer',
+      'packaged AI documentation and source notices', 'no motion, glass, toast, ScrollArea, Drawer or resizable runtime in basic consumer',
+      ...(browserCheck ? ['installed controls in Chromium with separate default and glass CSS'] : []),
     ],
     exports: catalog.entries.length,
     modules: modules.length,

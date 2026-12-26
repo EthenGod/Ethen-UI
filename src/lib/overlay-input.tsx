@@ -1,7 +1,7 @@
 'use client'
 
 import { mergeRefs, useEffectEvent } from '@react-aria/utils'
-import { useCallback, useMemo, type ReactNode, type Ref } from 'react'
+import { useCallback, useMemo, type MouseEvent, type ReactNode, type Ref } from 'react'
 import { usePreventScroll } from 'react-aria/usePreventScroll'
 import { releaseDetachedTransitions } from './detached-transitions.js'
 
@@ -16,6 +16,15 @@ export function withScrollLock<T>(children: ReactNode | ((values: T) => ReactNod
     <OverlayScrollLock />
     {typeof children === 'function' ? children(values) : children}
   </>
+}
+
+// A non-dismissable backdrop must not blur the safe action. FocusScope
+// would restore it on the next frame, leaving Escape on the body until then.
+export function keepDialogFocus(event: MouseEvent<HTMLElement>) {
+  const target = event.target as Element
+  if (event.currentTarget.contains(target) && !target.closest('[role="dialog"], [role="alertdialog"]')) {
+    event.preventDefault()
+  }
 }
 
 // React Aria can defer virtual focus across a transition. While the modal

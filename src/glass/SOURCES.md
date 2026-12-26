@@ -55,6 +55,12 @@ Portal 实际挂载期间另外持有公开 usePreventScroll 的计数锁，因�
 
 在支持现代过渡的浏览器，遮罩与面板从当前透明度或位置向目标过渡，关闭中断入场时也能连续。镜片自身透明度为 1。退出等待监听所拥有两层的 CSS transition 或动画，保留下一帧探测和清理机制。早期浏览器使用既有关键帧。
 
+## 表单、标签页与反馈
+
+`fields.tsx` 在原生 textarea 和 checkbox 上关联标签、说明与错误。独立复选框沿用表格的勾选样式、笔画和动效，半选时绘制横线。`tabs.tsx` 和 `popover.tsx` 使用项目已安装的 React Aria Components 管理选项、焦点与内容。标签页接入原来的 `.dk-tab-list` 和 `GlassSelection`。材质运行时识别 `role="tab"` 和多行字段。交互浮层复用菜单、日历的独立镜片。
+
+`toast.tsx` 使用 `GlassButton`、`GlassSurface` 和共享的 `toast-host.tsx`。队列与轻扫使用已安装的 Base UI Toast。两套滚动入口来自[同一份 ScrollArea](../../THIRD-PARTY.md)。本轮沿用上述上游修订和许可证。
+
 ## 作用域与级联
 
 新增的材质根前缀使用 `:where(.eu-glass-theme)`，不增加原 `.dk-*` 选择器的优先级。否则基础不透明背景会压住 `@scope` 内的透明材质，基础 position 也会压住使用者的定位类。调色板选择器同样使用 `:where()`；主题 token 选择器已为零优先级。`@scope` 的根选择器不计入内部规则优先级。明确的减少动画规则保留必要的强制覆盖。

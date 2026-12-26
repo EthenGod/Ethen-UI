@@ -428,7 +428,7 @@ export function mountGlass(root, animate = true) {
   const groupSelector = '[data-eu-glass-host="group"]'
   const contentSurface = '[data-eu-glass-host="surface"]'
   const controlSelector =
-    '.dk-segments>button,.dk-tab-list>button,.dk-button,.dk-field select,.dk-field input,.eu-date-control,.eu-glass-switch,' + navigationControl
+    '.dk-segments>button,.dk-tab-list>:is(button,[role=tab]),.dk-button,.dk-field select,.dk-field :is(input,textarea),.eu-date-control,.eu-glass-switch,' + navigationControl
   const menuButton = 'button:is([aria-haspopup="true"],[aria-haspopup="menu"])'
   const interactiveSelector = 'button,a[href],input,select,textarea,label,[contenteditable]:not([contenteditable=false]),[role=option],[role=button],[role=tab],[role=switch],[role=radio],[role=slider],[role=checkbox],summary'
   const surfaceSelector = panelSelector + ',' + hostSelector
@@ -514,7 +514,7 @@ export function mountGlass(root, animate = true) {
           point.y < box.top || point.y > box.bottom) return [anchor]
       }
     }
-    if (front.matches('.dk-field input')) {
+    if (front.matches('.dk-field :is(input,textarea)')) {
       const field = front.closest(hostSelector)
       if (owns(field) && field.dataset.euGlassHost === 'field') return [field]
     }
@@ -1250,7 +1250,7 @@ export function mountGlass(root, animate = true) {
     sheen.style.translate = (x - r.left) + 'px ' + (y - r.top) + 'px'
     // The shared selection pane owns the highlight from press through
     // selection. Keep the lens physics and ambient light independent.
-    const choice = target.matches('.dk-segments > button,.dk-tab-list > button,[role=group] > .dk-button[aria-pressed]')
+    const choice = target.matches('.dk-segments > button,.dk-tab-list > :is(button,[role=tab]),[role=group] > .dk-button[aria-pressed]')
       || (target.matches(pageControl) && target.querySelector('.eu-page-number') !== null)
     const covered = choice && (pressed || target.matches('[aria-selected=true],[aria-checked=true],[aria-pressed=true],[aria-current=page]'))
     glass.toggleAttribute('data-covered', covered)
@@ -1273,7 +1273,7 @@ export function mountGlass(root, animate = true) {
     // the moving light to the panel, not the item where the drag began.
     if (front.matches(collectionHit)) return front.closest(collectionPlane)
     if (front.matches('.dk-slider-input')) return front.parentElement.querySelector('.dk-slider-thumb')
-    if (front.matches(glassSelector + ',.dk-button,.dk-segments>button,.dk-tab-list>button,.dk-field input,' + navigationControl)) return front
+    if (front.matches(glassSelector + ',.dk-button,.dk-segments>button,.dk-tab-list>:is(button,[role=tab]),.dk-field :is(input,textarea),' + navigationControl)) return front
     if (!front.matches(hostSelector)) return null
     return front.querySelector(':scope > [data-eu-glass-layer], :scope > [data-eu-glass-decoration] > [data-eu-glass-layer]')
   }

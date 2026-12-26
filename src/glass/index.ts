@@ -2,10 +2,17 @@ export { GlassTheme, GlassSurface, GlassSelection } from './glass.js'
 export type { GlassThemeProps, GlassSurfaceProps } from './glass.js'
 export { GlassButton, GlassField, GlassSelect, GlassSwitch, GlassSegmented, GlassDialog, GlassTooltip, GlassTooltipGroup } from './controls.js'
 export type { GlassButtonProps, GlassFieldProps, GlassSelectProps, GlassSwitchProps, GlassSegmentedProps, GlassDialogProps, GlassTooltipProps } from './controls.js'
+export { GlassCheckbox, GlassTextArea, type GlassCheckboxProps, type GlassTextAreaProps } from './fields.js'
+export { GlassPopover, type GlassPopoverProps } from './popover.js'
+export { GlassTabs, type GlassTabsProps } from './tabs.js'
 export { GlassSlider } from './slider.js'
 export type { GlassSliderProps } from './slider.js'
 export { GlassFocusSearch, GlassSpotlightSearch } from './search.js'
 export type { FocusSearchProps as GlassFocusSearchProps, SpotlightSearchProps as GlassSpotlightSearchProps, SearchItem } from '../search/types.js'
+export { GlassToastProvider } from './toast.js'
+export { useToast as useGlassToast, type ToastProviderProps as GlassToastProviderProps,
+  type ToastOptions as GlassToastOptions, type ToastApi as GlassToastApi } from '../components/toast-host.js'
+export { ScrollArea as GlassScrollArea, type ScrollAreaProps as GlassScrollAreaProps } from '../components/scroll-area.js'
 export { GlassSkeleton, type GlassSkeletonProps } from './skeleton.js'
 export { Breadcrumb as GlassBreadcrumb, Pagination as GlassPagination, Kbd as GlassKbd,
   type BreadcrumbProps as GlassBreadcrumbProps, type PaginationProps as GlassPaginationProps,

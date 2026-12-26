@@ -48,6 +48,9 @@ export { Drawer } from "./drawer.js";
 export { Tabs } from "./tabs.js";
 export { Field, ToggleField, SelectField, SearchInput } from "./fields.js";
 export { FieldGroup, type FieldGroupProps } from "./field-group.js";
+export { ToastProvider } from "./toast.js";
+export { useToast, type ToastProviderProps, type ToastOptions, type ToastApi } from "./toast-host.js";
+export { ScrollArea, type ScrollAreaProps } from "./scroll-area.js";
 export { DialogPanel, type DialogPanelProps } from "./dialog-panel.js";
 export type { FieldProps, ToggleFieldProps, SelectFieldProps, SelectFieldItem, SearchInputProps } from "./fields.js";
 

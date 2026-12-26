@@ -25,10 +25,36 @@ const primitives = {
 }
 const kebab = name => name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()
 function entry(name, category, path, useWhen, options = {}) {
-  const terms = keywords[name.replace(/^Glass/, '')]
-  return { name, library: path === 'glass' ? 'glass' : 'default', category, status: 'available', import: '@ethengod/ui' + (path ? '/' + path : ''), styles: ['@ethengod/ui/styles.css'], useWhen, ...(terms && { keywords: terms }),
+  const terms = keywords[name === 'GlassDialog' ? 'DialogPanel' : name.replace(/^Glass/, '')]
+  return { name, library: path === 'glass' ? 'glass' : 'default', category, status: 'available', import: '@ethengod/ui' + (path ? '/' + path : ''), styles: [path === 'glass' ? '@ethengod/ui/glass.css' : '@ethengod/ui/styles.css'], useWhen, ...(terms && { keywords: terms }),
     source: own, sourcePath: path ? `src/${path}/index.${path === 'layout' ? 'tsx' : 'ts'}` : 'src/components/index.ts',
     docs: category === 'recipe' ? 'RECIPES.md' : 'COMPONENTS.md', ...options }
+}
+function feedbackAndScroll(library) {
+  const path = library === 'glass' ? 'glass' : ''
+  const prefix = path ? 'Glass' : ''
+  const theme = prefix + 'Theme'
+  const provider = prefix + 'ToastProvider'
+  const hook = 'use' + prefix + 'Toast'
+  const scroll = prefix + 'ScrollArea'
+  return [
+    entry(provider, 'provider', path, '临时通知队列与可撤销操作 toast notifications', {
+      sourcePath: path ? 'src/glass/toast.tsx' : 'src/components/toast.tsx',
+      example: '<' + provider + '>{children}</' + provider + '>',
+      constraints: ['放在 ' + theme + ' 内，由后代调用 ' + hook + '。同一主题通常只放一处。'],
+    }),
+    entry(hook, 'hook', path, '发送、更新和关闭操作通知，跟随异步任务显示结果 toast promise', {
+      sourcePath: 'src/components/toast-host.tsx',
+      example: 'const toast = ' + hook + '()',
+      constraints: ['需要 ' + provider + '。add 返回 id，update 局部更新，close 可关闭指定消息或全部，promise 保留原始结果与异常。'],
+    }),
+    entry(scroll, 'composition', path, '在有限高度或宽度内滚动长内容 scroll area', {
+      source: { name: 'Desktop-UI-Kit', revision: '6e2c8a657069e7e8a73dc69a2fae6f25241def5b', license: 'GPL-3.0-only' },
+      sourcePath: 'src/components/scroll-area.tsx',
+      example: '<' + scroll + ' label="最近影集" style={{ maxHeight: 160 }}>{children}</' + scroll + '>',
+      constraints: ['独立使用时传入 label，限定外框尺寸。resetKey 变化只回到纵向起点。'],
+    }),
+  ]
 }
 const items = [
   ...Object.entries(primitives).map(([name, useWhen]) => entry(name, 'primitive', '', useWhen, {
@@ -46,7 +72,8 @@ const items = [
   entry('Breadcrumb', 'composition', '', '层级路径与上级导航 面包屑 breadcrumb', { source: own, status: 'available', sourcePath: 'src/navigation/index.tsx', example: '<Breadcrumb ancestors={[{label:"影集", href:"/albums"}]} current="山野" />' }),
   entry('Pagination', 'composition', '', '按页查看记录 分页 pagination', { source: own, status: 'available', sourcePath: 'src/navigation/index.tsx', example: '<Pagination page={page} pageCount={pages} onPageChange={setPage} />' }),
   entry('Kbd', 'composition', '', '展示键盘按键与快捷键提示 键帽 keyboard kbd', { source: own, status: 'available', sourcePath: 'src/navigation/index.tsx', example: '<Kbd>Enter</Kbd>' }),
-  entry('DialogPanel', 'composition', '', '自带标题和操作区的受控弹窗或右侧抽屉 modal dialog drawer', { sourcePath: 'src/components/dialog-panel.tsx', example: '<DialogPanel variant="sheet" open={open} onOpenChange={setOpen} title="设置">{children}</DialogPanel>' }),
+  ...feedbackAndScroll('default'),
+  entry('DialogPanel', 'composition', '', '自带标题和操作区的受控弹窗或右侧抽屉 modal dialog drawer', { sourcePath: 'src/components/dialog-panel.tsx', constraints: ['重要确认使用 role="alertdialog"，默认忽略遮罩点击。给取消操作设置 autoFocus。'], example: '<DialogPanel variant="sheet" open={open} onOpenChange={setOpen} title="设置">{children}</DialogPanel>' }),
   entry('ToggleField', 'composition', '', '带标签和说明的布尔偏好设置 settings switch', { example: '<ToggleField label="启用通知" isSelected={enabled} onChange={setEnabled} />' }),
   entry('SelectField', 'composition', '', '普通单选字段，统一标签与错误 single select', { example: '<SelectField label="语言" items={[{id:"zh",label:"中文"}]} value={language} onValueChange={setLanguage} />', constraints: ['value 与 onValueChange 使用 string | null；不是 selectedKeys。'] }),
   entry('FocusSearch', 'composition', '', '页内聚焦搜索、建议列表与内容筛选 inline focus search', {
@@ -82,15 +109,36 @@ const items = [
     ['ContentTransition', '已存在区域内不同状态的内容过渡 content transition', 'content-transition.tsx'],
   ].map(([name, useWhen, file]) => entry(name, 'motion', 'motion', useWhen, { sourcePath: `src/motion/${file}`, source: { name: 'Motion Primitives', revision: '120f64f6ca60348e251f929e9c81f11ccbe45eda', license: 'MIT' } })),
   entry('BorderBeam', 'motion', 'motion', '少量强调卡片的可选边缘光效 decorative border beam', { sourcePath: 'src/motion/border-beam.tsx', source: { name: 'Magic UI', revision: '1278d872938a718a27fd026da314f3c0f48d85e6', license: 'MIT' }, constraints: ['装饰用途；不能承载状态或唯一信息。','离屏、隐藏与减少动画时停止。'] }),
+  ...feedbackAndScroll('glass'),
   ...[
     ['GlassTheme', '液态玻璃风格的独立主题、浮层容器与可选交互运行时 glass theme', { example: '<GlassTheme mode="system" motion="system">{children}</GlassTheme>', constraints: ['独立使用时只需 glass.css；mode 不自动继承外层 Theme，联动时显式传入。'] }],
     ['GlassButton', '液态玻璃按钮，主要、描边、轻量与等待状态 glass button action', { example: '<GlassButton onPress={save} pending={pending}>保存</GlassButton>', constraints: ['使用 onPress、isDisabled；等待状态首选 pending，也兼容 React Aria 的 isPending，两者任一为 true 时进入等待状态。以公开类型为准。'] }],
     ['GlassField', '液态玻璃风格单行输入、标签、说明与错误 glass input field form', { example: '<GlassField label="名称" value={name} onChange={event => setName(event.currentTarget.value)} />', constraints: ['使用原生 input 的 value/defaultValue、onChange、disabled、required；不是 onValueChange。'] }],
+    ['GlassTextArea', '玻璃多行文本输入与字段说明 glass textarea', {
+      source: own, sourcePath: 'src/glass/fields.tsx', status: 'available',
+      example: '<GlassTextArea label="照片说明" name="note" value={note} onChange={event => setNote(event.target.value)} />',
+      constraints: ['使用原生 textarea 的 rows、name、required、disabled 和 onChange 事件。'],
+    }],
+    ['GlassCheckbox', '玻璃表单复选、独立确认与混合状态 glass checkbox', {
+      source: own, sourcePath: 'src/glass/fields.tsx', status: 'available',
+      example: '<GlassCheckbox label="附上说明" checked={share} onCheckedChange={setShare} />',
+      constraints: ['checked 接受布尔值或 mixed，onCheckedChange 只返回布尔值。即时偏好使用 GlassSwitch。'],
+    }],
     ['GlassSelect', '液态玻璃下拉选择，支持独立菜单材质 glass select dropdown', { example: '<GlassSelect label="语言" value={language} onChange={event => setLanguage(event.currentTarget.value)}><option value="zh">中文</option><option value="en">English</option></GlassSelect>', constraints: ['children 使用 option，onChange 接收原生 change 事件。description 与 error 关联原生 select，ref 指向 select。','增强下拉材质依赖浏览器的 base-select 支持；不支持时保留原生选择器。'] }],
     ['GlassSwitch', '液态玻璃即时布尔切换 glass switch toggle settings', { example: '<GlassSwitch label="启用通知" checked={enabled} onCheckedChange={setEnabled} />', constraints: ['label 是可访问名称。可见标签通过 htmlFor 关联开关的 id。','使用 checked/defaultChecked、onCheckedChange(boolean)、disabled、pending；不要混用 ToggleField 的 isSelected。'] }],
     ['GlassSlider', '带液态玻璃拇指的范围数值输入 glass slider range', { example: '<GlassSlider label="音量" value={volume} onValueChange={setVolume} min={0} max={100} unit="%" />', constraints: ['value 与 onValueChange 使用 number；min/max/step 沿用原生数值语义。标签可用 hideLabel 隐藏，仍须提供 label。'] }],
     ['GlassSegmented', '单块玻璃选中层跟随的互斥选择 glass segmented selection', { example: '<GlassSegmented label="视图" value={view} onChange={setView} options={[{value:"list",label:"列表"},{value:"grid",label:"网格"}]} />', constraints: ['选项使用 value/label/disabled；onChange 接收选项值。'] }],
-    ['GlassDialog', '液态玻璃弹窗或四边留空的圆角抽屉 glass modal dialog drawer sheet', { example: '<GlassDialog title="详情" variant="sheet" trigger="打开详情">{children}</GlassDialog>', constraints: ['trigger 可省略；提供时是按钮内容（文字或图标片段），不能传入另一个 button。','variant 为 dialog 或 sheet；受控时配合 open 与 onOpenChange，省略 trigger 可接外部触发器。','className 作用于材质面板；hideFooter 隐藏内置页脚，closeButtonLabel 命名右上关闭按钮。','嵌套时可用 portalContainer 指向未变形且带同一玻璃主题的稳定宿主，两层共同使用。'] }],
+    ['GlassTabs', '带独立内容面板的玻璃页签 glass tabs', {
+      source: own, sourcePath: 'src/glass/tabs.tsx', status: 'available',
+      example: '<GlassTabs label="工作区" items={items} value={tab} onValueChange={setTab} />',
+      constraints: ['items 提供唯一 value、label、content 和可选 disabled。仅选择一个值时使用 GlassSegmented。'],
+    }],
+    ['GlassPopover', '锚定按钮的交互式玻璃浮层 glass popover', {
+      source: own, sourcePath: 'src/glass/popover.tsx', status: 'available',
+      example: '<GlassPopover label="编辑" trigger={<GlassButton>编辑</GlassButton>}>{children}</GlassPopover>',
+      constraints: ['trigger 传入单个 GlassButton。可用函数子节点接收 close。仅作说明时使用 GlassTooltip。'],
+    }],
+    ['GlassDialog', '液态玻璃弹窗或四边留空的圆角抽屉 glass modal dialog drawer sheet', { example: '<GlassDialog title="详情" variant="sheet" trigger="打开详情">{children}</GlassDialog>', constraints: ['重要确认使用 role="alertdialog"，默认忽略遮罩点击，焦点优先进入取消按钮。','trigger 可省略；提供时是按钮内容（文字或图标片段），不能传入另一个 button。','variant 为 dialog 或 sheet；受控时配合 open 与 onOpenChange，省略 trigger 可接外部触发器。','className 作用于材质面板；hideFooter 隐藏内置页脚，closeButtonLabel 命名右上关闭按钮。','嵌套时可用 portalContainer 指向未变形且带同一玻璃主题的稳定宿主，两层共同使用。'] }],
     ['GlassTooltipGroup', '相邻液态玻璃提示共用镜片 glass tooltip group', { sourcePath: 'src/components/tooltip-group.tsx', example: '<GlassTooltipGroup><GlassTooltip label="复制正文"><GlassButton>复制</GlassButton></GlassTooltip><GlassTooltip label="下载文件"><GlassButton>下载</GlassButton></GlassTooltip></GlassTooltipGroup>' }],
     ['GlassTooltip', '液态玻璃辅助说明浮层 glass tooltip', { example: '<GlassTooltip label="保存更改"><GlassButton>保存</GlassButton></GlassTooltip>', constraints: ['children 提供一个可聚焦触发器；提示不能代替控件自身标签。'] }],
     ['GlassFocusSearch', '玻璃页内聚焦搜索、建议列表与筛选 glass inline search', {

@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { ReflowCopy } from '../shell/reflow-copy.js'
 import { keywords } from '../../scripts/catalog-search.mjs'
 import { MenuPreview, TablePreview, DatesPreview } from './collections.js'
+import { ArchivePreview, ScrollPreview, tabSections } from './essentials.js'
 import { NavigationPreview } from './navigation.js'
 import { LevelIcon } from './level-icon.js'
 import { SuccessIcon } from './success-icon.js'
-import { RotateCcw, ChevronDown, FileText, Folder, Heart, Info, Layers, Palette, Plus, Sparkles } from 'lucide-react'
-import { Accordion, Avatar, Button, Card, Checkbox, Field, FieldGroup, Label, Modal, Notice, Popover, SelectField, Slider, Skeleton, Spinner, StatusBadge, Tabs, ToggleField, TooltipGroup } from '../../src/components/index.js'
+import { RotateCcw, ChevronDown, FileText, Heart, Info, Layers, Plus } from 'lucide-react'
+import { Accordion, Avatar, Button, Card, Checkbox, Description, DialogPanel, Field, FieldGroup, TextArea, TextField, ToastProvider, Label, Modal, Notice, Popover, SelectField, Slider, Skeleton, Spinner, StatusBadge, Tabs, ToggleField, TooltipGroup } from '../../src/components/index.js'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '../../src/layout/index.js'
 import type { ShowcaseItem } from './types.js'
 import { SkeletonPreview } from './skeleton-preview.js'
@@ -64,20 +65,34 @@ function SelectPreview() {
   return <div className="eu-show-foundation eu-show-select-demo"><SelectField label="强调色" items={paletteOptions} value={value} onValueChange={setValue} /><div className={'eu-show-palette-sample eu-show-palette-' + value} aria-hidden="true"><span /><span /><span /><span /></div></div>
 }
 
-const tabFiles = {
-  create: [{ title: '组件规范', meta: '今天编辑', icon: FileText, motion: 'file' }, { title: '界面探索', meta: '昨天编辑', icon: Folder, motion: 'folder' }],
-  explore: [{ title: '颜色与间距', meta: '12 条规则', icon: Palette, motion: 'palette' }, { title: '布局与层级', meta: '6 个示例', icon: Layers, motion: 'layers' }],
-  collect: [{ title: '交互细节', meta: '8 个收藏', icon: Heart, motion: 'favorite' }, { title: '设计灵感', meta: '3 个收藏', icon: Sparkles, motion: 'sparkles' }],
+function NotesPreview() {
+  const [note, setNote] = useState('午后退潮，浅滩露出一条白色的沙脊。')
+  return <div className="eu-example-note">
+    <TextField value={note} onChange={setNote} maxLength={80}>
+      <Label>照片说明</Label>
+      <TextArea rows={3} placeholder="写下拍摄时的故事" />
+      <Description>{note.length} / 80</Description>
+    </TextField>
+    <Checkbox defaultSelected>
+      <Checkbox.Content>
+        <Label>分享时附上说明</Label>
+        <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
+      </Checkbox.Content>
+    </Checkbox>
+  </div>
 }
+
+function ToastPreview() {
+  return <ToastProvider><ArchivePreview Confirm={DialogPanel}
+    cancel={<Button slot="close" autoFocus variant="secondary">取消</Button>} /></ToastProvider>
+}
+
 function TabsPreview() {
   return <Tabs className="eu-show-foundation eu-show-tabs-demo" defaultSelectedKey="create">
-    <Tabs.ListContainer><Tabs.List aria-label="创作方式"><Tabs.Tab id="create">最近<Tabs.Indicator /></Tabs.Tab><Tabs.Tab id="explore">浏览<Tabs.Indicator /></Tabs.Tab><Tabs.Tab id="collect">收藏<Tabs.Indicator /></Tabs.Tab></Tabs.List></Tabs.ListContainer>
-    {(Object.keys(tabFiles) as (keyof typeof tabFiles)[]).map(key => <Tabs.Panel key={key} id={key}>
-      <div className="eu-show-tab-files">{tabFiles[key].map(file => <div className="eu-show-tab-file" key={file.title}>
-        <span aria-hidden="true"><file.icon data-eu-icon-entry={file.motion} size={file.icon === FileText ? 21 : 17} absoluteStrokeWidth strokeWidth={1.5} /></span>
-        <strong>{file.title}</strong><small>{file.meta}</small>
-      </div>)}</div>
-    </Tabs.Panel>)}
+    <Tabs.ListContainer><Tabs.List aria-label="创作方式">
+      {tabSections.map(({ value, label }) => <Tabs.Tab key={value} id={value}>{label}<Tabs.Indicator /></Tabs.Tab>)}
+    </Tabs.List></Tabs.ListContainer>
+    {tabSections.map(({ value, content }) => <Tabs.Panel key={value} id={value}>{content}</Tabs.Panel>)}
   </Tabs>
 }
 
@@ -247,7 +262,26 @@ export function SelectExample({ mode }: { mode?: ColorMode } = {}) {
     </Theme>
   )
 }` },
-  { id: 'tabs', name: 'Tabs', title: '标签页', description: '选中层平滑移动，内容同步切换。', source: 'HeroUI', tags: ['标签页', '导航', 'tabs', '切换'], Preview: TabsPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
+  { id: 'notes', name: 'TextArea / Checkbox', title: '多行输入与复选', description: '写下照片说明，选择分享时要附上的内容。',
+    source: 'Ethen UI', tags: [...keywords.TextArea, ...keywords.Checkbox], Preview: NotesPreview,
+    code: `import { Theme, type ThemeProps, TextField, TextArea, Label, Checkbox } from '@ethengod/ui'
+import '@ethengod/ui/styles.css'
+
+export function PhotoNote({ mode }: Pick<ThemeProps, 'mode'> = {}) {
+  return <Theme mode={mode}>
+    <TextField name="note" maxLength={80}>
+      <Label>照片说明</Label>
+      <TextArea rows={3} />
+    </TextField>
+    <Checkbox name="share" defaultSelected>
+      <Checkbox.Content>
+        <Label>分享时附上说明</Label>
+        <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
+      </Checkbox.Content>
+    </Checkbox>
+  </Theme>
+}` },
+  { id: 'tabs', name: 'Tabs', title: '标签页', description: '选中层平滑移动，内容同步切换。', source: 'HeroUI', tags: [...keywords.Tabs, '导航', '切换'], Preview: TabsPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { Tabs } from '@ethengod/ui'
 
@@ -317,7 +351,7 @@ export function CardExample({ mode }: { mode?: ColorMode } = {}) {
     </Theme>
   )
 }` },
-  { id: 'popover', name: 'Popover / Tooltip', title: '浮层与提示', description: '悬停提示与可交互的浮层。', source: 'HeroUI', tags: ['提示', '浮层', 'popover', 'tooltip', '悬停'], Preview: PopoverPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
+  { id: 'popover', name: 'Popover / Tooltip', title: '浮层与提示', description: '悬停提示与可交互的浮层。', source: 'HeroUI', tags: [...keywords.Popover, '提示', 'tooltip', '悬停'], Preview: PopoverPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
 import { Button, Popover, TooltipGroup } from '@ethengod/ui'
 
@@ -396,6 +430,44 @@ export function FeedbackExample({ mode }: { mode?: ColorMode } = {}) {
       <FeedbackDemoContent />
     </Theme>
   )
+}` },
+  { id: 'toast', name: 'ToastProvider', title: '确认与通知', description: '归档前先确认，完成后可从通知撤销。',
+    source: 'Ethen UI', tags: [...keywords.ToastProvider, ...keywords.DialogPanel, 'DialogPanel', 'useToast'], Preview: ToastPreview,
+    code: `import { useState } from 'react'
+import { Theme, type ThemeProps, Button, DialogPanel, ToastProvider, useToast } from '@ethengod/ui'
+import '@ethengod/ui/styles.css'
+
+function AlbumAction() {
+  const [open, setOpen] = useState(false)
+  const [archived, setArchived] = useState(false)
+  const toast = useToast()
+  function restore() {
+    setArchived(false)
+    toast.add({ id: 'album', title: '已恢复「海岸」', tone: 'success' })
+  }
+  function archive() {
+    setOpen(false)
+    setArchived(true)
+    toast.add({ id: 'album', title: '已归档「海岸」', tone: 'success', timeout: 8000,
+      action: { label: '撤销', onPress: restore } })
+  }
+  return <>
+    <Button onPress={archived ? restore : () => setOpen(true)}>
+      {archived ? '恢复影集' : '归档影集'}
+    </Button>
+    <DialogPanel role="alertdialog" title="归档「海岸」？"
+      description="影集将移出最近列表，照片仍会保留。"
+      open={open} onOpenChange={setOpen} actions={<>
+        <Button slot="close" variant="secondary" autoFocus>取消</Button>
+        <Button variant="primary" onPress={archive}>归档</Button>
+      </>} />
+  </>
+}
+
+export function PhotoArchive({ mode }: Pick<ThemeProps, 'mode'> = {}) {
+  return <Theme mode={mode}>
+    <ToastProvider><AlbumAction /></ToastProvider>
+  </Theme>
 }` },
   { id: 'accordion', name: 'Accordion', title: '折叠面板', description: '逐项展开，保留键盘操作。', source: 'HeroUI', tags: ['折叠', '面板', 'accordion', '展开'], Preview: AccordionPreview, code: `import { Theme, type ColorMode } from '@ethengod/ui'
 import '@ethengod/ui/styles.css'
@@ -499,6 +571,19 @@ export function Schedule({ mode }: Pick<ThemeProps, 'mode'> = {}) {
   return <Theme mode={mode}>
     <DatePicker label="展览日期" name="opening" value={date} onChange={setDate} />
     <Calendar label="展览月历" value={date} onChange={setDate} />
+  </Theme>
+}` },
+  { id: 'scroll', name: 'ScrollArea', title: '滚动区域', description: '在限定高度内浏览影集，支持键盘与拖动滚动条。',
+    source: 'Ethen UI', tags: [...keywords.ScrollArea], Preview: ScrollPreview,
+    code: `import { Theme, type ThemeProps, ScrollArea } from '@ethengod/ui'
+import '@ethengod/ui/styles.css'
+
+export function RecentAlbums({ mode }: Pick<ThemeProps, 'mode'> = {}) {
+  const albums = ['山野', '海岸', '林间', '风口', '薄雾', '雪线', '云海', '潮汐', '灯塔']
+  return <Theme mode={mode}>
+    <ScrollArea label="最近影集" style={{ maxHeight: 148 }}>
+      {albums.map(name => <p key={name}>{name}</p>)}
+    </ScrollArea>
   </Theme>
 }` },
   { id: 'navigation', name: 'Pagination', title: '分页导航', description: '返回上级影集，按页浏览照片，用键帽提示键盘操作。',

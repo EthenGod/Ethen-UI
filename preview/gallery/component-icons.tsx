@@ -23,6 +23,15 @@ export const repositoryIcon = glyph('repository',
   <path key="code" d="m10 11-2.5 2.5L10 16m4-5 2.5 2.5L14 16" />)
 
 export const componentIcons: Record<string, ReactElement> = {
+  notes: glyph('notes',
+    <rect key="field" x="3" y="3" width="18" height="18" rx="3" />,
+    <path key="lines" d="M7 8h10M7 12h8M7 16h4" />),
+  toast: glyph('toast',
+    <path key="line" d="M7 5h10" />,
+    <g key="message"><rect x="2" y="10" width="20" height="10" rx="3" /><path d="m5.5 15 1.5 1.5 3-3M13 15h5" /></g>),
+  scroll: glyph('scroll',
+    <path key="content" d="M4 5h9M4 12h9M4 19h6M19 3v18" />,
+    <rect key="thumb" x="17.5" y="5" width="3" height="7" rx="1.5" fill="currentColor" stroke="none" />),
   buttons: glyph('point',
     <path key="button" d="M8 15H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v4" />,
     <path key="cursor" d="m12 11 9 4-4.5 1.5L15 21z" fill="currentColor" strokeWidth="1.5" />),

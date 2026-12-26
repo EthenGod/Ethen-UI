@@ -176,6 +176,7 @@ npm exec -- vite preview --host 127.0.0.1 --port 4184 --strictPort
 
 ```sh
 npm exec -- playwright install chromium
+npm run check:consumer -- --browser
 npm run test:browser
 npm run review:motion -- http://127.0.0.1:4184/ .
 ```

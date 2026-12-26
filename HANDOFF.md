@@ -4,7 +4,8 @@
 
 先用 `git status --short --branch` 和 `git rev-parse HEAD` 核对分支与提交。PR #28 之后的 `work/menu-table-calendar` 增加操作菜单、数据表格、日历与日期选择。私有预览 v39 的 `411c3d4` 是这一轮性能对照起点。工作分支提交、预览和两处正式展厅分别登记。
 
-- 本轮 `work/catalog-search` 基于 `f677da9`。从两个入口检索「表格 排序」「批量选择」，切换效果预览与代码，检查计量列顺序和勾选。另测列表更新中打开详情立即按 Esc。见[组件检索](VALIDATION.md#组件检索)和[增量更新与计量列](VALIDATION.md#增量更新与计量列)。
+- `work/essential-controls` 基于 `92dc3e7`，独立于性能优化分支。两套展厅可搜索「多行输入」「重要确认」「滚动区域」，检查表单提交、归档后撤销和键盘滚动。玻璃展厅另测「标签页」「交互浮层」。运行 `npm run check:consumer -- --browser` 检查真实安装后的两套独立样式、弹窗通知播报节点、焦点与双轴滚动。见[组件手册](COMPONENTS.md#确认与通知)。
+- `work/catalog-search` 基于 `f677da9`。从两个入口检索「表格 排序」「批量选择」，切换效果预览与代码，检查计量列顺序和勾选。另测列表更新中打开详情立即按 Esc。见[组件检索](VALIDATION.md#组件检索)和[增量更新与计量列](VALIDATION.md#增量更新与计量列)。
 - [第三轮验收](docs/verification/collections-2026-12-21.md#分支验收)的组件源码为 `09c7984`。七项展厅操作对照 v39，千行表格对照 `ac8704d`。优先在目标设备复核换向首帧。另可按[菜单高光折返](docs/verification/collections-2026-12-21.md#菜单高光折返)和[改选日期后立即重开](docs/verification/collections-2026-12-21.md#改选日期后立即重开)复查中断场景。
 - 在展厅 `#default` 与 `#glass` 搜索「操作菜单」「数据表格」「日历与日期选择」。[组件手册](COMPONENTS.md#操作菜单)列出值格式和受控边界，[复验清单](docs/MAINTENANCE.md#操作菜单数据表格与日历)按交互归类，[验证索引](VALIDATION.md)记录实测版本与环境。
 - [私有展厅](https://ethen-ui-gallery.ethengod.chatgpt.site/)与 [GitHub Pages](https://ethengod.github.io/Ethen-UI/) 均与主线合并独立。

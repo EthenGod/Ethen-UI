@@ -12,10 +12,10 @@ import {
 import { ButtonContext } from 'react-aria-components/Button'
 import { guardDisabledSwitch } from '../lib/switch-guard.js'
 import { useButtonActions } from '../lib/button-actions.js'
-import { OverlayScrollLock, useDialogEntryEscape, useOverlayInput } from '../lib/overlay-input.js'
+import { keepDialogFocus, OverlayScrollLock, useDialogEntryEscape, useOverlayInput } from '../lib/overlay-input.js'
 import { usePortalReady } from '../lib/portal-host.js'
 import { SharedTooltip, SharedTooltipGroup } from '../components/tooltip-group.js'
-import { fieldMessage } from '../components/field-message.js'
+import { useFieldDetails } from './fields.js'
 import { pointerBeyondViewport, pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
 import { observePickerScroll } from './picker-scroll.js'
 import { ScrollArea } from '../components/scroll-area.js'
@@ -55,14 +55,11 @@ export interface GlassFieldProps extends ComponentPropsWithoutRef<'input'> {
 }
 
 export function GlassField({ label, error, description, id, className, 'aria-describedby': describedBy, ...props }: GlassFieldProps) {
-  const generated = useId()
-  const inputId = id ?? generated
-  const detail = [describedBy, description && inputId + '-description', error && inputId + '-error'].filter(Boolean).join(' ')
+  const field = useFieldDetails({ id, label, error, description, required: props.required, 'aria-describedby': describedBy })
   return <div className={classes('dk-field', className)}>
-    <label htmlFor={inputId}>{label}{props.required && <span className="eu-glass-required" aria-hidden="true">*</span>}</label>
-    <input {...props} id={inputId} aria-invalid={error ? true : props['aria-invalid']} aria-describedby={detail || undefined} />
-    {description && <div id={inputId + '-description'} className="dk-muted">{description}</div>}
-    {error && <div id={inputId + '-error'} className="dk-error">{fieldMessage(error)}</div>}
+    {field.label}
+    <input {...props} id={field.id} aria-invalid={error ? true : props['aria-invalid']} aria-describedby={field.describedBy} />
+    {field.messages}
   </div>
 }
 
@@ -102,9 +99,7 @@ function dismissPickerFirst(event: KeyboardEvent<HTMLDivElement>) {
 
 /** Native selection, keyboard and form behavior; the popup has its own draggable lens. */
 export function GlassSelect({ label, id, children, className, error, description, 'aria-describedby': describedBy, ...props }: GlassSelectProps) {
-  const generated = useId()
-  const selectId = id ?? generated
-  const detail = [describedBy, description && selectId + '-description', error && selectId + '-error'].filter(Boolean).join(' ')
+  const field = useFieldDetails({ id, label, error, description, required: props.required, 'aria-describedby': describedBy })
   const isPicker = !props.multiple && (props.size ?? 0) <= 1
   const picker = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -112,8 +107,8 @@ export function GlassSelect({ label, id, children, className, error, description
     if (!isPicker || !anchor || !globalThis.CSS?.supports?.('(appearance: base-select) and selector(::picker(select))')) return
     return observePickerScroll(anchor)
   }, [isPicker])
-  const select = <select {...props} id={selectId} data-dk-picker={isPicker || undefined}
-    aria-invalid={error ? true : props['aria-invalid']} aria-describedby={detail || undefined}>
+  const select = <select {...props} id={field.id} data-dk-picker={isPicker || undefined}
+    aria-invalid={error ? true : props['aria-invalid']} aria-describedby={field.describedBy}>
     {isPicker && <>
       {/* Hide by default without matching Tailwind's important [hidden] reset.
           Supported custom pickers reveal these structural layers in glass.css. */}
@@ -123,11 +118,10 @@ export function GlassSelect({ label, id, children, className, error, description
     {children}
   </select>
   return <div className={classes('dk-field', className)}>
-    <label htmlFor={selectId}>{label}{props.required && <span className="eu-glass-required" aria-hidden="true">*</span>}</label>
+    {field.label}
     {isPicker ? <div className="dk-picker-anchor" ref={picker} onFocusCapture={positionPickerMotion} onBlurCapture={positionPickerMotion}
       onKeyDown={dismissPickerFirst}>{select}</div> : select}
-    {description && <div id={selectId + '-description'} className="dk-muted">{description}</div>}
-    {error && <div id={selectId + '-error'} className="dk-error">{fieldMessage(error)}</div>}
+    {field.messages}
   </div>
 }
 
@@ -421,6 +415,9 @@ export interface GlassDialogProps {
   open?: boolean
   defaultOpen?: boolean
   onOpenChange?: (open: boolean) => void
+  /** Alert dialogs default to an explicit decision with initial focus on Cancel. */
+  role?: 'dialog' | 'alertdialog'
+  isDismissable?: boolean
   closeLabel?: string
   /** Accessible name for the header close button, independent of the title. */
   closeButtonLabel?: string
@@ -433,7 +430,8 @@ export interface GlassDialogProps {
 
 /** Four-sided floating sheet and modal, portalled inside the nearest GlassTheme. */
 export function GlassDialog({ trigger, title, description, children, actions, variant = 'dialog',
-  open, defaultOpen, onOpenChange, closeLabel = '关闭', closeButtonLabel, portalContainer, className, hideFooter = false }: GlassDialogProps) {
+  open, defaultOpen, onOpenChange, role = 'dialog', isDismissable = role !== 'alertdialog',
+  closeLabel = role === 'alertdialog' ? '取消' : '关闭', closeButtonLabel, portalContainer, className, hideFooter = false }: GlassDialogProps) {
   const descriptionId = useId()
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen ?? false)
   const isOpen = open ?? uncontrolledOpen
@@ -445,13 +443,14 @@ export function GlassDialog({ trigger, title, description, children, actions, va
   const hasTrigger = trigger != null
   const dialogRef = useDialogEntryEscape(() => changeOpen(false))
   const overlayRef = useOverlayInput<HTMLDivElement>()
-  const overlay = usePortalReady(portalContainer) && <ModalOverlay ref={overlayRef} className="eu-glass-overlay" isDismissable onEnter={onEnter} onExit={onExit}
+  const overlay = usePortalReady(portalContainer) && <ModalOverlay ref={overlayRef} className="eu-glass-overlay" isDismissable={isDismissable}
+    onMouseDown={isDismissable ? undefined : keepDialogFocus} onEnter={onEnter} onExit={onExit}
     UNSTABLE_portalContainer={portalContainer ?? undefined}
     {...(!hasTrigger ? { isOpen, onOpenChange: changeOpen } : {})}>
       <OverlayScrollLock />
       <div className="eu-glass-shade" aria-hidden="true" />
       <Modal className={classes('dk-dialog', className)} data-variant={variant}>
-        <AriaDialog ref={dialogRef} className="eu-glass-dialog-content" aria-describedby={description ? descriptionId : undefined}>
+        <AriaDialog ref={dialogRef} role={role} className="eu-glass-dialog-content" aria-describedby={description ? descriptionId : undefined}>
           {({ close }) => <>
             <header className="dk-dialog-header">
               <div><Heading slot="title" tabIndex={-1}>{title}</Heading>{description && <p id={descriptionId}>{description}</p>}</div>
@@ -460,7 +459,7 @@ export function GlassDialog({ trigger, title, description, children, actions, va
               </GlassButton>
             </header>
             {children != null && <ScrollArea label={title + "内容"} className="eu-scroll-body" viewport={<div className="dk-dialog-body" />}>{children}</ScrollArea>}
-            {!hideFooter && <div className="dk-dialog-actions"><GlassButton onPress={close}>{closeLabel}</GlassButton>{actions}</div>}
+            {!hideFooter && <div className="dk-dialog-actions"><GlassButton autoFocus={role === 'alertdialog'} onPress={close}>{closeLabel}</GlassButton>{actions}</div>}
           </>}
         </AriaDialog>
       </Modal>

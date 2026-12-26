@@ -27,7 +27,7 @@ export function GlassTheme({ mode = 'dark', effects = true, motion = 'system', c
   const reduced = useThemeReducedMotion(motion === 'reduced')
   useTouchHoverGuard(container)
   useLoadingVisibility(container, reduced)
-  useFinishTransitions(container, reduced, '.dk-dialog, .dk-tooltip, .eu-glass-shade, .dk-segments > button, .dk-tab-list > button')
+  useFinishTransitions(container, reduced, '.dk-dialog, .dk-tooltip, .eu-glass-shade, .dk-segments > button, .dk-tab-list > :is(button,[role=tab]), .eu-glass-tab-panel, .eu-toast')
   const resolved = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode
   useEffect(() => {
     if (container && effects) return mountGlass(container, !reduced)
@@ -48,7 +48,7 @@ export function GlassSurface({ className, ...props }: GlassSurfaceProps) {
   return <div {...props} className={['dk-glass-surface', className].filter(Boolean).join(' ')} />
 }
 
-/** One physical selection pane follows a button marked aria-selected/aria-checked. */
+/** One physical selection pane follows a button or tab marked aria-selected/aria-checked. */
 export function GlassSelection() {
   return <SelectionPane watchLayout />
 }
@@ -61,9 +61,10 @@ export function SelectionPane({ watchLayout = false }: { watchLayout?: boolean }
     const surface = ref.current!
     const group = surface.parentElement!
     const win = group.ownerDocument.defaultView!
+    const choice = 'button,[role=tab]'
     let previous: { selected: HTMLElement; viewport: number; x: number; y: number; width: number; height: number } | undefined
     function measure() {
-      const selected = group.querySelector<HTMLElement>('button:is([aria-selected="true"],[aria-checked="true"])')
+      const selected = group.querySelector<HTMLElement>(':is(button,[role=tab]):is([aria-selected="true"],[aria-checked="true"])')
       if (surface.hidden !== !selected) surface.hidden = !selected
       if (!selected) {
         previous = undefined
@@ -102,7 +103,7 @@ export function SelectionPane({ watchLayout = false }: { watchLayout?: boolean }
     // Neither a fixed-width group nor its buttons resize when only an
     // ancestor's writing direction changes. Use the same probe as the switch.
     resize?.observe(surface.querySelector('.eu-glass-direction')!)
-    if (resize) group.querySelectorAll('button').forEach(item => resize.observe(item))
+    if (resize) group.querySelectorAll(choice).forEach(item => resize.observe(item))
     measure()
     const ready = win.requestAnimationFrame(() => group.setAttribute('data-dk-selection-ready', ''))
     const syncButtons = (nodes: NodeList, added: boolean) => {
@@ -111,8 +112,8 @@ export function SelectionPane({ watchLayout = false }: { watchLayout?: boolean }
         if (node.nodeType !== 1 || group.contains(node) !== added) continue
         const element = node as Element
         const observe = (button: Element) => added ? resize.observe(button) : resize.unobserve(button)
-        if (element.localName === 'button') observe(element)
-        if (element.childElementCount) element.querySelectorAll('button').forEach(observe)
+        if (element.matches(choice)) observe(element)
+        if (element.childElementCount) element.querySelectorAll(choice).forEach(observe)
       }
     }
     // Fixed-width controls can move without resizing, for example when
@@ -121,7 +122,7 @@ export function SelectionPane({ watchLayout = false }: { watchLayout?: boolean }
     const relevant = (record: MutationRecord) => {
       if (record.attributeName !== 'style' && record.attributeName !== 'class') return true
       const element = record.target as Element
-      if (element !== group && element.localName !== 'button') return false
+      if (element !== group && !element.matches(choice)) return false
       return record.attributeName === 'class' || !element.hasAttribute('data-dk-glass-motion')
     }
     const attributeFilter = ['aria-checked', 'aria-selected', 'dir']

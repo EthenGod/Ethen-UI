@@ -1,12 +1,15 @@
 import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { keywords } from '../../scripts/catalog-search.mjs'
 import { MenuPreview, TablePreview, DatesPreview } from './collections.js'
+import { ArchivePreview, ScrollPreview, tabSections } from './essentials.js'
 import { NavigationPreview } from './navigation.js'
 import { LevelIcon } from './level-icon.js'
 import { SuccessIcon } from './success-icon.js'
 import { UNSAFE_PortalProvider } from 'react-aria'
 import { Cloud, CloudSync, Copy, Download, Heart, Info, Lock, Plus, RotateCcw, Save, PanelRightOpen, Wifi } from 'lucide-react'
-import { GlassTheme, GlassSurface, GlassButton, GlassField, GlassSelect, GlassSwitch, GlassSlider, GlassSegmented, GlassDialog, GlassTooltip, GlassTooltipGroup, GlassSkeleton } from '../../src/glass/index.js'
+import { GlassTheme, GlassSurface, GlassButton, GlassField, GlassSelect, GlassSwitch, GlassSlider, GlassSegmented,
+  GlassDialog, GlassTooltip, GlassTooltipGroup, GlassSkeleton, GlassTextArea, GlassCheckbox, GlassTabs,
+  GlassPopover, GlassToastProvider } from '../../src/glass/index.js'
 import { useTheme } from '../../src/theme.js'
 import { CollectionBrowser, type CollectionControls } from './cards.js'
 import type { ShowcaseItem } from './types.js'
@@ -104,6 +107,36 @@ function Fields() {
   const [name, setName] = useState('Ethen UI')
   return <GlassScene><div className="eu-lg-fields"><GlassField className="eu-lg-validating-field" label="项目名称" value={name} onChange={event => setName(event.target.value)} error={!name.trim() ? '请输入项目名称' : undefined} /><GlassField label="工作空间" value="Design collection" readOnly /></div></GlassScene>
 }
+function NotesPreview() {
+  const [note, setNote] = useState('午后退潮，浅滩露出一条白色的沙脊。')
+  return <GlassScene><div className="eu-example-note">
+    <GlassTextArea label="照片说明" value={note} onChange={event => setNote(event.target.value)} maxLength={80}
+      description={note.length + ' / 80'} placeholder="写下拍摄时的故事" />
+    <GlassCheckbox label="分享时附上说明" defaultChecked />
+  </div></GlassScene>
+}
+
+function EditPreview() {
+  const [caption, setCaption] = useState('灯塔下的海岸')
+  return <GlassScene><div className="eu-example-editor">
+    <span>{caption}</span>
+    <GlassPopover label="编辑照片说明" trigger={<GlassButton>编辑说明</GlassButton>}>
+      {({ close }) => <form className="eu-example-edit-form" onSubmit={event => {
+        event.preventDefault()
+        setCaption(String(new FormData(event.currentTarget).get('caption')))
+        close()
+      }}>
+        <GlassTextArea label="照片说明" name="caption" required maxLength={40} defaultValue={caption} />
+        <GlassButton variant="primary" type="submit">保存说明</GlassButton>
+      </form>}
+    </GlassPopover>
+  </div></GlassScene>
+}
+
+function ToastPreview() {
+  return <GlassScene><GlassToastProvider><ArchivePreview Confirm={GlassDialog} /></GlassToastProvider></GlassScene>
+}
+
 function SelectDemo() {
   const [quality, setQuality] = useState('original')
   const detail = quality === 'original' ? '保留全部细节' : quality === 'high' ? '画质与体积平衡' : '适合快速分享'
@@ -196,12 +229,97 @@ export const glassDemos: ShowcaseItem[] = [
   {id:'glass-fields',title:'输入框',name:'GlassField',description:'可编辑、只读与错误状态，保持文字清晰。',source:'Ethen UI',tags:['input','field','输入','表单'],Preview:Fields,code:codeFor('GlassField','<GlassField label="项目名称" value={name}\n  onChange={event => setName(event.target.value)}\n  error={!name.trim() ? "请输入项目名称" : undefined} />','const [name, setName] = useState("Ethen UI")')},
   {id:'glass-select',title:'下拉选择',name:'GlassSelect',description:'菜单是一块独立镜片，选中项不添加冗余圆点。',source:'Ethen UI',tags:['select','下拉','菜单','选择'],Preview:SelectDemo,code:codeFor('GlassSelect','<GlassSelect label="导出画质" value={quality} description="选择输出图像的分辨率。"\n  onChange={event => setQuality(event.target.value)}>\n  <option value="original">原始画质</option>\n  <option value="high">高清 · 1080p</option>\n  <option value="compact">轻量 · 720p</option>\n</GlassSelect>','const [quality, setQuality] = useState("original")')},
   {id:'glass-switch',title:'开关',name:'GlassSwitch',description:'清晰的开关状态与带弹性的拨动。',source:'Ethen UI',tags:['switch','开关','设置'],Preview:Switches,code:codeFor('GlassSwitch','<div style={{ display: "flex", gap: 16, alignItems: "center" }}>\n  <label htmlFor={switchId}>自动同步</label>\n  <GlassSwitch id={switchId} label="自动同步" checked={sync} onCheckedChange={setSync} />\n</div>','const switchId = useId()\nconst [sync, setSync] = useState(true)')},
+  { id: 'glass-notes', name: 'GlassTextArea / GlassCheckbox', title: '多行输入与复选', description: '写下照片说明，选择分享时要附上的内容。',
+    source: 'Ethen UI', tags: [...keywords.TextArea, ...keywords.Checkbox], Preview: NotesPreview,
+    code: `import { GlassTheme, type GlassThemeProps, GlassTextArea, GlassCheckbox } from '@ethengod/ui/glass'
+import '@ethengod/ui/glass.css'
+
+export function PhotoNote({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
+  return <GlassTheme mode={mode}>
+    <GlassTextArea name="note" label="照片说明" rows={3} maxLength={80} />
+    <GlassCheckbox label="分享时附上说明" name="share" defaultChecked />
+  </GlassTheme>
+}` },
   {id:'glass-slider',title:'滑块',name:'GlassSlider',description:'按住镜片时更清透，拖动时保持一致取样。',source:'Ethen UI',tags:['slider','range','滑块','音量'],Preview:Range,code:codeFor('GlassSlider','<GlassSlider hideLabel label="音量" value={value} onValueChange={setValue}\n  min={0} max={100} step={1} unit="%" />','const [value, setValue] = useState(64)')},
-  {id:'glass-segmented',title:'分段选择',name:'GlassSegmented',description:'一块连续镜片跟随选项移动，方向键可以切换。',source:'Ethen UI',tags:['tabs','segmented','分段','导航','选中层'],Preview:Segmented,code:codeFor('GlassSegmented','<GlassSegmented label="时间范围" value={value} onChange={setValue}\n  options={[\n    { value: "day", label: "日" },\n    { value: "week", label: "周" },\n    { value: "month", label: "月" },\n  ]} />','const [value, setValue] = useState("week")')},
+  {id:'glass-segmented',title:'分段选择',name:'GlassSegmented',description:'一块连续镜片跟随选项移动，方向键可以切换。',source:'Ethen UI',tags:['segmented','分段','互斥','选中层'],Preview:Segmented,code:codeFor('GlassSegmented','<GlassSegmented label="时间范围" value={value} onChange={setValue}\n  options={[\n    { value: "day", label: "日" },\n    { value: "week", label: "周" },\n    { value: "month", label: "月" },\n  ]} />','const [value, setValue] = useState("week")')},
+  { id: 'glass-tabs', name: 'GlassTabs', title: '标签页', description: '在最近、浏览和收藏三个内容面板间切换。',
+    source: 'Ethen UI', tags: [...keywords.Tabs], Preview: () => <GlassScene>
+      <GlassTabs className="eu-show-tabs-demo" label="创作方式" items={tabSections} />
+    </GlassScene>, code: `import { GlassTheme, type GlassThemeProps, GlassTabs } from '@ethengod/ui/glass'
+import '@ethengod/ui/glass.css'
+
+export function Workspace({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
+  return <GlassTheme mode={mode}>
+    <GlassTabs label="创作方式" items={[
+      { value: 'recent', label: '最近', content: '组件规范' },
+      { value: 'explore', label: '浏览', content: '颜色与间距' },
+      { value: 'saved', label: '收藏', content: '交互细节' },
+    ]} />
+  </GlassTheme>
+}` },
   {id:'glass-surface',title:'卡片',name:'GlassSurface',description:'保留原库的边缘折射、指针光层和按压形变。',source:'Ethen UI',tags:['card','surface','卡片','材质'],Preview:Surface,code:codeFor('GlassSurface','<GlassSurface style={{ padding: 24, width: 280 }}>\n  <h3>Ethen UI</h3>\n  <p>灵感随时可得</p>\n</GlassSurface>')},
   {id:'glass-dialog',title:'模态弹窗',name:'GlassDialog',description:'进入与退出时持续显示玻璃材质，支持 Esc 和焦点返回。',source:'Ethen UI',tags:['dialog','modal','弹窗','浮层'],Preview:ModalDemo,code:codeFor('GlassDialog, GlassField','<GlassDialog trigger="新建项目" title="新建项目" closeLabel="完成" closeButtonLabel="关闭新建项目">\n  <GlassField label="项目名称" defaultValue="新的灵感" />\n</GlassDialog>')},
   {id:'glass-sheet',title:'浮动抽屉',name:'GlassDialog · sheet',description:'四边留空、四角圆角，面板内容可以独立滚动。',source:'Ethen UI',tags:['drawer','sheet','抽屉','侧边','面板'],Preview:SheetDemo,code:codeFor('GlassDialog, GlassSlider','<GlassDialog variant="sheet" trigger="打开偏好" title="外观与偏好">\n  <GlassSlider label="强度" value={value} onValueChange={setValue} unit="%" />\n</GlassDialog>','const [value, setValue] = useState(72)')},
+  { id: 'glass-popover', name: 'GlassPopover', title: '交互浮层', description: '在原处编辑并保存说明，按 Escape 放弃修改。',
+    source: 'Ethen UI', tags: [...keywords.Popover], Preview: EditPreview,
+    code: `import { useState } from 'react'
+import { GlassTheme, type GlassThemeProps, GlassButton, GlassPopover, GlassTextArea } from '@ethengod/ui/glass'
+import '@ethengod/ui/glass.css'
+
+export function Caption({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
+  const [caption, setCaption] = useState('灯塔下的海岸')
+  return <GlassTheme mode={mode}>
+    <p>{caption}</p>
+    <GlassPopover label="编辑照片说明" trigger={<GlassButton>编辑说明</GlassButton>}>
+      {({ close }) => <form onSubmit={event => {
+        event.preventDefault()
+        setCaption(String(new FormData(event.currentTarget).get('caption')))
+        close()
+      }}>
+        <GlassTextArea label="照片说明" name="caption" defaultValue={caption} required maxLength={40} />
+        <GlassButton type="submit" variant="primary">保存说明</GlassButton>
+      </form>}
+    </GlassPopover>
+  </GlassTheme>
+}` },
   {id:'glass-tooltip',title:'提示',name:'GlassTooltip',description:'轻量玻璃提示，悬停或键盘聚焦时出现。',source:'Ethen UI',tags:['tooltip','提示','悬停'],Preview:TooltipDemo,code:codeFor('GlassTooltip, GlassButton','<GlassTooltip label="查看组件信息">\n  <GlassButton aria-label="组件信息">信息</GlassButton>\n</GlassTooltip>')},
+  { id: 'glass-toast', name: 'GlassToastProvider', title: '确认与通知', description: '归档前先确认，完成后可从通知撤销。',
+    source: 'Ethen UI', tags: [...keywords.ToastProvider, ...keywords.DialogPanel, 'GlassDialog', 'useGlassToast'], Preview: ToastPreview,
+    code: `import { useState } from 'react'
+import { GlassTheme, type GlassThemeProps, GlassButton, GlassDialog, GlassToastProvider, useGlassToast } from '@ethengod/ui/glass'
+import '@ethengod/ui/glass.css'
+
+function AlbumAction() {
+  const [open, setOpen] = useState(false)
+  const [archived, setArchived] = useState(false)
+  const toast = useGlassToast()
+  function restore() {
+    setArchived(false)
+    toast.add({ id: 'album', title: '已恢复「海岸」', tone: 'success' })
+  }
+  function archive() {
+    setOpen(false)
+    setArchived(true)
+    toast.add({ id: 'album', title: '已归档「海岸」', tone: 'success', timeout: 8000,
+      action: { label: '撤销', onPress: restore } })
+  }
+  return <>
+    <GlassButton onPress={archived ? restore : () => setOpen(true)}>
+      {archived ? '恢复影集' : '归档影集'}
+    </GlassButton>
+    <GlassDialog role="alertdialog" title="归档「海岸」？"
+      description="影集将移出最近列表，照片仍会保留。"
+      open={open} onOpenChange={setOpen} actions={<>
+        <GlassButton variant="primary" onPress={archive}>归档</GlassButton>
+      </>} />
+  </>
+}
+
+export function PhotoArchive({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
+  return <GlassTheme mode={mode}>
+    <GlassToastProvider><AlbumAction /></GlassToastProvider>
+  </GlassTheme>
+}` },
   { id:'glass-skeleton', title:'骨架加载', name:'GlassSkeleton', description:'低对比度软扫光，静态模式保留玻璃色的占位形状。',
     source:'Ethen UI', tags:['骨架','加载','占位','skeleton'], Preview:LoadingPreview,
     code:codeFor('GlassSkeleton','<section aria-label="封面" aria-busy="true">\n  <GlassSkeleton style={{ width: 68, height: 68, borderRadius: 9 }} />\n</section>') },
@@ -255,6 +373,19 @@ export function Schedule({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
   return <GlassTheme mode={mode}>
     <GlassDatePicker label="展览日期" name="opening" value={date} onChange={setDate} />
     <GlassCalendar label="展览月历" value={date} onChange={setDate} />
+  </GlassTheme>
+}` },
+  { id: 'glass-scroll', name: 'GlassScrollArea', title: '滚动区域', description: '在限定高度内浏览影集，支持键盘与拖动滚动条。',
+    source: 'Ethen UI', tags: [...keywords.ScrollArea], Preview: () => <GlassScene><ScrollPreview /></GlassScene>,
+    code: `import { GlassTheme, type GlassThemeProps, GlassScrollArea } from '@ethengod/ui/glass'
+import '@ethengod/ui/glass.css'
+
+export function RecentAlbums({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
+  const albums = ['山野', '海岸', '林间', '风口', '薄雾', '雪线', '云海', '潮汐', '灯塔']
+  return <GlassTheme mode={mode}>
+    <GlassScrollArea label="最近影集" style={{ maxHeight: 148 }}>
+      {albums.map(name => <p key={name}>{name}</p>)}
+    </GlassScrollArea>
   </GlassTheme>
 }` },
   { id: 'glass-navigation', name: 'GlassPagination', title: '分页导航', description: '返回上级影集，按页浏览照片，用键帽提示键盘操作。',

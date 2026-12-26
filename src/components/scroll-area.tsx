@@ -2,8 +2,9 @@
 
 /*! Adapted from EthenGod/Desktop-UI-Kit, src/components/scroll-area, revision
  * 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. GPL-3.0-only. */
+import { DirectionProvider, useDirection, type TextDirection } from '@base-ui/react/direction-provider'
 import { ScrollArea as BaseScrollArea } from '@base-ui/react/scroll-area'
-import { memo, useCallback, useLayoutEffect, useRef, type ReactElement, type ReactNode, type RefObject } from 'react'
+import { memo, useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode, type RefObject } from 'react'
 import { observeScrollTravel, scrollActivity } from '../lib/scroll-activity.js'
 import { cn } from '../lib/cn.js'
 import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
@@ -183,12 +184,26 @@ const Scrollbar = /* @__PURE__ */ memo(function Scrollbar({ orientation, viewpor
 
 const noAnimations = () => []
 
-export function ScrollArea({ label, children, className, content, viewport: renderViewport, resetKey }: {
-  label?: string; children: ReactNode; className?: string; content?: ReactElement; viewport?: ReactElement
+export interface ScrollAreaProps {
+  /** Name the keyboard-scrollable region. Omit only when a child owns keyboard navigation. */
+  label?: string
+  children: ReactNode
+  className?: string
+  /** Also updates the thumb when the application changes direction at runtime. */
+  dir?: TextDirection
+  /** Constrain the frame, for example with maxHeight or maxBlockSize. */
+  style?: CSSProperties
+  /** Custom elements must forward the viewport/content props and ref. */
+  viewport?: ReactElement
+  content?: ReactElement
   /** Reset vertical travel and position when opening or changing a result set. */
   resetKey?: string
-}) {
+}
+
+export function ScrollArea({ label, children, className, dir, style, content, viewport: renderViewport, resetKey }: ScrollAreaProps) {
   const viewport = useRef<HTMLDivElement>(null)
+  const fallback = useDirection()
+  const [inherited, setInherited] = useState<TextDirection>()
   const bindViewport = useCallback((node: HTMLDivElement | null) => {
     // Base UI queries the viewport for finite animations before remeasuring
     // its thumb. Keep the empty fallback local to this mounted node.
@@ -196,14 +211,22 @@ export function ScrollArea({ label, children, className, content, viewport: rend
     if (previous?.getAnimations === noAnimations) Reflect.deleteProperty(previous, 'getAnimations')
     if (node && !node.getAnimations) node.getAnimations = noAnimations
     viewport.current = node
-  }, [])
-  return <BaseScrollArea.Root className={cn('eu-scroll-frame', className)}>
-    <BaseScrollArea.Viewport ref={bindViewport} render={renderViewport} className="eu-scroll-viewport" role={label ? "region" : undefined} aria-label={label}
-      {...(!label && { tabIndex: -1 })}>
-      <BaseScrollArea.Content render={content} className="eu-scroll-content" style={{ minWidth: 0 }}>{children}</BaseScrollArea.Content>
-    </BaseScrollArea.Viewport>
-    <Scrollbar orientation="vertical" viewport={viewport} resetKey={resetKey} />
-    <Scrollbar orientation="horizontal" viewport={viewport} />
-    <BaseScrollArea.Corner />
-  </BaseScrollArea.Root>
+    if (node && !dir) {
+      // Native RTL uses negative scrollLeft. Base UI needs the same direction
+      // to move its thumb and route wheel input. No layout read or observer.
+      const host = node.closest<HTMLElement>('[dir]')?.dir
+      setInherited(host === 'rtl' || host === 'ltr' ? host : undefined)
+    }
+  }, [dir])
+  return <DirectionProvider direction={dir ?? inherited ?? fallback}>
+    <BaseScrollArea.Root className={cn('eu-scroll-frame', className)} style={style} dir={dir}>
+      <BaseScrollArea.Viewport ref={bindViewport} render={renderViewport} className="eu-scroll-viewport" role={label ? 'region' : undefined} aria-label={label}
+        {...(!label && { tabIndex: -1 })}>
+        <BaseScrollArea.Content render={content} className="eu-scroll-content" style={{ minWidth: 0 }}>{children}</BaseScrollArea.Content>
+      </BaseScrollArea.Viewport>
+      <Scrollbar orientation="vertical" viewport={viewport} resetKey={resetKey} />
+      <Scrollbar orientation="horizontal" viewport={viewport} />
+      <BaseScrollArea.Corner />
+    </BaseScrollArea.Root>
+  </DirectionProvider>
 }

@@ -113,6 +113,13 @@
   --eu-scroll-time-x: var(--dk-enter);
   --eu-scroll-ease-x: ease-out;
 }
+/* A changing RTL scroll origin cancels Chromium's first keyboard scroll.
+   With both axes visible, commit the focused viewport's final dimensions
+   before the key is handled. The thumb and opacity still animate. */
+.eu-scroll-frame[data-has-overflow-x][data-has-overflow-y]:has(> .eu-scroll-viewport[tabindex="0"]:focus-visible) {
+  padding-inline-end: var(--dk-rail-width);
+  padding-block-end: var(--dk-rail-width);
+}
 .eu-scroll-viewport {
   min-inline-size: 0;
   min-block-size: 0;

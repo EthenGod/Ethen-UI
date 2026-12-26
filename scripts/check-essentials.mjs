@@ -135,10 +135,13 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     await field.blur()
     await expect(rail).toHaveCSS('opacity', '0')
     await expect(rail).toHaveCSS('pointer-events', 'none')
-    const short = (await rail.boundingBox()).height
+    // Use the layout height used by the thumb. Animated glass ancestors
+    // can add a fraction of a pixel to screen-space bounding boxes.
+    const railHeight = () => rail.evaluate(el => el.clientHeight)
+    const short = await railHeight()
     for (const name of ['自由调整', '仅调高度', '仅调宽度']) await press(button(card('notes'), name))
     await expect(grip).toHaveCount(0)
-    assert.equal((await rail.boundingBox()).height, short + 14)
+    assert.equal(await railHeight(), short + 14)
     await press(button(card('notes'), '固定尺寸'))
     await field.focus()
     await expect(rail).toHaveCSS('pointer-events', 'auto')

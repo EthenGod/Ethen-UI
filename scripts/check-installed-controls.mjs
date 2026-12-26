@@ -55,7 +55,14 @@ try {
     }
     await button('同步').click()
     await expect(page.getByRole('dialog', { name: '已保存 3 项' })).toBeVisible()
-    await expect(page.getByRole('dialog', { name: '已同步' })).toBeVisible()
+    const saved = page.getByRole('dialog', { name: '已同步' })
+    await expect(saved).toBeVisible()
+    await expect(saved).toHaveAccessibleDescription('已下载 3 张照片')
+    // The gallery also loads the default reset. The glass package must work without it.
+    const heading = saved.getByRole('heading', { name: '已同步' })
+    await expect(heading).toHaveCSS('font-size', await saved.evaluate(el => getComputedStyle(el).fontSize))
+    await expect(heading).toHaveCSS('margin', '0px')
+    await expect(saved.getByText('已下载 3 张照片')).toHaveCSS('margin-bottom', '0px')
     await button('确认').click()
     await expect(page.locator('.eu-toast')).toHaveCount(0)
     // Base UI's assertive announcer is a sibling of the visible viewport.

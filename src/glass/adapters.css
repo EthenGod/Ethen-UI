@@ -8,6 +8,7 @@
   /* Static and reduced themes must not inherit an outer surface's map. */
   --dk-glass-optics: initial;
   --eu-glass-secondary-text: var(--dk-muted);
+  --eu-glass-overlay-secondary: color-mix(in srgb, var(--dk-text) 84%, var(--dk-muted));
   --dk-font: var(--eu-font-ui);
   --dk-body: var(--eu-type-body);
   --dk-caption: var(--eu-type-caption);
@@ -254,7 +255,7 @@
   .dk-dialog-header p { margin-block-start: 0; font-size: var(--dk-body); line-height: 1.45; }
   /* Check both light and dark scene colors through the refracted surface. */
   :scope[data-dk-mode='light'] .dk-dialog-header p { color: var(--eu-glass-secondary-text); }
-  :scope[data-dk-mode='dark'] .dk-dialog-header p { color: color-mix(in srgb, var(--dk-text) 84%, var(--dk-muted)); }
+  :scope[data-dk-mode='dark'] .dk-dialog-header p { color: var(--eu-glass-overlay-secondary); }
   .dk-dialog-header > .dk-button {
     --dk-button-hover: transparent;
     --dk-button-active: transparent;
@@ -472,6 +473,7 @@
   [data-eu-toast-skin=glass] .eu-toast {
     border-radius: var(--dk-overlay-radius);
     --eu-glass-popup-strength: 1;
+    --eu-glass-secondary-text: var(--eu-glass-overlay-secondary);
   }
   .eu-toast > .eu-toast-surface {
     position: absolute;
@@ -480,6 +482,8 @@
     border-radius: inherit;
     transition: none;
     --dk-glass-optics: initial;
+    /* No modal scrim. Keep labels legible over both white and black photos. */
+    --dk-glass-panel-tint: 70%;
     --dk-glass-control-tint: var(--dk-glass-panel-tint);
     --dk-glass-blur: var(--dk-glass-panel-blur);
   }

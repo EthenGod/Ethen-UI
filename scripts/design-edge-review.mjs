@@ -312,9 +312,18 @@ async function glassCaptions(page) {
         })
         await confirm.getByRole('button', { name: '归档', exact: true }).click()
         const toast = page.getByRole('dialog', { name: '已归档「海岸」' })
-        await textContrast(page, toast, prefix + '-undo', '.eu-toast-title,button', {
+        const measureToast = name => textContrast(page, toast, name, '.eu-toast-title,button', {
           center: false, capture: false, required: { '.eu-toast-title': 1, button: 1 },
         })
+        await measureToast(prefix + '-undo')
+        if (scene === 'blue') {
+          // An unshielded notification can land on a white highlight or a black shadow.
+          const backdrop = mode === 'dark' ? 'white' : 'black'
+          const layer = await page.addStyleTag({ content:
+            '.eu-toast-region::before { content: ""; position: fixed; inset: 0; z-index: -1; background: ' + backdrop + '; }',
+          })
+          try { await measureToast(prefix + '-' + backdrop) } finally { await layer.evaluate(el => el.remove()) }
+        }
         await toast.getByRole('button', { name: '撤销' }).click()
         await page.getByRole('dialog', { name: '已恢复「海岸」' }).getByRole('button', { name: '关闭通知' }).click()
         await expect(page.locator('.eu-toast')).toHaveCount(0)

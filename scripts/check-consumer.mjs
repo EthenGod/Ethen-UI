@@ -134,7 +134,7 @@ function Task() {
     <div dir="rtl"><ScrollArea {...props} /></div>
     <Button onPress={() => {
       const id = api.add(pending);
-      api.update(id, { tone: 'success', title: '已同步', action: { label: '确认', onPress: () => api.close() } });
+      api.update(id, { tone: 'success', title: '已同步', description: '已下载 3 张照片', action: { label: '确认', onPress: () => api.close() } });
       const count: Promise<number> = api.promise(Promise.resolve(3), {
         loading: '保存中', success: n => '已保存 ' + n.toFixed() + ' 项', error: reason => String(reason),
       });

@@ -58,8 +58,9 @@
 .eu-toast-content > svg { color: var(--eu-toast-tone); }
 .eu-toast-message { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
 .eu-toast-copy { flex: 1 1 8em; min-inline-size: 0; padding-block: 4px; }
-.eu-toast-title { font-weight: 600; }
-.eu-toast-description { margin-block-start: 2px; font-size: var(--eu-type-caption); color: var(--eu-nav-muted); }
+/* Standalone glass.css does not reset native heading and paragraph styles. */
+.eu-toast-title { margin: 0; font: inherit; font-weight: 600; }
+.eu-toast-description { margin: 2px 0 0; font-size: var(--eu-type-caption); color: var(--eu-nav-muted); }
 .eu-toast-content button { min-block-size: 44px; min-inline-size: 44px; max-inline-size: 100%; white-space: normal; }
 .eu-toast-message button { margin-inline-start: auto; }
 .eu-toast-content > button { width: 44px; height: 44px; padding: 0; }

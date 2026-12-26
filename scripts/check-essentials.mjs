@@ -354,10 +354,12 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       await expect(target.locator('.eu-toast')).toHaveCount(0)
       await button(example, '置顶影集').focus()
       for (let i = 0; i < 6; i++) await page.keyboard.press('Enter')
-      const hidden = target.locator('[data-folded=hidden]')
+      // Query the painted layers directly. Firefox's automation bridge can
+      // crash when evaluating all inert descendants through a role locator.
+      const hidden = page.locator('.eu-toast-region [data-folded=hidden]')
       await expect(hidden.first()).toBeAttached()
       // A zero-height box can still paint two 1px borders during folding.
-      assert(await hidden.evaluateAll(rows => rows.every(row => {
+      assert(await hidden.evaluateAll(rows => rows.length > 0 && rows.every(row => {
         const surface = row.querySelector('.eu-toast-surface')
         return (surface ? getComputedStyle(surface) : getComputedStyle(row, '::before')).display === 'none'
       })))

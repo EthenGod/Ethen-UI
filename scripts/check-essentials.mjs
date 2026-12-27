@@ -654,12 +654,15 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       await heading.click()
       await expect(target).toHaveAttribute('data-eu-open', 'true')
       // Scroll to the full extent, not to a transient height mid-expansion.
-      await expect.poll(() => target.locator('.eu-toast').evaluateAll(rows =>
-        rows.length === 6 && rows.every(row => row.offsetHeight >= 52))).toBe(true)
+      const stack = page.locator('.eu-toast-region')
+      await expect.poll(() => stack.evaluate(region => {
+        const rows = [...region.querySelectorAll('.eu-toast')]
+        return rows.length === 6 && rows.every(row => row.offsetHeight >= 52)
+      })).toBe(true)
       for (const viewport of [{ width: 320, height: 464 }, { width: 844, height: 390 }]) {
         await page.setViewportSize(viewport)
         await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
-        await expect.poll(() => target.evaluate(region => {
+        await expect.poll(() => stack.evaluate(region => {
           const header = document.querySelector('.eu-suite-header')
           const top = header.getBoundingClientRect()
           const list = region.getBoundingClientRect()
@@ -667,9 +670,9 @@ export async function checkEssentials(browser, base, skin, touch = false) {
             region.scrollHeight > region.clientHeight &&
             header.contains(document.elementFromPoint(top.right - 28, top.top + top.height / 2))
         })).toBe(true)
-        await target.evaluate(el => { el.scrollTop = -el.scrollHeight })
-        await expect(target.locator('.eu-toast').last()).toBeInViewport({ ratio: .95 })
-        await target.evaluate(el => { el.scrollTop = 0 })
+        await stack.evaluate(el => { el.scrollTop = -el.scrollHeight })
+        await expect(stack.locator('.eu-toast').last()).toBeInViewport({ ratio: .95 })
+        await stack.evaluate(el => { el.scrollTop = 0 })
         await expect(front).toBeInViewport({ ratio: .95 })
       }
     }

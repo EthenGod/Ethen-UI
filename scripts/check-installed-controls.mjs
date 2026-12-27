@@ -97,19 +97,26 @@ try {
     // and both messages full width, including a hint before the default input.
     const summary = page.getByRole('textbox', { name: '摘要' })
     await expect(summary).toHaveAttribute('aria-invalid', 'true')
-    for (const node of [summary.locator('..'), page.getByText('简短说明'), page.getByText('请输入摘要')]) {
-      await expect(node).toHaveCSS('grid-column-start', '1')
-      await expect(node).toHaveCSS('grid-column-end', '-1')
+    const field = summary.locator('../..')
+    // A validation message can wrap its text and icon in multiple spans.
+    // Check the grid item, not the innermost span containing the text.
+    const children = field.locator(':scope > *')
+    for (const dir of ['ltr', 'rtl']) {
+      await field.evaluate((el, dir) => { el.dir = dir }, dir)
+      for (const item of [summary.locator('..'), children.filter({ hasText: '简短说明' }), children.filter({ hasText: '请输入摘要' })]) {
+        await expect(item).toHaveCSS('grid-column-start', '1')
+        await expect(item).toHaveCSS('grid-column-end', '-1')
+      }
+      assert(await field.evaluate((el, dir) => {
+        const meter = el.querySelector('.eu-textarea-meter').getBoundingClientRect()
+        const label = el.querySelector('label').getBoundingClientRect()
+        const frame = el.querySelector('.eu-textarea-frame').getBoundingClientRect()
+        const edge = dir === 'ltr' ? 'right' : 'left'
+        return Math.abs(label.y + label.height / 2 - meter.y - meter.height / 2) < 1 &&
+          Math.abs(frame.width - el.clientWidth) < 1 && Math.abs(meter[edge] - frame[edge]) < 1
+      }, dir), skin + ' ' + dir + ' label and counter must align above a full-width textarea')
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
     }
-    assert(await summary.evaluate(el => {
-      const frame = el.parentElement
-      const parent = frame.parentElement
-      const meter = parent.querySelector('.eu-textarea-meter').getBoundingClientRect()
-      const label = parent.querySelector('label').getBoundingClientRect()
-      return Math.abs(label.y + label.height / 2 - meter.y - meter.height / 2) < 1 &&
-        Math.abs(frame.getBoundingClientRect().width - parent.clientWidth) < 1
-    }), 'Expected a centered label and counter above the full-width textarea')
-    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
     assert.deepEqual(errors, [])
     await page.close()
     console.log('PASS installed ' + skin + ' controls in Chromium ' + browser.version())

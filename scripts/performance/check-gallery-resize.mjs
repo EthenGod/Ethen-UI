@@ -26,18 +26,18 @@ async function run(browser, root, style) {
     await usage.focus()
     await page.evaluate(() => document.fonts.ready)
     await page.waitForTimeout(650)
-    const marker = await page.evaluateHandle(() => {
+    const finish = trace ? await traceStyles(page) : null
+    const marker = await grid.evaluateHandle(node => {
       const result = { times: [], widths: [], live: false, id: 0 }
       function sample() {
         result.times.push(performance.now())
         result.widths.push(innerWidth)
-        result.live ||= document.getAnimations().some(animation => animation.id === 'eu-responsive-reflow')
+        result.live ||= !!node.querySelector('[data-eu-repacking]')
         result.id = requestAnimationFrame(sample)
       }
       result.id = requestAnimationFrame(sample)
       return result
     })
-    const finish = trace ? await traceStyles(page) : null
     const before = await probe()
     for (const width of widths) {
       await page.setViewportSize({ width, height: 1050 })

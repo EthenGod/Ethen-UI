@@ -135,10 +135,13 @@ describe('interrupted exits', () => {
     }
   })
 
-  it('does not wait for a decoration already looping when the exit starts', async () => {
+  it.each([
+    { playbackRate: 1, endTime: Infinity },
+    { playbackRate: 0, endTime: 120 },
+  ])('skips a non-advancing decoration at $playbackRate× with end time $endTime', async ({ playbackRate, endTime }) => {
     const decoration = {
-      finished: new Promise(() => {}),
-      effect: { getComputedTiming: () => ({ endTime: Infinity }) },
+      playbackRate, playState: 'running', finished: new Promise(() => {}),
+      effect: { getComputedTiming: () => ({ endTime }) },
     } as Animation
     let finish!: (animation: Animation) => void
     const end = new Promise<Animation>(resolve => { finish = resolve })

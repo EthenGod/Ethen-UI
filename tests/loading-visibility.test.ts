@@ -10,7 +10,7 @@ function animation(target: Element, iterations = Infinity) {
   }
 }
 
-it('tracks a streamed shimmer from its event and discovers old and fallback loops in batches', () => {
+it('tracks a streamed shimmer from its event and confines legacy discovery to one row', () => {
   const theme = document.createElement('div')
   theme.className = 'eu-theme'
   const addPart = () => {
@@ -39,12 +39,16 @@ it('tracks a streamed shimmer from its event and discovers old and fallback loop
   expect(observed()).not.toContain(once)
   expect(scan).toHaveBeenCalledTimes(1)
   const third = addPart(), fourth = addPart()
-  loops.push(animation(third), animation(fourth))
+  const row = theme.appendChild(document.createElement('div'))
+  row.setAttribute('data-eu-skeleton-sweep', '')
+  row.append(third, fourth)
+  const scanRow = vi.fn(() => [animation(third), animation(fourth)])
+  Object.defineProperty(row, 'getAnimations', { value: scanRow })
   start(third)
   start(fourth)
-  expect(scan).toHaveBeenCalledTimes(2)
-  expect(observed()).toContain(third)
-  expect(observed()).toContain(fourth)
+  expect(scan).toHaveBeenCalledOnce()
+  expect(scanRow).toHaveBeenCalledOnce()
+  expect(observed()).toEqual([first, next, row])
   unmount()
   watch.mockRestore()
 })

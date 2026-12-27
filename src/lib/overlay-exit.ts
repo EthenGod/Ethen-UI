@@ -5,9 +5,9 @@ export async function followReplacements(active: Animation[], read: () => Animat
   let interrupted = false
   while (active.length) {
     const results = await Promise.allSettled(active.map(animation => {
-      // A theme decoration can already be looping when the exit starts,
-      // or join a replacement. Neither will ever resolve its promise.
-      if (animation.effect?.getComputedTiming?.().endTime === Infinity) {
+      // A host can leave a decoration looping or frozen at its current
+      // frame. Both can report "running" without ever settling.
+      if (animation.playbackRate === 0 || animation.effect?.getComputedTiming?.().endTime === Infinity) {
         interrupted = true
         return
       }

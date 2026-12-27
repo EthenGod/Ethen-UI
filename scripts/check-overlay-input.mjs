@@ -76,6 +76,26 @@ async function replaceExit(page, trigger, glass) {
   return evidence
 }
 
+// A zero-rate decoration reports "running" even after the actual exit
+// finishes. Leave it attached through dismissal to exercise the real lock.
+async function checkFrozenEffect(page, trigger, glass) {
+  await trigger.press('Enter')
+  const panel = page.locator(glass ? '.dk-dialog' : '.modal__container')
+  await expect(panel).toBeVisible()
+  await expect.poll(() => panel.evaluate(el => !el.closest('[data-entering]') && !el.getAnimations().length)).toBe(true)
+  const state = await panel.evaluate(async el => {
+    const effect = el.animate({ outlineOffset: ['0px', '1px'] }, 800)
+    effect.playbackRate = 0
+    await effect.ready
+    return effect.playState
+  })
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe('hidden')
+  return state
+}
+
 // A host decoration can stay at half progress indefinitely, even though
 // its playState is "running". Only the material and shade own the exit.
 async function checkScrollTimeline(page, trigger) {
@@ -162,7 +182,10 @@ export async function checkOverlayInput(browser, baseUrl) {
       }, example)
       await expect.poll(() => page.evaluate(() => scrollY)).toBe(top)
       assert.equal(await gutter(), before, example + ' ends with the existing page gutter')
-      if (example === 'modal' || glass) evidence[example].replacement = await replaceExit(page, trigger, glass)
+      if (example === 'modal' || glass) {
+        evidence[example].replacement = await replaceExit(page, trigger, glass)
+        evidence[example].frozen = await checkFrozenEffect(page, trigger, glass)
+      }
       if (glass) evidence[example].scrollTimeline = await checkScrollTimeline(page, trigger)
       if (example === 'modal') await expect(page.getByText('项目已创建', { exact: true })).toHaveCount(0)
       if (example === 'popover') await expect(page.getByText('当前选择：蓝色', { exact: true })).toBeVisible()

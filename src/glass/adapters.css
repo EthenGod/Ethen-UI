@@ -564,20 +564,6 @@
     --eu-toast-strength: calc(var(--eu-glass-popup-strength) * var(--eu-toast-alpha, 1));
     --eu-glass-secondary-text: var(--eu-glass-overlay-secondary);
   }
-  .eu-toast > .eu-toast-surface {
-    --dk-glass-optics: initial;
-    /* No modal scrim. Keep labels legible over both white and black photos. */
-    --eu-toast-tint: 70%;
-    --eu-toast-scene: color-mix(in oklab, var(--eu-glass-environment, var(--dk-surface)) 78%, var(--dk-accent));
-    --eu-toast-glass: color-mix(in oklab, var(--dk-surface) 76%, var(--eu-toast-scene));
-    --dk-glass-panel-tint: var(--eu-toast-tint);
-    --dk-glass-control-tint: var(--dk-glass-panel-tint);
-    --dk-glass-blur: 2px;
-  }
-  :scope[data-dk-mode=dark] .eu-toast > .eu-toast-surface {
-    --eu-toast-glass: color-mix(in oklab, var(--dk-surface) 62%, var(--eu-toast-scene));
-    --eu-toast-tint: 74%;
-  }
   :scope { --eu-glass-success: light-dark(#08634d, #79e6c3); }
   .eu-toast[data-tone=success] { --eu-toast-tone: var(--eu-glass-success); }
   .eu-toast[data-tone=warning] { --eu-toast-tone: light-dark(#865300, #ffce70); }
@@ -595,14 +581,26 @@
   }
   @supports (backdrop-filter: blur(1px)) {
     @media screen and (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
-      /* Temper the overlapping coats. When pressed, the next face is
-         live under the front one and needs slightly more separation. */
-      :scope .eu-toast[data-folded] > .eu-toast-surface { --eu-toast-tint: 62%; }
+      /* Without a scrim, halve the panel's light transmission behind text.
+         Keep some ambient color when the stacked faces obscure the scene. */
+      .eu-toast > .eu-toast-surface {
+        --dk-glass-optics: initial;
+        --dk-glass-blur: var(--dk-glass-control-blur);
+        --eu-toast-glass: color-mix(in oklab, var(--dk-surface) 76%, var(--eu-glass-environment, var(--dk-surface)));
+        --eu-toast-tint: calc(50% + var(--dk-glass-panel-tint) / 2);
+        /* Forward the live, non-inheriting tint to the optical plane. */
+        --eu-toast-coat: calc(var(--eu-toast-tint) * var(--eu-toast-strength));
+      }
+      /* The exposed layers need less tint. Pressing reveals the next
+         label under the front one, so screen more of it until release. */
+      :scope .eu-toast[data-folded] > .eu-toast-surface {
+        --eu-toast-tint: calc(25% + var(--dk-glass-panel-tint) * .75);
+      }
       :scope .eu-toast:not([data-behind]):has(~ [data-folded=middle]) > .eu-toast-surface {
-        --eu-toast-tint: 81%;
+        --eu-toast-tint: calc(60% + var(--dk-glass-panel-tint) * .4);
       }
       :scope .eu-toast:is([data-eu-pressed],[data-eu-returning]):has(~ [data-folded=middle]) > .eu-toast-surface {
-        --eu-toast-tint: 91%;
+        --eu-toast-tint: calc(90% + var(--dk-glass-panel-tint) * .1);
       }
       /* The opaque fallback paints its own background. With optics the
          mask belongs only to ::before, so the lens still sees the scene. */
@@ -615,25 +613,19 @@
       .eu-toast > .eu-toast-surface::before {
         inset: -1px;
         box-shadow: none;
-        background: color-mix(in srgb, var(--eu-toast-glass) calc(var(--dk-glass-panel-tint) * var(--eu-toast-strength)), transparent);
-        backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-blur))) saturate(125%) opacity(var(--eu-toast-strength));
+        background: color-mix(in srgb, var(--eu-toast-glass) var(--eu-toast-coat), transparent);
+        backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-blur))) saturate(145%) opacity(var(--eu-toast-strength));
       }
-      .eu-toast-layout { gap: 10px; padding-inline-start: 14px; }
+      .eu-toast-layout { gap: 10px; padding-inline-start: 13px; }
       .eu-toast-title { font-weight: 550; }
       .eu-toast-layout > svg {
-        padding: 3px;
         box-sizing: content-box;
-        border-radius: 50%;
-        background: color-mix(in srgb, var(--eu-toast-tone) 10%, transparent);
+        padding: 4px;
+        border-radius: calc(var(--dk-radius) - 2px);
+        background: color-mix(in srgb, var(--eu-toast-tone) 13%, transparent);
       }
-      :scope .eu-toast-layout > button {
-        border-radius: 50%;
+      .eu-toast-layout > button:not([data-hovered],[data-pressed]) {
         color: var(--eu-glass-secondary-text);
-        background-color: color-mix(in srgb, var(--dk-text) 4%, transparent);
-      }
-      :scope .eu-toast-layout > button:is([data-hovered],[data-pressed]) {
-        color: var(--dk-text);
-        background-color: color-mix(in srgb, var(--dk-text) 10%, transparent);
       }
       :scope .eu-toast-message button {
         background-color: color-mix(in srgb, var(--dk-accent) 11%, transparent);

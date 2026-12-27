@@ -104,23 +104,15 @@
 .eu-glass-tabs.eu-show-tabs-demo .dk-tab-list { width: 100%; }
 .eu-glass-tabs.eu-show-tabs-demo .eu-glass-tab { flex: 1; padding-inline: min(4%,1rem); }
 .eu-glass-tabs .eu-show-tab-files {
-  padding: 4px 12px;
+  row-gap: 18px;
+  padding: 15px 16px;
   color: var(--dk-text);
   --eu-muted: var(--eu-glass-secondary-text);
 }
 .eu-show-workspace .eu-glass-tabs .eu-show-tab-file {
-  position: relative;
-  gap: 10px;
-  padding: 10px 0;
+  gap: 12px;
+  padding: 0;
   border: none;
-}
-.eu-glass-tabs .eu-show-tab-file + .eu-show-tab-file::before {
-  content: "";
-  position: absolute;
-  inset-block: 0 auto;
-  inset-inline: 44px 0;
-  height: 1px;
-  background: color-mix(in srgb, var(--dk-text) 9%, transparent);
 }
 .eu-glass-tabs .eu-show-tab-file > span {
   --file-ink: var(--dk-accent);

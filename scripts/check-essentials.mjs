@@ -355,7 +355,16 @@ export async function checkEssentials(browser, base, skin, touch = false) {
         return el.isConnected && el.matches('.dk-glass-surface') && getComputedStyle(el).pointerEvents === 'none' &&
           Math.abs(a.width - b.width) < 1 && Math.abs(a.x - b.x) < 1 && a.y >= b.bottom
       }))
-      await expect(panel.locator('.eu-show-tab-file').last()).toHaveCSS('border-top-width', '0px')
+      // Glass rows are separated by open space, including when switching
+      // tabs. Check both physical borders and generated dividers.
+      for (const rows of [card('switch').locator('.eu-lg-settings > div'), panel.locator('.eu-show-tab-file')]) {
+        assert(await rows.evaluateAll(items => items.length >= 2 && items.every((item, i) => {
+          const style = getComputedStyle(item)
+          return style.borderTopWidth === '0px' && style.borderBottomWidth === '0px' &&
+            getComputedStyle(item, '::before').content === 'none' &&
+            (!i || item.getBoundingClientRect().top > items[i - 1].getBoundingClientRect().bottom)
+        })), 'Expected spaced, divider-free glass rows in ' + rows)
+      }
       const trigger = button(card('popover'), '编辑说明')
       const editor = page.getByRole('dialog', { name: '编辑照片说明' })
       const input = editor.getByRole('textbox', { name: '照片说明' })
@@ -474,6 +483,9 @@ export async function checkEssentials(browser, base, skin, touch = false) {
         background: getComputedStyle(el, '::before').backgroundColor,
         panel: surface && getComputedStyle(surface).backgroundColor,
         opacity: surface && getComputedStyle(surface).opacity,
+        coating: surface && getComputedStyle(surface, '::before').backgroundColor,
+        tint: surface && parseFloat(getComputedStyle(surface).getPropertyValue('--eu-toast-tint')),
+        panelTint: surface && parseFloat(getComputedStyle(surface).getPropertyValue('--dk-glass-panel-tint')),
         lens: getComputedStyle(surface ?? el, '::before').backdropFilter,
         material, animating: el.getAnimations().length,
       }
@@ -482,7 +494,10 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     assert.equal(appearance.lens !== 'none', glass && appearance.material, JSON.stringify(appearance))
     if (glass) {
       assert.equal(appearance.opacity, '1', JSON.stringify(appearance))
-      if (!appearance.material) assert.match(appearance.panel, /^rgb\(/, 'Opaque fallback for glass without a lens')
+      if (appearance.material) {
+        assert.notEqual(appearance.coating, 'rgba(0, 0, 0, 0)')
+        assert(appearance.tint > appearance.panelTint && appearance.tint < 100, JSON.stringify(appearance))
+      } else assert.match(appearance.panel, /^rgb\(/, 'Opaque fallback for glass without a lens')
     }
     if (touch) {
       assert.equal(appearance.animating, 0)

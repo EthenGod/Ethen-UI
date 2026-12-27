@@ -213,6 +213,7 @@ export function mountGlass(root, animate = true) {
           <feBlend in="${slider ? 'lensBody' : 'glassBody'}" in2="lightScatter" mode="screen"/>`
         defs.append(filter)
         rec.filter = filter
+        rec.frost = filter.querySelector('[data-dk-blur]')
         rec.displacement = filter.querySelector('feDisplacementMap')
         rec.redWave = filter.querySelector('[data-dk-red-wave]')
         rec.volumeRim = filter.querySelector('[data-dk-volume-rim]')
@@ -225,10 +226,9 @@ export function mountGlass(root, animate = true) {
       rec.filter.dataset.refraction = shift.toFixed(3)
       rec.filter.dataset.profile = slider ? 'volume-capsule' : 'convex-squircle'
       rec.baseScale = shift * 2
+      rec.blur = blur
+      if (!rec.contactRim) rec.frost.setAttribute('stdDeviation', blur)
       paintPressure(rec)
-      rec.filter
-        .querySelector('[data-dk-blur]')
-        .setAttribute('stdDeviation', blur)
       if (rec.normals?.key !== geometry) {
         releaseNormals(rec)
         const normals = acquireNormals(geometry, () =>
@@ -243,7 +243,12 @@ export function mountGlass(root, animate = true) {
       rec.displacement?.setAttribute('scale', scale)
       rec.redWave?.setAttribute('scale', Math.max(0, scale - 7.1))
       rec.volumeRim?.setAttribute('slope', (.10 + .41 * pressure).toFixed(3))
-      rec.contactRim?.setAttribute('slope', (.075 + .19 * pressure).toFixed(3))
+      if (rec.contactRim) {
+        // A compressed lens transmits a clearer scene. Only the sampled
+        // background changes, never the type or the progress strokes.
+        rec.contactRim.setAttribute('slope', (.075 + .19 * pressure).toFixed(3))
+        rec.frost.setAttribute('stdDeviation', +(rec.blur * (1 - .25 * pressure)).toFixed(2))
+      }
     }
     // Resting lenses already have their scale. Geometry changes still
     // paint unconditionally when the filter is built or resized.
@@ -252,7 +257,9 @@ export function mountGlass(root, animate = true) {
       rec.pressure = value
       paintPressure(rec)
     }
-    function tickPressure(now) {
+    function tickPressure() {
+      // Pointer events may be newer than the frame timestamp on a busy page.
+      const now = performance.now()
       pressureFrame = 0
       for (const [el, tween] of pressureTransitions) {
         const rec = records.get(el)
@@ -260,8 +267,6 @@ export function mountGlass(root, animate = true) {
           pressureTransitions.delete(el)
           continue
         }
-        // A press or reversal may have started after this frame's timestamp.
-        if (now < tween.start) continue
         const t = Math.min(1, (now - tween.start) / tween.duration),
           ease = 1 - Math.pow(1 - t, 3)
         setPressure(rec, tween.from + (tween.to - tween.from) * ease)
@@ -273,6 +278,13 @@ export function mountGlass(root, animate = true) {
     function pressure(el, value, immediate = false) {
       const rec = records.get(el)
       if (!rec) return
+      // Couple the small counter lens to its own field without making the
+      // digits move or adding another interactive target.
+      if (el.matches('.eu-textarea-frame')) {
+        const meter = el.nextElementSibling
+        if (meter?.matches('.eu-textarea-meter') && (!value || !meter.hasAttribute('aria-hidden')))
+          pressure(meter, value * .65, immediate)
+      }
       const live = enabled() && !reduced.matches
       const from = rec.pressure || 0
       const to = live ? Math.max(0, Math.min(1, value)) : 0
@@ -1252,22 +1264,32 @@ export function mountGlass(root, animate = true) {
     // notification or close button to the same boundary as its actual row.
     const bounds = target.getBoundingClientRect()
     const region = target.closest('.eu-toast-region')
-    const top = region ? Math.max(0, region.getBoundingClientRect().top - bounds.top) : 0
-    return { target, bounds, top, radius: getComputedStyle(target).borderRadius }
+    let clipPath = ''
+    if (region) {
+      const viewport = region.getBoundingClientRect()
+      const layer = region.parentElement.getBoundingClientRect()
+      const top = Math.max(0, Math.max(viewport.top, layer.top) - bounds.top)
+      const bottom = Math.max(0, bounds.bottom - Math.min(viewport.bottom, layer.bottom))
+      if (top || bottom) clipPath = 'inset(' + top + 'px 0 ' + bottom + 'px)'
+    }
+    return { target, bounds, clipPath, radius: getComputedStyle(target).borderRadius }
+  }
+  function fitGlass({ bounds: r, radius, clipPath }) {
+    Object.assign(glass.style, {
+      clipPath,
+      translate: r.left + 'px ' + r.top + 'px',
+      width: r.width + 'px',
+      height: r.height + 'px',
+      borderRadius: radius,
+    })
   }
   function placeGlass(measured, x, y, pressed) {
     if (!measured) {
       glass.removeAttribute('data-on')
       return
     }
-    const { target, bounds: r, radius, top } = measured
-    Object.assign(glass.style, {
-      clipPath: top ? 'inset(' + top + 'px 0 0)' : '',
-      translate: r.left + 'px ' + r.top + 'px',
-      width: r.width + 'px',
-      height: r.height + 'px',
-      borderRadius: radius,
-    })
+    const { target, bounds: r } = measured
+    fitGlass(measured)
     sheen.style.translate = (x - r.left) + 'px ' + (y - r.top) + 'px'
     // The shared selection pane owns the highlight from press through
     // selection. Keep the lens physics and ambient light independent.
@@ -1541,9 +1563,20 @@ export function mountGlass(root, animate = true) {
     },
     true,
   )
-  on(document, 'scroll', () => {
+  function followToast({ target }) {
+    if (!owns(target)) return
+    // The release pulse has no pointer on touch screens. Keep its local
+    // origin while the card coasts and rebounds under the fixed header.
+    if (!contact && !(point && mouse && fine.matches) && wave && pulseTarget && target.contains(pulseTarget)) {
+      const measured = measureGlass(pulseTarget)
+      if (measured) fitGlass(measured)
+    } else queue()
+  }
+  on(root, 'eu-toast-pull', followToast, true)
+  on(document, 'scroll', event => {
     switchWash?.invalidate()
-    queue()
+    if (event.target.matches?.('.eu-toast-region')) followToast(event)
+    else queue()
   }, { capture: true, passive: true })
   function refreshWashAfterLayout(event) {
     if ((event.propertyName === 'transform' || event.propertyName === 'translate') &&

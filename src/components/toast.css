@@ -1,24 +1,30 @@
-@property --eu-toast-lift { syntax: "<length>"; initial-value: 0px; inherits: false; }
-/* The live region stays mounted without covering the rest of the page. */
+/* Clip the moving scrollport to the host's visible area. Overflow clipping
+   leaves the glass connected to the page behind it, even at full stretch. */
+.eu-toast-layer {
+  position: fixed;
+  z-index: 1350;
+  inset-block: var(--eu-toast-top-inset, 0px) 0;
+  inset-inline: 0;
+  pointer-events: none;
+  overflow: clip;
+}
+@property --eu-toast-pull { syntax: "<length>"; initial-value: 0px; inherits: false; }
 .eu-toast-region {
   --eu-toast-gutter: clamp(10px, 3vw, 22px);
   --eu-toast-gap: 8px;
-  position: fixed;
-  z-index: 1350;
+  position: absolute;
   inset-block-end: 0;
   inset-inline-end: 0;
   box-sizing: border-box;
   inline-size: min(100%, 368px + 2 * var(--eu-toast-gutter));
-  --eu-toast-room: max(0px, 100dvh - var(--eu-toast-top-inset, 0px));
-  max-block-size: var(--eu-toast-room);
-  /* As rows expand the free travel contracts automatically. */
-  translate: 0 clamp(min(0px, 100% - var(--eu-toast-room)), 0px - var(--eu-toast-lift, 0px), 0px);
+  max-block-size: 100%;
+  translate: 0 var(--eu-toast-pull, 0px);
   padding: var(--eu-toast-gutter);
   padding-block-end: max(var(--eu-toast-gutter), env(safe-area-inset-bottom));
   padding-block-start: max(var(--eu-toast-gutter), env(safe-area-inset-top));
   overflow-y: auto;
   overflow-x: hidden;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
   scrollbar-width: none;
   overflow-anchor: none;
   scroll-padding: var(--eu-toast-gutter);
@@ -46,7 +52,7 @@
   flex: none;
   min-inline-size: 0;
   pointer-events: auto;
-  touch-action: pan-y pinch-zoom;
+  touch-action: pinch-zoom;
   overflow-wrap: anywhere;
   border-radius: var(--eu-collection-radius);
   transform-origin: 50% 0;
@@ -132,7 +138,8 @@
   translate: var(--eu-toast-offset, 0px) 0;
 }
 .eu-toast[data-eu-pressed] { user-select: none; -webkit-touch-callout: none; }
-.eu-toast-region .eu-toast:is([data-eu-dragging], [data-eu-grab]) { cursor: grabbing; }
+.eu-toast-region .eu-toast[data-eu-dragging],
+.eu-toast-region[data-eu-moving] .eu-toast[data-eu-pressed] { cursor: grabbing; }
 .eu-toast[data-eu-swipe]:not([data-eu-dragging]) { --eu-toast-swipe-time: var(--eu-toast-duration); }
 .eu-toast[data-eu-returning] {
   /* Animate one distance. The feather's position is nonlinear near the
@@ -185,12 +192,6 @@
     &:is([data-eu-pressed], [data-ending-style][data-eu-swipe]):not([data-folded]) {
       --eu-toast-scale-time: 125ms;
       scale: .976;
-    }
-    /* A small second compression indicates that the vertical hold is
-       ready, including on touchscreens without a grabbing cursor. */
-    &[data-eu-grab]:not([data-eu-dragging], [data-folded]) {
-      --eu-toast-scale-time: 105ms;
-      scale: .963;
     }
     &:is([data-starting-style], [data-ending-style]):not([data-folded], [data-eu-swipe]) {
       transform: translateY(12px) scale(.98);

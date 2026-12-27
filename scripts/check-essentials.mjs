@@ -557,24 +557,28 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       await expect(older.locator('.eu-toast-layout')).toHaveCSS('opacity', '1')
       await expect(older.locator('..')).toHaveAttribute('inert')
       await expect(target).not.toHaveAttribute('data-eu-open')
-      await expect(front).toHaveAttribute('data-eu-grab')
       const title = front.locator('.eu-toast-title')
       const origin = await title.boundingBox()
       const bottom = () => target.evaluate(el => el.getBoundingClientRect().bottom)
       const before = await bottom()
-      await page.mouse.move(origin.x + origin.width / 2, origin.y + origin.height / 2 - 85, { steps: 5 })
-      await expect(target).toHaveAttribute('data-eu-moving')
-      await page.mouse.up()
-      await expect(target).not.toHaveAttribute('data-eu-open')
-      await expect(target).not.toHaveAttribute('data-eu-moving')
-      await expect.poll(bottom).toBeLessThan(before - 60)
-      // Settle the coast before grabbing a second time.
-      await title.hover()
-      await page.mouse.down()
-      await expect(front).toHaveAttribute('data-eu-grab')
-      await page.mouse.move(origin.x + origin.width / 2, origin.y + origin.height / 2 + 12, { steps: 5 })
-      await page.mouse.up()
-      await expect.poll(bottom).toBeGreaterThan(before - 2)
+      for (const dy of [-85, 21]) {
+        if (dy > 0) {
+          await title.hover()
+          await page.mouse.down()
+        }
+        await page.mouse.move(origin.x + origin.width / 2, origin.y + origin.height / 2 + dy, { steps: 4 })
+        await expect(target).toHaveAttribute('data-eu-moving')
+        const fraction = (await bottom() - before) / dy
+        assert(fraction > .18 && fraction < .6, String(fraction))
+        if (glass) assert(await front.evaluate(row => {
+          const stretch = new DOMMatrixReadOnly(getComputedStyle(row).transform)
+          return stretch.a < 1 && stretch.d > 1
+        }))
+        await page.mouse.up()
+        await expect(target).not.toHaveAttribute('data-eu-open')
+        await expect(target).not.toHaveAttribute('data-eu-moving')
+        await expect.poll(bottom).toBe(before)
+      }
       await press(title)
     }
     await expect(older).toBeVisible()
@@ -734,6 +738,19 @@ export async function checkEssentials(browser, base, skin, touch = false) {
         await expect(stack.locator('.eu-toast').last()).toBeInViewport({ ratio: .95 })
         await stack.evaluate(el => { el.scrollTop = 0 })
         await expect(front).toBeInViewport({ ratio: .95 })
+        // A vertical pull past the newest message starts on the first move.
+        // The layer must stay under the toolbar while its scrollport moves.
+        const face = await front.locator('.eu-toast-title').boundingBox()
+        const x = face.x + 12, y = face.y + face.height / 2
+        await page.mouse.move(x, y)
+        await page.mouse.down()
+        await page.mouse.move(x, y - 52)
+        await expect(stack).toHaveAttribute('data-eu-moving')
+        const pull = () => stack.evaluate(el => el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top)
+        assert(await pull() < -10)
+        await page.mouse.up()
+        await expect.poll(pull).toBe(0)
+        await expect(stack).toHaveAttribute('data-eu-open')
       }
     }
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))

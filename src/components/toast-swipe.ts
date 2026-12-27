@@ -1,21 +1,15 @@
 import { useLayoutEffect, useRef, type PointerEvent, type RefObject } from 'react'
 import { useStaticMotion } from '../lib/theme-motion.js'
+import { toastScroll } from './toast-scroll.js'
 
 type Sample = { position: number; at: number }
 type Contact = {
   row: HTMLDivElement; id: number; x: number; y: number
   width: number; carry: number; samples: Sample[]
-  axis?: 'x' | 'y'; armed?: boolean; lift?: Lift; cleanup: () => void
+  axis?: 'x' | 'y'; pan?: (dy: number) => number; cleanup: () => void
 }
 type Press = PointerEvent<HTMLDivElement>
-type Lift = {
-  region: HTMLDivElement; start: number; max: number; scroll: boolean; current: number
-}
-
-const holdTime = 260
 const sampleWindow = 80
-const clamp = (value: number, max: number) => Math.max(0, Math.min(max, value))
-
 // Integrate the last part of the stroke by time, not by event count.
 // A tiny last-pixel wobble must not restart a stopped throw. A deliberate
 // reversal starts a new stroke, even without crossing the resting position.
@@ -52,24 +46,6 @@ function releaseSpeed({ samples }: Contact, now: number) {
   return delta / weight * (1 - pause / sampleWindow) ** 2
 }
 
-// Short lists can be placed anywhere in the free space. Once the list
-// fills the screen, pull its native, bottom-anchored scrollport instead.
-function grabList(region: HTMLDivElement): Lift {
-  const style = getComputedStyle(region)
-  const overflow = region.scrollHeight - region.clientHeight
-  const scroll = overflow > 1
-  const max = scroll ? overflow : Math.max(0, (parseFloat(style.maxBlockSize) || 0) - region.offsetHeight)
-  const start = clamp(scroll ? -region.scrollTop : parseFloat(style.getPropertyValue('--eu-toast-lift')) || 0, max)
-  region.setAttribute('data-eu-moving', '')
-  return { region, scroll, start, current: start, max }
-}
-
-function placeList(lift: Lift, distance: number) {
-  lift.current = clamp(distance, lift.max)
-  if (lift.scroll) lift.region.scrollTop = -lift.current
-  else lift.region.style.setProperty('--eu-toast-lift', lift.current + 'px')
-}
-
 // Keep the edge fade attached until the card is home. At rest a mask
 // would clip the shadow and change how the glass samples its backdrop.
 function springBack(row: HTMLDivElement) {
@@ -84,36 +60,31 @@ function springBack(row: HTMLDivElement) {
 
 // Base UI handles pause, focus and closing. Keep the gesture local so its
 // threshold follows the card and the release position includes the first move.
-export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement | null>, empty: boolean) {
+export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement | null>, empty: boolean, expanded: boolean) {
   const reduced = useStaticMotion()
   const contact = useRef<Contact | null>(null)
   const suppressClick = useRef(false)
-  const coastFrame = useRef<number | null>(null)
+  const scroll = useRef<ReturnType<typeof toastScroll> | null>(null)
+  const refreshEdge = useRef<(() => void) | null>(null)
 
-  function stopCoast() {
-    if (coastFrame.current !== null) cancelAnimationFrame(coastFrame.current)
-    coastFrame.current = null
-  }
-
-  function coast(lift: Lift, velocity: number) {
-    if (reduced || Math.abs(velocity) <= .08) return
-    const from = lift.current
-    const ratio = lift.region.ownerDocument.defaultView?.devicePixelRatio || 1
-    const travel = Math.sign(velocity) * Math.min(120, Math.abs(velocity) * 92)
-    const goal = Math.round((from + (lift.scroll ? travel : -travel)) * ratio) / ratio
-    const to = clamp(goal, lift.max)
-    if (from === to) return
-    // Time from release, even if the first paint of the glass is late.
-    // The first derivative matches the throw. The last frame comes to
-    // rest on a physical pixel. Any new contact can take over in place.
-    const start = performance.now()
-    const duration = Math.max(90, Math.min(280, 3 * Math.abs((to - from) / velocity)))
-    function advance() {
-      const t = Math.min(1, (performance.now() - start) / duration)
-      placeList(lift, to + (from - to) * (1 - t) ** 3)
-      coastFrame.current = t < 1 ? requestAnimationFrame(advance) : null
+  useLayoutEffect(() => {
+    const node = region.current
+    if (!node || empty) return
+    const controller = toastScroll(node, reduced, () => {
+      refreshEdge.current?.()
+      // A rubber-band movement changes the optical plane without firing scroll.
+      if (glass) node.dispatchEvent(new Event('eu-toast-pull'))
+    })
+    scroll.current = controller
+    return () => {
+      scroll.current = null
+      controller.destroy()
+      cancel()
     }
-    coastFrame.current = requestAnimationFrame(advance)
+  }, [region, empty, reduced, expanded, glass])
+
+  function interrupt() {
+    scroll.current?.interrupt()
   }
 
   function drag(row: HTMLDivElement, offset: number, width: number) {
@@ -125,14 +96,14 @@ export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement |
     if (glass) row.style.setProperty('--eu-toast-strain', String(Math.min(1, 2.5 * Math.abs(offset) / Math.max(width, 1))))
   }
 
-  function release(dismiss = false) {
+  function release(dismiss = false, velocity = 0) {
     const start = contact.current
     if (!start) return
     contact.current = null
     const { row, id } = start
     start.cleanup()
-    start.lift?.region.removeAttribute('data-eu-moving')
-    row.removeAttribute('data-eu-grab')
+    region.current?.removeAttribute('data-eu-moving')
+    scroll.current?.release(velocity)
     row.removeAttribute('data-eu-pressed')
     row.removeAttribute('data-eu-dragging')
     row.style.removeProperty('--eu-toast-offset')
@@ -141,23 +112,20 @@ export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement |
     if (row.hasPointerCapture?.(id)) row.releasePointerCapture(id)
   }
   function cancel() {
-    stopCoast()
-    if (!contact.current) return
+    if (!contact.current) return interrupt()
     suppressClick.current = true
     release()
   }
   useLayoutEffect(() => {
-    if (empty || reduced) stopCoast()
-    if (empty) region.current?.style.removeProperty('--eu-toast-lift')
     const row = contact.current?.row
     if (row && (!row.isConnected || row.hasAttribute('inert'))) cancel()
   })
-  useLayoutEffect(() => cancel, [])
 
   function begin(event: Press) {
-    if (event.button !== 0 || event.isPrimary === false || contact.current?.row.isConnected) return
+    if (event.isPrimary === false) return cancel()
+    if (event.button !== 0 || contact.current?.row.isConnected) return
     suppressClick.current = false
-    if (event.target instanceof Element && event.target.closest('button,a,input,textarea,[role=button]')) return
+    if (event.target instanceof Element && event.target.closest('button,a,input,textarea,[role=button]')) return interrupt()
     const row = event.currentTarget
     const width = row.offsetWidth
     // Freeze a return at its painted position, not at the destination.
@@ -170,26 +138,13 @@ export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement |
     row.setAttribute('data-eu-pressed', '')
     const start: Contact = {
       row, id: event.pointerId, x: event.clientX, y: event.clientY, width, carry,
+      pan: scroll.current?.begin(),
       samples: [{ position: event.clientX, at: event.timeStamp }],
       cleanup() {
-        clearTimeout(timer)
-        row.removeEventListener('touchmove', keepDrag)
         row.ownerDocument.defaultView?.removeEventListener('blur', cancel)
       },
     }
     contact.current = start
-    const timer = setTimeout(() => {
-      if (start.axis || start.carry) return
-      start.armed = true
-      row.setAttribute('data-eu-grab', '')
-    }, holdTime)
-    // A quick vertical pan still belongs to native scrolling. Claim one
-    // finger only after the stationary hold, leaving pinch zoom alone.
-    function keepDrag(event: TouchEvent) {
-      if (event.touches.length !== 1) return cancel()
-      if (start.armed && event.cancelable) event.preventDefault()
-    }
-    if (event.pointerType === 'touch') row.addEventListener('touchmove', keepDrag, { passive: false })
     row.ownerDocument.defaultView?.addEventListener('blur', cancel)
     row.setPointerCapture?.(event.pointerId)
   }
@@ -202,17 +157,23 @@ export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement |
     if (!start.axis) {
       if (Math.hypot(dx, dy) < 6) return
       if (Math.abs(dy) > Math.abs(dx)) {
-        if (!start.armed || !region.current) return cancel()
+        if (!start.pan || !region.current) return cancel()
         start.axis = 'y'
         start.samples[0].position = start.y
-        start.lift = grabList(region.current)
+        region.current.setAttribute('data-eu-moving', '')
+        if (start.carry) {
+          start.row.removeAttribute('data-eu-dragging')
+          start.row.style.removeProperty('--eu-toast-offset')
+          start.row.style.removeProperty('--eu-toast-strain')
+          springBack(start.row)
+        }
       } else start.axis = 'x'
       suppressClick.current = true
     }
     sample(start, event)
-    if (start.lift) {
-      const { start: from, scroll } = start.lift
-      placeList(start.lift, from + (scroll ? dy : -dy))
+    if (start.axis === 'y') {
+      const pull = start.pan?.(dy) ?? 0
+      if (glass) start.row.style.setProperty('--eu-toast-strain', String(Math.min(1, Math.abs(pull) / 40)))
     } else drag(start.row, start.carry + dx, start.width)
   }
 
@@ -227,10 +188,8 @@ export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement |
     const offset = start.carry + dx
     sample(start, event)
     const velocity = releaseSpeed(start, event.timeStamp)
-    if (start.lift) {
-      const lift = start.lift
-      release()
-      coast(lift, velocity)
+    if (start.axis === 'y') {
+      release(false, velocity)
       return false
     }
     const speed = Math.sign(offset) * velocity
@@ -257,5 +216,5 @@ export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement |
     return dismiss
   }
 
-  return { begin, move, finish, suppressClick, cancel, stopCoast }
+  return { begin, move, finish, suppressClick, cancel, interrupt, refreshEdge }
 }

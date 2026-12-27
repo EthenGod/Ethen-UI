@@ -49,7 +49,7 @@ for (const glass of [false, true]) describe(glass ? 'glass toasts' : 'default to
     expect(undo).toHaveBeenCalledOnce()
   })
 
-  it('keeps two outlines, ignores vertical gestures and settles a horizontal drag', async () => {
+  it('keeps two outlines, locks the drag axis and settles a horizontal drag', async () => {
     const { api } = setup()
     const onClose = vi.fn()
     act(() => {
@@ -66,7 +66,8 @@ for (const glass of [false, true]) describe(glass ? 'glass toasts' : 'default to
       fireEvent.pointerDown(front, point(240))
       expect(front).toHaveAttribute('data-eu-pressed')
       fireEvent.pointerMove(front, point(240 + dx, 30 + dy))
-      expect(front.hasAttribute('data-eu-pressed')).toBe(!dy)
+      expect(front).toHaveAttribute('data-eu-pressed')
+      expect(stack.hasAttribute('data-eu-moving')).toBe(!!dy)
       fireEvent.pointerUp(front, point(240 + release))
       fireEvent.click(front)
       expect(stack).not.toHaveAttribute('data-eu-open')
@@ -90,6 +91,75 @@ for (const glass of [false, true]) describe(glass ? 'glass toasts' : 'default to
     await waitFor(() => expect(front).not.toBeInTheDocument())
     expect(onClose).toHaveBeenCalledOnce()
     expect(stack.querySelectorAll('[data-folded=hidden]')).toHaveLength(1)
+  })
+
+  it('immediately pans both ends, resists extra travel and returns to the same boundary', () => {
+    const { api } = setup()
+    act(() => { api.add({ title: '一' }); api.add({ title: '二' }) })
+    const region = screen.getByRole('region'), row = screen.getByText('二')
+    fireEvent.click(row)
+    const point = (clientY: number) => ({ pointerType: 'touch', clientY, pointerId: 1, isPrimary: true, button: 0 })
+    const pull = () => parseFloat(region.style.getPropertyValue('--eu-toast-pull') || '0')
+    Object.defineProperties(region, { scrollHeight: { value: 800 }, clientHeight: { value: 400 } })
+    vi.useFakeTimers()
+    try {
+      for (const direction of [1, -1]) {
+        const stop = direction > 0 ? -400 : 0
+        region.scrollTop = stop + direction * 30
+        fireEvent.pointerDown(row, point(0))
+        fireEvent.pointerMove(row, point(direction * 12))
+        expect(region.scrollTop).toBe(stop + direction * 18)
+        expect(pull()).toBe(0)
+        fireEvent.pointerMove(row, point(direction * 90))
+        const initial = direction * pull()
+        expect(initial).toBeGreaterThan(0)
+        fireEvent.pointerMove(row, point(direction * 150))
+        expect(direction * pull()).toBeGreaterThan(initial)
+        expect(direction * pull()).toBeLessThan(2 * initial)
+        fireEvent.pointerUp(row, point(direction * 150))
+        act(() => vi.advanceTimersByTime(90))
+        const caught = pull()
+        expect(direction * caught).toBeGreaterThan(0)
+        fireEvent.pointerDown(row, point(0))
+        act(() => vi.advanceTimersByTime(200))
+        expect(pull()).toBe(caught)
+        fireEvent.pointerCancel(row, point(0))
+        act(() => vi.advanceTimersByTime(700))
+        expect(pull()).toBe(0)
+        expect(Math.abs(region.scrollTop)).toBe(Math.abs(stop))
+        expect(region).toHaveAttribute('data-eu-open')
+      }
+    } finally { vi.useRealTimers() }
+  })
+
+  it('hands a fling to the spring and leaves interior wheel travel and zoom native', () => {
+    const { api } = setup()
+    act(() => { api.add({ title: '一' }); api.add({ title: '二' }) })
+    const region = screen.getByRole('region'), row = screen.getByText('二')
+    fireEvent.click(row)
+    Object.defineProperties(region, { scrollHeight: { value: 800 }, clientHeight: { value: 400 } })
+    const pull = () => parseFloat(region.style.getPropertyValue('--eu-toast-pull') || '0')
+    vi.useFakeTimers()
+    try {
+      region.scrollTop = -80
+      for (const [type, y, ms] of [['pointerDown', 145, 0], ['pointerMove', 85, 30], ['pointerUp', 85, 33]] as const) {
+        const event = createEvent[type](row, { clientY: y, pointerType: 'touch', pointerId: 2, isPrimary: true, button: 0 })
+        Object.defineProperty(event, 'timeStamp', { value: 1000 + ms })
+        fireEvent(row, event)
+      }
+      expect(region.scrollTop).toBe(-20)
+      expect(pull()).toBe(0)
+      act(() => vi.advanceTimersByTime(60))
+      expect(pull()).toBeLessThan(0)
+      act(() => vi.advanceTimersByTime(700))
+      expect(pull()).toBe(0)
+      expect(fireEvent.wheel(row, { deltaY: 90, ctrlKey: true })).toBe(true)
+      expect(fireEvent.wheel(row, { deltaY: -90 })).toBe(true)
+      expect(fireEvent.wheel(row, { deltaY: 90 })).toBe(false)
+      expect(pull()).toBeLessThan(0)
+      act(() => vi.advanceTimersByTime(800))
+      expect(pull()).toBe(0)
+    } finally { vi.useRealTimers() }
   })
 
   it.each([-1, 1])('projects recent velocity without mistaking a pause or retreat for a flick (%i)', async direction => {

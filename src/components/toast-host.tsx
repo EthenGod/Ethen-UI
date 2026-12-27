@@ -66,14 +66,14 @@ export function useToast() {
 // A mask on the viewport would turn the whole stack into one backdrop
 // root. Fade just the exposed card faces, so the other lenses still see
 // the page. Rows run from bottom to top and only the edge needs painting.
-function watchTopEdge(region: HTMLDivElement) {
+function watchTopEdge(region: HTMLDivElement, refresh: { current: (() => void) | null }) {
   const rows = Array.from(region.querySelectorAll<HTMLElement>(':scope > .eu-toast:not([data-limited])'))
   let faded: HTMLElement[] = []
   function paint() {
     const depth = Math.min(24, region.scrollHeight - region.clientHeight + region.scrollTop)
     const next: HTMLElement[] = []
     if (depth > .5) {
-      const top = region.getBoundingClientRect().top
+      const top = region.parentElement!.getBoundingClientRect().top
       let lo = 0, hi = rows.length
       while (lo < hi) {
         const mid = (lo + hi) >> 1
@@ -94,8 +94,10 @@ function watchTopEdge(region: HTMLDivElement) {
   const observer = new ResizeObserver(paint)
   observer.observe(region)
   for (const row of rows) observer.observe(row)
+  refresh.current = paint
   region.addEventListener('scroll', paint, { passive: true })
   return () => {
+    refresh.current = null
     observer.disconnect()
     region.removeEventListener('scroll', paint)
     for (const row of faded) row.style.removeProperty('--eu-toast-veil')
@@ -107,13 +109,13 @@ function ToastScope({ children, historyLimit, historyDuration = 0, label = 'é€šç
   const records = useRecentMessages(toasts, historyLimit, historyDuration)
   const region = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
-  const swipe = useToastSwipe(!!surface, region, !toasts.length)
   const active = toasts.filter(toast => !toast.limited && toast.transitionStatus !== 'ending')
   const multiple = active.length > 1
   const expanded = multiple && open
+  const swipe = useToastSwipe(!!surface, region, !toasts.length, expanded)
   useLayoutEffect(() => {
     if (!expanded || !region.current || typeof ResizeObserver === 'undefined') return
-    return watchTopEdge(region.current)
+    return watchTopEdge(region.current, swipe.refreshEdge)
   }, [expanded, toasts])
   useEffect(() => {
     if (!multiple) setOpen(false)
@@ -160,14 +162,12 @@ function ToastScope({ children, historyLimit, historyDuration = 0, label = 'é€šç
   }
   const viewport = <Toast.Viewport ref={region} aria-label={label} className="eu-toast-region"
     data-eu-open={expanded || undefined} data-stack={multiple || undefined}
-    onPointerDownCapture={swipe.stopCoast}
-    onWheel={swipe.stopCoast}
     onFocus={event => {
-      swipe.stopCoast()
+      swipe.interrupt()
       if (multiple && event.target === event.currentTarget) setOpen(true)
     }}
     onKeyDownCapture={event => {
-      swipe.stopCoast()
+      swipe.interrupt()
       if (event.nativeEvent.isComposing) return
       if (event.key === 'Escape') swipe.cancel()
       if (event.key === 'Escape' && expanded) {
@@ -240,7 +240,7 @@ function ToastScope({ children, historyLimit, historyDuration = 0, label = 'é€šç
   </Toast.Viewport>
   // Base UI renders its assertive announcer and focus guards as siblings of
   // the viewport. Keep the whole group accessible while a modal is active.
-  const layer = <div data-react-aria-top-layer="" style={{ display: 'contents' }}>{viewport}</div>
+  const layer = <div data-react-aria-top-layer="" className="eu-toast-layer">{viewport}</div>
   return <ToastContext.Provider value={api}>
     <HistoryContext.Provider value={records}>{children}</HistoryContext.Provider>
     {container ? createPortal(layer, container) : !getContainer && layer}

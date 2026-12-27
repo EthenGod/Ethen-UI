@@ -560,22 +560,23 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     }
     if (touch) await press(front.locator('.eu-toast-title'))
     else {
-      await front.locator('.eu-toast-title').hover()
+      const title = front.locator('.eu-toast-title')
+      const origin = await title.boundingBox()
+      const x = Math.round(origin.x + origin.width / 2), y = Math.round(origin.y + origin.height / 2)
+      await page.mouse.move(x, y)
       await page.mouse.down()
       await expect(older).toHaveCSS('visibility', 'visible')
       await expect(older.locator('.eu-toast-layout')).toHaveCSS('opacity', '1')
       await expect(older.locator('..')).toHaveAttribute('inert')
       await expect(target).not.toHaveAttribute('data-eu-open')
-      const title = front.locator('.eu-toast-title')
-      const origin = await title.boundingBox()
       const bottom = () => target.evaluate(el => el.getBoundingClientRect().bottom)
       const before = await bottom()
       for (const dy of [-85, 21]) {
         if (dy > 0) {
-          await title.hover()
+          await page.mouse.move(x, y)
           await page.mouse.down()
         }
-        await page.mouse.move(origin.x + origin.width / 2, origin.y + origin.height / 2 + dy, { steps: 4 })
+        await page.mouse.move(x, y + dy, { steps: 4 })
         await expect(target).toHaveAttribute('data-eu-moving')
         const fraction = (await bottom() - before) / dy
         assert(fraction > .18 && fraction < .6, String(fraction))
@@ -705,16 +706,21 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       await expect(front).not.toHaveAttribute('data-eu-swipe')
       await expect(front).not.toHaveAttribute('data-eu-pressed')
       await expect(ink).toHaveCSS('mask-image', 'none')
-      await heading.hover()
+      // Hover hit testing can pick a different point as the row settles.
+      // Start and finish this measured swipe from the same coordinates.
+      const startX = Math.round(face.x + face.width / 2)
+      const startY = Math.round(face.y + face.height / 2)
+      await page.mouse.move(startX, startY)
       await page.mouse.down()
-      await page.mouse.move(face.x + face.width / 2 - 110, face.y + face.height / 2, { steps: 8 })
+      await page.mouse.move(startX - 110, startY, { steps: 8 })
       await expect(front).toHaveAttribute('data-eu-swipe', 'left')
       await expect(front).toHaveCSS('mask-image', 'none')
       await expect(ink).not.toHaveCSS('mask-image', 'none')
       await expect(shade).not.toHaveCSS('mask-image', 'none')
       // A held swipe must already feather the trailing end, even before
       // pointerup. On the default face the outline should be gone first.
-      const [, , , strength, close] = await readSwipe()
+      const [offset, , , strength, close] = await readSwipe()
+      assert(Math.abs(offset + 110) < 1, String(offset))
       assert(strength > .5 && strength < 1, String(strength))
       assert(close > 0 && close < 1, String(close))
       if (!glass) {

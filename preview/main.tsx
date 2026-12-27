@@ -131,7 +131,25 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
     if (!header) return
     const stopScrollbar = observeDocumentScrollbar(header)
     const style = document.documentElement.style
-    const measure = () => style.setProperty('--eu-gallery-header-height', header.offsetHeight + 'px')
+    const shortScreen = window.matchMedia('(max-height:440px)')
+    // Only the short-screen header scrolls. Do not read layout on every
+    // page scroll when it is sticky or entirely above the viewport.
+    let bottom = -1
+    const syncVisible = () => {
+      const visible = Math.max(0, bottom - Math.max(0, window.scrollY))
+      const value = visible + 'px'
+      if (style.getPropertyValue('--eu-gallery-header-visible') !== value) style.setProperty('--eu-gallery-header-visible', value)
+    }
+    const measure = () => {
+      style.setProperty('--eu-gallery-header-height', header.offsetHeight + 'px')
+      window.removeEventListener('scroll', syncVisible)
+      if (shortScreen.matches) {
+        bottom = header.getBoundingClientRect().bottom + window.scrollY
+        syncVisible()
+        window.addEventListener('scroll', syncVisible, { passive: true })
+      } else style.removeProperty('--eu-gallery-header-visible')
+    }
+    shortScreen.addEventListener('change', measure)
     const stopMeasuring = watchContentSize(header, measure)
     syncHeaderHeight.current = measure
     measure()
@@ -139,6 +157,9 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       stopMeasuring()
       stopScrollbar?.()
       syncHeaderHeight.current = null
+      window.removeEventListener('scroll', syncVisible)
+      shortScreen.removeEventListener('change', measure)
+      style.removeProperty('--eu-gallery-header-visible')
       style.removeProperty('--eu-gallery-header-height')
     }
   }, [])

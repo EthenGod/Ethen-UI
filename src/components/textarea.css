@@ -46,7 +46,8 @@
 @property --eu-textarea-nudge { syntax: "<length>"; inherits: true; initial-value: 0px; }
 .eu-textarea-frame {
   --eu-textarea-nudge: 2px;
-  --eu-textarea-start: calc(16px + var(--eu-textarea-nudge));
+  --eu-textarea-pad: 14px;
+  --eu-textarea-start: calc(var(--eu-textarea-pad) + var(--eu-textarea-nudge));
   display: grid;
   position: relative;
   min-inline-size: 0;
@@ -60,7 +61,11 @@
   resize: none;
   scrollbar-width: none;
   /* Keep a stable text column when the grip or thumb appears. */
-  padding-inline: var(--eu-textarea-start) calc(16px - var(--eu-textarea-nudge));
+  padding-inline: var(--eu-textarea-start) calc(var(--eu-textarea-pad) - var(--eu-textarea-nudge));
+  /* Use native word and punctuation boundaries. Split unbroken runs only
+     when a whole token cannot fit the available measure. */
+  word-break: normal;
+  overflow-wrap: anywhere;
 }
 .eu-textarea-frame > textarea::-webkit-scrollbar { display: none; }
 .eu-textarea-frame:has(> .eu-textarea-flow) > textarea {

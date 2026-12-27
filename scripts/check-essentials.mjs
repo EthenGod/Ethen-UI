@@ -32,8 +32,18 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     const rail = card('notes').locator('.eu-textarea-rail')
     const lens = glass && !touch && await page.evaluate(() =>
       CSS.supports('backdrop-filter', 'url("#probe")') && matchMedia('(prefers-reduced-transparency: no-preference)').matches)
+    if (!touch) {
+      // The 17 ideographs and punctuation need 238px at the default type size.
+      // Ask the actual editing control where its first visual line ends.
+      await field.focus()
+      await field.press('Control+Home')
+      await field.press('End')
+      assert(await field.evaluate(node => node.selectionStart === node.textLength))
+      await field.blur()
+    }
     if (lens) {
       const frame = card('notes').locator('.eu-textarea-frame')
+      await expect(meter).toHaveCSS('backdrop-filter', /dk-rim-/)
       await expect(frame).toHaveCSS('backdrop-filter', /dk-rim-/)
       await expect(card('notes').locator('.eu-row-check > span')).toHaveCSS('backdrop-filter', /dk-rim-/)
       await field.hover()
@@ -208,13 +218,13 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     await expect(card('notes').locator('.eu-textarea-flow')).toHaveCount(0)
     await expect(rail).toHaveAttribute('data-overflow')
     await expect(field).toHaveCSS('scrollbar-width', 'none')
-    await expect(field).toHaveCSS('padding-inline-start', '16px')
-    await expect(field).toHaveCSS('padding-inline-end', '16px')
+    await expect(field).toHaveCSS('padding-inline-start', '14px')
+    await expect(field).toHaveCSS('padding-inline-end', '14px')
     await field.blur()
     await expect(rail).toHaveCSS('opacity', '0')
     await expect(rail).toHaveCSS('pointer-events', 'none')
-    await expect(field).toHaveCSS('padding-inline-start', '18px')
-    await expect(field).toHaveCSS('padding-inline-end', '14px')
+    await expect(field).toHaveCSS('padding-inline-start', '16px')
+    await expect(field).toHaveCSS('padding-inline-end', '12px')
     // Use the layout height used by the thumb. Animated glass ancestors
     // can add a fraction of a pixel to screen-space bounding boxes.
     const railHeight = () => rail.evaluate(el => el.clientHeight)
@@ -249,13 +259,16 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       await expect.poll(() => grip.evaluate(el => el.getAnimations().length)).toBe(0)
       const pressedInk = await ink(grip)
       await page.mouse.up()
-      await page.mouse.move(trackX, track.y + 5)
+      // On WebKit releasing the corner can scroll the focused editor
+      // back into view. Target the live thumb after that focus change.
+      await rail.hover({ position: { x: 8, y: 5 } })
       await expect(rail).toHaveCSS('opacity', '1')
       await expect(rail).toHaveCSS('color', hoverInk)
       await expect(rail.locator('span')).toHaveCSS('width', '3px')
       await page.mouse.down()
       await expect(rail).toHaveCSS('color', pressedInk)
-      await page.mouse.move(trackX, trackY, { steps: 8 })
+      const live = await rail.boundingBox()
+      await page.mouse.move(live.x + live.width / 2, live.y + live.height - 4, { steps: 8 })
       await page.mouse.up()
     }
     await expect.poll(() => field.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
@@ -544,7 +557,25 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       await expect(older.locator('.eu-toast-layout')).toHaveCSS('opacity', '1')
       await expect(older.locator('..')).toHaveAttribute('inert')
       await expect(target).not.toHaveAttribute('data-eu-open')
+      await expect(front).toHaveAttribute('data-eu-grab')
+      const title = front.locator('.eu-toast-title')
+      const origin = await title.boundingBox()
+      const bottom = () => target.evaluate(el => el.getBoundingClientRect().bottom)
+      const before = await bottom()
+      await page.mouse.move(origin.x + origin.width / 2, origin.y + origin.height / 2 - 85, { steps: 5 })
+      await expect(target).toHaveAttribute('data-eu-moving')
       await page.mouse.up()
+      await expect(target).not.toHaveAttribute('data-eu-open')
+      await expect(target).not.toHaveAttribute('data-eu-moving')
+      await expect.poll(bottom).toBeLessThan(before - 60)
+      // Settle the coast before grabbing a second time.
+      await title.hover()
+      await page.mouse.down()
+      await expect(front).toHaveAttribute('data-eu-grab')
+      await page.mouse.move(origin.x + origin.width / 2, origin.y + origin.height / 2 + 12, { steps: 5 })
+      await page.mouse.up()
+      await expect.poll(bottom).toBeGreaterThan(before - 2)
+      await press(title)
     }
     await expect(older).toBeVisible()
     await expect(older).toContainText('已收藏「山野」')
@@ -560,7 +591,27 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       await page.keyboard.press('F6')
       await expect(older).toBeVisible()
     }
-    await press(button(front, '关闭通知'))
+    if (touch) await press(button(front, '关闭通知'))
+    else {
+      await page.keyboard.press('Escape')
+      await expect(older).toHaveCSS('visibility', 'hidden')
+      const title = front.locator('.eu-toast-title')
+      await title.hover()
+      const box = await title.boundingBox()
+      await page.mouse.down()
+      await page.mouse.move(box.x + box.width / 2 - 125, box.y + box.height / 2, { steps: 6 })
+      await front.evaluate(row => {
+        const observer = new MutationObserver(() => {
+          if (!row.hasAttribute('data-ending-style')) return
+          observer.disconnect()
+          const next = row.nextElementSibling
+          window.toastOrder = Number(getComputedStyle(row).zIndex) > Number(getComputedStyle(next).zIndex)
+        })
+        observer.observe(row, { attributes: true })
+      })
+      await page.mouse.up()
+      await expect.poll(() => page.evaluate(() => window.toastOrder)).toBe(true)
+    }
     await expect(target.locator('.eu-toast')).toHaveCount(1)
     // Open the log with one message still live, including on narrow glass screens.
     const logButton = button(example, '通知记录 · 4')
@@ -666,10 +717,19 @@ export async function checkEssentials(browser, base, skin, touch = false) {
           const header = document.querySelector('.eu-suite-header')
           const top = header.getBoundingClientRect()
           const list = region.getBoundingClientRect()
-          return top.top >= 0 && top.bottom + 11 <= list.top && list.bottom <= innerHeight + 1 &&
+          return top.top >= 0 && list.top >= top.bottom - .1 && list.top <= top.bottom + 1.1 && list.bottom <= innerHeight + 1 &&
             region.scrollHeight > region.clientHeight &&
             header.contains(document.elementFromPoint(top.right - 28, top.top + top.height / 2))
         })).toBe(true)
+        // Place an actual row across the boundary, even if it would
+        // otherwise fall in the gap between two messages.
+        await stack.evaluate(el => {
+          const cutoff = el.getBoundingClientRect().top
+          const first = [...el.querySelectorAll('.eu-toast')].find(row => row.getBoundingClientRect().top < cutoff - 15)
+          if (first) el.scrollTop -= cutoff - first.getBoundingClientRect().top - 12
+        })
+        await expect.poll(() => stack.evaluate(el => [...el.querySelectorAll('.eu-toast-content')]
+          .some(face => getComputedStyle(face).maskImage.includes('gradient')))).toBe(true)
         await stack.evaluate(el => { el.scrollTop = -el.scrollHeight })
         await expect(stack.locator('.eu-toast').last()).toBeInViewport({ ratio: .95 })
         await stack.evaluate(el => { el.scrollTop = 0 })

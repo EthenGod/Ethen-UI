@@ -94,8 +94,9 @@ export function mountGlass(root, animate = true) {
   const collectionHit = cell + ',.eu-date-part[role=spinbutton],.eu-data-table tr[data-selectable]'
   const wells = '.eu-textarea-frame,.eu-scroll-frame.eu-scroll-fade'
   const checkFace = '.eu-glass-checkbox .eu-row-check > span'
+  const localLens = [wells, checkFace, '.eu-textarea-meter', '.eu-toast-surface'].join(',')
   const glassSelector =
-    '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-button:not([data-variant=ghost]),.dk-dialog,.dk-tooltip,.eu-slider-optical-plane,.dk-switch .dk-thumb,.dk-field select,.eu-pages,' + collectionPlane + ',' + wells + ',' + checkFace
+    '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-button:not([data-variant=ghost]),.dk-dialog,.dk-tooltip,.eu-slider-optical-plane,.dk-switch .dk-thumb,.dk-field select,.eu-pages,' + collectionPlane + ',' + localLens
   // A cached curved surface refracts only the backdrop; foreground content stays exact.
   // It is rebuilt only after a real size change, never on pointer motion or scrolling.
   // The material stylesheet chooses an opaque surface when the browser cannot
@@ -135,8 +136,10 @@ export function mountGlass(root, animate = true) {
     }
     function paintOptics({ el, rec, liveW, liveH, r, blur }) {
       const header = el.matches('.dk-glass-surface'),
-        // Keep long lists and live resizes on one fixed-size set of corners.
-        sliced = header || el.matches('.eu-table-frame,' + wells)
+        local = el.matches(localLens),
+        curved = header || local,
+        // Reuse one normal field across all widths of a list or editor.
+        sliced = curved || el.matches('.eu-table-frame')
       if (rec.surface !== el) {
         rec.surface.style.setProperty('--dk-picker-height', liveH + 'px')
       }
@@ -144,14 +147,14 @@ export function mountGlass(root, animate = true) {
       const cap = sliced
         ? Math.min(
             Math.floor((Math.min(liveW, liveH) - 2) / 2),
-            Math.round(r * 1.625),
+            Math.round(r * (local ? 1.25 : 1.625)),
           )
         : r
       const w = sliced ? 2 * cap + 2 : liveW,
         h = sliced ? 2 * cap + 2 : liveH
       const slider = el.matches('.eu-slider-optical-plane'),
         switchLens = el.matches('.dk-switch .dk-thumb'),
-        margin = header ? 16 : slider ? 24 : 48
+        margin = curved ? 16 : slider ? 24 : 48
       const geometry = [sliced ? 'sliced' : slider ? 'volume' : 'full', w, h, r, margin].join(':')
       const key = geometry + ':' + blur
       if (rec.key === key) {
@@ -165,7 +168,9 @@ export function mountGlass(root, animate = true) {
       const band = sliced
         ? cap
         : Math.min(36, Math.min(w, h) * 0.48, Math.max(12, r || 24))
-      const shift = peakRefraction() * band * (slider ? .79 : switchLens ? .39 : 1)
+      // Thinner controls bend the scene over a shorter distance. Sample
+      // the scene itself for the reflection, on the blue normal channel.
+      const shift = peakRefraction() * band * (slider ? .79 : switchLens ? .39 : local ? .62 : 1)
       if (!rec.filter) {
         const filter = document.createElementNS(ns, 'filter')
         filter.id = 'dk-rim-' + ++nextFilterId
@@ -183,7 +188,7 @@ export function mountGlass(root, animate = true) {
           <feColorMatrix in="glassBody" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="coolChannels"/>
           <feBlend in="warmChannel" in2="coolChannels" mode="screen" result="spectral"/>
           <feComposite in="spectral" in2="glassBody" operator="in" result="lensBody"/>` : ''
-        const lightResponse = `<feFuncR type="gamma" exponent="2"/><feFuncG type="gamma" exponent="2"/><feFuncB type="gamma" exponent="2"/><feFuncA type="linear" slope=".07"${header ? ' data-rim-light=""' : ''}/>`
+        const lightResponse = `<feFuncR type="gamma" exponent="2"/><feFuncG type="gamma" exponent="2"/><feFuncB type="gamma" exponent="2"/><feFuncA type="linear" slope=".07"${curved ? ' data-rim-light=""' : ''}/>`
         const volumeReflection = slider ? `
           <feColorMatrix in="normal" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 1 0 0" result="volumeRim"/>
           <feGaussianBlur in="SourceGraphic" stdDeviation="2.8" result="ambient"/>
@@ -198,7 +203,7 @@ export function mountGlass(root, animate = true) {
           <feDisplacementMap in="frosted" in2="normalField" xChannelSelector="R" yChannelSelector="G" result="glassBody"/>
           ${spectrum}
           ${
-            header
+            curved
               ? `<feColorMatrix in="normal" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 1 0 0" result="rimMask"/>
           <feGaussianBlur in="glassBody" stdDeviation="2.5" result="nearbyLight"/>
           <feComponentTransfer in="nearbyLight" result="environmentLight">${lightResponse}</feComponentTransfer>
@@ -211,6 +216,7 @@ export function mountGlass(root, animate = true) {
         rec.displacement = filter.querySelector('feDisplacementMap')
         rec.redWave = filter.querySelector('[data-dk-red-wave]')
         rec.volumeRim = filter.querySelector('[data-dk-volume-rim]')
+        rec.contactRim = local ? filter.querySelector('[data-rim-light]') : null
         rec.images = [...filter.querySelectorAll('feImage')]
         rec.surface.style.setProperty('--dk-glass-optics', 'url(#' + filter.id + ')')
       }
@@ -237,6 +243,7 @@ export function mountGlass(root, animate = true) {
       rec.displacement?.setAttribute('scale', scale)
       rec.redWave?.setAttribute('scale', Math.max(0, scale - 7.1))
       rec.volumeRim?.setAttribute('slope', (.10 + .41 * pressure).toFixed(3))
+      rec.contactRim?.setAttribute('slope', (.075 + .19 * pressure).toFixed(3))
     }
     // Resting lenses already have their scale. Geometry changes still
     // paint unconditionally when the filter is built or resized.

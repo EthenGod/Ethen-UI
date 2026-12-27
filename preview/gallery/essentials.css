@@ -66,16 +66,8 @@
 @supports (backdrop-filter: blur(1px)) {
   @media screen and (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
     .eu-glass-theme .eu-note-options { gap: 8px; flex-wrap: wrap; }
-    .eu-glass-theme .eu-example-history {
-      padding: 4px 12px;
-      background: linear-gradient(140deg, light-dark(#ffffff57, #e3f0ff14), transparent 62%),
-        color-mix(in srgb, var(--dk-surface) 24%, transparent);
-      border-radius: var(--dk-panel-radius);
-      box-shadow: inset 0 1px light-dark(#ffffffb3, #d7edff2b), inset 0 0 0 1px var(--dk-glass-edge);
-    }
-    .eu-glass-theme .eu-example-history li + li {
-      background: linear-gradient(color-mix(in srgb, var(--dk-text) 10%, transparent) 0 100%) top right / calc(100% - 30px) 1px no-repeat;
-    }
+    /* History is content of the existing dialog lens, with no nested plate. */
+    .eu-glass-theme .eu-example-history { padding: 2px 4px; }
     .eu-glass-theme .eu-example-history svg {
       box-sizing: content-box;
       padding: 3px;

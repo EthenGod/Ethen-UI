@@ -16,10 +16,10 @@
 
 html { scroll-padding-top:100px; scrollbar-gutter:stable; }
 html[data-eu-preview="gallery"] {
-  /* Short viewports can scroll the header away. Keep the notification
-     boundary even there, so scrolling back cannot cover its controls. */
-  --eu-gallery-header-clearance:calc(var(--eu-gallery-header-height,65px) + var(--eu-gallery-header-top,0px) + 12px);
-  --eu-toast-top-inset:var(--eu-gallery-header-clearance);
+  /* The scroll anchor needs breathing room. The clipping edge follows
+     the bottom of the header itself, even when a short screen scrolls it away. */
+  --eu-toast-top-inset:var(--eu-gallery-header-visible, calc(var(--eu-gallery-header-height,65px) + var(--eu-gallery-header-top,0px)));
+  --eu-gallery-header-clearance:calc(var(--eu-toast-top-inset) + 12px);
   --eu-gallery-scroll-inset:var(--eu-gallery-header-clearance);
   scroll-padding-block-start:var(--eu-gallery-scroll-inset);
 }

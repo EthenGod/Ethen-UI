@@ -2,7 +2,7 @@
 
 import { Toast } from '@base-ui/react/toast'
 import { LoaderCircle, X } from 'lucide-react'
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { useUNSAFE_PortalContext } from 'react-aria/PortalProvider'
 import { createPortal } from 'react-dom'
 import { HistoryContext, useRecentMessages } from './toast-history.js'
@@ -63,15 +63,58 @@ export function useToast() {
   return api
 }
 
+// A mask on the viewport would turn the whole stack into one backdrop
+// root. Fade just the exposed card faces, so the other lenses still see
+// the page. Rows run from bottom to top and only the edge needs painting.
+function watchTopEdge(region: HTMLDivElement) {
+  const rows = Array.from(region.querySelectorAll<HTMLElement>(':scope > .eu-toast:not([data-limited])'))
+  let faded: HTMLElement[] = []
+  function paint() {
+    const depth = Math.min(24, region.scrollHeight - region.clientHeight + region.scrollTop)
+    const next: HTMLElement[] = []
+    if (depth > .5) {
+      const top = region.getBoundingClientRect().top
+      let lo = 0, hi = rows.length
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1
+        if (rows[mid].getBoundingClientRect().top >= top + depth) lo = mid + 1
+        else hi = mid
+      }
+      for (let i = lo; i < rows.length; i++) {
+        const bounds = rows[i].getBoundingClientRect()
+        if (bounds.bottom <= top) break
+        const cut = top - bounds.top
+        rows[i].style.setProperty('--eu-toast-veil', `linear-gradient(transparent ${cut}px, black ${cut + depth}px)`)
+        next.push(rows[i])
+      }
+    }
+    for (const row of faded) if (!next.includes(row)) row.style.removeProperty('--eu-toast-veil')
+    faded = next
+  }
+  const observer = new ResizeObserver(paint)
+  observer.observe(region)
+  for (const row of rows) observer.observe(row)
+  region.addEventListener('scroll', paint, { passive: true })
+  return () => {
+    observer.disconnect()
+    region.removeEventListener('scroll', paint)
+    for (const row of faded) row.style.removeProperty('--eu-toast-veil')
+  }
+}
+
 function ToastScope({ children, historyLimit, historyDuration = 0, label = '通知', closeLabel = '关闭通知', Control, surface }: ToastProviderProps & Skin) {
   const { toasts, add, update, close, promise } = Toast.useToastManager<ToastData>()
   const records = useRecentMessages(toasts, historyLimit, historyDuration)
   const region = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
-  const swipe = useToastSwipe(!!surface)
+  const swipe = useToastSwipe(!!surface, region, !toasts.length)
   const active = toasts.filter(toast => !toast.limited && toast.transitionStatus !== 'ending')
   const multiple = active.length > 1
   const expanded = multiple && open
+  useLayoutEffect(() => {
+    if (!expanded || !region.current || typeof ResizeObserver === 'undefined') return
+    return watchTopEdge(region.current)
+  }, [expanded, toasts])
   useEffect(() => {
     if (!multiple) setOpen(false)
     if (!expanded || !region.current) return
@@ -112,7 +155,7 @@ function ToastScope({ children, historyLimit, historyDuration = 0, label = '通�
   const front = active[0]
   const toggle = () => {
     if (!multiple) return
-    if (region.current) region.current.scrollTop = 0
+    if (!open && region.current) region.current.scrollTop = 0
     setOpen(previous => !previous)
   }
   const viewport = <Toast.Viewport ref={region} aria-label={label} className="eu-toast-region"
@@ -122,6 +165,7 @@ function ToastScope({ children, historyLimit, historyDuration = 0, label = '通�
     }}
     onKeyDownCapture={event => {
       if (event.nativeEvent.isComposing) return
+      if (event.key === 'Escape') swipe.cancel()
       if (event.key === 'Escape' && expanded) {
         event.stopPropagation()
         event.preventDefault()
@@ -144,6 +188,9 @@ function ToastScope({ children, historyLimit, historyDuration = 0, label = '通�
       const behind = transitionStatus === 'ending' ? index > 0 : id !== front?.id
       const folded = behind && !expanded
       return <Toast.Root key={id} toast={toast} data-base-ui-swipe-ignore=""
+        // Keep a retiring row in its original paint order until it leaves the DOM.
+        // Base UI's visible index is already shared with its successor.
+        style={{ zIndex: toasts.length - index }}
         className="eu-toast" data-tone={tone} inert={toast.limited || transitionStatus === 'ending' || folded}
         data-behind={behind || undefined}
         aria-keyshortcuts={multiple && id === front?.id ? 'Enter Space' : undefined}

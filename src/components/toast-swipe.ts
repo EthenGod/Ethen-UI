@@ -1,38 +1,77 @@
-import { useLayoutEffect, useRef, type PointerEvent } from 'react'
+import { useLayoutEffect, useRef, type PointerEvent, type RefObject } from 'react'
+import { useStaticMotion } from '../lib/theme-motion.js'
 
+type Sample = { position: number; at: number }
 type Contact = {
   row: HTMLDivElement; id: number; x: number; y: number
-  width: number; carry: number; moved: boolean; onBlur: () => void
-  samples: { x: number; at: number }[]
+  width: number; carry: number; samples: Sample[]
+  axis?: 'x' | 'y'; armed?: boolean; lift?: Lift; cleanup: () => void
 }
 type Press = PointerEvent<HTMLDivElement>
+type Lift = {
+  region: HTMLDivElement; start: number; max: number; scroll: boolean; current: number
+}
 
-// Keep the final part of the stroke. A pause spends the momentum, and
-// reversing direction starts a new throw even before crossing the origin.
+const holdTime = 260
 const sampleWindow = 80
-function sample({ samples }: Contact, { clientX: x, timeStamp: at }: Press) {
+const clamp = (value: number, max: number) => Math.max(0, Math.min(max, value))
+
+// Integrate the last part of the stroke by time, not by event count.
+// A tiny last-pixel wobble must not restart a stopped throw. A deliberate
+// reversal starts a new stroke, even without crossing the resting position.
+function sample({ samples, axis }: Contact, event: Press) {
+  const position = axis === 'y' ? event.clientY : event.clientX
+  const at = event.timeStamp
   const last = samples[samples.length - 1]
-  if (x === last.x) return
-  while (samples.length > 1 && samples[0].at < at - sampleWindow) samples.shift()
-  samples.push({ x, at })
+  if (position === last.position || (event.type === 'pointerup' && Math.abs(position - last.position) <= 2)) return
+  while (samples.length > 1 && samples[1].at < at - sampleWindow) samples.shift()
+  samples.push({ position, at })
 }
 
 function releaseSpeed({ samples }: Contact, now: number) {
   const last = samples[samples.length - 1]
-  const pause = now - last.at
+  const pause = Math.max(0, now - last.at)
   if (pause >= sampleWindow) return 0
-  let origin = last
+  let delta = 0, weight = 0, end = last
   for (let i = samples.length - 2; i >= 0; i--) {
     const prev = samples[i]
-    if (origin !== last && now - prev.at > sampleWindow) break
-    const travel = last.x - origin.x
-    if (Math.abs(travel) > 3 && travel * (origin.x - prev.x) < 0) break
-    origin = prev
+    const step = end.position - prev.position
+    const travel = last.position - end.position
+    if (Math.abs(travel) > 3 && step * travel < 0 && Math.abs(step) > 2) break
+    const duration = end.at - prev.at
+    const span = Math.min(duration, end.at - (now - sampleWindow))
+    if (span <= 0) break
+    // Integrate a linear recency weight over the part inside the window.
+    const influence = 1 - .75 * (now - end.at + span / 2) / sampleWindow
+    delta += step * span / duration * influence
+    weight += span * influence
+    end = prev
+    if (span < duration) break
   }
-  const elapsed = now - origin.at
-  // Ignore duplicate timestamps and jitter immediately before lifting.
-  if ((elapsed < 12 && origin === samples[0]) || Math.abs(last.x - origin.x) <= 3) return 0
-  return (last.x - origin.x) / Math.max(12, elapsed) * (1 - pause / sampleWindow)
+  if (last.at - end.at < 12 || Math.abs(last.position - end.position) <= 3 || !weight) return 0
+  return delta / weight * (1 - pause / sampleWindow) ** 2
+}
+
+// Short lists can be placed anywhere in the free space. Once the list
+// fills the screen, pull its native, bottom-anchored scrollport instead.
+function grabList(region: HTMLDivElement): Lift {
+  const style = getComputedStyle(region)
+  const overflow = region.scrollHeight - region.clientHeight
+  const scroll = overflow > 1
+  const max = scroll ? overflow : Math.max(0, (parseFloat(style.maxBlockSize) || 0) - region.offsetHeight)
+  const start = clamp(scroll ? -region.scrollTop : parseFloat(style.getPropertyValue('--eu-toast-lift')) || 0, max)
+  region.setAttribute('data-eu-moving', '')
+  if (scroll) region.scrollTop = -start
+  else region.style.setProperty('--eu-toast-lift', start + 'px')
+  return { region, scroll, start, current: start, max }
+}
+
+function placeList(lift: Lift, distance: number, coast = false) {
+  lift.current = clamp(distance, lift.max)
+  if (lift.scroll) {
+    if (coast) lift.region.scrollTo({ top: -lift.current, behavior: 'smooth' })
+    else lift.region.scrollTop = -lift.current
+  } else lift.region.style.setProperty('--eu-toast-lift', lift.current + 'px')
 }
 
 // Keep the edge fade attached until the card is home. At rest a mask
@@ -49,7 +88,8 @@ function springBack(row: HTMLDivElement) {
 
 // Base UI handles pause, focus and closing. Keep the gesture local so its
 // threshold follows the card and the release position includes the first move.
-export function useToastSwipe(glass: boolean) {
+export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement | null>, empty: boolean) {
+  const reduced = useStaticMotion()
   const contact = useRef<Contact | null>(null)
   const suppressClick = useRef(false)
 
@@ -67,7 +107,9 @@ export function useToastSwipe(glass: boolean) {
     if (!start) return
     contact.current = null
     const { row, id } = start
-    row.ownerDocument.defaultView?.removeEventListener('blur', start.onBlur)
+    start.cleanup()
+    start.lift?.region.removeAttribute('data-eu-moving')
+    row.removeAttribute('data-eu-grab')
     row.removeAttribute('data-eu-pressed')
     row.removeAttribute('data-eu-dragging')
     row.style.removeProperty('--eu-toast-offset')
@@ -81,6 +123,7 @@ export function useToastSwipe(glass: boolean) {
     release()
   }
   useLayoutEffect(() => {
+    if (empty) region.current?.style.removeProperty('--eu-toast-lift')
     const row = contact.current?.row
     if (row && (!row.isConnected || row.hasAttribute('inert'))) cancel()
   })
@@ -92,6 +135,12 @@ export function useToastSwipe(glass: boolean) {
     if (event.target instanceof Element && event.target.closest('button,a,input,textarea,[role=button]')) return
     const row = event.currentTarget
     const width = row.offsetWidth
+    // Pressing during a coast should catch the list where it is painted.
+    const list = region.current
+    if (list?.getAnimations?.().some(a => 'transitionProperty' in a && a.transitionProperty === '--eu-toast-lift')) {
+      list.style.setProperty('--eu-toast-lift', getComputedStyle(list).getPropertyValue('--eu-toast-lift'))
+    }
+    if (list && list.scrollHeight > list.clientHeight) list.scrollTo?.({ top: list.scrollTop, behavior: 'instant' })
     // Freeze a return at its painted position, not at the destination.
     const carry = row.dataset.euReturning ? parseFloat(getComputedStyle(row).translate) || 0 : 0
     row.removeAttribute('data-eu-returning')
@@ -100,10 +149,28 @@ export function useToastSwipe(glass: boolean) {
       drag(row, carry, width)
     }
     row.setAttribute('data-eu-pressed', '')
-    contact.current = {
-      row, id: event.pointerId, x: event.clientX, y: event.clientY, width, carry, moved: false, onBlur: cancel,
-      samples: [{ x: event.clientX, at: event.timeStamp }],
+    const start: Contact = {
+      row, id: event.pointerId, x: event.clientX, y: event.clientY, width, carry,
+      samples: [{ position: event.clientX, at: event.timeStamp }],
+      cleanup() {
+        clearTimeout(timer)
+        row.removeEventListener('touchmove', keepDrag)
+        row.ownerDocument.defaultView?.removeEventListener('blur', cancel)
+      },
     }
+    contact.current = start
+    const timer = setTimeout(() => {
+      if (start.axis || start.carry) return
+      start.armed = true
+      row.setAttribute('data-eu-grab', '')
+    }, holdTime)
+    // A quick vertical pan still belongs to native scrolling. Claim one
+    // finger only after the stationary hold, leaving pinch zoom alone.
+    function keepDrag(event: TouchEvent) {
+      if (event.touches.length !== 1) return cancel()
+      if (start.armed && event.cancelable) event.preventDefault()
+    }
+    if (event.pointerType === 'touch') row.addEventListener('touchmove', keepDrag, { passive: false })
     row.ownerDocument.defaultView?.addEventListener('blur', cancel)
     row.setPointerCapture?.(event.pointerId)
   }
@@ -113,14 +180,21 @@ export function useToastSwipe(glass: boolean) {
     if (!start || start.row !== event.currentTarget || start.id !== event.pointerId) return
     const dx = event.clientX - start.x
     const dy = event.clientY - start.y
-    if (!start.moved) {
+    if (!start.axis) {
       if (Math.hypot(dx, dy) < 6) return
-      if (Math.abs(dy) > Math.abs(dx)) return cancel()
-      start.moved = true
+      if (Math.abs(dy) > Math.abs(dx)) {
+        if (!start.armed || !region.current) return cancel()
+        start.axis = 'y'
+        start.samples[0].position = start.y
+        start.lift = grabList(region.current)
+      } else start.axis = 'x'
       suppressClick.current = true
     }
     sample(start, event)
-    drag(start.row, start.carry + dx, start.width)
+    if (start.lift) {
+      const { start: from, scroll } = start.lift
+      placeList(start.lift, from + (scroll ? dy : -dy))
+    } else drag(start.row, start.carry + dx, start.width)
   }
 
   function finish(event: Press) {
@@ -133,12 +207,25 @@ export function useToastSwipe(glass: boolean) {
     const dx = event.clientX - start.x
     const offset = start.carry + dx
     sample(start, event)
-    const speed = Math.sign(offset) * releaseSpeed(start, event.timeStamp)
+    const velocity = releaseSpeed(start, event.timeStamp)
+    if (start.lift) {
+      const lift = start.lift
+      release()
+      if (!reduced && Math.abs(velocity) > .08) {
+        const coast = Math.sign(velocity) * Math.min(120, Math.abs(velocity) * 92)
+        // End on a physical pixel so the lettering stays crisp at rest.
+        const ratio = lift.region.ownerDocument.defaultView?.devicePixelRatio || 1
+        const destination = lift.current + (lift.scroll ? coast : -coast)
+        placeList(lift, Math.round(destination * ratio) / ratio, true)
+      }
+      return false
+    }
+    const speed = Math.sign(offset) * velocity
     const distance = Math.abs(offset)
     const threshold = Math.min(96, Math.max(48, start.width * .24))
-    // Project 120 ms ahead in the current direction. A deliberate minimum
-    // travel protects taps. An inward flick subtracts from the release distance.
-    const projected = distance + (Math.abs(speed) < .28 ? 0 : speed * 120)
+    // Continuous braking distance: a slow release adds very little;
+    // medium and fast throws project progressively farther, in either direction.
+    const projected = distance + speed * Math.min(135, 190 * Math.abs(speed))
     const dismiss = Math.abs(dx) >= 6 && Math.abs(dx) > Math.abs(event.clientY - start.y) &&
       distance >= Math.max(24, threshold * .4) && projected >= threshold
     if (dismiss) {
@@ -157,5 +244,5 @@ export function useToastSwipe(glass: boolean) {
     return dismiss
   }
 
-  return { begin, move, finish, suppressClick }
+  return { begin, move, finish, suppressClick, cancel }
 }

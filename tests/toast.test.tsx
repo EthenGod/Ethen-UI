@@ -111,6 +111,8 @@ for (const glass of [false, true]) describe(glass ? 'glass toasts' : 'default to
     stroke([[0, 0], [22, 18], [22, 20]]) // too little travel
     stroke([[0, 0], [20, 140], [52, 310]]) // slow
     stroke([[0, 0], [52, 38], [52, 165]]) // paused
+    stroke([[0, 0], [52, 38], [54, 160], [55, 165]]) // jitter after a pause
+    stroke([[0, 0], [40, 120], [61, 192], [62, 195]]) // no jump at the old speed cutoff
     stroke([[0, 0], [88, 450], [88, 540]]) // stopped just below 24%
     stroke([[0, 0], [145, 90], [108, 126], [108, 132]]) // moving back above the distance threshold
     expect(onClose).not.toHaveBeenCalled()

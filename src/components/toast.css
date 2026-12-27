@@ -1,3 +1,4 @@
+@property --eu-toast-lift { syntax: "<length>"; initial-value: 0px; inherits: false; }
 /* The live region stays mounted without covering the rest of the page. */
 .eu-toast-region {
   --eu-toast-gutter: clamp(10px, 3vw, 22px);
@@ -8,7 +9,10 @@
   inset-inline-end: 0;
   box-sizing: border-box;
   inline-size: min(100%, 368px + 2 * var(--eu-toast-gutter));
-  max-block-size: max(0px, 100dvh - var(--eu-toast-top-inset, 0px));
+  --eu-toast-room: max(0px, 100dvh - var(--eu-toast-top-inset, 0px));
+  max-block-size: var(--eu-toast-room);
+  /* As rows expand the free travel contracts automatically. */
+  translate: 0 clamp(min(0px, 100% - var(--eu-toast-room)), 0px - var(--eu-toast-lift, 0px), 0px);
   padding: var(--eu-toast-gutter);
   padding-block-end: max(var(--eu-toast-gutter), env(safe-area-inset-bottom));
   padding-block-start: max(var(--eu-toast-gutter), env(safe-area-inset-top));
@@ -39,7 +43,6 @@
   display: grid;
   grid-template-rows: 1fr;
   position: relative;
-  z-index: calc(1000 - var(--toast-index, 0));
   flex: none;
   min-inline-size: 0;
   pointer-events: auto;
@@ -128,7 +131,13 @@
 .eu-toast:is([data-eu-dragging], [data-eu-returning]) {
   translate: var(--eu-toast-offset, 0px) 0;
 }
-.eu-toast[data-eu-dragging] { cursor: grabbing; }
+.eu-toast[data-eu-pressed] { user-select: none; -webkit-touch-callout: none; }
+.eu-toast-region .eu-toast:is([data-eu-dragging], [data-eu-grab]) { cursor: grabbing; }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .eu-toast-region:not([data-eu-moving], :where([data-reduce-motion=true] *,[data-eu-glass-reduced=true] *)) {
+    transition: --eu-toast-lift 280ms cubic-bezier(.19,.78,.24,1);
+  }
+}
 .eu-toast[data-eu-swipe]:not([data-eu-dragging]) { --eu-toast-swipe-time: var(--eu-toast-duration); }
 .eu-toast[data-eu-returning] {
   /* Animate one distance. The feather's position is nonlinear near the
@@ -139,6 +148,10 @@
    edge. At 200% mask width, -100% moves the mask one card to the right.
    Only the swiped toast fades, even in an expanded stack. */
 @media (forced-colors: none) {
+  [data-eu-toast-skin=default] .eu-toast::before,
+  .eu-toast > .eu-toast-content, .eu-toast > .eu-toast-surface::before {
+    mask-image: var(--eu-toast-veil, none);
+  }
   .eu-toast:is([data-eu-swipe], [data-eu-returning]) {
     /* The feather starts just outside the resting card. Move it in with
        the first few pixels, then pin it at the edge of the viewport. */
@@ -177,6 +190,12 @@
     &:is([data-eu-pressed], [data-ending-style][data-eu-swipe]):not([data-folded]) {
       --eu-toast-scale-time: 125ms;
       scale: .976;
+    }
+    /* A small second compression indicates that the vertical hold is
+       ready, including on touchscreens without a grabbing cursor. */
+    &[data-eu-grab]:not([data-eu-dragging], [data-folded]) {
+      --eu-toast-scale-time: 105ms;
+      scale: .963;
     }
     &:is([data-starting-style], [data-ending-style]):not([data-folded], [data-eu-swipe]) {
       transform: translateY(12px) scale(.98);

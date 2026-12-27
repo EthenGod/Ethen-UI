@@ -85,7 +85,7 @@ export function toastScroll(region: HTMLDivElement, reduced: boolean, refresh: (
   function wheel(event: WheelEvent) {
     if (held || event.ctrlKey || event.shiftKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
     stop()
-    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? region.clientHeight : 1
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? region.parentElement!.clientHeight : 1
     const max = range()
     const value = position() + unbend() - event.deltaY * unit
     if (!pull && value >= 0 && value <= max) return

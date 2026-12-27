@@ -13,21 +13,25 @@
   --eu-toast-gutter: clamp(10px, 3vw, 22px);
   --eu-toast-gap: 8px;
   position: absolute;
-  inset-block-end: 0;
+  /* Preserve the layout and native travel, but let the penumbra paint
+     beyond the gutter on every frame, including a 64px upward pull. */
+  --eu-toast-bleed: 96px;
+  inset-block-end: calc(0px - var(--eu-toast-bleed));
   inset-inline-end: 0;
   box-sizing: border-box;
-  inline-size: min(100%, 368px + 2 * var(--eu-toast-gutter));
-  max-block-size: 100%;
+  inline-size: calc(min(100%, 368px + 2 * var(--eu-toast-gutter)) + var(--eu-toast-bleed));
+  max-block-size: calc(100% + 2 * var(--eu-toast-bleed));
   translate: 0 var(--eu-toast-pull, 0px);
   padding: var(--eu-toast-gutter);
-  padding-block-end: max(var(--eu-toast-gutter), env(safe-area-inset-bottom));
-  padding-block-start: max(var(--eu-toast-gutter), env(safe-area-inset-top));
+  padding-inline-start: calc(var(--eu-toast-gutter) + var(--eu-toast-bleed));
+  padding-block-end: calc(var(--eu-toast-bleed) + max(var(--eu-toast-gutter), env(safe-area-inset-bottom)));
+  padding-block-start: calc(var(--eu-toast-bleed) + max(var(--eu-toast-gutter), env(safe-area-inset-top)));
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: none;
   scrollbar-width: none;
   overflow-anchor: none;
-  scroll-padding: var(--eu-toast-gutter);
+  scroll-padding: calc(var(--eu-toast-gutter) + var(--eu-toast-bleed)) var(--eu-toast-gutter);
   display: flex;
   flex-direction: column-reverse;
   gap: var(--eu-toast-gap);
@@ -43,7 +47,8 @@
   content: "";
   pointer-events: auto;
   position: absolute;
-  inset: var(--eu-toast-gutter);
+  inset: calc(var(--eu-toast-gutter) + var(--eu-toast-bleed));
+  inset-inline-end: var(--eu-toast-gutter);
 }
 .eu-toast {
   display: grid;
@@ -64,19 +69,44 @@
   pointer-events: none;
   border-radius: inherit;
   inset: 0;
-  min-block-size: 52px;
+  min-block-size: var(--eu-toast-face-height, 52px);
 }
+/* A mask on the actual card clips its outer shadow to the border box
+   in WebKit. Keep a padded paint layer in the same stacking context and
+   transform, so there is no measurement lag when motion is interrupted. */
+.eu-toast-shadow {
+  position: absolute;
+  inset: calc(0px - var(--eu-toast-bleed));
+  min-block-size: calc(var(--eu-toast-face-height, 52px) + 2 * var(--eu-toast-bleed));
+  pointer-events: none;
+  border-radius: inherit;
+  z-index: -1;
+}
+.eu-toast-shadow::before {
+  content: "";
+  position: absolute;
+  inset: var(--eu-toast-bleed);
+  border-radius: inherit;
+}
+[data-eu-toast-skin=default] .eu-toast-shadow::before { box-shadow: var(--eu-overlay-shadow); }
 [data-eu-toast-skin=default] .eu-toast::before {
   content: "";
   background: var(--eu-surface);
-  box-shadow: var(--eu-overlay-shadow);
   border: 1px solid var(--eu-control-border);
 }
 [data-eu-toast-skin=default] .eu-toast[data-tone="success"] { --eu-toast-tone: var(--success-soft-foreground); }
 [data-eu-toast-skin=default] .eu-toast[data-tone="warning"] { --eu-toast-tone: var(--warning-soft-foreground); }
 [data-eu-toast-skin=default] .eu-toast[data-tone="danger"] { --eu-toast-tone: var(--danger-soft-foreground); }
-.eu-toast-region:focus-visible, .eu-toast:focus-visible { outline: 2px solid var(--eu-nav-tint); outline-offset: 2px; }
-.eu-toast-region:focus-visible { outline-offset: -4px; }
+.eu-toast-region:focus-visible::after, .eu-toast:focus-visible { outline: 2px solid var(--eu-nav-tint); outline-offset: 2px; }
+.eu-toast-region:focus-visible { outline: none; }
+.eu-toast-region:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: var(--eu-toast-bleed);
+  inset-inline-end: 0;
+  pointer-events: none;
+  outline-offset: -4px;
+}
 .eu-toast[data-limited] { display: none; }
 .eu-toast-region[data-stack] .eu-toast:not([data-behind]) { cursor: pointer; }
 .eu-toast[data-ending-style] { pointer-events: none; }
@@ -124,7 +154,7 @@
 .eu-toast:is([data-eu-pressed], [data-eu-returning]) ~ .eu-toast[data-folded=middle] {
   & > .eu-toast-content { visibility: visible; }
   & .eu-toast-layout { opacity: 1; }
-  &::before, & > .eu-toast-surface { min-block-size: max(52px, var(--toast-height, 52px)); }
+  --eu-toast-face-height: max(52px, var(--toast-height, 52px));
 }
 .eu-toast[data-folded=middle] { --eu-toast-rise: 10px; scale: .952; }
 .eu-toast[data-folded=back] { --eu-toast-rise: 6px; scale: .89; }
@@ -146,31 +176,39 @@
      center and must match the same offset if the return is interrupted. */
   --eu-toast-pan: --eu-toast-offset 210ms var(--eu-toast-ease);
 }
-/* Counter the card's translation so the feather stays at the viewport
-   edge. At 200% mask width, -100% moves the mask one card to the right.
-   Only the swiped toast fades, even in an expanded stack. */
+/* One feather in screen space across content, material and shadow.
+   The larger shadow plane uses the same travel (one card width) and
+   starts one bleed further out. Keep the toolbar fade independent. */
 @media (forced-colors: none) {
   [data-eu-toast-skin=default] .eu-toast::before,
-  .eu-toast > .eu-toast-content, .eu-toast > .eu-toast-surface::before {
+  .eu-toast > .eu-toast-content, .eu-toast > .eu-toast-surface, .eu-toast > .eu-toast-surface::before {
     mask-image: var(--eu-toast-veil, none);
-  }
-  .eu-toast:is([data-eu-swipe], [data-eu-returning]) {
-    /* The feather starts just outside the resting card. Move it in with
-       the first few pixels, then pin it at the edge of the viewport. */
-    --eu-toast-edge: max(var(--eu-toast-gutter), 68px + min(var(--eu-toast-offset, 0px), 0px - var(--eu-toast-offset, 0px)));
-    mask-size: 200% 100%;
-    mask-repeat: no-repeat;
-    mask-image: linear-gradient(var(--eu-toast-mask-direction), transparent, #0003 14px, #000d 44px, #000 68px);
   }
   .eu-toast:is([data-eu-swipe=left], [data-eu-returning=left]) {
     --eu-toast-mask-direction: to right;
-    mask-position: calc(0px - var(--eu-toast-edge) - var(--eu-toast-offset, 0px)) 0;
-    &[data-ending-style][data-eu-swipe] { mask-position: calc(-108% - var(--eu-toast-gutter)) 0; }
+    --eu-toast-mask-x: calc(0px - var(--eu-toast-edge) - var(--eu-toast-offset, 0px));
+    &[data-ending-style][data-eu-swipe] { --eu-toast-mask-x: calc(-108% - var(--eu-toast-gutter)); }
   }
   .eu-toast:is([data-eu-swipe=right], [data-eu-returning=right]) {
     --eu-toast-mask-direction: to left;
-    mask-position: calc(100% + var(--eu-toast-edge) - var(--eu-toast-offset, 0px)) 0;
-    &[data-ending-style][data-eu-swipe] { mask-position: calc(208% + var(--eu-toast-gutter)) 0; }
+    --eu-toast-mask-x: calc(100% + var(--eu-toast-edge) - var(--eu-toast-offset, 0px));
+    &[data-ending-style][data-eu-swipe] { --eu-toast-mask-x: calc(208% + var(--eu-toast-gutter)); }
+  }
+  .eu-toast:is([data-eu-swipe], [data-eu-returning]) {
+    --eu-toast-edge: max(var(--eu-toast-gutter), 68px + var(--eu-toast-bleed) - 3 * max(var(--eu-toast-offset, 0px), 0px - var(--eu-toast-offset, 0px)));
+    --eu-toast-feather: linear-gradient(var(--eu-toast-mask-direction), transparent, #0003 14px, #000d 44px, #000 68px);
+    &::before, & > .eu-toast-content, & > .eu-toast-surface, & > .eu-toast-surface::before, & > .eu-toast-shadow {
+      mask-image: var(--eu-toast-feather), var(--eu-toast-veil, linear-gradient(black,black));
+      mask-composite: intersect;
+      mask-size: 200% 100%, 100% 100%;
+      mask-repeat: no-repeat;
+      mask-position: var(--eu-toast-mask-x) 0, 0 0;
+    }
+    & > .eu-toast-shadow {
+      mask-image: var(--eu-toast-feather);
+      mask-size: calc(200% - 2 * var(--eu-toast-bleed)) 100%;
+      mask-position: calc(var(--eu-toast-mask-x) + var(--eu-toast-bleed)) 0;
+    }
   }
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
@@ -179,7 +217,7 @@
        the old top edge moving in one direction as the new card comes in. */
     --eu-toast-shift: 280ms var(--eu-toast-ease);
     --eu-toast-slide: var(--eu-toast-swipe-time, 0ms) cubic-bezier(.28, var(--eu-toast-launch, .05), .58, 1);
-    --eu-toast-flow: var(--eu-toast-pan, translate var(--eu-toast-slide), mask-position var(--eu-toast-slide)),
+    --eu-toast-flow: var(--eu-toast-pan, translate var(--eu-toast-slide)),
       scale var(--eu-toast-scale-time, 280ms) var(--eu-toast-scale-ease, var(--eu-toast-ease)),
       grid-template-rows var(--eu-toast-shift), margin-block var(--eu-toast-shift), visibility 220ms;
     transition: opacity var(--eu-toast-fade, 195ms ease-out), transform var(--eu-toast-shift), var(--eu-toast-flow);
@@ -209,7 +247,8 @@
     &[data-ending-style][data-eu-swipe=left] { translate: -108% 0; }
     &[data-ending-style][data-eu-swipe=right] { translate: 108% 0; }
     &[data-tone=loading] .eu-toast-layout > svg { animation: eu-icon-wait 900ms var(--eu-icon-wait-ease) infinite; }
-    & > .eu-toast-content { transition: visibility 145ms; }
+    &::before, & > .eu-toast-surface::before, & > .eu-toast-shadow { transition: mask-position var(--eu-toast-slide); }
+    & > .eu-toast-content { transition: visibility 145ms, mask-position var(--eu-toast-slide); }
     & .eu-toast-layout { transition: opacity 145ms ease-out; }
     &:is([data-eu-pressed], [data-eu-returning]) ~ .eu-toast[data-folded=middle] .eu-toast-layout {
       transition-duration: 0s;
@@ -225,5 +264,5 @@
 }
 @media (forced-colors: active) {
   .eu-toast-region .eu-toast { border: 1px solid CanvasText; color: CanvasText; background: Canvas; }
-  .eu-toast-region:focus-visible, .eu-toast:focus-visible { outline-color: Highlight; }
+  .eu-toast-region:focus-visible::after, .eu-toast:focus-visible { outline-color: Highlight; }
 }

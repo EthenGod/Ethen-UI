@@ -636,6 +636,16 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     await expect(logButton).toBeFocused()
     await press(button(example, '取消置顶'))
     const heading = front.locator('.eu-toast-title')
+    const ink = front.locator('.eu-toast-content')
+    const shade = front.locator('.eu-toast-shadow')
+    // Overscan must never expand the hit area or move the resting card.
+    await expect.poll(() => front.evaluate(el => {
+      const r = el.getBoundingClientRect(), region = el.parentElement
+      const port = region.getBoundingClientRect()
+      const beyond = document.elementFromPoint(r.left - 28, r.top + 20)
+      return port.left < r.left - 88 && port.bottom > innerHeight + 84 &&
+        !region.contains(beyond) && region.scrollHeight === region.clientHeight
+    })).toBe(true)
     if (touch) {
       // With reduced motion there is no transition to signal cleanup.
       const face = await heading.boundingBox()
@@ -645,12 +655,12 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       await expect(front).toHaveAttribute('data-eu-swipe', 'left')
       await page.mouse.up()
       await expect(front).not.toHaveAttribute('data-eu-returning')
-      await expect(front).toHaveCSS('mask-image', 'none')
+      await expect(ink).toHaveCSS('mask-image', 'none')
     } else {
       await heading.hover()
       const face = await heading.boundingBox()
       await page.mouse.down()
-      await expect(front).toHaveCSS('mask-image', 'none')
+      await expect(ink).toHaveCSS('mask-image', 'none')
       await expect.poll(() => front.evaluate(el => parseFloat(getComputedStyle(el).scale))).toBeLessThan(.99)
       await page.mouse.move(face.x + face.width / 2 - 110, face.y + face.height / 2)
       await page.mouse.move(face.x + face.width / 2 - 73, face.y + face.height / 2)
@@ -671,7 +681,8 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       await expect.poll(() => front.evaluate(el => el.getAnimations().some(a => a.playState === 'paused'))).toBe(true)
       const readSwipe = () => front.evaluate(el => {
         const style = getComputedStyle(el)
-        return [parseFloat(style.translate), parseFloat(style.maskPosition)]
+        const mask = selector => parseFloat(getComputedStyle(el.querySelector(selector)).maskPosition)
+        return [parseFloat(style.translate), mask('.eu-toast-content'), mask('.eu-toast-shadow')]
       })
       const before = await readSwipe()
       await page.mouse.down()
@@ -682,12 +693,26 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       await page.mouse.up()
       await expect(front).not.toHaveAttribute('data-eu-swipe')
       await expect(front).not.toHaveAttribute('data-eu-pressed')
-      await expect(front).toHaveCSS('mask-image', 'none')
+      await expect(ink).toHaveCSS('mask-image', 'none')
       await heading.hover()
       await page.mouse.down()
       await page.mouse.move(face.x + face.width / 2 - 110, face.y + face.height / 2, { steps: 8 })
       await expect(front).toHaveAttribute('data-eu-swipe', 'left')
-      await expect(front).not.toHaveCSS('mask-image', 'none')
+      await expect(front).toHaveCSS('mask-image', 'none')
+      await expect(ink).not.toHaveCSS('mask-image', 'none')
+      await expect(shade).not.toHaveCSS('mask-image', 'none')
+      assert(await shade.evaluate(el => {
+        const rect = el.getBoundingClientRect(), face = el.parentElement.getBoundingClientRect()
+        return rect.left < face.left - 80 && rect.bottom > face.bottom + 80 &&
+          getComputedStyle(el).pointerEvents === 'none' &&
+          getComputedStyle(el, '::before').boxShadow !== 'none'
+      }))
+      if (glass) assert(await front.locator('.eu-toast-surface').evaluate(el => {
+        const coating = getComputedStyle(el, '::before')
+        const refracting = coating.backdropFilter !== 'none'
+        return (getComputedStyle(el).maskImage === 'none') === refracting &&
+          (!refracting || coating.maskImage.includes('gradient'))
+      }))
       await page.mouse.up()
       await expect(target.locator('.eu-toast')).toHaveCount(0)
       await button(example, '置顶影集').focus()
@@ -720,7 +745,7 @@ export async function checkEssentials(browser, base, skin, touch = false) {
         await expect.poll(() => stack.evaluate(region => {
           const header = document.querySelector('.eu-suite-header')
           const top = header.getBoundingClientRect()
-          const list = region.getBoundingClientRect()
+          const list = region.parentElement.getBoundingClientRect()
           return top.top >= 0 && list.top >= top.bottom - .1 && list.top <= top.bottom + 1.1 && list.bottom <= innerHeight + 1 &&
             region.scrollHeight > region.clientHeight &&
             header.contains(document.elementFromPoint(top.right - 28, top.top + top.height / 2))
@@ -728,7 +753,7 @@ export async function checkEssentials(browser, base, skin, touch = false) {
         // Place an actual row across the boundary, even if it would
         // otherwise fall in the gap between two messages.
         await stack.evaluate(el => {
-          const cutoff = el.getBoundingClientRect().top
+          const cutoff = el.parentElement.getBoundingClientRect().top
           const first = [...el.querySelectorAll('.eu-toast')].find(row => row.getBoundingClientRect().top < cutoff - 15)
           if (first) el.scrollTop -= cutoff - first.getBoundingClientRect().top - 12
         })
@@ -746,7 +771,8 @@ export async function checkEssentials(browser, base, skin, touch = false) {
         await page.mouse.down()
         await page.mouse.move(x, y - 52)
         await expect(stack).toHaveAttribute('data-eu-moving')
-        const pull = () => stack.evaluate(el => el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top)
+        const pull = () => stack.evaluate(el => el.getBoundingClientRect().top +
+          parseFloat(getComputedStyle(el).getPropertyValue('--eu-toast-bleed')) - el.parentElement.getBoundingClientRect().top)
         assert(await pull() < -10)
         await page.mouse.up()
         await expect.poll(pull).toBe(0)

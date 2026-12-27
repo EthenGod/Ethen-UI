@@ -219,6 +219,7 @@ function ToastScope({ children, historyLimit, historyDuration = 0, label = 'é€šç
           // keeps all timers paused until hover and keyboard focus have left.
           if (tone !== 'loading' && toast.timeout !== 0) update(id, { timeout: toast.timeout })
         }}>
+        <div className="eu-toast-shadow" aria-hidden="true" />
         {surface}
         <div className="eu-toast-content">
           <div className="eu-toast-layout">

@@ -170,7 +170,11 @@ export function mountGlass(root, animate = true) {
         : Math.min(36, Math.min(w, h) * 0.48, Math.max(12, r || 24))
       // Thinner controls bend the scene over a shorter distance. Sample
       // the scene itself for the reflection, on the blue normal channel.
-      const shift = peakRefraction() * band * (slider ? .79 : switchLens ? .39 : local ? .62 : 1)
+      // Do not bring a distant patch of the background into a tiny check
+      // or counter. Limit the optical throw by the short-axis curvature.
+      // Use the same cap for both shapes during the counter's width morph.
+      const thickness = local ? Math.min(.62, .28 + .02 * band) : 1
+      const shift = peakRefraction() * band * (slider ? .79 : switchLens ? .39 : thickness)
       if (!rec.filter) {
         const filter = document.createElementNS(ns, 'filter')
         filter.id = 'dk-rim-' + ++nextFilterId
@@ -218,6 +222,7 @@ export function mountGlass(root, animate = true) {
         rec.redWave = filter.querySelector('[data-dk-red-wave]')
         rec.volumeRim = filter.querySelector('[data-dk-volume-rim]')
         rec.contactRim = local ? filter.querySelector('[data-rim-light]') : null
+        rec.nearby = local ? filter.querySelector('[result="nearbyLight"]') : null
         rec.images = [...filter.querySelectorAll('feImage')]
         rec.surface.style.setProperty('--dk-glass-optics', 'url(#' + filter.id + ')')
       }
@@ -226,6 +231,9 @@ export function mountGlass(root, animate = true) {
       rec.filter.dataset.refraction = shift.toFixed(3)
       rec.filter.dataset.profile = slider ? 'volume-capsule' : 'convex-squircle'
       rec.baseScale = shift * 2
+      // Sample reflected light over the actual shoulder, keeping reflections
+      // local on small radii. The foreground and cached normals are untouched.
+      rec.nearby?.setAttribute('stdDeviation', Math.min(2.5, band / 8))
       rec.blur = blur
       if (!rec.contactRim) rec.frost.setAttribute('stdDeviation', blur)
       paintPressure(rec)
@@ -1266,10 +1274,11 @@ export function mountGlass(root, animate = true) {
     const region = target.closest('.eu-toast-region')
     let clipPath = ''
     if (region) {
-      const viewport = region.getBoundingClientRect()
+      // The scrollport has extra shadow space and moves with the spring.
+      // Only the fixed host limits light reflected by the card.
       const layer = region.parentElement.getBoundingClientRect()
-      const top = Math.max(0, Math.max(viewport.top, layer.top) - bounds.top)
-      const bottom = Math.max(0, bounds.bottom - Math.min(viewport.bottom, layer.bottom))
+      const top = Math.max(0, layer.top - bounds.top)
+      const bottom = Math.max(0, bounds.bottom - layer.bottom)
       if (top || bottom) clipPath = 'inset(' + top + 'px 0 ' + bottom + 'px)'
     }
     return { target, bounds, clipPath, radius: getComputedStyle(target).borderRadius }

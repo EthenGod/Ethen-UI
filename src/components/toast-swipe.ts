@@ -46,8 +46,7 @@ function releaseSpeed({ samples }: Contact, now: number) {
   return delta / weight * (1 - pause / sampleWindow) ** 2
 }
 
-// Keep the edge fade attached until the card is home. At rest a mask
-// would clip the shadow and change how the glass samples its backdrop.
+// Keep the edge fade attached until the card and its shadow are home.
 function springBack(row: HTMLDivElement) {
   if (!row.dataset.euSwipe) return
   row.dataset.euReturning = row.dataset.euSwipe

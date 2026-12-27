@@ -548,6 +548,7 @@
   }
 }
 
+@property --eu-toast-tint { syntax: "<percentage>"; inherits: false; initial-value: 70%; }
 /* The lens stays on a separate surface. Fading its parent would cut it
    off from the page being sampled during entry and exit. */
 @scope (.eu-glass-theme) to ([data-dk-theme]) {
@@ -562,28 +563,42 @@
   .eu-toast > .eu-toast-surface {
     --dk-glass-optics: initial;
     /* No modal scrim. Keep labels legible over both white and black photos. */
-    --dk-glass-panel-tint: 70%;
+    --eu-toast-tint: 70%;
+    --dk-glass-panel-tint: var(--eu-toast-tint);
     --dk-glass-control-tint: var(--dk-glass-panel-tint);
     --dk-glass-blur: 2px;
   }
-  :scope[data-dk-mode=dark] .eu-toast > .eu-toast-surface { --dk-glass-panel-tint: 76%; }
+  :scope[data-dk-mode=dark] .eu-toast > .eu-toast-surface { --eu-toast-tint: 76%; }
   :scope { --eu-glass-success: light-dark(#08634d, #79e6c3); }
   .eu-toast[data-tone=success] { --eu-toast-tone: var(--eu-glass-success); }
   .eu-toast[data-tone=warning] { --eu-toast-tone: light-dark(#865300, #ffce70); }
   .eu-toast[data-tone=danger] { --eu-toast-tone: var(--eu-glass-error); }
+  @media (forced-colors: none) {
+    [data-eu-toast-skin=glass] {
+      --eu-toast-lift: min(3px, .065 * max(var(--eu-toast-pull, 0px), 0px - var(--eu-toast-pull, 0px)));
+    }
+    .eu-toast-shadow::before {
+      --eu-toast-cast: var(--dk-glass-cast, light-dark(#20365313, #00000022));
+      box-shadow: 0 calc(6px + var(--eu-toast-lift)) calc(20px + 2 * var(--eu-toast-lift))
+        color-mix(in srgb, var(--eu-toast-cast) calc(100% * var(--eu-toast-strength)), transparent);
+    }
+  }
   @supports (backdrop-filter: blur(1px)) {
     @media screen and (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
       /* Shield lettering from the second live face while they overlap. */
       :scope .eu-toast:not([data-behind]):has(~ [data-folded=middle]) > .eu-toast-surface {
-        --dk-glass-panel-tint: 89%;
+        --eu-toast-tint: 89%;
       }
-      .eu-toast > .eu-toast-surface {
+      /* The opaque fallback paints its own background. With optics the
+         mask belongs only to ::before, so the lens still sees the scene. */
+      :scope [data-eu-toast-skin=glass] .eu-toast > .eu-toast-surface {
+        mask-image: none;
         border-color: transparent;
         box-shadow: none;
       }
       .eu-toast > .eu-toast-surface::before {
         inset: -1px;
-        box-shadow: 0 6px 20px color-mix(in srgb, var(--dk-glass-cast) calc(100% * var(--eu-toast-strength)), transparent);
+        box-shadow: none;
       }
       .eu-toast-layout > svg {
         padding: 3px;
@@ -606,6 +621,9 @@
   .eu-toast-content { color: var(--dk-text); }
   .eu-toast-description { color: var(--eu-glass-secondary-text); }
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    :scope:not([data-eu-glass-reduced]) .eu-toast > .eu-toast-surface {
+      transition: --eu-toast-tint 190ms var(--eu-toast-ease), mask-position var(--eu-toast-slide);
+    }
     :scope:not([data-eu-glass-reduced]) [data-eu-toast-skin=glass] .eu-toast {
       transition: transform var(--eu-toast-deform, var(--eu-toast-shift)), --eu-glass-popup-strength var(--eu-toast-fade, var(--dk-exit) linear), var(--eu-toast-flow);
       &:is([data-starting-style],[data-ending-style],[data-folded=hidden]) { --eu-glass-popup-strength: 0; }

@@ -199,19 +199,24 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     await field.blur()
     await expect(rail).toHaveCSS('opacity', '0')
     await expect(rail).toHaveCSS('pointer-events', 'none')
+    await expect(field).toHaveCSS('padding-inline-start', '18px')
+    await expect(field).toHaveCSS('padding-inline-end', '14px')
     // Use the layout height used by the thumb. Animated glass ancestors
     // can add a fraction of a pixel to screen-space bounding boxes.
     const railHeight = () => rail.evaluate(el => el.clientHeight)
     const short = await railHeight()
     for (const name of ['自由调整', '仅调高度', '仅调宽度']) await press(button(card('notes'), name))
     await expect(grip).toHaveCount(0)
-    assert.equal(await railHeight(), short + 14)
+    await expect.poll(railHeight).toBe(short + 14)
     await press(button(card('notes'), '固定尺寸'))
     await field.focus()
     await expect(rail).toHaveCSS('pointer-events', 'auto')
     await expect(rail.locator('span')).toHaveCSS('width', '3px')
     await field.evaluate(el => { el.scrollTop = 0 })
-    await expect(rail.locator('span')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
+    const thumb = rail.locator('span')
+    await expect(thumb.locator('line')).toHaveCSS('stroke-linecap', 'round')
+    const fromTop = () => thumb.evaluate(el => el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top)
+    await expect.poll(fromTop).toBeLessThan(1)
     // WebKit can reveal the caret underneath the sticky gallery header
     // after the resize-mode buttons move focus. Aim at the visible rail.
     await center(field)
@@ -220,15 +225,27 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     const trackY = track.y + track.height - 4
     if (touch) await page.touchscreen.tap(trackX, trackY)
     else {
+      const ink = control => control.evaluate(el => getComputedStyle(el).color)
+      await grip.hover()
+      await expect(grip).toHaveCSS('opacity', '1')
+      await expect.poll(() => grip.evaluate(el => el.getAnimations().length)).toBe(0)
+      const hoverInk = await ink(grip)
+      await page.mouse.down()
+      await expect.poll(() => ink(grip)).not.toBe(hoverInk)
+      await expect.poll(() => grip.evaluate(el => el.getAnimations().length)).toBe(0)
+      const pressedInk = await ink(grip)
+      await page.mouse.up()
       await page.mouse.move(trackX, track.y + 5)
       await expect(rail).toHaveCSS('opacity', '1')
+      await expect(rail).toHaveCSS('color', hoverInk)
       await expect(rail.locator('span')).toHaveCSS('width', '3px')
       await page.mouse.down()
+      await expect(rail).toHaveCSS('color', pressedInk)
       await page.mouse.move(trackX, trackY, { steps: 8 })
       await page.mouse.up()
     }
     await expect.poll(() => field.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
-    await expect(rail.locator('span')).not.toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
+    await expect.poll(fromTop).toBeGreaterThan(1)
     if (!touch) {
       // Grab the edge of a nearly full thumb. A reversal after dragging
       // past the bottom must move up immediately, without a dead zone.
@@ -238,10 +255,9 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       const pos = () => field.evaluate(el => el.scrollTop)
       const max = await field.evaluate(el => el.scrollHeight - el.clientHeight)
       assert(max > 0)
-      const handle = rail.locator('span')
-      await expect.poll(() => handle.evaluate(t =>
+      await expect.poll(() => thumb.evaluate(t =>
         Math.abs(t.parentElement.getBoundingClientRect().bottom - t.getBoundingClientRect().bottom))).toBeLessThan(1)
-      const t = await handle.boundingBox()
+      const t = await thumb.boundingBox()
       const arc = await grip.locator('svg').boundingBox()
       assert(Math.abs(t.x + t.width / 2 - (arc.x + arc.width * 12.5 / 16)) < .6)
       const x = t.x - 5, y = t.y + t.height - 3
@@ -532,17 +548,51 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     await page.keyboard.press('Escape')
     await expect(history).toHaveCount(0)
     await expect(logButton).toBeFocused()
-    if (!touch) {
-      await press(button(example, '取消置顶'))
-      const heading = front.locator('.eu-toast-title')
+    await press(button(example, '取消置顶'))
+    const heading = front.locator('.eu-toast-title')
+    if (touch) {
+      // With reduced motion there is no transition to signal cleanup.
+      const face = await heading.boundingBox()
+      await page.mouse.move(face.x + face.width / 2, face.y + face.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(face.x + face.width / 2 - 36, face.y + face.height / 2)
+      await expect(front).toHaveAttribute('data-eu-swipe', 'left')
+      await page.mouse.up()
+      await expect(front).not.toHaveAttribute('data-eu-returning')
+      await expect(front).toHaveCSS('mask-image', 'none')
+    } else {
       await heading.hover()
       const face = await heading.boundingBox()
       await page.mouse.down()
       await expect(front).toHaveCSS('mask-image', 'none')
+      await expect.poll(() => front.evaluate(el => parseFloat(getComputedStyle(el).scale))).toBeLessThan(.99)
       await page.mouse.move(face.x + face.width / 2 - 110, face.y + face.height / 2)
-      await page.mouse.move(face.x + face.width / 2 - 16, face.y + face.height / 2)
+      await page.mouse.move(face.x + face.width / 2 - 73, face.y + face.height / 2)
+      // Freeze the spring inside the feathered edge, then take it back
+      // with a real press. Neither the card nor its mask should jump.
+      await front.evaluate(el => el.addEventListener('transitionrun', function freeze(event) {
+        if (event.target !== el || event.propertyName !== '--eu-toast-offset') return
+        el.removeEventListener('transitionrun', freeze)
+        const motion = el.getAnimations().find(a => a.transitionProperty === event.propertyName)
+        motion.pause()
+        motion.currentTime = 42
+      }))
+      await page.mouse.up()
+      await expect.poll(() => front.evaluate(el => el.getAnimations().some(a => a.playState === 'paused'))).toBe(true)
+      const readSwipe = () => front.evaluate(el => {
+        const style = getComputedStyle(el)
+        return [parseFloat(style.translate), parseFloat(style.maskPosition)]
+      })
+      const before = await readSwipe()
+      await page.mouse.down()
+      const after = await readSwipe()
+      assert(before[0] < -1 && before.every((v, i) => Math.abs(after[i] - v) < .1), JSON.stringify({ before, after }))
+      await page.mouse.move(face.x + face.width / 2 - 12, face.y + face.height / 2)
+      await expect(front).toHaveAttribute('data-eu-swipe', 'right')
       await page.mouse.up()
       await expect(front).not.toHaveAttribute('data-eu-swipe')
+      await expect(front).not.toHaveAttribute('data-eu-pressed')
+      await expect(front).toHaveCSS('mask-image', 'none')
       await heading.hover()
       await page.mouse.down()
       await page.mouse.move(face.x + face.width / 2 - 110, face.y + face.height / 2, { steps: 8 })

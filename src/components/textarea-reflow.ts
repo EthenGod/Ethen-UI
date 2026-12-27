@@ -11,7 +11,6 @@ function mirror(node: HTMLTextAreaElement, style: CSSStyleDeclaration, paragraph
   layer.style.inset = [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth].join(' ')
   layer.style.borderRadius = style.borderRadius
   const run = document.createElement('span')
-  run.style.left = style.paddingLeft
   run.style.top = (parseFloat(style.paddingTop) - node.scrollTop) + 'px'
   for (const prop of ['font-family', 'font-size', 'font-weight', 'font-style', 'font-variant', 'letter-spacing',
     'word-spacing', 'line-height', 'text-transform', 'text-rendering', 'tab-size', 'white-space', 'word-break',

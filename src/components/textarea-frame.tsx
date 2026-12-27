@@ -18,6 +18,10 @@ function travel(delta: number, shift: number, growth: number) {
   return delta - shift
 }
 
+function thumbSize(length: number, node: HTMLTextAreaElement) {
+  return Math.min(length, Math.max(18, length * node.clientHeight / node.scrollHeight))
+}
+
 function sizingBox(node: HTMLTextAreaElement) {
   const frame = node.parentElement!
   const group = frame.parentElement
@@ -77,11 +81,12 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
     const length = track.clientHeight
     const show = range > 1 && length > 0
     track.toggleAttribute('data-overflow', show)
-    if (!show) return
-    const size = Math.min(length, Math.max(18, Math.round(length * height / node.scrollHeight)))
-    const top = Math.round((progress ?? 0) * (length - size))
-    handle.style.height = size + 'px'
-    handle.style.transform = 'translateY(' + top + 'px)'
+    // Interpolate the two free spaces, rather than stretching the end caps.
+    // A pinned end stays pinned even when its track is resizing too.
+    const free = show ? 100 * (1 - thumbSize(length, node) / length) : 0
+    const top = (progress ?? 0) * free
+    handle.style.top = top + '%'
+    handle.style.bottom = (free - top) + '%'
   }, [composing, input])
 
   useLayoutEffect(measure, [measure, value, resize])
@@ -115,6 +120,7 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
     }
     const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : undefined
     resize?.observe(node)
+    resize?.observe(track)
     const reset = () => queueMicrotask(measure)
     node.addEventListener('scroll', scroll, { passive: true })
     node.addEventListener('focus', measure)
@@ -152,7 +158,8 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
     let scale = factor
     if (!resizing) {
       const handle = thumb.current!
-      const travel = control.clientHeight - handle.offsetHeight
+      // Hit-test the painted thumb but use its destination for scroll gain.
+      const travel = control.clientHeight - thumbSize(control.clientHeight, node)
       if (travel <= 0) return
       scale *= (node.scrollHeight - node.clientHeight) / travel
       // The entire gutter alongside the thumb is grabbable, including
@@ -226,7 +233,11 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
   return <span className="eu-textarea-frame" data-resize={resize}>
     {children}
     <span className="eu-textarea-rail" aria-hidden="true" data-eu-glass-static="" ref={rail} {...handlers}>
-      <span ref={thumb} />
+      <span ref={thumb}>
+        <svg width="3" height="100%" fill="none">
+          <line x1="1.5" x2="1.5" y2="100%" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+        </svg>
+      </span>
     </span>
     {resize !== 'none' && <span key={resize} className="eu-textarea-grip" onDoubleClick={resetSize} aria-hidden="true" data-eu-glass-static="" {...handlers}>
       <svg viewBox="0 0 16 16" width="16" height="16" fill="none">

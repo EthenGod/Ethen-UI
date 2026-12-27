@@ -186,12 +186,7 @@
       :scope .eu-textarea-frame:has(> [data-dragging]) > textarea:enabled:not([aria-invalid=true]) {
         border-color: color-mix(in srgb, var(--eu-well-accent) 62%, transparent);
       }
-      :scope .eu-textarea-rail > span {
-        background: linear-gradient(to right, var(--eu-well-glint), transparent 65%),
-          color-mix(in srgb, currentColor 92%, transparent);
-        box-shadow: inset 0 1px var(--eu-well-glint);
-      }
-      :scope .eu-textarea-grip svg { filter: drop-shadow(0 -1px var(--eu-well-glint)); }
+      :scope :is(.eu-textarea-grip, .eu-textarea-rail) svg { filter: drop-shadow(0 -1px var(--eu-well-glint)); }
       :scope .eu-textarea-meter:not([data-state]) {
         --eu-meter-ink: var(--dk-accent);
         color: color-mix(in oklab, var(--dk-text) 80%, var(--eu-well-scene));

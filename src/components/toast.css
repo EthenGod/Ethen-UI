@@ -117,29 +117,38 @@
   visibility: hidden;
 }
 
-.eu-toast[data-eu-dragging] {
-  --eu-toast-swipe-time: 0ms;
-  translate: var(--eu-toast-offset) 0;
-  cursor: grabbing;
+@property --eu-toast-offset { syntax: "<length>"; initial-value: 0px; inherits: false; }
+.eu-toast:is([data-eu-dragging], [data-eu-returning]) {
+  translate: var(--eu-toast-offset, 0px) 0;
+}
+.eu-toast[data-eu-dragging] { cursor: grabbing; }
+.eu-toast[data-eu-swipe]:not([data-eu-dragging]) { --eu-toast-swipe-time: 210ms; }
+.eu-toast[data-eu-returning] {
+  /* Animate one distance. The feather's position is nonlinear near the
+     center and must match the same offset if the return is interrupted. */
+  --eu-toast-pan: --eu-toast-offset 210ms var(--eu-toast-ease);
 }
 /* Counter the card's translation so the feather stays at the viewport
    edge. At 200% mask width, -100% moves the mask one card to the right.
    Only the swiped toast fades, even in an expanded stack. */
 @media (forced-colors: none) {
-  .eu-toast[data-eu-swipe]:is([data-eu-dragging], [data-ending-style]) {
+  .eu-toast:is([data-eu-swipe], [data-eu-returning]) {
+    /* The feather starts just outside the resting card. Move it in with
+       the first few pixels, then pin it at the edge of the viewport. */
+    --eu-toast-edge: max(var(--eu-toast-gutter), 68px + min(var(--eu-toast-offset, 0px), 0px - var(--eu-toast-offset, 0px)));
     mask-size: 200% 100%;
     mask-repeat: no-repeat;
     mask-image: linear-gradient(var(--eu-toast-mask-direction), transparent, #0003 14px, #000d 44px, #000 68px);
   }
-  .eu-toast[data-eu-swipe=left] {
+  .eu-toast:is([data-eu-swipe=left], [data-eu-returning=left]) {
     --eu-toast-mask-direction: to right;
-    mask-position: calc(0px - var(--eu-toast-gutter) - var(--eu-toast-offset, 0px)) 0;
-    &[data-ending-style] { mask-position: calc(-105% - var(--eu-toast-gutter)) 0; }
+    mask-position: calc(0px - var(--eu-toast-edge) - var(--eu-toast-offset, 0px)) 0;
+    &[data-ending-style][data-eu-swipe] { mask-position: calc(-105% - var(--eu-toast-gutter)) 0; }
   }
-  .eu-toast[data-eu-swipe=right] {
+  .eu-toast:is([data-eu-swipe=right], [data-eu-returning=right]) {
     --eu-toast-mask-direction: to left;
-    mask-position: calc(100% + var(--eu-toast-gutter) - var(--eu-toast-offset, 0px)) 0;
-    &[data-ending-style] { mask-position: calc(205% + var(--eu-toast-gutter)) 0; }
+    mask-position: calc(100% + var(--eu-toast-edge) - var(--eu-toast-offset, 0px)) 0;
+    &[data-ending-style][data-eu-swipe] { mask-position: calc(205% + var(--eu-toast-gutter)) 0; }
   }
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
@@ -147,18 +156,28 @@
     /* Use one clock for both rows. Their complementary grid tracks keep
        the old top edge moving in one direction as the new card comes in. */
     --eu-toast-shift: 280ms var(--eu-toast-ease);
-    --eu-toast-flow: translate var(--eu-toast-swipe-time, 210ms) var(--eu-toast-ease),
-      scale var(--eu-toast-shift), mask-position var(--eu-toast-swipe-time, 170ms) ease-in,
-      grid-template-rows var(--eu-toast-shift), margin-block-end var(--eu-toast-shift), visibility 220ms;
+    --eu-toast-slide: var(--eu-toast-swipe-time, 0ms) var(--eu-toast-ease);
+    --eu-toast-flow: var(--eu-toast-pan, translate var(--eu-toast-slide), mask-position var(--eu-toast-slide)),
+      scale var(--eu-toast-scale-time, 280ms) var(--eu-toast-ease),
+      grid-template-rows var(--eu-toast-shift), margin-block var(--eu-toast-shift), visibility 220ms;
     transition: opacity 195ms ease-out, transform var(--eu-toast-shift), var(--eu-toast-flow);
     &[data-folded=hidden] { transform: translateY(8px); }
-    &:is([data-starting-style], [data-ending-style]):not([data-folded]) {
+    &:is([data-eu-pressed], [data-ending-style][data-eu-swipe]):not([data-folded]) {
+      --eu-toast-scale-time: 125ms;
+      scale: .976;
+    }
+    &:is([data-starting-style], [data-ending-style]):not([data-folded], [data-eu-swipe]) {
       transform: translateY(12px) scale(.98);
     }
-    &:is([data-starting-style], [data-ending-style]):not([data-folded]):has(~ .eu-toast:not([data-limited])) {
+    &:is([data-starting-style], [data-ending-style]):not([data-folded], [data-eu-swipe]):has(~ .eu-toast:not([data-limited])) {
       grid-template-rows: 0fr;
       margin-block-end: calc(-1 * var(--eu-toast-gap));
       transform: translateY(calc(14px - var(--toast-height, 52px))) scale(.98);
+    }
+    /* Keep the dismissed face at its full height on a horizontal path.
+       Close the space above it so the next message can move down. */
+    &[data-ending-style][data-eu-swipe]:has(~ .eu-toast:not([data-limited])) {
+      margin-block-start: calc(-1 * (var(--eu-toast-exit-height) + var(--eu-toast-gap)));
     }
     &[data-ending-style][data-eu-swipe=left] { translate: -105% 0; }
     &[data-ending-style][data-eu-swipe=right] { translate: 105% 0; }
@@ -169,7 +188,7 @@
   }
   [data-eu-toast-skin=default] .eu-toast:not(:where([data-reduce-motion=true] *)):is([data-starting-style],[data-ending-style],[data-folded=hidden]) { opacity: 0; }
   @media (any-hover: hover) {
-    .eu-toast:hover:not([data-eu-dragging], [data-ending-style], [data-starting-style], [data-folded], :where([data-eu-touch] *, [data-reduce-motion=true] *, [data-eu-glass-reduced=true] *)) {
+    .eu-toast:hover:not([data-eu-pressed], [data-ending-style], [data-starting-style], [data-folded], :where([data-eu-touch] *, [data-reduce-motion=true] *, [data-eu-glass-reduced=true] *)) {
       scale: 1.022;
     }
   }

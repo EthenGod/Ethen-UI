@@ -70,7 +70,7 @@ export function DataListPage<T>({ title, description, items, getKey, getSearchTe
   const blocking = loading || (refreshing && !items.length && !error)
   const updating = refreshing && !blocking && !error
   const summary = blocking ? '正在加载…' : error ? '载入失败' :
-    `显示 ${filtered.length} 项，共 ${items.length} 项${updating ? ' · 正在更新…' : ''}`
+    `显示 ${filtered.length} 项，共 ${items.length} 项${updating ? '，正在更新…' : ''}`
 
   const clearFilters = () => {
     onSearchChange('')

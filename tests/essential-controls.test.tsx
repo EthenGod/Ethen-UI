@@ -174,6 +174,23 @@ for (const glass of [false, true]) describe(glass ? 'glass text limit' : 'defaul
     expect(meter).toHaveAttribute('aria-hidden', 'true')
   })
 
+  it('reads the current draft when an advisory limit returns', () => {
+    const field = (characterLimit?: number) => {
+      const props = { characterLimit, counterMode: 'warning' } as const
+      return glass
+        ? <GlassTheme effects={false}><GlassTextArea label="说明" {...props} /></GlassTheme>
+        : <Theme><TextField><Label>说明</Label><TextArea {...props} /></TextField></Theme>
+    }
+    const { rerender } = render(field(10))
+    const note = screen.getByRole<HTMLTextAreaElement>('textbox')
+    rerender(field())
+    fireEvent.input(note, { target: { value: '夜'.repeat(12) } })
+    note.setSelectionRange(2, 5)
+    rerender(field(10))
+    expect(note).toHaveAccessibleDescription('已超出 2 个字')
+    expect([note.selectionStart, note.selectionEnd]).toEqual([2, 5])
+  })
+
   it('tracks external values, changed limits and unlimited fields', () => {
     const field = (value: string, maxLength?: number) => glass
       ? <GlassTheme effects={false}><GlassTextArea label="说明" readOnly value={value} maxLength={maxLength} /></GlassTheme>

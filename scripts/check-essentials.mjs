@@ -147,6 +147,15 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       await expect(grip.locator('path')).toHaveCSS('stroke-width', '3px')
       await expect(grip.locator('svg')).not.toHaveCSS('transform', 'none')
       const original = await field.boundingBox()
+      // Disabling a field mid-gesture must cancel the captured resize.
+      await page.mouse.down()
+      await field.evaluate(n => { n.disabled = true })
+      await page.mouse.move(original.x + original.width - 35, original.y + original.height + 20)
+      await page.mouse.up()
+      await expect(grip).not.toHaveAttribute('data-dragging')
+      await field.evaluate(n => { n.disabled = false })
+      const cancelled = await field.boundingBox()
+      assert.deepEqual([cancelled.width, cancelled.height], [original.width, original.height])
       for (const [name, cursor] of [['自由调整', 'nwse-resize'], ['仅调高度', 'ns-resize'], ['仅调宽度', 'ew-resize']]) {
         await expect(grip).toHaveCSS('cursor', cursor)
         await grip.hover()

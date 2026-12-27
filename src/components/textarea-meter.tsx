@@ -1,7 +1,7 @@
 'use client'
 
 import { mergeRefs } from '@react-aria/utils'
-import { useEffect, useId, useMemo, useRef, useState, type ComponentPropsWithRef, type CSSProperties } from 'react'
+import { useLayoutEffect, useId, useMemo, useRef, useState, type ComponentPropsWithRef, type CSSProperties } from 'react'
 import { digitShift, meterAdvance } from '../lib/digit-alignment.js'
 
 export type CounterMode = 'always' | 'warning'
@@ -41,12 +41,13 @@ function MeterDigits({ digits }: { digits: string }) {
 export function useTextAreaMeter({ value, defaultValue, maxLength, ref, 'aria-describedby': description, counterMode }: Field & { counterMode?: CounterMode }) {
   const id = useId()
   const local = useRef<HTMLTextAreaElement>(null)
-  const [length, setLength] = useState(() => units(defaultValue))
   const limited = maxLength != null && Number.isInteger(maxLength) && maxLength >= 0
   const observe = limited && value == null
+  const [length, setLength] = useState(() => observe ? units(defaultValue) : 0)
+  const controlled = useMemo(() => limited && value != null ? units(value) : 0, [limited, value])
   const inputRef = useMemo(() => ref ? mergeRefs(local, ref) : local, [ref])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = local.current
     if (!observe || !node) return
     const root = node.getRootNode()
@@ -74,7 +75,7 @@ export function useTextAreaMeter({ value, defaultValue, maxLength, ref, 'aria-de
   }, [observe, defaultValue])
 
   if (!limited) return { ref: inputRef, local, description }
-  const left = maxLength - (observe ? length : units(value))
+  const left = maxLength - (observe ? length : controlled)
   const ratio = maxLength ? Math.max(0, left / maxLength) : 0
   const hint = left < 0 ? '已超出 ' + -left + ' 个字' : '还可输入 ' + left + ' 个字'
   const digits = String(Math.abs(left))

@@ -94,6 +94,17 @@ export async function checkNavigationFeedback(browser, baseUrl) {
       await button('下一页').click()
       await expect(current).toHaveText('2')
 
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await expect(nav.locator('[data-eu-page-motion]')).toHaveCount(0)
+      await button('下一页').click()
+      await expect(current).toHaveText('3')
+      await expect(nav.locator('[data-eu-page-motion]')).toHaveCount(0)
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await expect(nav.locator('.eu-page-marker')).toHaveCSS('animation-name', 'none')
+      await expect(card.locator('.eu-show-photo[aria-hidden]')).toHaveCount(0)
+      await button('上一页').click()
+      await expect(current).toHaveText('2')
+
       // Inspect actual keyframes on insertion, even on a slow rendering frame.
       await card.evaluate(el => {
         const motions = new Set()

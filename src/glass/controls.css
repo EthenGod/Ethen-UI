@@ -481,9 +481,9 @@
 }
 .dk-range > output > span { grid-area: 1 / 1; align-self: center; }
 .dk-range > .dk-slider-control { min-inline-size: 0; }
-.dk-range[data-disabled] { opacity: .55; }
+.dk-range:is([data-disabled], :has(> .dk-slider-control > input:disabled)) { opacity: .55; }
 @media (forced-colors: active) {
-  .dk-range[data-disabled] { color: GrayText; opacity: 1; }
+  .dk-range:is([data-disabled], :has(> .dk-slider-control > input:disabled)) { color: GrayText; opacity: 1; }
 }
 
 .dk-backdrop {

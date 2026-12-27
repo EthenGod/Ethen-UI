@@ -128,7 +128,7 @@ export function useTextAreaReflow(
       if (width === previous) return
       // Bound the per-grapheme work. Never obscure composition or selection.
       const length = node.textLength
-      if (!length || composing.current || node.disabled || node.wrap === 'off' ||
+      if (!length || composing.current || node.matches(':disabled') || node.wrap === 'off' ||
           node.selectionStart !== node.selectionEnd || document.hidden) return clear()
       const rect = node.getBoundingClientRect()
       if (rect.bottom <= 0 || rect.top >= innerHeight) return clear()
@@ -171,11 +171,14 @@ export function useTextAreaReflow(
       // the old layout, even when narrowing a note pinned at the bottom.
       const activeRows = new Set<HTMLElement>()
       const visible = []
-      const first = fades.size === blocks.length ? blocks.length : firstVisible(blocks, scrollTop)
+      // Paragraph offsets start below the field's padding. Keep the top
+      // sliver in the animation even when its baseline has scrolled away.
+      const top = scrollTop - padding
+      const first = fades.size === blocks.length ? blocks.length : firstVisible(blocks, top)
       for (let i = first; i < blocks.length; i++) {
         const text = blocks[i]
         const y = text.parentElement!.offsetTop - scrollTop
-        if (y >= height) break
+        if (y + padding >= height) break
         if (!text.firstChild || fades.has(text)) continue
         activeRows.add(text)
         const after = textRows(text, range)

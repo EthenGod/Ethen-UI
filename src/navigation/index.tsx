@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef, type ComponentPropsWithRef, type 
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { digitShift } from '../lib/digit-alignment.js'
 import { cn } from '../lib/cn.js'
+import { useStaticMotion } from '../lib/theme-motion.js'
 
 type Landmark = Omit<ComponentPropsWithRef<'nav'>, 'children'>
 type Ancestor = { label: string } & (
@@ -30,15 +31,31 @@ export function Breadcrumb({ ancestors, current, className, ...props }: Breadcru
 
 // Compare slots in the current layout, so a resize or a direction change
 // never replays old screen coordinates. Only the decorative layers move.
-function usePageMotion(page: number, start: number, count: number) {
+function usePageMotion(page: number, start: number, count: number, reduced: boolean) {
   const marker = useRef<HTMLSpanElement>(null)
-  const previous = useRef({ page, start, count })
+  const previous = useRef({ page, start, count, reduced })
   useLayoutEffect(() => {
     const old = previous.current
-    previous.current = { page, start, count }
+    previous.current = { page, start, count, reduced }
     const active = marker.current
     const nav = active?.parentElement?.parentElement
-    if (!active || !nav || old.count !== count || old.page === page) return
+    if (!active || !nav) return
+    if (reduced) {
+      // Retained labels outlive their animation. Clear the old direction
+      // once so enabling motion cannot replay a stale page change.
+      if (!old.reduced) {
+        for (const el of nav.querySelectorAll<HTMLElement>('[data-eu-page-motion]')) {
+          el.removeAttribute('data-eu-page-motion')
+          el.style.removeProperty('--eu-page-shift')
+        }
+        for (const slot of nav.querySelectorAll<HTMLElement>(':scope > :is(a,button)')) {
+          slot.style.removeProperty('--eu-page-shift')
+          slot.style.removeProperty('--eu-page-from')
+        }
+      }
+      return
+    }
+    if (old.count !== count || old.page === page) return
     const labels = Array.from(nav.querySelectorAll<HTMLElement>('.eu-page-number'))
     const slots = labels.map(label => label.parentElement!)
     if (slots.some(slot => slot.offsetTop !== slots[0].offsetTop)) return
@@ -57,7 +74,7 @@ function usePageMotion(page: number, start: number, count: number) {
       if (x === undefined) label.dataset.euPageMotion = 'enter'
       else slide(label, x - offsets[i], slots[i])
     })
-  }, [page, start, count])
+  }, [page, start, count, reduced])
   return marker
 }
 
@@ -65,20 +82,23 @@ function usePageMotion(page: number, start: number, count: number) {
 export function Pagination({ page, pageCount, onPageChange, hrefForPage, className, ...props }: PaginationProps) {
   // The page window can shift under the same focused button. Remount only
   // its stroke, never the button, and don't sweep across wrapped rows.
+  const reduced = useStaticMotion()
   const position = useRef<{ left: number; top: number } | null>(null)
+  useLayoutEffect(() => { if (reduced) position.current = null }, [reduced])
   const moveStroke = useCallback((target: HTMLElement, from: typeof position.current) => {
     const left = target.offsetLeft, top = target.offsetTop
     target.style.setProperty('--eu-page-from', (from?.top === top ? from.left - left : 0) + 'px')
     position.current = { left, top }
   }, [])
   function pageFocus({ currentTarget: target, relatedTarget: from }: FocusEvent<HTMLElement>) {
+    if (reduced) return
     moveStroke(target, from instanceof HTMLElement && from.parentElement === target.parentElement
       ? { left: from.offsetLeft, top: from.offsetTop } : null)
   }
   const placeStroke = useCallback((stroke: HTMLSpanElement | null) => {
     const target = stroke?.parentElement
-    if (target && target === target.ownerDocument.activeElement) moveStroke(target, position.current)
-  }, [moveStroke])
+    if (!reduced && target && target === target.ownerDocument.activeElement) moveStroke(target, position.current)
+  }, [moveStroke, reduced])
 
   // A refresh may remove just the focused control, leaving the pager mounted.
   const restore = useRef<HTMLElement | null>(null)
@@ -97,7 +117,7 @@ export function Pagination({ page, pageCount, onPageChange, hrefForPage, classNa
   })
   const current = Number.isSafeInteger(page) ? Math.min(pageCount, Math.max(1, page)) : 1
   const start = Math.max(1, Math.min(current - 1, pageCount - 2))
-  const marker = usePageMotion(current, start, pageCount)
+  const marker = usePageMotion(current, start, pageCount, reduced)
   if (!Number.isSafeInteger(pageCount) || pageCount < 2) return null
   const pages = Array.from({ length: Math.min(3, pageCount) }, (_, i) => start + i)
 

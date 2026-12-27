@@ -143,13 +143,13 @@
 }
 .eu-textarea-frame:is(:focus-within, :has([data-dragging])) .eu-textarea-grip { opacity: .72; }
 @media (any-hover: hover) {
-  .eu-textarea-frame:hover .eu-textarea-grip { opacity: .72; }
-  .eu-textarea-frame :is(.eu-textarea-grip, .eu-textarea-rail):hover {
+  .eu-textarea-frame:hover:not(:where([data-eu-touch] *)) .eu-textarea-grip { opacity: .72; }
+  .eu-textarea-frame :is(.eu-textarea-grip, .eu-textarea-rail):hover:not(:where([data-eu-touch] *)) {
     --eu-rail-strength: 1;
     color: var(--eu-nav-text, var(--eu-grip-ink));
   }
-  .eu-textarea-frame .eu-textarea-grip:hover { opacity: 1; }
-  .eu-textarea-grip:hover path { stroke-width: 3; }
+  .eu-textarea-frame .eu-textarea-grip:hover:not(:where([data-eu-touch] *)) { opacity: 1; }
+  .eu-textarea-grip:hover:not(:where([data-eu-touch] *)) path { stroke-width: 3; }
 }
 .eu-textarea-grip[data-dragging] path { stroke-width: 3; }
 .eu-textarea-frame :is(.eu-textarea-grip, .eu-textarea-rail)[data-dragging] {
@@ -158,7 +158,7 @@
 }
 .eu-textarea-frame .eu-textarea-grip[data-dragging] { opacity: 1; }
 .eu-textarea-frame:has(.eu-textarea-grip[data-dragging]) textarea:not([aria-invalid=true]) { border-color: var(--eu-nav-tint); }
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   :is(.eu-textarea-meter, .eu-textarea-frame):not(:where([data-reduce-motion=true] *, [data-eu-glass-reduced=true] *)) {
     transition: --eu-textarea-nudge 100ms ease-out;
     --eu-meter-motion: 170ms cubic-bezier(.2,.7,.25,1);
@@ -181,7 +181,7 @@
     & :is(.eu-textarea-grip, .eu-textarea-rail) {
       --eu-grip-motion: 160ms ease-out;
       transition: opacity var(--eu-grip-motion), color var(--eu-grip-motion), inset-block-end 140ms ease-out;
-      &:is(:hover, [data-scrolling], [data-dragging]) { --eu-grip-motion: 90ms ease-out; }
+      &:is(:hover:not(:where([data-eu-touch] *)), [data-scrolling], [data-dragging]) { --eu-grip-motion: 90ms ease-out; }
     }
     & .eu-textarea-rail > span {
       --eu-thumb-motion: 140ms cubic-bezier(.2,.75,.25,1);
@@ -190,7 +190,10 @@
     & .eu-textarea-rail[data-dragging] > span { --eu-thumb-motion: 42ms ease-out; }
     & .eu-textarea-grip path { transition: stroke-width 150ms ease-out; }
     & .eu-textarea-grip svg { transition: transform 200ms cubic-bezier(.2,.75,.25,1); }
-    & .eu-textarea-grip:is(:hover, [data-dragging]) svg { transform: scale(1.06); }
+    & .eu-textarea-grip[data-dragging] svg { transform: scale(1.06); }
+    @media (any-hover: hover) {
+      & .eu-textarea-grip:hover:not(:where([data-eu-touch] *)) svg { transform: scale(1.06); }
+    }
   }
 }
 @media (forced-colors: active) {

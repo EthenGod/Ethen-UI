@@ -136,7 +136,7 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
     // input over the editable surface must not be applied twice.
     const frame = track.parentElement!
     function wheel(event: WheelEvent) {
-      if (event.target === node || !event.deltaY || event.ctrlKey || event.defaultPrevented) return
+      if (event.target === node || !event.deltaY || event.ctrlKey || event.defaultPrevented || node.matches(':disabled')) return
       const unit = event.deltaMode === 1 ? parseFloat(getComputedStyle(node).lineHeight) || 16 :
         event.deltaMode === 2 ? node.clientHeight : 1
       const before = node.scrollTop
@@ -208,7 +208,7 @@ const TextAreaControls = /* @__PURE__ */ memo(function TextAreaControls({ input,
     const node = input.current!
     const control = event.currentTarget
     const resizing = control !== rail.current
-    if (node.disabled || (resizing ? resize === 'none' : !node.matches(':focus'))) return
+    if (node.matches(':disabled') || (resizing ? resize === 'none' : !node.matches(':focus'))) return
     const box = node.getBoundingClientRect()
     const factor = node.offsetHeight / box.height
     let start = node.offsetHeight
@@ -242,6 +242,13 @@ const TextAreaControls = /* @__PURE__ */ memo(function TextAreaControls({ input,
     const action = drag.current
     if (!action || event.pointerId !== action.id) return
     const node = input.current!
+    if (node.matches(':disabled')) {
+      const control = event.currentTarget
+      control.removeAttribute('data-dragging')
+      drag.current = null
+      if (control.hasPointerCapture(action.id)) control.releasePointerCapture(action.id)
+      return
+    }
     if (!action.resize) {
       // Discard overshoot at both ends. Reverse on the very next move,
       // retaining fractional travel between events inside the track.
@@ -277,6 +284,7 @@ const TextAreaControls = /* @__PURE__ */ memo(function TextAreaControls({ input,
   }
   function resetSize() {
     const node = input.current!
+    if (node.matches(':disabled')) return
     if (horizontal) resetWidth(sizingBox(node))
     if (vertical && initialHeight.current != null) {
       node.style.height = initialHeight.current

@@ -31,6 +31,7 @@
 | --- | --- |
 | scripts/stage-gallery.mjs | 按构建记录准备两站静态文件并核对实际下载包 |
 | src/index.ts、src/components/index.ts | 默认风格公共入口、HeroUI 与默认组合 |
+| src/control-styles.css、src/styles.css、preview/controls.css | 默认控件公共样式、完整安装入口与展厅使用的样式范围 |
 | src/components/heroui.css、tests/style-entries.test.ts | 默认控件使用的 HeroUI 样式入口与引用检查 |
 | src/lib/media.ts、theme-motion.ts | 共享系统偏好订阅、主题减动与集合组件的静态动效判断 |
 | src/collections/menu.tsx、menu-press.ts、popup.tsx | 两套菜单的触发、拖动交接、命令与弹层生命周期 |
@@ -48,6 +49,9 @@
 | scripts/performance/check-sort-motion.mjs、sort-response.mjs、sort-paint.mjs | 拆分静止和动画中途的排序响应，单独检查浏览器合成帧 |
 | tests/collections/ | 按菜单、表格和日期拆分两套公开入口的行为测试 |
 | scripts/performance/check-overlay-retention.mjs | 展厅菜单与日期弹层反复开关、风格切换后的节点和监听器计数 |
+| scripts/performance/check-gallery-resize.mjs、check-picker-style.mjs | 快速换列的帧间隔、原生选单关闭后的后续交互和样式重算 |
+| scripts/performance/check-essentials-motion.mjs、check-toast-refresh.mjs | 长短文本重排、调整角拖动、两档动效的通知触控和队列更新 |
+| scripts/performance/check-loading-stream.mjs | 流式追加骨架，分开测量主线程开销与动画枚举次数 |
 | scripts/performance/check-replacement.mjs、replace-fixture.tsx | 消费项目在勾选、悬停、按下途中换页，检查卸载控件是否仍被引用 |
 | scripts/check-essentials.mjs、scripts/check-installed-controls.mjs | 两套展厅与独立安装后的表单、通知、浮层和滚动复验 |
 | src/components/textarea.tsx、textarea-meter.tsx、textarea-frame.tsx、textarea-reflow.ts、textarea.css | 默认多行输入和两套风格共享的计数、换行过渡、滚动位置、细滚动条与调整柄 |

@@ -125,8 +125,11 @@ async function collectionTextures(page) {
   await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
   await setStage(page, 'collections')
   const hashes = {}
-  for (const selector of ['.eu-photo-more', '.eu-row-check', '.eu-date-open']) {
+  // The notes card also uses .eu-row-check. Its offscreen theme has
+  // no light yet and must not stand in for a table selection.
+  for (const selector of ['.eu-photo-more', '.eu-table-frame .eu-row-check', '.eu-date-open']) {
     const control = page.locator(selector).first()
+    await control.scrollIntoViewIfNeeded()
     // Effects are attached by IntersectionObserver. The very first hover
     // must arrive after this particular card has mounted its light overlay.
     await page.waitForFunction(selector =>

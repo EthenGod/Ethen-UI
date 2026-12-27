@@ -17,13 +17,14 @@
      beyond the gutter on every frame, including a 64px upward pull. */
   --eu-toast-bleed: 96px;
   inset-block-end: calc(0px - var(--eu-toast-bleed));
-  inset-inline-end: 0;
+  /* Reserve the shadow on both sides. A hidden but scrollable right
+     overhang lets WebKit shift focused rows on viewport rotation. */
+  inset-inline-end: calc(0px - var(--eu-toast-bleed));
   box-sizing: border-box;
-  inline-size: calc(min(100%, 368px + 2 * var(--eu-toast-gutter)) + var(--eu-toast-bleed));
+  inline-size: calc(min(100%, 368px + 2 * var(--eu-toast-gutter)) + 2 * var(--eu-toast-bleed));
   max-block-size: calc(100% + 2 * var(--eu-toast-bleed));
   translate: 0 var(--eu-toast-pull, 0px);
-  padding: var(--eu-toast-gutter);
-  padding-inline-start: calc(var(--eu-toast-gutter) + var(--eu-toast-bleed));
+  padding-inline: calc(var(--eu-toast-gutter) + var(--eu-toast-bleed));
   padding-block-end: calc(var(--eu-toast-bleed) + max(var(--eu-toast-gutter), env(safe-area-inset-bottom)));
   padding-block-start: calc(var(--eu-toast-bleed) + max(var(--eu-toast-gutter), env(safe-area-inset-top)));
   overflow-y: auto;
@@ -48,7 +49,6 @@
   pointer-events: auto;
   position: absolute;
   inset: calc(var(--eu-toast-gutter) + var(--eu-toast-bleed));
-  inset-inline-end: var(--eu-toast-gutter);
 }
 .eu-toast {
   display: grid;
@@ -103,7 +103,6 @@
   content: "";
   position: absolute;
   inset: var(--eu-toast-bleed);
-  inset-inline-end: 0;
   pointer-events: none;
   outline-offset: -4px;
 }

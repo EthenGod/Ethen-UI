@@ -357,7 +357,7 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       }))
       // Glass rows are separated by open space, including when switching
       // tabs. Check both physical borders and generated dividers.
-      for (const rows of [card('switch').locator('.eu-lg-settings > div'), panel.locator('.eu-show-tab-file')]) {
+      for (const rows of [card('switch').locator('.eu-lg-settings > div'), tabs.locator('.eu-show-tab-file')]) {
         assert(await rows.evaluateAll(items => items.length >= 2 && items.every((item, i) => {
           const style = getComputedStyle(item)
           return style.borderTopWidth === '0px' && style.borderBottomWidth === '0px' &&
@@ -669,7 +669,8 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       const port = region.getBoundingClientRect()
       const beyond = document.elementFromPoint(r.left - 28, r.top + 20)
       return port.left < r.left - 88 && port.bottom > innerHeight + 84 &&
-        !region.contains(beyond) && region.scrollHeight === region.clientHeight
+        !region.contains(beyond) && region.scrollHeight === region.clientHeight &&
+        region.scrollWidth === region.clientWidth
     })).toBe(true)
     if (touch) {
       // With reduced motion there is no transition to signal cleanup.
@@ -802,6 +803,7 @@ export async function checkEssentials(browser, base, skin, touch = false) {
           .some(face => getComputedStyle(face).maskImage.includes('gradient')))).toBe(true)
         await stack.evaluate(el => { el.scrollTop = -el.scrollHeight })
         await expect(stack.locator('.eu-toast').last()).toBeInViewport({ ratio: .95 })
+        await expect.poll(() => stack.evaluate(el => el.scrollLeft === 0 && el.scrollWidth === el.clientWidth)).toBe(true)
         await stack.evaluate(el => { el.scrollTop = 0 })
         await expect(front).toBeInViewport({ ratio: .95 })
         // A vertical pull past the newest message starts on the first move.

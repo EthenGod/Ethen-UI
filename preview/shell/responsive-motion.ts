@@ -297,7 +297,7 @@ export function useResponsiveMotion(root: HTMLElement | null, route: 'gallery' |
           { duration: node.hasAttribute('data-component') ? 245 : 190, easing: 'cubic-bezier(.22,.66,.28,1)' })
         animation.id = 'eu-responsive-reflow'
         moves.set(node, { animation, x, y })
-        animation.onfinish = () => { if (moves.get(node)?.animation === animation) cancel(node) }
+        animation.onfinish = animation.oncancel = () => { if (moves.get(node)?.animation === animation) cancel(node) }
       }
     }
 

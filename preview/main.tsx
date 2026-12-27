@@ -114,7 +114,6 @@ function UsageGuide({ library, open, onOpenChange }: { library: LibraryStyle; op
 
 function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduced, scene, setScene }: { library: LibraryStyle | null; setLibrary: (style: LibraryStyle) => void; target: 'light' | 'dark'; mode: ColorMode; setMode: (value: ColorMode) => void; reduced: boolean; setReduced: (value: boolean) => void; scene: string; setScene: (value: string) => void }) {
   // State lives above the lazy skin, including retained content during overlay exits.
-  const [query, setQuery] = useState('')
   const [searchOnArrival, setSearchOnArrival] = useState(example === 'search')
   const [reading, setReading] = useState(initialReading)
   const [inspected, setInspected] = useState<ShowcaseItem | null>(null)
@@ -234,7 +233,7 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       } else if (origin) {
         restore.current = { selector: '.eu-suite-libraries button:is([aria-pressed="true"],[aria-checked="true"])' }
       }
-      const commit = () => startTransition(() => { setLibrary(requestedLibrary); setQuery('') })
+      const commit = () => startTransition(() => setLibrary(requestedLibrary))
       if (!animate || !document.startViewTransition || document.hidden) return commit()
       // Wait for the actual skin commit, including lazy children. Fading the
       // live shell itself would isolate every glass backdrop for a frame.
@@ -323,11 +322,9 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       </section>
       {library === 'default' && loadFailed && <SkinLoadNotice retry={() => choose('glass')} pending={requestedLibrary === 'glass'} freshHref={previewHref('glass', false, { mode, reduced, scene })} />}
       <ReadingStudio library={library} settings={reading} update={patch => setReading(previous => ({ ...previous, ...patch }))} />
-      <section id="components" className="eu-suite-components" data-filtering={query.trim() ? '' : undefined} tabIndex={-1} aria-label={libraryNames[library]}>
-        {library === 'glass'
-          ? <GlassCollection query={query} onQueryChange={setQuery} onInspect={inspect} />
-          : <CollectionBrowser library="default" items={foundationDemos} query={query} onQueryChange={setQuery} onInspect={inspect} />}
-      </section>
+      {library === 'glass'
+        ? <GlassCollection label={libraryNames.glass} onInspect={inspect} />
+        : <CollectionBrowser library="default" items={foundationDemos} label={libraryNames.default} onInspect={inspect} />}
       <footer className="eu-suite-footer"><span>Ethen UI <span>/</span> {library === 'default' ? '默认风格' : '液态玻璃'}</span><div><ShellToggle label="减少动态效果" checked={reduced} onChange={setReduced} /></div></footer>
     </main>
     <Inspector item={inspected} open={inspectorOpen} tab={inspectorTab} onTab={setInspectorTab} onOpenChange={setInspectorOpen} />

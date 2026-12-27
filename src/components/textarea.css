@@ -158,6 +158,12 @@
 }
 .eu-textarea-frame .eu-textarea-grip[data-dragging] { opacity: 1; }
 .eu-textarea-frame:has(.eu-textarea-grip[data-dragging]) textarea:not([aria-invalid=true]) { border-color: var(--eu-nav-tint); }
+/* Falling back to transition-property: all with zero duration can leave
+   already running count and grip transitions alive on a preference change. */
+:where(.eu-textarea-meter, .eu-textarea-meter *, .eu-textarea-frame,
+  .eu-textarea-grip, .eu-textarea-grip *, .eu-textarea-rail, .eu-textarea-rail > span) {
+  transition-property: none;
+}
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   :is(.eu-textarea-meter, .eu-textarea-frame):not(:where([data-reduce-motion=true] *, [data-eu-glass-reduced=true] *)) {
     transition: --eu-textarea-nudge 100ms ease-out;

@@ -104,6 +104,8 @@ export function AppShell({ brand, items, activeItem, onNavigate, children, heade
     <div className={cn('eu-app-shell', className)} onFocusCapture={event => {
       const target: HTMLElement = event.target
       navigationFocus.current = target === toggleRef.current || sidebarRef.current?.contains(target) ? target : null
+      // A keyboard user can tab past the disclosure into the editor behind it.
+      if (mobile && menuOpen && contentRef.current?.contains(target)) setMenuOpen(false)
     }} onBlurCapture={event => {
       if (event.target !== navigationFocus.current) return
       // The browser can blur the old target before the media query listener runs.

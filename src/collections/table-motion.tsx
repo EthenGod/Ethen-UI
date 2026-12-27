@@ -52,7 +52,14 @@ function planRowPaths(paths: RowPath[]) {
   // inherited pointer policy as soon as that path becomes readable.
   for (const { frames } of paths) {
     if (!frames.some(frame => Number(frame.opacity) < .5)) continue
-    for (const frame of frames) frame.pointerEvents = Number(frame.opacity) < .5 ? 'none' : 'inherit'
+    // A nested control can explicitly opt back into pointer events. An
+    // empty clip on fully transparent frames excludes that subtree from
+    // hit testing without blurring the focused control or marking it inert.
+    const hidden = frames.some(frame => frame.opacity === 0)
+    for (const frame of frames) {
+      frame.pointerEvents = Number(frame.opacity) < .5 ? 'none' : 'inherit'
+      if (hidden) frame.clipPath = frame.opacity === 0 ? 'inset(50%)' : 'none'
+    }
   }
 }
 
@@ -223,7 +230,7 @@ export class TableBody<Layout extends { data: readonly { rowKey: string }[] }>
       if (!frames.length) continue
       const move = row.animate(frames, { duration: 305 })
       this.moves.set(row, move)
-      move.onfinish = () => { if (this.moves.get(row) === move) this.moves.delete(row) }
+      move.onfinish = move.oncancel = () => { if (this.moves.get(row) === move) this.moves.delete(row) }
     }
   }
 

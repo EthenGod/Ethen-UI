@@ -1495,7 +1495,7 @@ export function mountGlass(root, animate = true) {
         material = null
       }
     }
-    if (wave) wave.onfinish = finish
+    if (wave) wave.onfinish = wave.oncancel = finish
     else finish()
     if (!surface?.isConnected) clear()
     else queue()

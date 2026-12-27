@@ -489,7 +489,7 @@
   }
   .eu-month-options span::before,.eu-command::before,.eu-day[data-selected] > span::before,.eu-date-part:focus::before { display:none; }
   .eu-data-table tbody tr[data-selected] { outline:1px solid Highlight; outline-offset:-1px; }
-  .eu-glass-checkbox .eu-row-check input + span svg { color:HighlightText; }
+  .eu-row-check input + span svg { color:HighlightText; }
   .eu-row-check input:not(:checked) + span svg { visibility:hidden; }
   .eu-glass-checkbox .eu-row-check input:indeterminate + span svg { visibility:visible; }
   .eu-day[data-focus-visible] > span::before { outline:none; }

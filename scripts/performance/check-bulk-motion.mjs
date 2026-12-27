@@ -27,11 +27,17 @@ async function checkCrossing(browser, style) {
         move.pause()
         move.currentTime = 110
       }
+      // Cell renderers may explicitly opt in to pointer events. Keep the
+      // focused checkbox reachable by keyboard, but let the visible row win.
+      const control = hidden.querySelector('input')
+      control.style.pointerEvents = 'auto'
+      control.focus({ preventScroll: true })
       const box = visible.querySelector('input').getBoundingClientRect()
       return { x: box.left + box.width / 2, y: box.top + box.height / 2,
         visible: Number(getComputedStyle(visible).opacity), hidden: Number(getComputedStyle(hidden).opacity) }
     })
     assert(point.visible > .98 && point.hidden < .02, 'Did not sample the crossing')
+    await expect(page.getByLabel('选择影集 0')).toBeFocused()
     await page.mouse.click(point.x, point.y)
     await expect(page.getByLabel('选择影集 1')).toBeChecked()
     await expect(page.getByLabel('选择影集 0')).not.toBeChecked()

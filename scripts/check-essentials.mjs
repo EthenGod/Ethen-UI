@@ -236,6 +236,10 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     const mixed = await field.evaluate(async node => {
       const frame = node.parentElement
       const paint = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      // Simulate losing focus before the IME could send compositionend.
+      node.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
+      node.blur()
+      node.focus({ preventScroll: true })
       node.setSelectionRange(0, 0)
       node.scrollTop = 0
       await paint()

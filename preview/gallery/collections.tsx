@@ -11,7 +11,6 @@ import coast from '../samples/little-bahama-bank.jpg'
 import './collections.css'
 
 export function MenuPreview() {
-  const [resting, setResting] = useState(false)
   const more = useRef<HTMLButtonElement>(null)
   // The overlay can steal :active on pointerdown. Track physical contact
   // separately from the menu's expanded state without capturing a drag.
@@ -83,12 +82,11 @@ export function MenuPreview() {
     <div><Photo size={16} aria-hidden="true" /><span>浅滩</span>
       <span role="status">{favorite && <Star aria-label="已收藏" size={15} fill="currentColor" />}
         {pinned && <Pin aria-label="已置顶" size={15} />}</span>
-      <ActionMenu {...actions} label="更多照片操作" onOpenChange={open => setResting(!open)}
+      <ActionMenu {...actions} label="更多照片操作" onOpenChange={open => more.current?.toggleAttribute('data-resting', !open)}
         trigger={<ShellButton ref={more} isIconOnly className="eu-photo-more" aria-label="更多照片操作"
-          data-resting={resting || undefined}
           onPointerMove={event => {
             // Dismissing the overlay can send hover to a stationary pointer.
-            if (resting && event.pointerType === 'mouse' && (event.movementX || event.movementY)) setResting(false)
+            if (event.pointerType === 'mouse' && (event.movementX || event.movementY)) more.current?.removeAttribute('data-resting')
           }}>
           <span className="eu-photo-more-face" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">

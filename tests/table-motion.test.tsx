@@ -74,6 +74,29 @@ it('recognizes unchanged bulk layouts on a controlled refresh and leaves every r
   expect(container.querySelector('tbody')!.rows[10]).toHaveTextContent('更新')
 })
 
+it('retires externally cancelled sort paths before the next bulk sweep', () => {
+  const rows = Array.from({ length: 100 }, (_, i) => String(i))
+  const key = (name: string) => name
+  const { container, getByRole } = render(<DataTable label="文件" rows={rows} getRowKey={key} getRowLabel={key}
+    columns={[{ id: 'name', label: '名称', render: key, compare: (a, b) => Number(b) - Number(a) }]} />)
+  const body = container.querySelector('tbody')!
+  const moves: Array<{ cancel(): void; oncancel?: () => void }> = []
+  body.animate = vi.fn()
+  for (const row of body.rows) {
+    vi.spyOn(row, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, row.sectionRowIndex * 45, 200, 45))
+    Object.defineProperty(row, 'animate', { value: () => {
+      const move = { cancel: vi.fn() }
+      moves.push(move)
+      return move
+    } })
+  }
+  fireEvent.click(getByRole('button', { name: '名称' }))
+  expect(moves.length).toBeGreaterThan(0)
+  for (const move of moves) move.oncancel?.()
+  fireEvent.click(container.querySelector('thead input')!)
+  expect(body.rows[99]).toHaveAttribute('data-bulk-offscreen')
+})
+
 function sortPaths(rows: string[], order: string[], tops: number[]) {
   const compare = (a: string, b: string) => order.indexOf(a) - order.indexOf(b)
   const key = (value: string) => value
@@ -148,9 +171,12 @@ it('continues from the painted row when a refresh changes its destination during
   rerender(table('descending', 3))
   expect(body.rows[0]).toBe(row)
   expect(paths).toHaveLength(2)
-  expect(paths[1][0]).toEqual({ transform: 'translateY(15px)', opacity: .7, pointerEvents: 'inherit' })
+  expect(paths[1][0]).toEqual({ transform: 'translateY(15px)', opacity: .7, pointerEvents: 'inherit', clipPath: 'none' })
   expect(paths[1].some(frame => frame.pointerEvents === 'none')).toBe(true)
-  expect(paths[1].at(-1)).toEqual({ transform: 'translateY(0px)', opacity: 1, pointerEvents: 'inherit' })
+  const hidden = paths[1].filter(frame => frame.opacity === 0)
+  expect(hidden.length).toBeGreaterThan(0)
+  for (const frame of hidden) expect(frame.clipPath).toBe('inset(50%)')
+  expect(paths[1].at(-1)).toEqual({ transform: 'translateY(0px)', opacity: 1, pointerEvents: 'inherit', clipPath: 'none' })
   const bounds = vi.spyOn(body, 'getBoundingClientRect')
   offset = 8
   rerender(<DataTable label="文件" rows={[{ id: 'next', value: 1 }]} getRowKey={key}

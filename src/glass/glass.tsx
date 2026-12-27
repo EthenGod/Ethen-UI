@@ -75,9 +75,14 @@ export function SelectionPane({ watchLayout = false }: { watchLayout?: boolean }
       // A direction change or reflow can move the same option. Follow it
       // immediately, but don't interrupt a value change when ResizeObserver
       // reports the geometry already measured by the selection observer.
-      if (previous?.selected === selected && previous.viewport === viewport
+      if (previous?.selected === selected
         && previous.x === offsetLeft && previous.y === offsetTop
-        && previous.width === offsetWidth && previous.height === offsetHeight) return
+        && previous.width === offsetWidth && previous.height === offsetHeight) {
+        // Fixed tracks can keep the same coordinates across viewport changes.
+        // Leave in-flight travel alone and avoid a forced width read.
+        previous.viewport = viewport
+        return
+      }
       const snap = (previous?.selected === selected || previous?.viewport !== viewport)
         && group.hasAttribute('data-dk-selection-ready')
       previous = { selected, viewport, x: offsetLeft, y: offsetTop, width: offsetWidth, height: offsetHeight }

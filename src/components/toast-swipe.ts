@@ -18,6 +18,13 @@ function sample({ samples, axis }: Contact, event: Press) {
   const at = event.timeStamp
   const last = samples[samples.length - 1]
   if (position === last.position || (event.type === 'pointerup' && Math.abs(position - last.position) <= 2)) return
+  // Timestamps can be rounded, especially on the last move and pointerup.
+  // Integrate one endpoint per timestamp. A zero-duration step would
+  // otherwise discard the whole preceding stroke, including a reversal.
+  if (at <= last.at) {
+    if (at === last.at && samples.length > 1) last.position = position
+    return
+  }
   while (samples.length > 1 && samples[1].at < at - sampleWindow) samples.shift()
   samples.push({ position, at })
 }

@@ -360,7 +360,7 @@ for (const glass of [false, true]) describe(glass ? 'glass toasts' : 'default to
     } finally { vi.useRealTimers() }
   })
 
-  it.each([-1, 1])('projects recent velocity without mistaking a pause or retreat for a flick (%i)', async direction => {
+  it.each([[-1, false], [1, false], [-1, true], [1, true]] as const)('projects recent velocity without mistaking a pause or retreat for a flick (%i, shared timestamps %s)', async (direction, shared) => {
     const { api } = setup()
     const onClose = vi.fn()
     act(() => { api.add({ title: '通知', onClose }) })
@@ -383,9 +383,11 @@ for (const glass of [false, true]) describe(glass ? 'glass toasts' : 'default to
     stroke([[0, 0], [40, 120], [61, 192], [62, 195]]) // no jump at the old speed cutoff
     stroke([[0, 0], [88, 450], [88, 540]]) // stopped just below 24%
     stroke([[0, 0], [145, 90], [108, 126], [108, 132]]) // moving back above the distance threshold
+    stroke([[0, 0], [145, 90], [120, 126], [108, 126], [108, 132]]) // two samples in the reversal share a timestamp
     expect(onClose).not.toHaveBeenCalled()
     expect(row).not.toHaveAttribute('data-eu-pressed')
-    stroke([[0, 0], [7, 510], [29, 530], [52, 550], [52, 555]]) // short flick after a hold
+    // A short flick after a hold, including a move and release in the same tick.
+    stroke([[0, 0], [7, 510], [29, 530], [shared ? 45 : 52, 550], [52, shared ? 550 : 555]])
     await waitFor(() => expect(row).not.toBeInTheDocument())
     expect(onClose).toHaveBeenCalledOnce()
   })

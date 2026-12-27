@@ -178,6 +178,51 @@ describe('optional motion', () => {
     expect(view.container.querySelector('[inert]')).toBeNull()
   })
 
+  it('keeps the selection when a radio group outside a form reappears mid-exit', () => {
+    const group = (step: number) => <ContentTransition stateKey={step}>
+      <input type="radio" name="view" aria-label={'列表' + step} defaultChecked />
+      <input type="radio" name="view" aria-label={'卡片' + step} />
+    </ContentTransition>
+    const view = render(group(0))
+    const cards = screen.getByLabelText('卡片0')
+    act(() => cards.click())
+    view.rerender(group(1))
+    expect(screen.getByLabelText('列表1')).toBeChecked()
+    view.rerender(group(0))
+    expect(screen.getByLabelText('卡片0')).toBe(cards)
+    expect(cards).toBeChecked()
+  })
+
+  it('submits and validates only current fields throughout a rapid reversal', () => {
+    function fields(step: number) {
+      return <>
+        <form id="attachments" />
+        <form id="draft">
+          <ContentTransition stateKey={step}>
+            <input name="title" required defaultValue={step === 0 ? '' : '照片' + step} />
+            <input type="radio" name="choice" value={step} defaultChecked />
+            <input name="file" form="attachments" defaultValue={'海岸' + step} />
+            <button type="submit">保存 {step}</button>
+          </ContentTransition>
+        </form>
+      </>
+    }
+    const view = render(fields(0))
+    const draft = view.container.querySelector<HTMLFormElement>('#draft')!
+    const attachments = view.container.querySelector<HTMLFormElement>('#attachments')!
+    const original = draft.querySelector('input')
+    for (const step of [1, 2, 0, 1]) {
+      view.rerender(fields(step))
+      expect(draft.querySelector('[inert]')).toBeTruthy()
+      if (step === 0) expect(draft.querySelector('[name="title"]:not([form])')).toBe(original)
+      expect(draft.checkValidity()).toBe(step !== 0)
+      expect(new FormData(draft).getAll('title')).toEqual([step === 0 ? '' : '照片' + step])
+      expect(new FormData(draft).getAll('choice')).toEqual([String(step)])
+      expect(new FormData(attachments).getAll('file')).toEqual(['海岸' + step])
+      expect(Array.from(draft.elements).filter(field => field.tagName === 'BUTTON')).toEqual([screen.getByText('保存 ' + step)])
+    }
+  })
+
   it.each(['system', 'glass', 'provider'])('keeps the live editor and selection on a %s motion change', source => {
     const media = mediaPreferences()
     function scene(reduced: boolean) {

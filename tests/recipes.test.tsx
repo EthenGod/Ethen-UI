@@ -217,6 +217,7 @@ describe('AppShell mobile navigation', () => {
     await user.click(toggle)
     const editor = screen.getByRole('textbox', { name: '标题' })
     await user.type(editor, '草稿')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
     rerender(shell(2))
     expect(editor).toHaveFocus()
     expect(editor).toHaveValue('草稿')

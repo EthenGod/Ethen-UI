@@ -15,18 +15,47 @@ function mirror(node: HTMLTextAreaElement, style: CSSStyleDeclaration, paragraph
     'word-spacing', 'line-height', 'text-transform', 'text-rendering', 'tab-size', 'white-space', 'word-break',
     'overflow-wrap', 'line-break', 'color']) run.style.setProperty(prop, style.getPropertyValue(prop))
   // Explicit line breaks isolate the effect. Empty lines still occupy 1lh.
-  const blocks = paragraphs.map(value => {
+  function caption(value: string) {
     const block = document.createElement('span')
     const text = document.createElement('span')
     text.className = 'eu-reflow-text'
     text.textContent = value
     block.append(text)
-    run.append(block)
     return text
-  })
+  }
+  // Keep runs of offscreen paragraphs as native pre-wrapped text. Each
+  // trailing line break ends exactly one block, including an empty line.
+  const blocks: HTMLElement[] = []
+  // Fractional line heights can accumulate rounding differences between
+  // separate blocks and a multi-line span. Keep their original boundaries.
+  const batch = paragraphs.length > 24 && style.whiteSpace === 'pre-wrap' &&
+    Number.isInteger(parseFloat(style.lineHeight)) ? 8 : 1
+  const groups = batch > 1 ? new Map<HTMLElement, string[]>() : null
+  for (let i = 0; i < paragraphs.length; i += batch) {
+    const group = groups && paragraphs.slice(i, i + batch)
+    const text = caption(group ? group.join('\n') + '\n' : paragraphs[i])
+    if (group) groups?.set(text, group)
+    blocks.push(text)
+    run.append(text.parentElement!)
+  }
+  function expand(start: number, bottom: number) {
+    if (!groups?.size) return
+    // Read the whole visible interval before making any DOM changes.
+    let end = start
+    while (end < blocks.length && blocks[end].parentElement!.offsetTop < bottom) end++
+    for (let i = end - 1; i >= start; i--) {
+      const text = blocks[i]
+      const group = groups.get(text)
+      if (!group) continue
+      const lines = group.map(caption)
+      text.parentElement!.replaceWith(...lines.map(line => line.parentElement!))
+      groups.delete(text)
+      blocks.splice(i, 1, ...lines)
+    }
+  }
   layer.append(run)
   node.parentElement!.append(layer)
-  return { layer, run, blocks, value, top: 0, range: node.ownerDocument.createRange() }
+  return { layer, run, blocks, expand, value, top: 0, range: node.ownerDocument.createRange() }
 }
 
 // Explicit paragraphs are consecutive blocks. Find the first one touching
@@ -89,6 +118,7 @@ export function useTextAreaReflow(
     if (!node || reduced || typeof ResizeObserver === 'undefined') return
     let width = 0
     let fade: Animation | undefined
+    let dense: string | undefined
     let settling: ReturnType<typeof setTimeout> | undefined
     let copy: ReturnType<typeof mirror> | undefined
     let flow: ReturnType<typeof createTextReflow>
@@ -98,6 +128,7 @@ export function useTextAreaReflow(
       clearTimeout(settling)
       fade?.cancel()
       fade = undefined
+      dense = undefined
       if (!copy) return
       for (const fade of fades.values()) fade.stop()
       fades.clear()
@@ -116,6 +147,7 @@ export function useTextAreaReflow(
         fade = field.animate({ color: [ink, 'color-mix(in srgb, ' + ink + ' 86%, transparent)'] },
           { duration: 105, fill: 'forwards', easing: 'ease-out' })
         fade.id = 'eu-textarea-wrap'
+        fade.oncancel = event => { if (event.target === fade) clear() }
         fade.onfinish = event => { if (fade && event.target === fade && fade.playbackRate < 0) clear() }
       } else if (fade.playbackRate < 0) fade.reverse()
       clearTimeout(settling)
@@ -144,8 +176,15 @@ export function useTextAreaReflow(
       const height = node.clientHeight
       const padding = parseFloat(style.paddingTop)
       if (!copy) {
+        // A single fade covers a resize burst. Reuse the paragraph-limit
+        // decision only while that same (size-bounded) value is displayed.
+        if (fade && dense === value) return fadeDocument(node, style.color)
         const paragraphs = value.split('\n', 129)
-        if (paragraphs.length > 128) return fadeDocument(node, style.color)
+        if (paragraphs.length > 128) {
+          fadeDocument(node, style.color)
+          if (fade) dense = value
+          return
+        }
         if (fade) clear()
         copy = mirror(node, style, paragraphs, value)
       }
@@ -174,7 +213,10 @@ export function useTextAreaReflow(
       // Paragraph offsets start below the field's padding. Keep the top
       // sliver in the animation even when its baseline has scrolled away.
       const top = scrollTop - padding
-      const first = fades.size === blocks.length ? blocks.length : firstVisible(blocks, top)
+      let first = fades.size === blocks.length ? blocks.length : firstVisible(blocks, top)
+      const blockCount = blocks.length
+      copy.expand(first, top + height)
+      if (blocks.length !== blockCount) first = firstVisible(blocks, top)
       for (let i = first; i < blocks.length; i++) {
         const text = blocks[i]
         const y = text.parentElement!.offsetTop - scrollTop

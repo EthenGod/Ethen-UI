@@ -378,6 +378,20 @@
   @media (max-width: 26rem), (max-height: 30rem) {
     .dk-dialog[data-variant='dialog'] { --eu-panel-inset: 16px; }
   }
+  @media (max-height: 14rem) {
+    /* Leave a readable part of the body between the fixed controls in
+       short landscape windows. If wrapped actions still exceed the space,
+       allow the entire dialog to scroll without trapping the inner wheel. */
+    .dk-dialog[data-variant='sheet'] .dk-dialog-header { padding-block: 12px 8px; }
+    .dk-dialog[data-variant='sheet'] .dk-dialog-actions { padding-block: 8px; }
+    .eu-glass-dialog-content {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+    .eu-glass-dialog-content > .eu-scroll-frame.eu-scroll-body { min-block-size: min(2.5rem, 30dvh); }
+    .eu-glass-dialog-content .dk-dialog-body { overscroll-behavior-y: auto; }
+  }
   .dk-dialog[data-variant='dialog'] > .eu-glass-dialog-content {
     --eu-glass-dialog-strength: inherit;
     opacity: var(--eu-glass-dialog-strength);

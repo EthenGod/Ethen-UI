@@ -472,8 +472,14 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
   .eu-suite-header-material > .eu-suite-material-layer { background:var(--dk-surface); backdrop-filter:none; }
 }
 
+/* Only glass paints the material and contents separately. Keep the animated
+   value out of every input, button and label lower down the card. */
 @property --eu-gallery-card-strength {
-  syntax:'<number>'; inherits:true; initial-value:1;
+  syntax:'<number>'; inherits:false; initial-value:1;
+}
+.eu-suite-glass .eu-suite-card:is([data-filter-exit],[data-filter-reveal]) > :is(.eu-suite-card-head,.eu-suite-stage,.eu-suite-card-foot,.eu-suite-material-layer),
+.eu-suite-glass .eu-suite-card:is([data-filter-exit],[data-filter-reveal]) > .eu-suite-material-layer::before {
+  --eu-gallery-card-strength:inherit;
 }
 /* The resize handler drops a sample before its breakpoint leaves range. */
 [data-eu-columns="1"] .eu-suite-grid { grid-template-columns:minmax(0,1fr); }

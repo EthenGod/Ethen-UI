@@ -141,7 +141,15 @@ async function reverseDeparture(grid, field) {
   await expect.poll(() => grid.evaluate(root => [...root.children].every(node =>
     !node.hasAttribute('data-filter-exit') && !node.hasAttribute('data-filter-reveal') && !node.getAnimations().length))).toBe(true)
   await grid.evaluate(root => {
-    const strength = node => Number(getComputedStyle(node).getPropertyValue('--eu-gallery-card-strength'))
+    const strength = node => {
+      const value = Number(getComputedStyle(node).getPropertyValue('--eu-gallery-card-strength'))
+      const material = node.querySelector(':scope > .eu-suite-material-layer')
+      const faces = material
+        ? [getComputedStyle(material, '::before'), ...['.eu-suite-card-head', '.eu-suite-stage', '.eu-suite-card-foot']
+            .map(selector => getComputedStyle(node.querySelector(selector)))]
+        : [getComputedStyle(node)]
+      return faces.every(face => Math.abs(Number(face.opacity) - value) < .01) ? value : NaN
+    }
     const fading = node => node.getAnimations().find(a => a.effect.getKeyframes()[0]['--eu-gallery-card-strength'] != null)
     new MutationObserver((_, observer) => {
       for (const node of root.querySelectorAll('[data-filter-exit]')) {

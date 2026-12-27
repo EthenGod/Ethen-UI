@@ -121,6 +121,11 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
       schedule()
     }
     let timer: ReturnType<typeof setTimeout> | undefined
+    function blur() {
+      // A focus change can end an IME session without a compositionend event.
+      compositionEnd()
+      idle()
+    }
     function idle() {
       clearTimeout(timer)
       track.removeAttribute('data-scrolling')
@@ -153,7 +158,7 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
     resize?.observe(track)
     node.addEventListener('scroll', scroll, { passive: true })
     node.addEventListener('focus', refresh)
-    node.addEventListener('blur', idle)
+    node.addEventListener('blur', blur)
     frame.addEventListener('wheel', wheel, { passive: false })
     node.addEventListener('input', schedule)
     node.addEventListener('compositionstart', compositionStart)
@@ -168,7 +173,7 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
       idle()
       node.removeEventListener('scroll', scroll)
       node.removeEventListener('focus', refresh)
-      node.removeEventListener('blur', idle)
+      node.removeEventListener('blur', blur)
       frame.removeEventListener('wheel', wheel)
       node.removeEventListener('input', schedule)
       node.removeEventListener('compositionstart', compositionStart)

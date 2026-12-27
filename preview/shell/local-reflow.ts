@@ -65,7 +65,7 @@ export function observeLocalReflow(root: HTMLElement, blocked: () => boolean) {
         { duration, easing: 'cubic-bezier(.22,.66,.28,1)' })
       animation.id = 'eu-responsive-control'
       moves.set(node, animation)
-      animation.onfinish = () => { if (moves.get(node) === animation) moves.delete(node) }
+      animation.onfinish = animation.oncancel = () => { if (moves.get(node) === animation) moves.delete(node) }
     }
   })
   function refresh() {

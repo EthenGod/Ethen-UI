@@ -70,11 +70,11 @@ export function Spotlight<T extends SearchItem>(props: SpotlightSearchProps<T> &
       const tween = box.animate([{ height: from.height + 'px' }, { height: to + 'px' }],
         { duration: 220, easing: 'cubic-bezier(.2,.8,.25,1)' })
       size.current = tween
-      tween.onfinish = () => { if (size.current === tween) size.current = null }
+      tween.onfinish = tween.oncancel = () => { if (size.current === tween) size.current = null }
     }
     const tween = list.animate([{ opacity: from.opacity }, { opacity: 1 }], { duration: 140, easing: 'ease-out' })
     fade.current = tween
-    tween.onfinish = () => { if (fade.current === tween) fade.current = null }
+    tween.onfinish = tween.oncancel = () => { if (fade.current === tween) fade.current = null }
   }, [found, showing, reduced, query])
   useEffect(() => {
     if (reduced) stopMotion()

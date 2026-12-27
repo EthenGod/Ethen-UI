@@ -83,7 +83,7 @@ export class DataListRows extends Component<RowsProps, Record<string, never>, Sn
       const animation = row.animate([{ transform: `translateY(${start}px)` }, { transform: 'none' }],
         { duration: 180, easing: 'ease-out' })
       this.movements.set(row, animation)
-      animation.onfinish = () => { if (this.movements.get(row) === animation) this.movements.delete(row) }
+      animation.onfinish = animation.oncancel = () => { if (this.movements.get(row) === animation) this.movements.delete(row) }
     }
   }
 

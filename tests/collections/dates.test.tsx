@@ -434,6 +434,29 @@ for (const [name, Month, Picker] of [
   })
 })
 
+it('discards a pending month choice if its fieldset is disabled before cancellation', () => {
+  const { container } = render(<fieldset><Calendar label="月历" defaultValue="2026-01-12" /></fieldset>)
+  const title = container.querySelector('.eu-month-title')!
+  fireEvent.click(title)
+  const button = container.querySelectorAll<HTMLButtonElement>('.eu-month-options button')[2]
+  vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 48, 40))
+  const pending: { cancel(): void; oncancel?: () => void } = { cancel() {} }
+  const previous = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'animate')
+  Object.defineProperty(HTMLElement.prototype, 'animate', { configurable: true, value: () => pending })
+  try {
+    fireEvent.click(button)
+    expect(container.querySelector('.eu-month-cursor')).toBeInTheDocument()
+    container.querySelector('fieldset')!.disabled = true
+    act(() => pending.oncancel?.())
+    expect(container.querySelector('.eu-month-cursor')).toBeNull()
+    expect(button).toBeInTheDocument()
+    expect(title).toHaveTextContent('2026')
+  } finally {
+    if (previous) Object.defineProperty(HTMLElement.prototype, 'animate', previous)
+    else Reflect.deleteProperty(HTMLElement.prototype, 'animate')
+  }
+})
+
 it('preserves one animated glyph per decimal place in localized date fields', () => {
   const previousCSS = Object.getOwnPropertyDescriptor(window, 'CSS')
   const previousAnimate = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'animate')

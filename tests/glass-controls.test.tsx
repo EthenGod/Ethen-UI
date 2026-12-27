@@ -9,6 +9,22 @@ import {
 } from '../src/glass/index.js'
 
 describe('complete glass controls', () => {
+  it('does not reset a fixed selection pane when only the viewport changes', async () => {
+    const { container } = render(<GlassTheme effects={false}><GlassSegmented label="时段" value="day" onChange={() => {}}
+      options={[{ value: 'day', label: '日' }, { value: 'week', label: '周' }]} /></GlassTheme>)
+    const group = container.querySelector('.dk-selection-pane')!.parentElement!
+    await waitFor(() => expect(group).toHaveAttribute('data-dk-selection-ready'))
+    const remove = vi.spyOn(group, 'removeAttribute')
+    const width = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1011)
+    try {
+      fireEvent(window, new Event('resize'))
+      expect(remove).not.toHaveBeenCalledWith('data-dk-selection-ready')
+    } finally {
+      width.mockRestore()
+      remove.mockRestore()
+    }
+  })
+
   it('blocks pending presses, preserves focus, and resumes its first completed press', async () => {
     const user = userEvent.setup()
     const press = vi.fn()

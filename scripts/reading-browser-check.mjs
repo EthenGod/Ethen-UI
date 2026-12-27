@@ -383,7 +383,10 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
         assert(bounds.left >= 11 && bounds.right >= 11, 'Guide lost its side gutters')
         assert(bounds.overflow <= 1, 'Install command is clipped')
         const body = guide.locator('.modal__body, .dk-dialog-body')
-        const bodyHeight = await body.evaluate(node => node.clientHeight)
+        const { bodyHeight, columnWidth } = await body.evaluate(node => ({
+          bodyHeight: node.clientHeight,
+          columnWidth: node.querySelector(':scope > .eu-scroll-content').getBoundingClientRect().width,
+        }))
         assert(bodyHeight >= size.height / 2, 'Guide chrome leaves less than half the viewport for content')
         if (size.height === 700) {
           const code = guide.locator('pre.eu-suite-code')
@@ -407,6 +410,15 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
         await guide.getByRole('heading', { name: '安装', exact: true }).hover()
         await page.mouse.wheel(0, 1600)
         await expect(footer).toBeInViewport({ ratio: 1 })
+        const rail = guide.locator('.eu-scroll-body > .eu-scrollbar[data-orientation="vertical"]')
+        await rail.hover()
+        await expect(rail).toHaveCSS('opacity', '1')
+        const gap = await rail.evaluate((bar, width) => {
+          const column = bar.parentElement.querySelector(':scope > .eu-scroll-viewport > .eu-scroll-content').getBoundingClientRect()
+          const track = bar.getBoundingClientRect()
+          return { drift: Math.abs(column.width - width), clearance: track.left - column.right }
+        }, columnWidth)
+        assert(gap.drift < .5 && gap.clearance >= -.5, 'Guide rail displaced or covered text')
         await page.keyboard.press('Escape')
         await expect(guide).toHaveCount(0)
         await expect(guideButton).toBeFocused()

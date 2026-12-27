@@ -242,6 +242,16 @@ async function nested(library, mode) {
   assert(Math.abs(geometry.start-inset) < 1 && Math.abs(geometry.end-inset) < 1, 'rail clears rounded ends')
   const win = await page.evaluate(() => scrollY)
   const parentPixel = await body.boundingBox()
+  const column = await body.evaluateHandle(element => {
+    const child = element.querySelector(':scope > .eu-scroll-content')
+    const widths = [child.clientWidth]
+    const observer = new ResizeObserver(() => widths.push(child.clientWidth))
+    observer.observe(child)
+    return () => {
+      observer.disconnect()
+      return widths.concat(child.clientWidth)
+    }
+  })
   await page.mouse.move(parentPixel.x + 14, parentPixel.y + 25)
   await page.mouse.wheel(0, 90)
   await expect.poll(() => body.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
@@ -249,6 +259,13 @@ async function nested(library, mode) {
   await page.keyboard.press('Tab')
   await body.focus()
   await expect.poll(() => opacity(vertical)).toBe(1)
+  const widths = await column.evaluate(end => end())
+  await column.dispose()
+  assert.equal(new Set(widths).size, 1, 'Drawer rail changed the width of its main content')
+  assert(await vertical.evaluate(rail => {
+    const box = rail.getBoundingClientRect()
+    return rail.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+  }), 'Drawer rail is reachable alongside the content')
   const focus = await body.evaluate(el => {
     const cs = getComputedStyle(el)
     const swatch = document.createElement('span')

@@ -27,6 +27,7 @@ export function tableArgs(kind, args = process.argv.slice(2)) {
     bulk: { type: 'boolean', default: false },
     edit: { type: 'boolean', default: false },
     'outer-theme': { type: 'boolean', default: false },
+    'off-page': { type: 'boolean', default: false },
     refresh: { type: 'string', default: 'stable' },
   }
   const { baseline, candidate, count: pairs, values, rest } = comparisonArgs({
@@ -39,6 +40,7 @@ export function tableArgs(kind, args = process.argv.slice(2)) {
   assert(style === undefined || style === 'glass' || style === 'default', 'Choose --style glass or --style default')
   assert(!values.edit || !values.bulk, 'Choose --edit or --bulk')
   assert(!values['outer-theme'] || values.edit, 'Use --outer-theme with --edit')
+  assert(!values['off-page'] || values.edit, 'Use --off-page with --edit')
   if (!motion) assert(['stable', 'rows', 'columns'].includes(values.refresh), 'Choose --refresh stable, rows or columns')
   return { baseline, candidate, pairs, rows: integer(rows, 3, 'Rows'), style, values }
 }

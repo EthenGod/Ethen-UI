@@ -157,7 +157,8 @@ export function useLoadingVisibility(root: HTMLElement | null, reduced: boolean)
       }
       loop.finished.then(release, release)
     }
-    // The first start event discovers a whole newly mounted list in one pass.
+    // Existing loops may have started before the theme mounted. Older
+    // browsers also need a first-event scan for a newly mounted batch.
     const discover = () => {
       for (const loop of root.getAnimations({ subtree: true })) {
         if (!('animationName' in loop)) continue
@@ -171,7 +172,14 @@ export function useLoadingVisibility(root: HTMLElement | null, reduced: boolean)
       const target = targets.get(event.animationName)
       if (!target || !(event.target instanceof win.Element)) return
       const el = event.target
-      if (el.matches(target) && !known.has(el) && el.closest(theme) === root) discover()
+      if (known.has(el) || !el.matches(target) || el.closest(theme) !== root) return
+      // A streamed row can join hundreds of existing, paused loops. Use
+      // the actual CSS animation, including ::after, without asking the
+      // browser to flush and enumerate the entire theme for each insert.
+      const loop = (event as AnimationEvent & { animation?: CSSAnimation | null }).animation
+      if (loop?.animationName === event.animationName && (loop.effect as KeyframeEffect | null)?.target === el) {
+        if (loop.effect?.getTiming().iterations === Infinity) track(el, loop, target)
+      } else discover()
     }
     root.addEventListener('animationstart', start, true)
     if (root.querySelector(parts)) discover()

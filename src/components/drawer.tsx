@@ -2,7 +2,7 @@
 
 import { Drawer as HeroDrawer, type DrawerDialogProps, type DrawerProps } from '@heroui/react/drawer'
 import { useLayoutEffect, useRef, type ComponentProps, type PointerEvent as ReactPointerEvent, type PointerEventHandler } from 'react'
-import { useOverlayInput, withScrollLock } from '../lib/overlay-input.js'
+import { useHeroOverlay, withScrollLock } from '../lib/overlay-input.js'
 import { usePortalReady } from '../lib/portal-host.js'
 
 interface Drag {
@@ -98,9 +98,9 @@ function DrawerDialog({ render, ...props }: DrawerDialogProps) {
 }
 
 function DrawerBackdrop({ ref, children, ...props }: ComponentProps<typeof HeroDrawer.Backdrop>) {
-  const merged = useOverlayInput(ref)
+  const { instance, binding } = useHeroOverlay(ref, props)
   if (!usePortalReady(props.UNSTABLE_portalContainer)) return <></>
-  return <HeroDrawer.Backdrop {...props} ref={merged}>{withScrollLock(children)}</HeroDrawer.Backdrop>
+  return <HeroDrawer.Backdrop key={instance} {...props} {...binding}>{withScrollLock(children)}</HeroDrawer.Backdrop>
 }
 
 function DrawerRoot(props: DrawerProps) { return <HeroDrawer.Root {...props} /> }

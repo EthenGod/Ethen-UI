@@ -8,7 +8,7 @@ import { useCollectionPopover } from './collection-popover.js'
 function ComboBoxPopover(props: ComponentProps<typeof HeroComboBox.Popover>) {
   const state = useContext(ComboBoxStateContext)
   const popup = useCollectionPopover(props, state?.isOpen)
-  return popup ? <HeroComboBox.Popover {...props} {...popup} /> : <></>
+  return popup ? <HeroComboBox.Popover key={popup.instance} {...props} {...popup.binding}>{popup.children}</HeroComboBox.Popover> : <></>
 }
 
 function ComboBoxRoot<T extends object = object, M extends 'single' | 'multiple' = 'single'>(props: ComboBoxProps<T, M>) {

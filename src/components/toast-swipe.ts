@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type PointerEvent, type RefObject } from 'react'
+import { useLayoutEffect, useMemo, useRef, type PointerEvent, type RefObject } from 'react'
 import { useStaticMotion } from '../lib/theme-motion.js'
 import { toastScroll } from './toast-scroll.js'
 
@@ -46,20 +46,32 @@ function releaseSpeed({ samples }: Contact, now: number) {
   return delta / weight * (1 - pause / sampleWindow) ** 2
 }
 
+const returns = /* @__PURE__ */ new WeakMap<HTMLDivElement, Animation>()
+
 // Keep the edge fade attached until the card and its shadow are home.
 function springBack(row: HTMLDivElement) {
   if (!row.dataset.euSwipe) return
   row.dataset.euReturning = row.dataset.euSwipe
   delete row.dataset.euSwipe
   const motion = row.getAnimations?.().find(a => 'transitionProperty' in a && a.transitionProperty === '--eu-toast-offset')
-  const clear = () => row.removeAttribute('data-eu-returning')
-  if (motion) void motion.finished.then(clear, clear)
-  else clear()
+  // A cancelled transition can settle after another return has started.
+  if (!motion) {
+    returns.delete(row)
+    row.removeAttribute('data-eu-returning')
+    return
+  }
+  returns.set(row, motion)
+  const clear = () => {
+    if (returns.get(row) !== motion) return
+    returns.delete(row)
+    row.removeAttribute('data-eu-returning')
+  }
+  void motion.finished.then(clear, clear)
 }
 
 // Base UI handles pause, focus and closing. Keep the gesture local so its
 // threshold follows the card and the release position includes the first move.
-export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement | null>, empty: boolean, expanded: boolean) {
+export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement | null>, empty: boolean, expanded: boolean, container: Element | null | undefined) {
   const reduced = useStaticMotion()
   const contact = useRef<Contact | null>(null)
   const suppressClick = useRef(false)
@@ -69,18 +81,23 @@ export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement |
   useLayoutEffect(() => {
     const node = region.current
     if (!node || empty) return
+    // A rubber-band movement changes the optical plane without firing scroll.
+    const light = glass ? () => node.dispatchEvent(new Event('eu-toast-pull')) : undefined
+    // The live collection includes rows added while the stack is coasting.
+    const shadows = glass ? node.getElementsByClassName('eu-toast-shadow') : null
     const controller = toastScroll(node, reduced, () => {
       refreshEdge.current?.()
-      // A rubber-band movement changes the optical plane without firing scroll.
-      if (glass) node.dispatchEvent(new Event('eu-toast-pull'))
-    })
+      if (!shadows) return
+      const pull = node.style.getPropertyValue('--eu-toast-pull')
+      for (const shadow of shadows) (shadow as HTMLElement).style.setProperty('--eu-toast-pull', pull)
+    }, light)
     scroll.current = controller
     return () => {
       scroll.current = null
       controller.destroy()
       cancel()
     }
-  }, [region, empty, reduced, expanded, glass])
+  }, [region, empty, reduced, expanded, glass, container])
 
   function interrupt() {
     scroll.current?.interrupt()
@@ -89,9 +106,12 @@ export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement |
   function drag(row: HTMLDivElement, offset: number, width: number) {
     // Use unscaled CSS pixels. The same scalar drives travel, strain and
     // the feather on both sides of pointerup, including a caught return.
-    if (!row.dataset.euSwipe) row.style.setProperty('--eu-toast-width', String(Math.max(width, 1)))
-    row.dataset.euSwipe = offset < 0 ? 'left' : 'right'
-    row.toggleAttribute('data-eu-dragging', true)
+    const direction = offset < 0 ? 'left' : 'right'
+    if (!row.dataset.euSwipe) {
+      row.style.setProperty('--eu-toast-width', String(Math.max(width, 1)))
+      row.setAttribute('data-eu-dragging', '')
+    }
+    if (row.dataset.euSwipe !== direction) row.dataset.euSwipe = direction
     row.style.setProperty('--eu-toast-offset', String(offset))
   }
 
@@ -120,6 +140,20 @@ export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement |
     if (row && (!row.isConnected || row.hasAttribute('inert'))) cancel()
   })
 
+  function reset(row: HTMLDivElement) {
+    if (contact.current?.row === row) cancel()
+    // A card can arrive during a stationary hold, with no more move events.
+    const pull = glass && region.current?.style.getPropertyValue('--eu-toast-pull')
+    if (pull) row.querySelector<HTMLElement>('.eu-toast-shadow')?.style.setProperty('--eu-toast-pull', pull)
+    if (!row.dataset.euSwipe && !row.dataset.euReturning) return
+    returns.delete(row)
+    row.removeAttribute('data-eu-swipe')
+    row.removeAttribute('data-eu-returning')
+    for (const property of ['width', 'duration', 'launch', 'exit-height']) {
+      row.style.removeProperty('--eu-toast-' + property)
+    }
+  }
+
   function begin(event: Press) {
     if (event.isPrimary === false) return cancel()
     if (event.button !== 0 || contact.current?.row.isConnected) return
@@ -129,6 +163,8 @@ export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement |
     const width = row.offsetWidth
     // Freeze a return at its painted position, not at the destination.
     const carry = row.dataset.euReturning ? parseFloat(getComputedStyle(row).translate) || 0 : 0
+    const pan = scroll.current?.begin()
+    returns.delete(row)
     row.removeAttribute('data-eu-returning')
     if (carry) {
       suppressClick.current = true
@@ -136,8 +172,7 @@ export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement |
     }
     row.setAttribute('data-eu-pressed', '')
     const start: Contact = {
-      row, id: event.pointerId, x: event.clientX, y: event.clientY, width, carry,
-      pan: scroll.current?.begin(),
+      row, id: event.pointerId, x: event.clientX, y: event.clientY, width, carry, pan,
       samples: [{ position: event.clientX, at: event.timeStamp }],
       cleanup() {
         row.ownerDocument.defaultView?.removeEventListener('blur', cancel)
@@ -185,6 +220,8 @@ export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement |
     }
     const dx = event.clientX - start.x
     const offset = start.carry + dx
+    // Fast taps can reach pointerup with no intervening pointermove event.
+    if (!start.axis && Math.hypot(dx, event.clientY - start.y) >= 6) suppressClick.current = true
     sample(start, event)
     const velocity = releaseSpeed(start, event.timeStamp)
     if (start.axis === 'y') {
@@ -204,10 +241,12 @@ export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement |
       const duration = Math.round(Math.max(200, Math.min(345, 220 + remaining * .46 - Math.max(0, speed) * 75)))
       // Match the first slope of the exit curve to the pointer's release speed.
       const launch = Math.min(.82, Math.max(.05, .28 * duration * speed / remaining))
+      // Read the unscaled height before writing any of the exit properties.
+      const height = start.row.offsetHeight
+      if (!start.row.dataset.euSwipe) start.row.style.setProperty('--eu-toast-width', String(Math.max(1, start.width)))
       start.row.style.setProperty('--eu-toast-duration', duration + 'ms')
       start.row.style.setProperty('--eu-toast-launch', String(launch))
-      // Layout height excludes the hover/press scale and includes wrapped actions.
-      start.row.style.setProperty('--eu-toast-exit-height', start.row.offsetHeight + 'px')
+      start.row.style.setProperty('--eu-toast-exit-height', height + 'px')
       start.row.dataset.euSwipe = offset < 0 ? 'left' : 'right'
       suppressClick.current = true
     }
@@ -215,5 +254,6 @@ export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement |
     return dismiss
   }
 
-  return { begin, move, finish, suppressClick, cancel, interrupt, refreshEdge }
+  // Each handler reads the current contact and scroll controller from refs.
+  return useMemo(() => ({ begin, move, finish, suppressClick, cancel, interrupt, refreshEdge, reset }), [glass, region])
 }

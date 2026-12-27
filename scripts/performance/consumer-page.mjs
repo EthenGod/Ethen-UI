@@ -48,9 +48,9 @@ export const tableOptions = { colorScheme: 'dark', viewport: { width: 1221, heig
 export const bundleTable = dir => bundleConsumer(dir, 'scripts/performance/table-fixture.tsx')
 
 export async function mountTable(page, files, style, rows, {
-  refresh = 'stable', edit = false, outerTheme = false,
+  refresh = 'stable', edit = false, outerTheme = false, offPage = 0,
 } = {}) {
-  await mountConsumer(page, files, style, { rows, refresh, edit, outerTheme })
+  await mountConsumer(page, files, style, { rows, refresh, edit, outerTheme, offPage })
   await expect(page.locator('tbody tr')).toHaveCount(+rows)
   await page.evaluate(() => document.fonts.ready)
 }

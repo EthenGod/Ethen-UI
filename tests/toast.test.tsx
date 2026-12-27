@@ -1,4 +1,5 @@
 import { act, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider'
 import userEvent from '@testing-library/user-event'
 import { type ReactNode, useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -49,6 +50,22 @@ for (const glass of [false, true]) describe(glass ? 'glass toasts' : 'default to
     expect(undo).toHaveBeenCalledOnce()
   })
 
+  it('keeps omitted fields but removes an expired action and description on explicit clear', () => {
+    const { api } = setup()
+    const onClose = vi.fn()
+    act(() => { api.add({ id: 'favorite', title: '已收藏', description: '山野',
+      action: { label: '撤销', onPress: vi.fn() }, onClose }) })
+    const row = screen.getByRole('dialog', { name: '已收藏' })
+    act(() => api.update('favorite', { title: '已同步' }))
+    expect(within(row).getByRole('button', { name: '撤销' })).toBeInTheDocument()
+    expect(row).toHaveAccessibleDescription('山野')
+    act(() => api.update('favorite', { action: undefined, description: undefined }))
+    expect(screen.getByRole('dialog', { name: '已同步' })).toBe(row)
+    expect(within(row).queryByRole('button', { name: '撤销' })).not.toBeInTheDocument()
+    expect(row).not.toHaveAccessibleDescription()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
   it('keeps two outlines, locks the drag axis and settles a horizontal drag', async () => {
     const { api } = setup()
     const onClose = vi.fn()
@@ -93,6 +110,58 @@ for (const glass of [false, true]) describe(glass ? 'glass toasts' : 'default to
     expect(stack.querySelectorAll('[data-folded=hidden]')).toHaveLength(1)
   })
 
+  it('does not transfer a departing swipe to a synchronously replaced notification', () => {
+    const { api } = setup()
+    const onClose = vi.fn(() => api.add({ id: 'sync', title: '重试' }))
+    act(() => {
+      api.add({ title: '前一条' })
+      api.add({ id: 'sync', title: '同步', onClose })
+    })
+    const row = screen.getByRole('dialog', { name: '同步' })
+    Object.defineProperty(row, 'offsetWidth', { value: 368 })
+    const point = (clientX: number, clientY = 160) => ({ clientX, clientY, pointerId: 1, isPrimary: true, button: 0 })
+    // A fast vertical release may arrive before any move. Its compatibility
+    // click must not open the stack or dismiss a message.
+    fireEvent.pointerDown(row, point(120))
+    fireEvent.pointerUp(row, point(120, 90))
+    fireEvent.click(row)
+    expect(screen.getByRole('region')).not.toHaveAttribute('data-eu-open')
+    expect(onClose).not.toHaveBeenCalled()
+    fireEvent.pointerDown(row, point(170))
+    fireEvent.pointerMove(row, point(50))
+    fireEvent.pointerUp(row, point(50))
+    expect(onClose).toHaveBeenCalledOnce()
+    const replacement = screen.getByRole('dialog', { name: '重试' })
+    expect(replacement).not.toHaveAttribute('data-eu-swipe')
+    expect(replacement).not.toHaveAttribute('data-eu-returning')
+    expect(replacement.style.getPropertyValue('--eu-toast-exit-height')).toBe('')
+    fireEvent.pointerDown(replacement, point(170))
+    fireEvent.pointerMove(replacement, point(190))
+    expect(replacement).toHaveAttribute('data-eu-swipe', 'right')
+    fireEvent.pointerCancel(replacement, point(190))
+  })
+
+  it('keeps the new feather when an interrupted return finishes late', async () => {
+    const { api } = setup()
+    act(() => { api.add({ title: '折返' }) })
+    const row = screen.getByRole('dialog', { name: '折返' })
+    const done: Array<() => void> = []
+    Object.defineProperty(row, 'getAnimations', { value: () => [{
+      transitionProperty: '--eu-toast-offset',
+      finished: new Promise<void>(resolve => done.push(resolve)),
+    }] })
+    const point = (clientX: number) => ({ clientX, pointerId: 1, isPrimary: true, button: 0 })
+    for (const x of [85, 115]) {
+      fireEvent.pointerDown(row, point(100))
+      fireEvent.pointerMove(row, point(x))
+      fireEvent.pointerUp(row, point(x))
+    }
+    await act(async () => { done[0]() })
+    expect(row).toHaveAttribute('data-eu-returning', 'right')
+    await act(async () => { done[1]() })
+    expect(row).not.toHaveAttribute('data-eu-returning')
+  })
+
   it('immediately pans both ends, resists extra travel and returns to the same boundary', () => {
     const { api } = setup()
     act(() => { api.add({ title: '一' }); api.add({ title: '二' }) })
@@ -130,6 +199,135 @@ for (const glass of [false, true]) describe(glass ? 'glass toasts' : 'default to
         expect(region).toHaveAttribute('data-eu-open')
       }
     } finally { vi.useRealTimers() }
+  })
+
+  it('allows keyboard folding only from the advertised front card', () => {
+    const { api } = setup()
+    act(() => { api.add({ title: '后排' }); api.add({ title: '前排' }) })
+    const region = screen.getByRole('region')
+    fireEvent.click(screen.getByText('前排'))
+    const older = screen.getByRole('dialog', { name: '后排' })
+    act(() => older.focus())
+    for (const key of ['Enter', ' ']) {
+      fireEvent.keyDown(older, { key })
+      expect(region).toHaveAttribute('data-eu-open')
+      expect(older).toHaveFocus()
+    }
+    fireEvent.keyDown(older, { key: 'Escape' })
+    expect(region).not.toHaveAttribute('data-eu-open')
+    expect(screen.getByRole('dialog', { name: '前排' })).toHaveFocus()
+  })
+
+  it('rebinds wheel and outside presses when the portal host changes', () => {
+    const a = document.createElement('div'), b = document.createElement('div')
+    document.body.append(a, b)
+    let api!: ToastApi
+    function Trigger() { api = useMessages(); return null }
+    const Provider = glass ? GlassToastProvider : ToastProvider
+    const queue = (target: HTMLDivElement) => <UNSAFE_PortalProvider getContainer={() => target}>
+      <Provider timeout={0}><Trigger /></Provider>
+    </UNSAFE_PortalProvider>
+    const view = render(queue(a))
+    try {
+      act(() => { api.add({ title: '后排' }); api.add({ title: '前排' }) })
+      fireEvent.click(within(a).getByText('前排'))
+      view.rerender(queue(b))
+      const region = within(b).getByRole('region')
+      expect(a.querySelector('.eu-toast-region')).toBeNull()
+      expect(fireEvent.wheel(region, { deltaY: 90 })).toBe(false)
+      fireEvent.pointerDown(region)
+      expect(region).toHaveAttribute('data-eu-open')
+      fireEvent.pointerDown(a)
+      expect(region).not.toHaveAttribute('data-eu-open')
+    } finally { view.unmount(); a.remove(); b.remove() }
+  })
+
+  it('clears the final shadow offset on collapse before the next animation frame', () => {
+    const { api } = setup()
+    act(() => { api.add({ title: '后排' }); api.add({ title: '前排' }) })
+    const region = screen.getByRole('region'), row = screen.getByText('前排')
+    fireEvent.click(row)
+    const shadow = region.querySelector<HTMLElement>('.eu-toast-shadow')!
+    const point = (clientY: number) => ({ clientY, pointerType: 'touch', pointerId: 1, isPrimary: true, button: 0 })
+    vi.useFakeTimers()
+    try {
+      fireEvent.pointerDown(row, point(200))
+      fireEvent.pointerMove(row, point(150))
+      act(() => vi.advanceTimersByTime(20))
+      if (glass) expect(shadow.style.getPropertyValue('--eu-toast-pull')).not.toBe('')
+      fireEvent.pointerMove(row, point(200))
+      expect(region.style.getPropertyValue('--eu-toast-pull')).toBe('')
+      fireEvent.pointerDown(document.body)
+      expect(region).not.toHaveAttribute('data-eu-open')
+      expect(shadow.style.getPropertyValue('--eu-toast-pull')).toBe('')
+    } finally { vi.useRealTimers() }
+  })
+
+  it('tracks every pull, shares range reads within a frame and rechecks after resize', () => {
+    const { api } = setup()
+    act(() => { api.add({ title: '第一条' }); api.add({ title: '前排' }) })
+    const region = screen.getByRole('region'), row = screen.getByText('前排')
+    fireEvent.click(row)
+    const height = vi.fn(() => 480)
+    Object.defineProperties(region, { scrollHeight: { get: height }, clientHeight: { value: 400 } })
+    const point = (clientY: number) => ({ clientY, pointerType: 'touch', pointerId: 1, isPrimary: true, button: 0 })
+    vi.useFakeTimers()
+    try {
+      fireEvent.pointerDown(row, point(200))
+      let previous = 0
+      for (let y = 180; y > 100; y -= 5) {
+        fireEvent.pointerMove(row, point(y))
+        const pull = parseFloat(region.style.getPropertyValue('--eu-toast-pull'))
+        expect(pull).toBeLessThan(previous)
+        previous = pull
+      }
+      expect(height).toHaveBeenCalledOnce()
+      act(() => vi.advanceTimersByTime(20))
+      const shadowPulls = () => Array.from(region.querySelectorAll<HTMLElement>('.eu-toast-shadow'),
+        shadow => shadow.style.getPropertyValue('--eu-toast-pull'))
+      const expected = glass ? region.style.getPropertyValue('--eu-toast-pull') : ''
+      expect(shadowPulls()).toEqual([expected, expected])
+      act(() => { api.add({ title: '按住时新增' }) })
+      expect(shadowPulls()).toEqual([expected, expected, expected])
+      height.mockReturnValue(720)
+      fireEvent.pointerMove(row, point(350))
+      expect(region.scrollTop).toBe(-150)
+      expect(region.style.getPropertyValue('--eu-toast-pull')).toBe('')
+      fireEvent.pointerCancel(row, point(350))
+      expect(shadowPulls()).toEqual(['', '', ''])
+    } finally { vi.useRealTimers() }
+  })
+
+  it('keeps the edge mask and row observers through updates and only observes new rows', async () => {
+    const { api } = setup()
+    const observe = vi.spyOn(ResizeObserver.prototype, 'observe')
+    const unobserve = vi.spyOn(ResizeObserver.prototype, 'unobserve')
+    act(() => {
+      for (let i = 0; i < 3; i++) api.add({ id: String(i), title: '第' + i + '条' })
+    })
+    const region = screen.getByRole('region')
+    fireEvent.click(screen.getByText('第2条'))
+    const rows = Array.from(region.querySelectorAll<HTMLElement>('.eu-toast'))
+    Object.defineProperties(region, { scrollHeight: { value: 800 }, clientHeight: { value: 400 } })
+    vi.spyOn(region.parentElement!, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 64, 400, 400))
+    rows.forEach((row, i) => vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 115 - i * 60, 368, 52)))
+    fireEvent.scroll(region)
+    const mask = () => rows[1].style.getPropertyValue('--eu-toast-veil')
+    expect(mask()).toBe('linear-gradient(transparent 9px, black 33px)')
+    observe.mockClear()
+    act(() => api.update('1', { title: '已更新' }))
+    expect(screen.getByRole('dialog', { name: '已更新' })).toBe(rows[1])
+    expect(mask()).toBe('linear-gradient(transparent 9px, black 33px)')
+    const watched = () => observe.mock.calls.filter(([el]) => el.matches('.eu-toast,.eu-toast-region'))
+    expect(watched()).toHaveLength(0)
+    act(() => { api.add({ id: 'new', title: '新增' }) })
+    const added = screen.getByRole('dialog', { name: '新增' })
+    expect(watched()).toEqual([[added]])
+    act(() => api.close('new'))
+    await waitFor(() => expect(unobserve).toHaveBeenCalledWith(added))
+    region.scrollTop = -400
+    fireEvent.scroll(region)
+    expect(mask()).toBe('')
   })
 
   it('hands a fling to the spring and leaves interior wheel travel and zoom native', () => {
@@ -368,6 +566,32 @@ for (const glass of [false, true]) describe(glass ? 'glass toasts' : 'default to
       fireEvent.mouseOver(front)
       expect(records).toHaveLength(0)
       expect(stack.querySelectorAll('.eu-toast')).toHaveLength(14)
+    } finally { vi.useRealTimers() }
+  })
+
+  it('retains the oldest history deadline across appends and wakes after a long delay', () => {
+    const useHistory = glass ? useGlassToastHistory : useToastHistory
+    let api!: ToastApi, records!: ReturnType<typeof useHistory>
+    function Log() {
+      api = useMessages()
+      records = useHistory()
+      return null
+    }
+    vi.useFakeTimers()
+    try {
+      const duration = 2_147_483_647 + 1000
+      render(<Queue glass={glass} historyDuration={duration}><Log /></Queue>)
+      act(() => { api.add({ title: '旧消息' }) })
+      const listen = vi.spyOn(document, 'addEventListener')
+      act(() => vi.advanceTimersByTime(500))
+      act(() => { api.add({ title: '新消息' }) })
+      expect(listen.mock.calls.filter(([type]) => type === 'visibilitychange')).toHaveLength(0)
+      act(() => vi.advanceTimersByTime(duration - 501))
+      expect(records).toHaveLength(2)
+      act(() => vi.advanceTimersByTime(1))
+      expect(records.map(item => item.title)).toEqual(['新消息'])
+      act(() => vi.advanceTimersByTime(500))
+      expect(records).toHaveLength(0)
     } finally { vi.useRealTimers() }
   })
 

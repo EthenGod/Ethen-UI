@@ -65,14 +65,18 @@ function SelectPreview() {
   return <div className="eu-show-foundation eu-show-select-demo"><SelectField label="强调色" items={paletteOptions} value={value} onValueChange={setValue} /><div className={'eu-show-palette-sample eu-show-palette-' + value} aria-hidden="true"><span /><span /><span /><span /></div></div>
 }
 
+function NoteInput(props: ReturnType<typeof useNoteOptions>['props']) {
+  const [note, setNote] = useState('午后退潮，浅滩露出一条白色的沙脊。')
+  return <TextField value={note} onChange={setNote}>
+    <Label>照片说明</Label>
+    <TextArea {...props} characterLimit={80} rows={3} placeholder="写下拍摄时的故事" />
+  </TextField>
+}
+
 function NotesPreview() {
   const options = useNoteOptions()
-  const [note, setNote] = useState('午后退潮，浅滩露出一条白色的沙脊。')
   return <div className="eu-example-note">
-    <TextField value={note} onChange={setNote}>
-      <Label>照片说明</Label>
-      <TextArea {...options.props} characterLimit={80} rows={3} placeholder="写下拍摄时的故事" />
-    </TextField>
+    <NoteInput {...options.props} />
     <Checkbox defaultSelected>
       <Checkbox.Content>
         <Label>分享时附上说明</Label>

@@ -12,6 +12,32 @@ const engines = { chromium, firefox, webkit }
 assert(Object.hasOwn(engines, engine), 'Use chromium, firefox or webkit')
 const versions = { baseline: await bundleTable(baseline), candidate: await bundleTable(candidate) }
 const rows = 200
+
+// Pause two opposing rows at the crossing. The later DOM row is entirely
+// transparent but used to catch the click intended for the visible one.
+async function checkCrossing(browser, style) {
+  const page = await browser.newPage(tableOptions)
+  try {
+    await mountTable(page, versions.candidate, style, 2)
+    const point = await page.locator('table').evaluate(async table => {
+      table.querySelector('th[aria-sort] button').click()
+      await new Promise(resolve => queueMicrotask(resolve))
+      const [visible, hidden] = table.tBodies[0].rows
+      for (const move of [...visible.getAnimations(), ...hidden.getAnimations()]) {
+        move.pause()
+        move.currentTime = 110
+      }
+      const box = visible.querySelector('input').getBoundingClientRect()
+      return { x: box.left + box.width / 2, y: box.top + box.height / 2,
+        visible: Number(getComputedStyle(visible).opacity), hidden: Number(getComputedStyle(hidden).opacity) }
+    })
+    assert(point.visible > .98 && point.hidden < .02, 'Did not sample the crossing')
+    await page.mouse.click(point.x, point.y)
+    await expect(page.getByLabel('选择影集 1')).toBeChecked()
+    await expect(page.getByLabel('选择影集 0')).not.toBeChecked()
+  } finally { await page.close() }
+}
+
 async function measure(browser, files, style) {
   const page = await browser.newPage({ ...tableOptions, viewport: { width: 920, height: 720 } })
   const errors = []
@@ -20,6 +46,9 @@ async function measure(browser, files, style) {
     await mountTable(page, files, style, rows)
     const header = page.locator('thead input')
     await header.focus()
+    // Let content-visibility resolve the initial checkbox window before
+    // counting. Otherwise a late first paint can suppress the first sweep.
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
     await page.evaluate(() => {
       const body = document.querySelector('tbody')
       // Asking a skipped checkbox for its animations can itself make the
@@ -63,6 +92,7 @@ const browser = await engines[engine].launch(engine === 'chromium'
   ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {})
 try {
   const samples = []
+  for (const style of ['default', 'glass']) await checkCrossing(browser, style)
   for (let pair = 0; pair < count; pair++) for (const style of ['default', 'glass']) {
     const sample = { pair, style }
     const sides = Object.entries(versions)
@@ -73,7 +103,8 @@ try {
     for (const [i, after] of sample.candidate.entries()) {
       const before = sample.baseline[i]
       assert(after.farRows > 0 && after.farRows === before.farRows, 'Distant row coverage changed')
-      assert(after.nearby > 0 && after.nearby === before.nearby, 'Nearby check motion changed')
+      assert(after.nearby > 0 && after.nearby === before.nearby,
+        'Nearby check motion changed: ' + JSON.stringify({ engine, pair, style, i, before, after }))
       assert.equal(after.distant, 0, 'Distant checks should settle immediately')
     }
   }

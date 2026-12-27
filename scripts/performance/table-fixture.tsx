@@ -14,7 +14,9 @@ type Row = typeof rows[number]
 const key = (row: Row) => row.id
 const label = (row: Row) => row.name
 const disabled = (row: Row) => row.id === '2'
+const otherPages = Array.from({ length: Number(params.get('offPage')) }, (_, i) => 'remote-' + i)
 const stats = {
+  keptOffPage: 0,
   renders: 0, comparisons: 0, changes: 0, draft: '',
   durations: [] as number[], selectionDurations: [] as number[],
 }
@@ -28,7 +30,7 @@ const makeColumns = (): DataColumn<Row>[] => [
 ]
 const columns = makeColumns()
 function Albums({ draft }: { draft?: string }) {
-  const [selected, setSelected] = useState<string[]>(draft === undefined ? [] : ['0'])
+  const [selected, setSelected] = useState<string[]>(() => draft === undefined ? [] : ['0', ...otherPages])
   const start = useRef<number | null>(null)
   useLayoutEffect(() => {
     if (start.current === null) return
@@ -43,6 +45,8 @@ function Albums({ draft }: { draft?: string }) {
     getRowKey={key} getRowLabel={label} isRowDisabled={disabled} selectedKeys={selected}
     onSelectionChange={keys => {
       stats.changes++
+      if (otherPages.length) stats.keptOffPage = keys.length === otherPages.length &&
+        keys.every((key, i) => key === otherPages[i]) ? keys.length : -1
       stats.draft = draft ?? ''
       start.current = performance.now()
       setSelected(keys)

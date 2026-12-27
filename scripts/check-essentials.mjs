@@ -2,6 +2,26 @@ import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 import { settledFrame } from './design-screenshot.mjs'
 
+// During a tab change the outgoing panel may still be mounted. Compare
+// only siblings within the active list, including on the first screen.
+export async function checkGlassRows(settings, panel) {
+  for (const [list, gap] of [
+    [settings.locator('.eu-lg-settings'), '8px'],
+    [panel.locator('.eu-show-tab-files'), '18px'],
+  ]) {
+    await expect(list).toHaveCSS('row-gap', gap)
+    assert(await list.evaluate(el => {
+      const items = [...el.children]
+      return items.length >= 2 && items.every((item, i) => {
+        const style = getComputedStyle(item)
+        return style.borderTopWidth === '0px' && style.borderBottomWidth === '0px' &&
+          getComputedStyle(item, '::before').content === 'none' &&
+          (!i || item.getBoundingClientRect().top > items[i - 1].getBoundingClientRect().bottom)
+      })
+    }), 'Expected spaced, divider-free glass rows in ' + list)
+  }
+}
+
 // Exercise the public gallery, including the shared portal when both stylesheets load.
 export async function checkEssentials(browser, base, skin, touch = false) {
   const glass = skin === 'glass'
@@ -75,6 +95,49 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     })
     assert.deepEqual(wrap.slice(0, 3), [!touch && wrap[3], 4, 4])
     await expect(card('notes').locator('.eu-textarea-flow')).toHaveCount(0)
+    if (!touch && wrap[3]) {
+      // A widening field can give the outgoing line to a new paragraph.
+      // Freeze the handoff before the incoming fragment is removed.
+      await field.fill('甲'.repeat(15) + '\n乙乙乙')
+      const placement = await field.evaluate(async node => {
+        const paint = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+        const frame = node.parentElement
+        node.setSelectionRange(0, 0)
+        node.scrollTop = 0
+        frame.style.scale = '1.6'
+        node.style.width = '225px'
+        await paint()
+        for (const move of frame.getAnimations({ subtree: true })) if (move.id.startsWith('eu-responsive-text')) move.finish()
+        await paint()
+        const observer = new MutationObserver(() => {
+          for (const move of frame.getAnimations({ subtree: true })) {
+            if (!move.id.startsWith('eu-responsive-text')) continue
+            move.pause()
+            move.currentTime = move.id.endsWith('-out') ? 0 : move.effect.getComputedTiming().endTime
+          }
+        })
+        observer.observe(frame, { subtree: true, childList: true })
+        node.style.width = '255px'
+        await paint()
+        observer.disconnect()
+        const [caption, next] = frame.querySelectorAll('.eu-textarea-flow > span > span')
+        const entering = caption.querySelector('.eu-reflow-in')
+        const source = caption.querySelector('.eu-reflow-text').firstChild
+        const range = document.createRange()
+        range.setStart(source, source.length - entering.dataset.copy.length)
+        range.setEnd(source, source.length)
+        const ink = entering.getBoundingClientRect(), target = range.getBoundingClientRect()
+        const overlap = Array.from(caption.querySelectorAll('.eu-reflow-out')).some(copy =>
+          copy.getBoundingClientRect().bottom > next.getBoundingClientRect().top + 1)
+        for (const move of frame.getAnimations({ subtree: true })) if (move.id.startsWith('eu-responsive-text')) move.finish()
+        frame.style.removeProperty('scale')
+        node.style.removeProperty('width')
+        return { overlap, drift: Math.max(Math.abs(ink.x - target.x), Math.abs(ink.width - target.width)) }
+      })
+      assert(!placement.overlap && placement.drift < 2, JSON.stringify(placement))
+      await field.fill('午后退潮，浅滩露出一条白色的沙脊。')
+      await field.blur()
+    }
     if (!touch) {
       await page.mouse.move(2, 2)
       await expect(grip).toHaveCSS('opacity', '0')
@@ -190,6 +253,18 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     const long = await field.evaluate(async node => {
       const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       const range = () => node.scrollHeight - node.clientHeight
+      // Find a wrapping boundary in the actual font. Both boxes report
+      // the same integral clientWidth despite having different line counts.
+      let pair
+      for (let mid = 164; mid <= 210 && !pair; mid++) {
+        node.style.width = (mid - .375) + 'px'
+        const narrow = range(), client = node.clientWidth
+        node.style.width = (mid + .375) + 'px'
+        if (client === node.clientWidth && narrow > range()) pair = [mid - .375, mid + .375]
+      }
+      node.style.width = ''
+      await frame()
+      if (!pair) throw new Error('No subpixel line break in the long note')
       let snapshots = 0, fragments = 0, error = 0
       const watch = new MutationObserver(() => {
         const frame = node.parentElement
@@ -201,7 +276,7 @@ export async function checkEssentials(browser, base, skin, touch = false) {
         node.scrollTop = Math.round(range() * place)
         await frame()
         const fraction = node.scrollTop / range()
-        for (const w of [160, 195, 173, 0]) {
+        for (const w of [160, 195, 173, ...pair, 0]) {
           node.style.width = w ? w + 'px' : ''
           await frame()
           error = Math.max(error, Math.abs(fraction * range() - node.scrollTop))
@@ -355,19 +430,7 @@ export async function checkEssentials(browser, base, skin, touch = false) {
         return el.isConnected && el.matches('.dk-glass-surface') && getComputedStyle(el).pointerEvents === 'none' &&
           Math.abs(a.width - b.width) < 1 && Math.abs(a.x - b.x) < 1 && a.y >= b.bottom
       }))
-      // The exiting list can still be mounted. Read each active list as
-      // one element so its row spacing only compares siblings.
-      for (const list of [card('switch').locator('.eu-lg-settings'), panel.locator('.eu-show-tab-files')]) {
-        assert(await list.evaluate(el => {
-          const items = [...el.children]
-          return items.length >= 2 && items.every((item, i) => {
-            const style = getComputedStyle(item)
-            return style.borderTopWidth === '0px' && style.borderBottomWidth === '0px' &&
-              getComputedStyle(item, '::before').content === 'none' &&
-              (!i || item.getBoundingClientRect().top > items[i - 1].getBoundingClientRect().bottom)
-          })
-        }), 'Expected spaced, divider-free glass rows in ' + list)
-      }
+      await checkGlassRows(card('switch'), panel)
       const trigger = button(card('popover'), '编辑说明')
       const editor = page.getByRole('dialog', { name: '编辑照片说明' })
       const input = editor.getByRole('textbox', { name: '照片说明' })

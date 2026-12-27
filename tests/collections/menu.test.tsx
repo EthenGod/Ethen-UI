@@ -174,6 +174,9 @@ for (const [name, Menu, Trigger, Context] of [
     items[0].icon = null
     view.rerender(menu('新文件', current))
     expect(edit.querySelector('.eu-command-content > [aria-hidden=true]')).toBeNull()
+    items.pop()
+    view.rerender(menu('新文件', current))
+    expect(screen.getAllByRole('menuitem')).toEqual([save])
     expect(save).toHaveFocus()
     await user.keyboard('{Enter}')
     expect(old).not.toHaveBeenCalled()

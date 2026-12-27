@@ -435,7 +435,7 @@ export function GlassDialog({ trigger, title, description, children, actions, va
   const descriptionId = useId()
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen ?? false)
   const isOpen = open ?? uncontrolledOpen
-  const { onEnter, onExit } = useGlassOverlayAnimations(isOpen)
+  const { instance, onEnter, onExit } = useGlassOverlayAnimations(isOpen)
   const changeOpen = (next: boolean) => {
     if (open === undefined) setUncontrolledOpen(next)
     onOpenChange?.(next)
@@ -443,7 +443,7 @@ export function GlassDialog({ trigger, title, description, children, actions, va
   const hasTrigger = trigger != null
   const dialogRef = useDialogEntryEscape(() => changeOpen(false))
   const overlayRef = useOverlayInput<HTMLDivElement>()
-  const overlay = usePortalReady(portalContainer) && <ModalOverlay ref={overlayRef} className="eu-glass-overlay" isDismissable={isDismissable}
+  const overlay = usePortalReady(portalContainer) && <ModalOverlay key={instance} ref={overlayRef} className="eu-glass-overlay" isDismissable={isDismissable}
     onMouseDown={isDismissable ? undefined : keepDialogFocus} onEnter={onEnter} onExit={onExit}
     UNSTABLE_portalContainer={portalContainer ?? undefined}
     {...(!hasTrigger ? { isOpen, onOpenChange: changeOpen } : {})}>

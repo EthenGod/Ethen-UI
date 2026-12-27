@@ -31,6 +31,25 @@ it('keeps row washes near the viewport and clears bulk hints on interruption and
   expect(far).not.toHaveAttribute('data-bulk-offscreen')
 })
 
+it('measures the overscan window without reading both distant tails', () => {
+  const data = Array.from({ length: 256 }, (_, index) => String(index))
+  const key = (id: string) => id
+  const { container } = render(<DataTable label="文件" rows={data} getRowKey={key} getRowLabel={key}
+    columns={[{ id: 'name', label: '名称', render: key }]} />)
+  const body = container.querySelector('tbody')!
+  const height = window.innerHeight
+  const box = (index: number) => new DOMRect(-100, (index - 128) * height / 4, 1000, height / 4)
+  vi.spyOn(body, 'getBoundingClientRect').mockReturnValue(box(0))
+  const reads = Array.from(body.rows, (row, i) => vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(box(i)))
+  fireEvent.click(container.querySelector('thead input')!)
+  expect(reads.reduce((count, read) => count + read.mock.calls.length, 0)).toBeLessThan(40)
+  for (const [i, row] of Array.from(body.rows).entries()) {
+    const { top, bottom } = box(i)
+    expect(row.hasAttribute('data-bulk-offscreen')).toBe(bottom < -2 * height || top > 3 * height)
+    expect(row.querySelector('input')).toBeChecked()
+  }
+})
+
 it('recognizes unchanged bulk layouts on a controlled refresh and leaves every row animated after layout changes', () => {
   const rows = Array.from({ length: 80 }, (_, i) => String(i))
   const key = (name: string) => name
@@ -129,6 +148,15 @@ it('continues from the painted row when a refresh changes its destination during
   rerender(table('descending', 3))
   expect(body.rows[0]).toBe(row)
   expect(paths).toHaveLength(2)
-  expect(paths[1][0]).toEqual({ transform: 'translateY(15px)', opacity: .7 })
-  expect(paths[1].at(-1)).toEqual({ transform: 'translateY(0px)', opacity: 1 })
+  expect(paths[1][0]).toEqual({ transform: 'translateY(15px)', opacity: .7, pointerEvents: 'inherit' })
+  expect(paths[1].some(frame => frame.pointerEvents === 'none')).toBe(true)
+  expect(paths[1].at(-1)).toEqual({ transform: 'translateY(0px)', opacity: 1, pointerEvents: 'inherit' })
+  const bounds = vi.spyOn(body, 'getBoundingClientRect')
+  offset = 8
+  rerender(<DataTable label="文件" rows={[{ id: 'next', value: 1 }]} getRowKey={key}
+    columns={[{ id: 'value', label: '大小', render: key, compare: (a, b) => a.value - b.value }]}
+    sort={{ column: 'value', direction: 'descending' }} />)
+  expect(offset).toBe(0)
+  expect(bounds).not.toHaveBeenCalled()
+  expect(body.rows[0]).toHaveTextContent('next')
 })

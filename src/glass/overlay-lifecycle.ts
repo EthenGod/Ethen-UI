@@ -1,7 +1,8 @@
 'use client'
 
-import { useCallback, useLayoutEffect, useRef } from 'react'
+import { useCallback, useLayoutEffect, useReducer, useRef } from 'react'
 import { focusWithoutScrolling } from '@react-aria/utils'
+import { followReplacements, surfaceAnimations } from '../lib/overlay-exit.js'
 
 const milliseconds = (value: string) => {
   const amount = Number.parseFloat(value) || 0
@@ -48,6 +49,7 @@ function recoverEnteredDialogFocus(overlay: HTMLElement) {
  * native-animation check as HeroUI's overlay hold, without fading the lens.
  */
 export function useGlassOverlayAnimations(isOpen: boolean) {
+  const [instance, recover] = useReducer((id: number) => id + 1, 0)
   const pending = useRef<{ entering: boolean; finish: () => void } | undefined>(undefined)
   useLayoutEffect(() => {
     if (pending.current && pending.current.entering !== isOpen) pending.current.finish()
@@ -61,10 +63,8 @@ export function useGlassOverlayAnimations(isOpen: boolean) {
     // Only the two exit surfaces matter. Controls inside the dialog can have
     // unrelated, ongoing animations and must not keep a dismissed modal alive.
     const targets = Array.from(overlay.children).filter((node): node is HTMLElement =>
-      node instanceof HTMLElement && node.matches('.eu-glass-shade, .dk-dialog'))
-    const animations = () => targets.flatMap(node => typeof node.getAnimations === 'function'
-      ? node.getAnimations().filter(animation => animation.pending || animation.playState === 'running'
-        || String(animation.playState) === 'pending') : [])
+      node instanceof win.HTMLElement && node.matches('.eu-glass-shade, .dk-dialog'))
+    const animations = () => targets.flatMap(node => surfaceAnimations(node, true))
     const current = animations()
     // Native animations expose their own finished promises; only read CSS
     // timing lists when the browser has not exposed an animation yet.
@@ -79,22 +79,30 @@ export function useGlassOverlayAnimations(isOpen: boolean) {
       let settled = false
       let frame: number | undefined
       let timeout: number | undefined
-      const finish = () => {
-        if (settled) return
-        settled = true
+      const stopFallback = () => {
+        if (timeout === undefined) return
         if (frame !== undefined) win.cancelAnimationFrame(frame)
-        if (timeout !== undefined) win.clearTimeout(timeout)
+        win.clearTimeout(timeout)
+        timeout = undefined
         overlay.removeEventListener('animationend', onAnimationDone)
         overlay.removeEventListener('animationcancel', onAnimationDone)
         overlay.removeEventListener('transitionend', onAnimationDone)
         overlay.removeEventListener('transitioncancel', onAnimationDone)
+      }
+      const finish = () => {
+        if (settled) return
+        settled = true
+        stopFallback()
         if (pending.current?.finish === finish) pending.current = undefined
         resolve()
       }
-      const waitFor = (active: Animation[]) => {
-        // A cancelled exit must settle too, so reopening/unmounting cannot leave
-        // an old promise retaining the portal. RAC ignores stale exits on reopen.
-        void Promise.allSettled(active.map(animation => animation.finished)).then(finish)
+      const waitFor = async (active: Animation[]) => {
+        const interrupted = await followReplacements(active, animations, () => !settled)
+        if (settled) return
+        // React Aria also waits for the Modal's own animations. A rejected
+        // promise can strand that closing instance. Keep the trigger mounted.
+        if (interrupted && !entering && overlay.hasAttribute('data-exiting')) recover()
+        finish()
       }
       const onAnimationDone = (event: Event) => {
         if (!targets.includes(event.target as HTMLElement) || animations().length) return
@@ -102,7 +110,7 @@ export function useGlassOverlayAnimations(isOpen: boolean) {
       }
       pending.current = { entering, finish }
       if (current.length) {
-        waitFor(current)
+        void waitFor(current)
         return
       }
       overlay.addEventListener('animationend', onAnimationDone)
@@ -115,8 +123,10 @@ export function useGlassOverlayAnimations(isOpen: boolean) {
       frame = win.requestAnimationFrame(() => {
         const next = animations()
         if (next.length) {
-          if (timeout !== undefined) win.clearTimeout(timeout)
-          waitFor(next)
+          // Once the promises are visible, a transitioncancel event must
+          // not finish the fallback before we have followed its replacement.
+          stopFallback()
+          void waitFor(next)
         }
       })
     })
@@ -129,5 +139,5 @@ export function useGlassOverlayAnimations(isOpen: boolean) {
     return entered
   }, [waitForSurfaces])
   const onExit = useCallback((element: HTMLElement) => waitForSurfaces(element, false), [waitForSurfaces])
-  return { onEnter, onExit }
+  return { instance, onEnter, onExit }
 }

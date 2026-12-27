@@ -1,6 +1,6 @@
 'use client'
 
-import { cloneElement, createContext, memo, useContext, useLayoutEffect, useRef, type ReactElement, type ReactNode } from 'react'
+import { cloneElement, createContext, memo, useContext, useLayoutEffect, useMemo, useRef, type ReactElement, type ReactNode, type RefObject } from 'react'
 import { Collection } from 'react-aria-components/Collection'
 import { Menu, MenuItem, MenuTrigger } from 'react-aria-components/Menu'
 import { useEffectEvent } from '@react-aria/utils'
@@ -40,22 +40,32 @@ const VisibleCommands = /* @__PURE__ */ createContext(empty)
 // Keep icon updates independent of React Aria's cached collection. A new
 // icon must render, but should not recreate focus and keyboard metadata.
 function snapshot(items: readonly ActionItem[], previous: Snapshot): Snapshot {
-  const icons = new Map<string, ReactNode>()
-  let stable = items.length === previous.items.length
-  const commands = items.map(({ id, label, icon, isDisabled, destructive }, i) => {
-    if (icon != null) icons.set(id, icon)
+  // Most host edits keep the commands, even when they supply fresh
+  // objects. Allocate a new list only at the first semantic difference.
+  let commands: Command[] | undefined
+  let iconsChanged = false, iconCount = 0
+  for (let i = 0; i < items.length; i++) {
+    const { id, label, icon, isDisabled, destructive } = items[i]
+    if (icon != null) {
+      iconCount++
+      if (!Object.is(previous.icons.get(id), icon)) iconsChanged = true
+    }
     const prior = previous.items[i]
     if (prior && prior.id === id && prior.label === label && prior.isDisabled === isDisabled &&
-        prior.destructive === destructive) return prior
-    stable = false
-    return { id, label, isDisabled, destructive }
-  })
-  if (!stable) return { items: commands, icons }
-  if (icons.size !== previous.icons.size) return { items: previous.items, icons }
-  for (const [id, icon] of icons) {
-    if (!Object.is(previous.icons.get(id), icon)) return { items: previous.items, icons }
+        prior.destructive === destructive) {
+      commands?.push(prior)
+    } else {
+      commands ??= previous.items.slice(0, i)
+      commands.push({ id, label, isDisabled, destructive })
+    }
   }
-  return previous
+  if (!commands && items.length !== previous.items.length) commands = previous.items.slice(0, items.length)
+  if (!iconsChanged && iconCount === previous.icons.size) {
+    return commands ? { items: commands, icons: previous.icons } : previous
+  }
+  const icons = new Map<string, ReactNode>()
+  for (const { id, icon } of items) if (icon != null) icons.set(id, icon)
+  return { items: commands ?? previous.items, icons }
 }
 
 function CommandIcon({ id }: { id: string }) {
@@ -79,7 +89,9 @@ function CommandItems({ exiting, follow }: { exiting: boolean; follow: (row: HTM
       el.focus({ preventScroll: true })
     }
   })
-  return <Collection items={commands} dependencies={[hasIcons, onFocus, onPointerMove]}>
+  // An icon-only edit is consumed directly by CommandIcon. It need not
+  // revisit the collection or rebuild its focus and typeahead metadata.
+  return useMemo(() => <Collection items={commands} dependencies={[hasIcons, onFocus, onPointerMove]}>
     {item => <MenuItem id={item.id} textValue={item.label}
       onFocus={onFocus} onPointerMove={item.isDisabled ? undefined : onPointerMove}
       className="eu-command" isDisabled={item.isDisabled} data-destructive={item.destructive || undefined}>
@@ -87,7 +99,7 @@ function CommandItems({ exiting, follow }: { exiting: boolean; follow: (row: HTM
         {hasIcons && <CommandIcon id={item.id} />}<span>{item.label}</span>
       </span>
     </MenuItem>}
-  </Collection>
+  </Collection>, [commands, hasIcons, onFocus, onPointerMove])
 }
 
 type CommandProps = Pick<Actions, 'label' | 'onAction'>
@@ -168,13 +180,24 @@ export interface ContextMenuProps extends Actions {
   className?: string
 }
 
+// Like MenuAnchor, keep the portal stable while its trigger rerenders.
+// Commands still receives every edit through MenuContent, including
+// changes to the same input array.
+const ContextPopup = /* @__PURE__ */ memo(function ContextPopup({ anchor, open, change, ...actions }: CommandProps & {
+  anchor: RefObject<HTMLSpanElement | null>; open: boolean; change: (value: boolean) => void
+}) {
+  const close = useEffectEvent(() => change(false))
+  return <CollectionPopup triggerRef={anchor} offset={2} isOpen={open} onOpenChange={change} aria-label={actions.label}>
+    {exiting => <Commands {...actions} exiting={exiting} close={close} />}
+  </CollectionPopup>
+})
+
 /** Keep the pointer anchor inside the target's coordinate system, including scrolled panels. */
 export function ContextMenu({ children, className = '', ...actions }: ContextMenuProps) {
   const anchor = useRef<HTMLSpanElement>(null)
   const hasItems = actions.items.length > 0
   const [open, setOpen] = usePopupVisibility(hasItems)
   const invoke = useEffectEvent(actions.onAction)
-  const close = useEffectEvent(() => setOpen(false))
   function show(target: HTMLDivElement, x?: number, y?: number) {
     target.focus({ preventScroll: true })
     const point = anchor.current!
@@ -211,9 +234,7 @@ export function ContextMenu({ children, className = '', ...actions }: ContextMen
     {children}
     <span ref={anchor} aria-hidden="true" className="eu-context-point" />
     <MenuContent.Provider value={{ items: actions.items }}>
-      <CollectionPopup triggerRef={anchor} offset={2} isOpen={open} onOpenChange={setOpen} aria-label={actions.label}>
-        {exiting => <Commands label={actions.label} onAction={invoke} exiting={exiting} close={close} />}
-      </CollectionPopup>
+      <ContextPopup anchor={anchor} open={open} change={setOpen} label={actions.label} onAction={invoke} />
     </MenuContent.Provider>
   </div>
 }

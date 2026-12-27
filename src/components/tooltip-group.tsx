@@ -4,7 +4,7 @@ import { Component, createContext, createRef, useCallback, useContext, useLayout
 import { Tooltip, TooltipContext, TooltipTrigger, TooltipTriggerStateContext, type TooltipProps } from 'react-aria-components/Tooltip'
 import { useSlottedContext } from 'react-aria-components/slots'
 import { finishInterruptedExit } from '../lib/overlay-exit.js'
-import { TooltipFocus } from './tooltip-focus.js'
+import { TooltipFocus, useTooltipExit } from './tooltip-focus.js'
 import { useTheme } from '../theme.js'
 import { bubbleSize, measureGroup } from './tooltip-placement.js'
 import { useTooltipTarget, type TriggerState } from './tooltip-target.js'
@@ -72,7 +72,7 @@ class MovingTooltip extends Component<MovingProps> {
     }
     const node = this.bubble.current
     const { item } = this.props
-    if (node?.getAnimations && previous.item.state.isOpen && !item.state.isOpen && this.movement?.playState === 'running') {
+    if (node?.getAnimations && previous.item.state.isOpen && !item.state.isOpen) {
       void finishInterruptedExit(node, () => this.props.item === item && this.bubble.current === node,
         () => this.props.clear(item.triggerRef))
     }
@@ -218,7 +218,12 @@ function GroupTooltipContent({ label, placement, className, offset, setLongGap }
     }
   }, [group, open, triggerRef, label, placement, className, offset, setLongGap])
   if (group || (state && !state.isOpen && state.shouldSkipAnimation)) return null
-  return <TooltipFocus><Tooltip className={className} placement={placement} offset={offset}>{label}</Tooltip></TooltipFocus>
+  return <SingleTooltip className={className} placement={placement} offset={offset} label={label} />
+}
+
+function SingleTooltip({ className, placement, offset, label }: ContentProps) {
+  const { instance, ref } = useTooltipExit<HTMLDivElement>()
+  return <TooltipFocus><Tooltip key={instance} ref={ref} className={className} placement={placement} offset={offset}>{label}</Tooltip></TooltipFocus>
 }
 
 export function SharedTooltip({ children, ...content }: ContentProps & { children: ReactNode }) {

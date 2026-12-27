@@ -7,13 +7,17 @@ import { comparisonArgs } from './performance/benchmark-args.mjs'
 import { elapsedMs, median, rendererProbe, statKeys } from './performance/renderer-metrics.mjs'
 
 // Run against two already built production galleries, not the development server.
-// node scripts/check-component-performance.mjs BASELINE CANDIDATE [PAIRS=3] [--collections [--legacy-clock]] [--fresh-browser]
+// node scripts/check-component-performance.mjs BASELINE CANDIDATE [PAIRS=3] [--collections [--legacy-clock]] [--fresh-browser] [--baseline-pre-essentials]
 const { baseline: base, candidate, count, values } = comparisonArgs({ options: {
   collections: { type: 'boolean', default: false },
   'legacy-clock': { type: 'boolean', default: false },
+  'baseline-pre-essentials': { type: 'boolean', default: false },
   'fresh-browser': { type: 'boolean', default: false },
 } })
-const { collections, 'legacy-clock': legacyClock, 'fresh-browser': freshBrowser } = values
+const { collections, 'legacy-clock': legacyClock, 'fresh-browser': freshBrowser, 'baseline-pre-essentials': older } = values
+// Explicitly enumerate the historical gap. Never infer the workload from
+// whichever elements happen to mount: missing coverage must fail the run.
+const newCards = new Set(['notes', 'scroll', 'toast', 'glass-notes', 'glass-scroll', 'glass-toast', 'glass-tabs', 'glass-popover'])
 assert(!legacyClock || collections, '--legacy-clock requires --collections')
 const launch = () => chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
 const visual = process.env.ETHEN_PERF_SCREENSHOTS
@@ -256,25 +260,28 @@ async function run(browser, root, style, pair, side) {
   const context = await browser.newContext({ viewport: { width: 1221, height: 1000 }, colorScheme: 'dark', timezoneId: 'UTC', reducedMotion: visual ? 'reduce' : 'no-preference' })
   try {
     const page = await context.newPage()
-    if (collections) {
-      const date = '2026-12-19T10:00:00Z'
-      if (legacyClock) await page.clock.setFixedTime(new Date(date))
-      else await page.addInitScript(setCalendarDate, date)
-    }
+    const errors = []
+    page.on('pageerror', error => errors.push(error.message))
+    const date = '2026-12-19T10:00:00Z'
+    if (legacyClock) await page.clock.setFixedTime(new Date(date))
+    else await page.addInitScript(setCalendarDate, date)
     const metrics = await rendererProbe(page)
     const url = new URL(root)
     url.hash = style
     url.searchParams.set('mode', 'dark')
     await page.goto(url.href)
-    await expect(page.locator('[data-component]')).toHaveCount(Object.keys(scenarios[style]).length - 2)
+    const actions = Object.entries(scenarios[style])
+    const common = older ? actions.filter(([name]) => !newCards.has(name)) : actions
+    const expected = (side === 'base' ? common : actions).map(([name]) => name).filter(id => !['spotlight','inline'].includes(id))
+    await expect(page.locator('[data-component]')).toHaveCount(expected.length)
     const ids = await page.locator('[data-component]').evaluateAll(els => els.map(node => node.getAttribute('data-component')))
-    assert.deepEqual([...ids].sort(), Object.keys(scenarios[style]).filter(id => !['spotlight','inline'].includes(id)).sort(), 'every gallery card must have a recorded interaction')
+    assert.deepEqual([...ids].sort(), expected.sort(), 'every gallery card must have a recorded interaction')
     const results = {}
     if (collections) {
       await page.evaluate(() => document.fonts.ready)
       await page.waitForTimeout(600)
     }
-    for (const [name, action] of Object.entries(collections ? collectionActions : scenarios[style])) {
+    for (const [name, action] of collections ? Object.entries(collectionActions) : common) {
       const id = collections ? (style === 'glass' ? 'glass-' : '') + name.split('-')[0] : name
       const card = ids.includes(id) ? page.locator('[data-component="' + id + '"]') : page.locator('main')
       await card.first().evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
@@ -294,10 +301,10 @@ async function run(browser, root, style, pair, side) {
       const after = await metrics()
       results[name] = elapsedMs(before, after)
     }
-    if (collections) {
-      const cases = Object.values(results)
-      results.total = Object.fromEntries(statKeys.map(key => [key, cases.reduce((sum, row) => sum + row[key], 0)]))
-    }
+    assert.deepEqual(errors, [], 'Uncaught errors in the component gallery')
+    // Sum within each run before taking the median across pairs.
+    const cases = Object.values(results)
+    results.total = Object.fromEntries(statKeys.map(key => [key, cases.reduce((sum, row) => sum + row[key], 0)]))
     return results
   } finally { await context.close() }
 }
@@ -329,6 +336,6 @@ try {
       side, Object.fromEntries(statKeys.map(k => [k, median(samples.map(row => row[side][style][name][k]))])),
     ]))])),
   ]))
-  const clock = !collections ? 'native' : legacyClock ? 'playwright' : 'date-only'
-  console.log(JSON.stringify({ browser: version, freshBrowser, pairs: count, collections, clock, reducedMotion: Boolean(visual), units: 'cumulative renderer milliseconds (ThreadTime is thread CPU time, TaskDuration is elapsed time in tasks), excluding GPU and presentation delay', medianMs, samples }, null, 2))
+  const clock = legacyClock ? 'playwright' : 'date-only'
+  console.log(JSON.stringify({ browser: version, freshBrowser, pairs: count, collections, excludedCards: older ? [...newCards] : [], clock, reducedMotion: Boolean(visual), units: 'cumulative renderer milliseconds (ThreadTime is thread CPU time, TaskDuration is elapsed time in tasks), excluding GPU and presentation delay', medianMs, samples }, null, 2))
 } finally { await shared?.close() }

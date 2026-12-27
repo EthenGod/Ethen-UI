@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components/Tabs'
-import { GlassSelection } from './glass.js'
+import { SelectionPane } from './glass.js'
 
 export interface GlassTabsProps<Value extends string = string> {
   label: string
@@ -24,7 +24,7 @@ export function GlassTabs<Value extends string>({ label, items, value, defaultVa
     selectedKey={value} defaultSelectedKey={defaultValue ?? items.find(item => !item.disabled)?.value} keyboardActivation={keyboardActivation}
     onSelectionChange={key => onValueChange?.(key as Value)}>
     <TabList aria-label={label} className="dk-tab-list"
-      render={props => <div {...props}><GlassSelection />{props.children}</div>}>
+      render={props => <div {...props}><SelectionPane />{props.children}</div>}>
       {items.map(item => <Tab key={item.value} id={item.value} isDisabled={item.disabled} className="eu-glass-tab">
         <span className="eu-glass-segment-label" data-eu-label={item.label}><span>{item.label}</span></span>
       </Tab>)}

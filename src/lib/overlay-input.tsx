@@ -1,8 +1,9 @@
 'use client'
 
 import { mergeRefs, useEffectEvent } from '@react-aria/utils'
-import { useCallback, useMemo, type MouseEvent, type ReactNode, type Ref } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, type MouseEvent, type ReactNode, type Ref } from 'react'
 import { usePreventScroll } from 'react-aria/usePreventScroll'
+import { finishInterruptedExit } from './overlay-exit.js'
 import { releaseDetachedTransitions } from './detached-transitions.js'
 
 /** Keep the original lock through the last visible frame of the portal. */
@@ -97,7 +98,7 @@ type ResumeFocus = (shell: HTMLElement, previous?: HTMLElement) => HTMLElement |
 
 // Keep the shell in place for the exit animation and hit testing. The controls
 // it contains can no longer accept a press or submit their old form.
-function watchExit(shell: HTMLElement, resume?: ResumeFocus) {
+function watchExit(shell: HTMLElement, resume?: ResumeFocus, track?: () => void) {
   const doc = shell.ownerDocument
   const HtmlElement = doc.defaultView?.HTMLElement ?? HTMLElement
   const muted = new Set<HTMLElement>()
@@ -128,6 +129,7 @@ function watchExit(shell: HTMLElement, resume?: ResumeFocus) {
     }
   }
   function sync() {
+    track?.()
     if (!shell.hasAttribute('data-exiting')) {
       const { previous } = focus
       const reopening = muted.size > 0 || !!previous
@@ -188,4 +190,66 @@ function watchExit(shell: HTMLElement, resume?: ResumeFocus) {
 
 export function useOverlayInput<T extends HTMLElement>(ref?: Ref<T>, resume?: ResumeFocus) {
   return useMemo(() => mergeRefs<T>(ref, node => node ? watchExit(node, resume) : undefined), [ref, resume])
+}
+
+// Replace only a stranded portal, never its trigger. Respect an explicit
+// host exit and avoid replaying defaultOpen on the replacement instance.
+export function useHeroOverlay<T extends HTMLElement>(ref: Ref<T> | undefined, props: {
+  defaultOpen?: boolean
+  isExiting?: boolean
+  onExit?: (node: HTMLElement) => void | Promise<void>
+}) {
+  const [instance, recover] = useReducer(n => n + 1, 0)
+  const surface = useRef<T>(null)
+  const exit = useRef<{ node: T, interrupted: boolean } | null>(null)
+  const hostExit = useRef<Promise<void> | null>(null)
+  const track = useEffectEvent((): void => {
+    const node = surface.current
+    if (!node?.hasAttribute('data-exiting')) {
+      exit.current = null
+      hostExit.current = null
+      return
+    }
+    // If the host takes over a running exit, wait until it releases the
+    // portal. A reopen or a different surface invalidates that recovery.
+    if (exit.current?.node === node) {
+      if (exit.current.interrupted && !props.isExiting && !hostExit.current) {
+        exit.current.interrupted = false
+        recover()
+      }
+      return
+    }
+    const active = { node, interrupted: false }
+    exit.current = active
+    // A host may wrap the container. Never follow an inner dialog from a
+    // popover or another backdrop mounted inside this portal.
+    const backdrop = '.modal__backdrop, .drawer__backdrop'
+    const child = node.matches(backdrop)
+      ? node.querySelector<HTMLElement>('[data-slot="modal-container"], [data-slot="drawer-content"]') : null
+    const panel = child?.closest(backdrop) === node ? child : null
+    void finishInterruptedExit(node, () => surface.current === node && exit.current === active, () => {
+      active.interrupted = true
+      track()
+    }, panel)
+  })
+  // The backdrop's host promise and a panel's own transition are separate
+  // holds in React Aria. Track both in either order. A rejected host promise
+  // must not strand the page once the animation has finished.
+  function onExit(node: HTMLElement) {
+    const pending = props.onExit?.(node)
+    if (!pending) return
+    hostExit.current = pending
+    const settled = () => {
+      if (hostExit.current !== pending) return
+      hostExit.current = null
+      track()
+    }
+    return pending.then(settled, settled)
+  }
+  // Catch a cancellation in the parent's layout effect before mutation
+  // observers run. Keep the observer for exits driven by the trigger alone.
+  useLayoutEffect(track)
+  const merged = useMemo(() => mergeRefs<T>(surface, ref, node => node ? watchExit(node, undefined, track) : undefined), [ref, track])
+  return { instance, binding: { ref: merged, defaultOpen: instance ? undefined : props.defaultOpen,
+    ...(props.onExit && { onExit }) } }
 }

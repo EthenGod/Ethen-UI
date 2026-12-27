@@ -35,20 +35,25 @@ export function useRecentMessages(toasts: readonly Message[], limit: number | un
 
   // One expiry per provider. A sleeping tab catches up with the wall clock
   // without resurrecting old messages when a live toast is hovered.
+  const oldest = records.at(-1)
   useEffect(() => {
-    const oldest = records.at(-1)
     if (!oldest || !age) return
+    let timer: ReturnType<typeof setTimeout>
     const prune = () => {
+      clearTimeout(timer)
       const cutoff = Date.now() - age
-      setRecords(items => items.filter(item => item.time > cutoff))
+      // Appending new records leaves this deadline intact. A long timeout
+      // may need several trips through the platform's signed 32-bit limit.
+      if (oldest.time > cutoff) timer = setTimeout(prune, Math.min(2_147_483_647, oldest.time - cutoff))
+      else setRecords(items => items.filter(item => item.time > cutoff))
     }
-    const timer = setTimeout(prune, Math.max(0, Math.min(2_147_483_647, oldest.time + age - Date.now())))
+    prune()
     document.addEventListener('visibilitychange', prune)
     return () => {
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', prune)
     }
-  }, [records, age])
+  }, [oldest, age])
 
   useEffect(() => {
     if (!count) {
@@ -60,19 +65,32 @@ export function useRecentMessages(toasts: readonly Message[], limit: number | un
     // persistent toast could reappear as new when a newer message expires.
     const live = new Map<string, ToastRecord>()
     const changed: ToastRecord[] = []
+    let time: number | undefined
     for (const { id, title, description, type, transitionStatus } of toasts) {
       if (transitionStatus === 'ending' || type === 'loading' || typeof title !== 'string') continue
       const tone = (type === 'error' ? 'danger' : type ?? 'info') as ToastRecord['tone']
       const old = seen.current.get(id)
-      const record = { id, title, time: Date.now(), description: typeof description === 'string' ? description : undefined, tone }
+      const text = typeof description === 'string' ? description : undefined
+      if (old && old.title === title && old.description === text && old.tone === tone) {
+        live.set(id, old)
+        continue
+      }
+      time ??= Date.now()
+      const record = { id, title, time, description: text, tone }
       live.set(id, record)
-      if (!old || old.title !== title || old.description !== description || old.tone !== tone) changed.push(record)
+      changed.push(record)
     }
     seen.current = live
     setRecords(previous => {
       if (!changed.length) return previous.length > count ? previous.slice(0, count) : previous
+      if (changed.length >= count || !previous.length) return changed.slice(0, count)
       const updated = new Set(changed.map(item => item.id))
-      return [...changed, ...previous.filter(item => !updated.has(item.id))].slice(0, count)
+      const next = [...changed]
+      for (const item of previous) {
+        if (!updated.has(item.id)) next.push(item)
+        if (next.length === count) break
+      }
+      return next
     })
   }, [toasts, count])
   return count ? records : empty

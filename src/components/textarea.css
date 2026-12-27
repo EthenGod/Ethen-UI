@@ -39,6 +39,9 @@
 /* Reserve the label cell even when the warning hasn't appeared yet. */
 .eu-textarea-meter[aria-hidden=true] { opacity: 0; pointer-events: none; }
 
+/* Dragging a grip changes the sizing box only. Do not recascade that
+   variable through the meter and every paragraph of the wrap mirror. */
+@property --eu-textarea-width { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .eu-textarea-frame[data-eu-sized], :is(.textfield, .dk-field)[data-eu-sized]:has(> .eu-textarea-frame) {
   inline-size: clamp(min(9rem, 100%), var(--eu-textarea-width), 100%);
   max-inline-size: 100%;

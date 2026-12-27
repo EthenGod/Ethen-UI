@@ -1,5 +1,5 @@
 /* Standalone consumers need the shared rules. The gallery loads these
-   once via styles.css, then lazy-loads only the material in collection.css. */
+   once via preview/controls.css, then lazy-loads only the material in collection.css. */
 @import '../fonts.css';
 @import '../typography.css';
 @import "../components/device-layout.css";

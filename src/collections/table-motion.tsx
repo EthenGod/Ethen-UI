@@ -47,6 +47,13 @@ function planRowPaths(paths: RowPath[]) {
       path.frames.push({ transform: 'translateY(' + offset + 'px)', opacity: alpha })
     }
   }
+  // At a crossing the later DOM row can be transparent but still intercept
+  // clicks on the visible record. Keep keyboard focus and restore the
+  // inherited pointer policy as soon as that path becomes readable.
+  for (const { frames } of paths) {
+    if (!frames.some(frame => Number(frame.opacity) < .5)) continue
+    for (const frame of frames) frame.pointerEvents = Number(frame.opacity) < .5 ? 'none' : 'inherit'
+  }
 }
 
 type Props<Layout> = {
@@ -63,15 +70,31 @@ type Order = Map<HTMLTableRowElement, { top: number; opacity: number }>
 
 type Snapshot = Order | HTMLTableRowElement[]
 
+// An idle native table is ordered vertically. A hidden row can have no
+// box at all, so keep the earlier half in that case.
+function firstRow(rows: HTMLCollectionOf<HTMLTableRowElement>, min: number) {
+  let start = 0, end = rows.length
+  while (start < end) {
+    const mid = (start + end) >>> 1
+    if (rows[mid].getBoundingClientRect().bottom < min) start = mid + 1
+    else end = mid
+  }
+  return start
+}
+
 // Bulk checkbox changes can launch a background transition for every record.
 // Keep two viewports of overscan for scrolling. Measure the whole row, since
 // the checkbox can disappear while the rest of a wide row is still visible.
 function distantRows(body: HTMLTableSectionElement, height: number) {
+  const list = body.rows
+  const start = body.getBoundingClientRect().top >= -2 * height ? 0 : firstRow(list, -2 * height)
+  let end = start
+  while (end < list.length && list[end].getBoundingClientRect().top <= 3 * height) end++
+  // Keep the hint local to each far row. A single attribute on the body
+  // invalidates all of the checkboxes, including content-visibility skips.
   const rows: HTMLTableRowElement[] = []
-  for (const row of body.rows) {
-    const { top, bottom } = row.getBoundingClientRect()
-    if (bottom < -2 * height || top > 3 * height) rows.push(row)
-  }
+  for (let i = 0; i < start; i++) rows.push(list[i])
+  for (let i = end; i < list.length; i++) rows.push(list[i])
   return rows.length ? rows : null
 }
 
@@ -125,8 +148,14 @@ export class TableBody<Layout extends { data: readonly { rowKey: string }[] }>
     // and changes to selection or cell text out of the measurement path.
     const rows = this.props.layout.data
     const prior = previous.layout.data
-    const sorting = this.props.column !== previous.column || this.props.direction !== previous.direction ||
-      (this.moves.size > 0 && rows !== prior && rows.some((row, i) => row.rowKey !== prior[i]?.rowKey))
+    let sorting = this.props.column !== previous.column || this.props.direction !== previous.direction
+    if (!sorting && this.moves.size && rows !== prior && rows.some((row, i) => row.rowKey !== prior[i]?.rowKey)) {
+      // A page replacement can interrupt a sort without keeping a single
+      // destination. Detached moves are still retired in componentDidUpdate.
+      const keys = new Set(rows.map(row => row.rowKey))
+      if (!prior.some(row => keys.has(row.rowKey))) return null
+      sorting = true
+    }
     // Only a large change to a stable set of rows justifies a scan.
     if (!sorting && (this.moves.size || !win.requestAnimationFrame ||
         Math.abs(this.props.selectedCount - previous.selectedCount) < 64 ||
@@ -167,12 +196,7 @@ export class TableBody<Layout extends { data: readonly { rowKey: string }[] }>
     const rows = body.rows
     // Row boxes are monotonic after cancelling the old transforms. Bound the
     // work by the visible rows plus one full travel on either side.
-    let start = 0, end = rows.length
-    while (start < end) {
-      const mid = (start + end) >>> 1
-      if (rows[mid].getBoundingClientRect().bottom < -reach) start = mid + 1
-      else end = mid
-    }
+    const start = origin >= -reach ? 0 : firstRow(rows, -reach)
     const paths: RowPath[] = []
     let allDistant = true
     for (let i = start; i < rows.length; i++) {

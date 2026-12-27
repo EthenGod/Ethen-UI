@@ -111,12 +111,16 @@ function Fields() {
   const [name, setName] = useState('Ethen UI')
   return <GlassScene><div className="eu-lg-fields"><GlassField className="eu-lg-validating-field" label="项目名称" value={name} onChange={event => setName(event.target.value)} error={!name.trim() ? '请输入项目名称' : undefined} /><GlassField label="工作空间" value="Design collection" readOnly /></div></GlassScene>
 }
+function NoteInput(props: ReturnType<typeof useNoteOptions>['props']) {
+  const [note, setNote] = useState('午后退潮，浅滩露出一条白色的沙脊。')
+  return <GlassTextArea {...props} label="照片说明" value={note} onChange={event => setNote(event.target.value)} characterLimit={80}
+    placeholder="写下拍摄时的故事" />
+}
+
 function NotesPreview() {
   const options = useNoteOptions('secondary')
-  const [note, setNote] = useState('午后退潮，浅滩露出一条白色的沙脊。')
   return <GlassScene><div className="eu-example-note">
-    <GlassTextArea {...options.props} label="照片说明" value={note} onChange={event => setNote(event.target.value)} characterLimit={80}
-      placeholder="写下拍摄时的故事" />
+    <NoteInput {...options.props} />
     <GlassCheckbox label="分享时附上说明" defaultChecked />
     {options.settings}
   </div></GlassScene>

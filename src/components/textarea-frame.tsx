@@ -1,10 +1,12 @@
 'use client'
 
-import { useCallback, useLayoutEffect, useRef, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
+import { memo, useCallback, useLayoutEffect, useRef, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { useTextAreaReflow } from './textarea-reflow.js'
 
 export type ResizeMode = 'vertical' | 'horizontal' | 'both' | 'none'
-type ScrollAnchor = { width: number; height: number; length: number; progress: number | null; top: number }
+type ScrollAnchor = {
+  width: number; height: number; length: number; progress: number | null; top: number; free: number | null
+}
 type Drag = {
   id: number; x: number; y: number
   start: number; factor: number; width: number; scaleX: number; resize: boolean
@@ -18,8 +20,8 @@ function travel(delta: number, shift: number, growth: number) {
   return delta - shift
 }
 
-function thumbSize(length: number, node: HTMLTextAreaElement) {
-  return Math.min(length, Math.max(18, length * node.clientHeight / node.scrollHeight))
+function thumbSize(length: number, height: number, content: number) {
+  return Math.min(length, Math.max(18, length * height / content))
 }
 
 function sizingBox(node: HTMLTextAreaElement) {
@@ -43,65 +45,88 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
   children: ReactNode
 }) {
   const composing = useRef(false)
+  const cancelReflow = useRef<(() => void) | null>(null)
+  const pending = useRef<number | null>(null)
   const viewport = useRef<ScrollAnchor | null>(null)
-  const horizontal = resize === 'horizontal' || resize === 'both'
-  const vertical = resize === 'vertical' || resize === 'both'
   const rail = useRef<HTMLSpanElement>(null)
   const thumb = useRef<HTMLSpanElement>(null)
-  const drag = useRef<Drag | null>(null)
-  const initialHeight = useRef<string | null>(null)
-  useLayoutEffect(() => {
-    if (drag.current?.resize) drag.current = null
-  }, [resize])
-  const measure = useCallback(() => {
+  const measure = useCallback((boxChanged = false) => {
+    // Reset handlers may focus the field before the browser restores
+    // its value. Let the queued read see the final content in that case.
+    if (pending.current !== null) return
     const node = input.current
     const track = rail.current
     const handle = thumb.current
     if (!node || !track || !handle) return
     const width = node.clientWidth
     const height = node.clientHeight
-    const range = Math.max(0, node.scrollHeight - height)
+    const content = node.scrollHeight
+    const range = Math.max(0, content - height)
+    const length = track.clientHeight
+    let top = node.scrollTop
     const textLength = node.textLength
     const last = viewport.current
-    const resized = last && (last.width !== width || last.height !== height)
+    const resized = last && (boxChanged || last.width !== width || last.height !== height)
     // Keep the reader's place across line wrapping. Reuse the unrounded
     // fraction until the user scrolls so repeated reversals don't drift.
-    let progress = range > 1 ? Math.min(1, Math.max(0, node.scrollTop / range)) : null
+    let progress = range > 1 ? Math.min(1, Math.max(0, top / range)) : null
     if (last && last.length === textLength && !composing.current && node.selectionStart === node.selectionEnd) {
       if (resized) {
         // Before the first overflow there is no scroll position. Follow a
         // focused caret at the end, or start at the top for an idle field.
         progress = last.progress ?? (range > 1 ? Number(node.matches(':focus') && node.selectionEnd === textLength) : null)
-        if (progress !== null && Math.abs(node.scrollTop - progress * range) > .5) node.scrollTop = progress * range
-      } else if (last.top === node.scrollTop && last.progress !== null && Math.abs(last.progress * range - node.scrollTop) < 1) {
+        if (progress !== null && Math.abs(top - progress * range) > .5) {
+          node.scrollTop = progress * range
+          top = node.scrollTop
+        }
+      } else if (last.top === top && last.progress !== null && Math.abs(last.progress * range - top) < 1) {
         progress = last.progress
       }
     }
-    viewport.current = { width, height, length: textLength, progress, top: node.scrollTop }
-    const length = track.clientHeight
-    const show = range > 1 && length > 0
-    track.toggleAttribute('data-overflow', show)
     // Interpolate the two free spaces, rather than stretching the end caps.
     // A pinned end stays pinned even when its track is resizing too.
-    const free = show ? 100 * (1 - thumbSize(length, node) / length) : 0
-    const top = (progress ?? 0) * free
-    handle.style.top = top + '%'
-    handle.style.bottom = (free - top) + '%'
-  }, [composing, input])
+    const free = range > 1 && length > 0 ? 100 * (1 - thumbSize(length, height, content) / length) : null
+    viewport.current = { width, height, length: textLength, progress, top, free }
+    if (last?.free === free && last.progress === progress) return
+    track.toggleAttribute('data-overflow', free !== null)
+    const start = (progress ?? 0) * (free ?? 0)
+    handle.style.top = start + '%'
+    handle.style.bottom = ((free ?? 0) - start) + '%'
+  }, [input])
 
   useLayoutEffect(measure, [measure, value, resize])
   useLayoutEffect(() => {
     const node = input.current!
     const box = sizingBox(node)
-    const form = node.form
+    const root = node.getRootNode()
     const track = rail.current!
+    // Native input precedes the host's controlled commit. Read the accepted
+    // value once before paint, also covering edits the host rolls back.
+    function flush() {
+      pending.current = null
+      measure()
+    }
+    function schedule() {
+      pending.current ??= requestAnimationFrame(flush)
+    }
+    // Scroll anchoring must respect IME even when motion is disabled.
+    function compositionStart() {
+      composing.current = true
+      cancelReflow.current?.()
+    }
+    function compositionEnd() { composing.current = false }
+    function reset(event: Event) {
+      if (event.target !== node.form) return
+      cancelReflow.current?.()
+      schedule()
+    }
     let timer: ReturnType<typeof setTimeout> | undefined
     function idle() {
       clearTimeout(timer)
       track.removeAttribute('data-scrolling')
     }
     function scroll() {
-      measure()
+      if (viewport.current?.top !== node.scrollTop) measure()
       if (!node.matches(':focus') || !track.hasAttribute('data-overflow')) return
       track.setAttribute('data-scrolling', '')
       clearTimeout(timer)
@@ -118,33 +143,65 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
       node.scrollTop += event.deltaY * unit
       if (event.cancelable && node.scrollTop !== before) event.preventDefault()
     }
-    const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : undefined
+    // clientWidth is integral. A subpixel edit to the content box can
+    // still wrap every line. The rail can change independently of the text.
+    const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(entries => {
+      measure(entries.some(entry => entry.target === node))
+    }) : undefined
+    const refresh = () => measure()
     resize?.observe(node)
     resize?.observe(track)
-    const reset = () => queueMicrotask(measure)
     node.addEventListener('scroll', scroll, { passive: true })
-    node.addEventListener('focus', measure)
+    node.addEventListener('focus', refresh)
     node.addEventListener('blur', idle)
     frame.addEventListener('wheel', wheel, { passive: false })
-    node.addEventListener('input', measure)
-    form?.addEventListener('reset', reset)
-    node.ownerDocument.fonts?.addEventListener('loadingdone', measure)
+    node.addEventListener('input', schedule)
+    node.addEventListener('compositionstart', compositionStart)
+    node.addEventListener('compositionend', compositionEnd)
+    root.addEventListener('reset', reset, true)
+    node.ownerDocument.fonts?.addEventListener('loadingdone', refresh)
     return () => {
       resize?.disconnect()
+      if (pending.current !== null) cancelAnimationFrame(pending.current)
+      pending.current = null
       resetWidth(box)
       idle()
       node.removeEventListener('scroll', scroll)
-      node.removeEventListener('focus', measure)
+      node.removeEventListener('focus', refresh)
       node.removeEventListener('blur', idle)
       frame.removeEventListener('wheel', wheel)
-      node.removeEventListener('input', measure)
-      form?.removeEventListener('reset', reset)
-      node.ownerDocument.fonts?.removeEventListener('loadingdone', measure)
+      node.removeEventListener('input', schedule)
+      node.removeEventListener('compositionstart', compositionStart)
+      node.removeEventListener('compositionend', compositionEnd)
+      root.removeEventListener('reset', reset, true)
+      node.ownerDocument.fonts?.removeEventListener('loadingdone', refresh)
     }
   }, [input, measure])
 
   // Restore the scroll anchor before positioning temporary text.
-  useTextAreaReflow(input, value, composing)
+  useTextAreaReflow(input, value, composing, cancelReflow)
+
+  return <span className="eu-textarea-frame" data-resize={resize}>
+    {children}
+    <TextAreaControls input={input} rail={rail} thumb={thumb} resize={resize} />
+  </span>
+}
+
+// Native input and the observer own the live geometry. Keep the two grips
+// mounted without reconciling their SVG and handlers on every keystroke.
+const TextAreaControls = /* @__PURE__ */ memo(function TextAreaControls({ input, rail, thumb, resize }: {
+  input: RefObject<HTMLTextAreaElement | null>
+  rail: RefObject<HTMLSpanElement | null>
+  thumb: RefObject<HTMLSpanElement | null>
+  resize: ResizeMode
+}) {
+  const horizontal = resize === 'horizontal' || resize === 'both'
+  const vertical = resize === 'vertical' || resize === 'both'
+  const drag = useRef<Drag | null>(null)
+  const initialHeight = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    if (drag.current?.resize) drag.current = null
+  }, [resize])
 
   function start(event: PointerEvent<HTMLSpanElement>) {
     if (event.button !== 0 || !event.isPrimary || drag.current) return
@@ -159,9 +216,11 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
     if (!resizing) {
       const handle = thumb.current!
       // Hit-test the painted thumb but use its destination for scroll gain.
-      const travel = control.clientHeight - thumbSize(control.clientHeight, node)
+      const length = control.clientHeight
+      const height = node.clientHeight, content = node.scrollHeight
+      const travel = length - thumbSize(length, height, content)
       if (travel <= 0) return
-      scale *= (node.scrollHeight - node.clientHeight) / travel
+      scale *= (content - height) / travel
       // The entire gutter alongside the thumb is grabbable, including
       // its rounded ends. Only a press beyond them recenters the thumb.
       const bounds = handle.getBoundingClientRect()
@@ -207,7 +266,7 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
       if (!dx && !host.hasAttribute('data-eu-sized')) return
       const width = Math.round(action.width + dx * action.scaleX)
       host.style.setProperty('--eu-textarea-width', width + 'px')
-      host.setAttribute('data-eu-sized', '')
+      host.toggleAttribute('data-eu-sized', true)
     }
   }
   function stop(event: PointerEvent<HTMLSpanElement>) {
@@ -230,8 +289,7 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
     onClick: (event: MouseEvent) => event.stopPropagation(),
     onPointerDown: start, onPointerMove: move, onLostPointerCapture: stop, onPointerCancel: stop, onPointerUp: stop,
   }
-  return <span className="eu-textarea-frame" data-resize={resize}>
-    {children}
+  return <>
     <span className="eu-textarea-rail" aria-hidden="true" data-eu-glass-static="" ref={rail} {...handlers}>
       <span ref={thumb}>
         <svg width="3" height="100%" fill="none">
@@ -244,5 +302,5 @@ export function TextAreaFrame({ input, value, children, resize = 'vertical' }: {
         <path d="M3.5 12.5A9 9 0 0 0 12.5 3.5" stroke="currentColor" strokeLinecap="round" />
       </svg>
     </span>}
-  </span>
-}
+  </>
+})

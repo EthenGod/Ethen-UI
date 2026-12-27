@@ -15,5 +15,7 @@ it('ships styles for the HeroUI controls and compound slots used by the library 
   const css = readFileSync('src/components/heroui.css', 'utf8')
   const shipped = [...css.matchAll(/@heroui\/styles\/components\/([\w-]+)\.css/g)].map(match => match[1])
   expect(shipped.sort()).toEqual([...used].sort())
-  expect(readFileSync('src/styles.css', 'utf8')).not.toMatch(/@import\s+['"]@heroui\/styles['"]/)
+  for (const file of ['src/styles.css', 'src/control-styles.css', 'preview/controls.css']) {
+    expect(readFileSync(file, 'utf8')).not.toMatch(/@import\s+['"]@heroui\/styles['"]/)
+  }
 })

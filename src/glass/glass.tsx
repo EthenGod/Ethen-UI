@@ -53,7 +53,7 @@ export function GlassSelection() {
   return <SelectionPane watchLayout />
 }
 
-// Segmented controls own a fixed track. Only consumer-defined groups
+// Segmented controls and tabs own a fixed track. Only consumer-defined groups
 // need to observe style changes that can move a button without resizing.
 export function SelectionPane({ watchLayout = false }: { watchLayout?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null)

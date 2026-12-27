@@ -126,6 +126,9 @@ createRoot(document.getElementById('root')!).render(<Theme><ToastProvider><Save 
     writeFileSync(join(work, skin + 'Collections.tsx'), `import {${bindings.join(',')}} from '${source}';
 import type { ${skin}ToastApi, ${skin}ToastOptions, ${skin}ToastRecord, ${skin}ScrollAreaProps } from '${source}';
 import { useState } from 'react';
+export function clearUndo(api: ${skin}ToastApi, id: string) {
+  api.update(id, { action: undefined, description: undefined });
+}
 function Task() {
   const [open, setOpen] = useState(false);
   const api: ${skin}ToastApi = useToast();
@@ -163,12 +166,15 @@ export const suite = <>
 `)
     if (browserCheck) {
       const entry = skin ? 'glass' : 'default'
+      const caption = skin
+        ? '<GlassTextArea label="摘要" description="简短说明" error="请输入摘要" characterLimit={80} />'
+        : '<TextField isInvalid><Label>摘要</Label><Description>简短说明</Description><TextArea characterLimit={80} /><FieldError>请输入摘要</FieldError></TextField>'
       writeFileSync(join(work, entry + '-check.tsx'), `import { createRoot } from 'react-dom/client'
-import { ${skin}Theme as Root } from '${source}'
+import { ${skin}Theme as Root, ${skin ? 'GlassTextArea' : 'TextField, Label, Description, TextArea, FieldError'} } from '${source}'
 import '@ethengod/ui/${skin ? 'glass' : 'styles'}.css'
 import { notification } from './${skin}Collections'
 ${skin ? "import { editor } from './glass-controls'" : ''}
-createRoot(document.getElementById('root')!).render(<Root>{notification}${skin ? '{editor}' : ''}</Root>)
+createRoot(document.getElementById('root')!).render(<Root>{notification}${skin ? '{editor}' : ''}${caption}</Root>)
 `)
       writeFileSync(join(work, entry + '-check.html'), `<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><body style="margin:0">
 <div id="root"></div><script type="module" src="/${entry}-check.tsx"></script></body></html>`)
@@ -197,7 +203,7 @@ createRoot(document.getElementById('root')!).render(<GlassTheme>
   const groups = Object.groupBy(catalog.entries, item => item.import)
   const imports = Object.entries(groups).map(([path, entries]) => `import {${entries.map(item => item.name).join(',')}} from '${path}';`).join('\n')
   writeFileSync(join(work, 'api-check.tsx'), imports + '\nexport const publicExports = {' + catalog.entries.map(item => item.name).join(',') + '};\n')
-  writeFileSync(join(work, 'tsconfig.json'), JSON.stringify({ compilerOptions: { target: 'ES2022', module: 'ESNext', moduleResolution: 'Bundler', jsx: 'react-jsx', strict: true, noEmit: true, skipLibCheck: true, lib: ['ES2022', 'DOM'] }, include: ['*.tsx'] }))
+  writeFileSync(join(work, 'tsconfig.json'), JSON.stringify({ compilerOptions: { target: 'ES2022', module: 'ESNext', moduleResolution: 'Bundler', jsx: 'react-jsx', strict: true, exactOptionalPropertyTypes: true, noEmit: true, skipLibCheck: true, lib: ['ES2022', 'DOM'] }, include: ['*.tsx'] }))
   writeFileSync(join(work, 'vite.config.js'), `import { writeFileSync } from 'node:fs'; export default { plugins:[{name:'verify-module-boundaries',generateBundle(_options,bundle){const modules=[]; for(const chunk of Object.values(bundle)){if(chunk.type==='chunk')for(const [id,info] of Object.entries(chunk.modules)){if(info.renderedLength>0)modules.push(id)}};writeFileSync('included-modules.json',JSON.stringify(modules));}}]};`)
   stage = 'install library tarball'
   runNpm(['install', '--ignore-scripts', './vendor/' + packed.filename], options())

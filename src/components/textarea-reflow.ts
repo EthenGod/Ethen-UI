@@ -1,17 +1,16 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react'
-import { createTextReflow } from '../lib/text-reflow.js'
+import { useLayoutEffect, type RefObject } from 'react'
+import { createTextReflow, textRows } from '../lib/text-reflow.js'
 import { useStaticMotion } from '../lib/theme-motion.js'
 
 // Textareas have no addressable text nodes. Build a clipped copy only during
 // width changes, and leave value, selection, focus and scrolling on the field.
-function mirror(node: HTMLTextAreaElement, style: CSSStyleDeclaration, paragraphs: string[]) {
+function mirror(node: HTMLTextAreaElement, style: CSSStyleDeclaration, paragraphs: string[], value: string) {
   const layer = document.createElement('span')
   layer.className = 'eu-textarea-flow'
   layer.setAttribute('aria-hidden', 'true')
   layer.style.inset = [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth].join(' ')
   layer.style.borderRadius = style.borderRadius
   const run = document.createElement('span')
-  run.style.top = (parseFloat(style.paddingTop) - node.scrollTop) + 'px'
   for (const prop of ['font-family', 'font-size', 'font-weight', 'font-style', 'font-variant', 'letter-spacing',
     'word-spacing', 'line-height', 'text-transform', 'text-rendering', 'tab-size', 'white-space', 'word-break',
     'overflow-wrap', 'line-break', 'color']) run.style.setProperty(prop, style.getPropertyValue(prop))
@@ -27,12 +26,21 @@ function mirror(node: HTMLTextAreaElement, style: CSSStyleDeclaration, paragraph
   })
   layer.append(run)
   node.parentElement!.append(layer)
-  return { layer, run, blocks, value: node.value, top: node.scrollTop }
+  return { layer, run, blocks, value, top: 0, range: node.ownerDocument.createRange() }
 }
 
-function rows(text: HTMLElement, range: Range) {
-  range.selectNodeContents(text)
-  return Array.from(range.getClientRects(), line => Math.round(line.width * 10))
+// Explicit paragraphs are consecutive blocks. Find the first one touching
+// the viewport without querying every offscreen line of a long note.
+function firstVisible(blocks: HTMLElement[], top: number) {
+  if (top <= 0) return 0
+  let lo = 0, hi = blocks.length
+  while (lo < hi) {
+    const index = (lo + hi) >>> 1
+    const block = blocks[index].parentElement!
+    if (block.offsetTop + block.offsetHeight <= top) lo = index + 1
+    else hi = index
+  }
+  return lo
 }
 
 // A wrap between two adjacent lines can keep its local reading motion.
@@ -70,13 +78,15 @@ function dissolve(text: HTMLElement, width: number, origin: number, top: number,
   return { old, origin, stop }
 }
 
-export function useTextAreaReflow(input: RefObject<HTMLTextAreaElement | null>, value: unknown, composing: RefObject<boolean>) {
+export function useTextAreaReflow(
+  input: RefObject<HTMLTextAreaElement | null>, value: unknown, composing: RefObject<boolean>,
+  cancel: RefObject<(() => void) | null>,
+) {
   const reduced = useStaticMotion()
-  const cancel = useRef<(() => void) | null>(null)
-  useLayoutEffect(() => { cancel.current?.() }, [value])
+  useLayoutEffect(() => { cancel.current?.() }, [value, cancel])
   useLayoutEffect(() => {
     const node = input.current
-    if (!node || typeof ResizeObserver === 'undefined') return
+    if (!node || reduced || typeof ResizeObserver === 'undefined') return
     let width = 0
     let fade: Animation | undefined
     let settling: ReturnType<typeof setTimeout> | undefined
@@ -117,97 +127,129 @@ export function useTextAreaReflow(input: RefObject<HTMLTextAreaElement | null>, 
       if (!width || !previous) return clear()
       if (width === previous) return
       // Bound the per-grapheme work. Never obscure composition or selection.
-      if (!node.textLength || composing.current || node.disabled || node.wrap === 'off' ||
+      const length = node.textLength
+      if (!length || composing.current || node.disabled || node.wrap === 'off' ||
           node.selectionStart !== node.selectionEnd || document.hidden) return clear()
       const rect = node.getBoundingClientRect()
       if (rect.bottom <= 0 || rect.top >= innerHeight) return clear()
       const style = getComputedStyle(node)
       if (style.direction !== 'ltr' || style.writingMode !== 'horizontal-tb' ||
           !['start', 'left'].includes(style.textAlign) || !parseFloat(style.lineHeight)) return clear()
-      if (copy && copy.value !== node.value) clear()
-      const paragraphs = copy ? [] : node.textLength <= 8192 ? node.value.split('\n', 129) : null
-      if (!paragraphs || paragraphs.length > 128) return fadeDocument(node, style.color)
-      if (fade) clear()
+      if (length > 8192) return fadeDocument(node, style.color)
+      const value = node.value
+      if (copy && copy.value !== value) clear()
       if (!node.animate) return
-      flow ??= createTextReflow(node, settle)
-      copy ??= mirror(node, style, paragraphs)
-      const { run, blocks } = copy
-      const range = document.createRange()
       const priorTop = scrollTop
-      scrollTop = copy.top = node.scrollTop
-      run.style.top = (parseFloat(style.paddingTop) - scrollTop) + 'px'
-      run.style.width = previous + 'px'
-      const before = blocks.map(text => ({ rows: rows(text, range), top: text.parentElement!.offsetTop }))
+      scrollTop = node.scrollTop
+      const height = node.clientHeight
+      const padding = parseFloat(style.paddingTop)
+      if (!copy) {
+        const paragraphs = value.split('\n', 129)
+        if (paragraphs.length > 128) return fadeDocument(node, style.color)
+        if (fade) clear()
+        copy = mirror(node, style, paragraphs, value)
+      }
+      const { run, blocks, range } = copy
+      copy.top = scrollTop
+      run.style.top = (padding - scrollTop) + 'px'
       run.style.width = width + 'px'
-      const local: HTMLElement[] = []
+      // A single block starts at the top of the mirror at every width.
+      // During a long paragraph's crossfade only the scroll anchor moves.
+      const single = blocks.length === 1 && fades.get(blocks[0])
+      if (single) {
+        single.old.style.top = (single.origin + scrollTop) + 'px'
+        return
+      }
       const updates: (() => void)[] = []
-      const reader = flow
-      blocks.forEach((text, i) => {
-        if (!text.firstChild) return
-        const block = text.parentElement!
-        const y = block.offsetTop - scrollTop
-        // Reuse one outgoing layout throughout a burst. Hold it at its
-        // original viewport position even if the new text stays pinned.
-        const active = fades.get(text)
-        if (active) {
-          updates.push(() => { active.old.style.top = (active.origin - y) + 'px' })
-          return
-        }
-        if (y >= node.clientHeight || y + block.offsetHeight <= 0) return
-        const changed = changedRows(before[i].rows, rows(text, range))
-        if (!changed) return
+      // Reuse one outgoing layout throughout a burst. Active fades only
+      // need their new position, including those moving out of view.
+      for (const [text, active] of fades) {
+        const y = text.parentElement!.offsetTop - scrollTop
+        updates.push(() => { active.old.style.top = (active.origin - y) + 'px' })
+      }
+      // Decide visibility at the destination. Only these paragraphs need
+      // the old layout, even when narrowing a note pinned at the bottom.
+      const activeRows = new Set<HTMLElement>()
+      const visible = []
+      const first = fades.size === blocks.length ? blocks.length : firstVisible(blocks, scrollTop)
+      for (let i = first; i < blocks.length; i++) {
+        const text = blocks[i]
+        const y = text.parentElement!.offsetTop - scrollTop
+        if (y >= height) break
+        if (!text.firstChild || fades.has(text)) continue
+        activeRows.add(text)
+        const after = textRows(text, range)
+        // A short caption in flight has the previous local layout. A
+        // paragraph returning from outside the viewport may have missed
+        // a resize, so only reuse the matching width.
+        const size = text.textContent?.length ?? 0
+        if (size <= 32 && flow?.playing(text, previous)) {
+          const play = flow.read(text, width, after)
+          if (play) updates.push(play)
+        } else visible.push({ text, y, after, size })
+      }
+      const local = []
+      // Short captions only move within their own lines. To read the old
+      // wrap, resize just those captions. A dissolve also needs the old
+      // vertical position, so keep the full layout for longer paragraphs.
+      const captions = visible.length > 0 && visible.length < blocks.length && visible.every(item => item.size <= 32)
+      if (captions) flow ??= createTextReflow(node, settle)
+      const isolated = captions && flow
+      if (isolated) {
+        for (const { text } of visible) text.style.width = previous + 'px'
+      } else if (visible.length) run.style.width = previous + 'px'
+      for (const { text, y, after, size } of visible) {
+        const before = textRows(text, range)
+        const changed = changedRows(before, after)
+        if (!changed) continue
         // A short caption can span three lines on a narrow screen without
         // causing a long cascade. Bound reads in very wide fields as well.
-        const length = text.textContent?.length ?? 0
-        if (reader && length <= 256 && (length <= 32 || changed <= 2)) {
-          local.push(text)
-          return
+        if (size <= 256 && (size <= 32 || changed <= 2)) {
+          flow ??= createTextReflow(node, settle)
+          if (flow) {
+            local.push({ text, before, after })
+            continue
+          }
         }
+        const origin = text.parentElement!.offsetTop - priorTop
         updates.push(() => {
-          reader?.discard(text)
-          fades.set(text, dissolve(text, previous, before[i].top - priorTop, y, () => {
+          flow?.discard(text)
+          fades.set(text, dissolve(text, previous, origin, y, () => {
             fades.get(text)?.stop()
             fades.delete(text)
             settle()
           }))
         })
-      })
-      if (local.length && reader) {
-        run.style.width = previous + 'px'
-        for (const text of local) reader.read(text, previous)?.()
-        run.style.width = width + 'px'
-        for (const text of local) {
-          const play = reader.read(text, width)
-          if (play) updates.push(play)
-        }
       }
+      for (const { text, before } of local) flow?.read(text, previous, before)?.()
+      if (isolated) {
+        for (const { text } of visible) text.style.removeProperty('width')
+      } else if (visible.length) run.style.width = width + 'px'
+      for (const { text, after } of local) {
+        const play = flow?.read(text, width, after)
+        if (play) updates.push(play)
+      }
+      // A hidden paragraph may return on a height-only change. Its old
+      // fragments and highlight ranges no longer match the new line breaks.
+      flow?.retain(activeRows)
       for (const update of updates) update()
       settle()
     })
-    const start = () => { composing.current = true; clear() }
-    const end = () => { composing.current = false }
     const scroll = () => {
       scrollTop = node.scrollTop
       if (copy && copy.top !== scrollTop) clear()
     }
     const events = ['beforeinput', 'input', 'select', 'keydown', 'pointerdown', 'blur']
-    const form = node.form
     for (const type of events) node.addEventListener(type, clear)
     node.addEventListener('scroll', scroll)
-    node.addEventListener('compositionstart', start)
-    node.addEventListener('compositionend', end)
-    form?.addEventListener('reset', clear)
-    if (!reduced) observer.observe(node)
+    observer.observe(node)
     cancel.current = clear
     return () => {
       observer.disconnect()
       for (const type of events) node.removeEventListener(type, clear)
       node.removeEventListener('scroll', scroll)
-      node.removeEventListener('compositionstart', start)
-      node.removeEventListener('compositionend', end)
-      form?.removeEventListener('reset', clear)
       clear()
       cancel.current = null
     }
-  }, [input, reduced, composing])
+  }, [input, reduced, composing, cancel])
 }

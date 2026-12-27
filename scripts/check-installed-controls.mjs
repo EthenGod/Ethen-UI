@@ -93,6 +93,22 @@ try {
     await expect(button('重试同步')).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(button('打开操作')).toBeFocused()
+    // The counter shares only the label row. Keep the native editing area
+    // and both messages full width, including a hint before the default input.
+    const summary = page.getByRole('textbox', { name: '摘要' })
+    await expect(summary).toHaveAttribute('aria-invalid', 'true')
+    for (const node of [summary.locator('..'), page.getByText('简短说明'), page.getByText('请输入摘要')]) {
+      await expect(node).toHaveCSS('grid-column-start', '1')
+      await expect(node).toHaveCSS('grid-column-end', '-1')
+    }
+    assert(await summary.evaluate(el => {
+      const frame = el.parentElement
+      const parent = frame.parentElement
+      const meter = parent.querySelector('.eu-textarea-meter').getBoundingClientRect()
+      const label = parent.querySelector('label').getBoundingClientRect()
+      return Math.abs(label.y + label.height / 2 - meter.y - meter.height / 2) < 1 &&
+        Math.abs(frame.getBoundingClientRect().width - parent.clientWidth) < 1
+    }), 'Expected a centered label and counter above the full-width textarea')
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
     assert.deepEqual(errors, [])
     await page.close()

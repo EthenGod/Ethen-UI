@@ -26,6 +26,76 @@ for (const glass of [false, true]) describe(glass ? 'glass text limit' : 'defaul
     expect(note).toHaveAccessibleDescription('可选 还可输入 5 个字')
   })
 
+  it('counts UTF-16 units during composition and preserves the selection', () => {
+    render(glass
+      ? <GlassTheme effects={false}><GlassTextArea label="说明" characterLimit={8} /></GlassTheme>
+      : <Theme><TextField><Label>说明</Label><TextArea characterLimit={8} /></TextField></Theme>)
+    const note = screen.getByRole<HTMLTextAreaElement>('textbox')
+    fireEvent.compositionStart(note)
+    fireEvent.input(note, { target: { value: 'e\u0301\r\n🌊han' }, isComposing: true })
+    expect(note).toHaveAccessibleDescription('还可输入 0 个字')
+    note.setSelectionRange(5, 8)
+    fireEvent.compositionUpdate(note, { data: 'han' })
+    expect([note.selectionStart, note.selectionEnd]).toEqual([5, 8])
+    fireEvent.compositionEnd(note, { data: '汉' })
+    fireEvent.input(note, { target: { value: 'e\u0301\n🌊汉' } })
+    expect(note).toHaveAccessibleDescription('还可输入 2 个字')
+  })
+
+  it('remeasures after native reset even when the reset handler focuses the field', async () => {
+    const ref = createRef<HTMLTextAreaElement>()
+    render(<form aria-label="记录" onReset={() => ref.current?.focus()}>
+      {glass ? <GlassTheme effects={false}><GlassTextArea label="说明" ref={ref} defaultValue="山" /></GlassTheme>
+        : <Theme><TextField defaultValue="山"><Label>说明</Label><TextArea ref={ref} /></TextField></Theme>}
+    </form>)
+    const note = ref.current!
+    const rail = document.querySelector('.eu-textarea-rail')!
+    Object.defineProperties(note, { clientHeight: { value: 80 }, scrollHeight: { get: () => note.textLength > 4 ? 160 : 80 } })
+    Object.defineProperty(rail, 'clientHeight', { value: 60 })
+    fireEvent.input(note, { target: { value: '远处的日落' } })
+    await waitFor(() => expect(rail).toHaveAttribute('data-overflow'))
+    act(() => screen.getByRole<HTMLFormElement>('form').reset())
+    expect(note).toHaveFocus()
+    expect(note).toHaveValue('山')
+    await waitFor(() => expect(rail).not.toHaveAttribute('data-overflow'))
+  })
+
+  it('measures the accepted draft once per input burst and cancels pending reads on unmount', async () => {
+    function Editor() {
+      const [value, setValue] = useState('')
+      const change = (text: string) => { if (text.length <= 12) setValue(text) }
+      return glass
+        ? <GlassTheme effects={false}><GlassTextArea label="说明" characterLimit={12}
+          value={value} onChange={event => change(event.currentTarget.value)} /></GlassTheme>
+        : <Theme><TextField value={value} onChange={change}><Label>说明</Label><TextArea characterLimit={12} /></TextField></Theme>
+    }
+    const view = render(<Editor />)
+    const note = screen.getByRole<HTMLTextAreaElement>('textbox')
+    const rail = document.querySelector('.eu-textarea-rail')!
+    const height = vi.fn(() => note.textLength > 4 ? 160 : 80)
+    Object.defineProperties(note, { clientHeight: { value: 80 }, scrollHeight: { get: height } })
+    Object.defineProperty(rail, 'clientHeight', { value: 60 })
+    const edit = (value: string) => fireEvent.input(note, { target: { value } })
+    const paint = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+    edit('山')
+    edit('山海')
+    edit('山海之间的日落')
+    await paint()
+    expect(height).toHaveBeenCalledTimes(1)
+    expect(rail).toHaveAttribute('data-overflow')
+    edit('山海')
+    edit('海'.repeat(20))
+    await paint()
+    expect(note).toHaveValue('山海')
+    expect(note).toHaveAccessibleDescription('还可输入 10 个字')
+    expect(rail).not.toHaveAttribute('data-overflow')
+    expect(height).toHaveBeenCalledTimes(2)
+    edit('山海之间的日落')
+    view.unmount()
+    await paint()
+    expect(height).toHaveBeenCalledTimes(2)
+  })
+
   it('uses the advisory limit for warnings without truncating pasted or submitted text', async () => {
     const user = userEvent.setup()
     render(<form aria-label="草稿">
@@ -111,6 +181,9 @@ for (const glass of [false, true]) describe(glass ? 'glass text limit' : 'defaul
     const view = render(field('海岸'))
     const note = screen.getByRole('textbox')
     expect(note).not.toHaveAccessibleDescription()
+    view.rerender(field('海\r\n🌊\r岸', 8))
+    expect(note).toHaveValue('海\n🌊\n岸')
+    expect(note).toHaveAccessibleDescription('还可输入 2 个字')
     view.rerender(field('海', 6))
     expect(note).toHaveAccessibleDescription('还可输入 5 个字')
     view.rerender(field('海岸', 1))
@@ -166,6 +239,25 @@ describe('glass form fields', () => {
     expect(check.current).not.toBeChecked()
     expect(screen.getByRole('checkbox', { name: '保留位置' })).toBeDisabled()
     expect(Object.fromEntries(new FormData(form))).toEqual({ note: '原稿' })
+  })
+
+  it('resets an uncontrolled counter with the current external form and honors cancellation', async () => {
+    const field = (form: string) => <>
+      <form id="a" aria-label="旧稿" /><form id="b" aria-label="新稿" />
+      <GlassTextArea label="说明" form={form} defaultValue="山🌊" characterLimit={8} />
+    </>
+    const view = render(field('a'))
+    const note = screen.getByRole<HTMLTextAreaElement>('textbox')
+    fireEvent.input(note, { target: { value: '海'.repeat(10) } })
+    view.rerender(field('b'))
+    const current = screen.getByRole<HTMLFormElement>('form', { name: '新稿' })
+    expect(note.form).toBe(current)
+    current.addEventListener('reset', event => event.preventDefault(), { once: true })
+    await act(async () => current.reset())
+    expect(note).toHaveAccessibleDescription('已超出 2 个字')
+    await act(async () => current.reset())
+    expect(note).toHaveValue('山🌊')
+    expect(note).toHaveAccessibleDescription('还可输入 5 个字')
   })
 
   it('retains controlled mixed state when a change is declined, then accepts a new boolean', async () => {

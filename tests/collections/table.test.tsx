@@ -180,6 +180,25 @@ for (const [name, Table] of [
     expect(all).not.toBeChecked()
   })
 
+  it('retains the current key order and membership even for an edited selection array', () => {
+    const keys = ['remote', 'a', 'other', 'b']
+    const change = vi.fn()
+    const table = () => <Table {...props} getRowLabel={props.getRowKey} selectedKeys={keys} onSelectionChange={change} />
+    const view = render(table())
+    keys.reverse()
+    view.rerender(table())
+    fireEvent.click(screen.getByLabelText('选择c'))
+    expect(change).toHaveBeenLastCalledWith(['b', 'other', 'a', 'remote', 'c'])
+    keys[0] = 'c'
+    view.rerender(table())
+    expect(screen.getByLabelText('选择b')).not.toBeChecked()
+    expect(screen.getByLabelText('选择c')).toBeChecked()
+    keys.push('c')
+    view.rerender(table())
+    fireEvent.click(screen.getByLabelText('选择a'))
+    expect(change).toHaveBeenLastCalledWith(['c', 'other', 'remote'])
+  })
+
   it('keeps the mixed header when a controlled selection is declined', () => {
     const select = vi.fn()
     render(<Table {...props} selectedKeys={['b']} getRowLabel={props.getRowKey} onSelectionChange={select} />)

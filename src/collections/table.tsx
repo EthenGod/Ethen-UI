@@ -174,6 +174,21 @@ type RowsProps = Pick<RowProps, 'selectOnRowClick' | 'onToggle'> & {
   selected: ReadonlySet<string>
 }
 
+const emptySelection: ReadonlySet<string> = /* @__PURE__ */ new Set<string>()
+
+// A controlled host can either copy or edit its array in place. Compare
+// insertion order as well as membership: the next toggle must return the
+// current off-page keys in the caller's order. Never mutate a past snapshot.
+function selectionSnapshot(keys: readonly string[], previous: ReadonlySet<string>) {
+  if (!keys.length) return emptySelection
+  if (keys.length === previous.size) {
+    let index = 0
+    for (const key of previous) if (key !== keys[index++]) return new Set(keys)
+    return previous
+  }
+  return new Set(keys)
+}
+
 function sameSequence(a?: number[], b?: number[]) {
   return a === b || (a != null && b != null && a.length === b.length && a.every((value, i) => value === b[i]))
 }
@@ -197,6 +212,7 @@ const TableRows = /* @__PURE__ */ memo(function TableRows({ entries, sequence, s
 }, (a, b) => {
   if (a.onToggle !== b.onToggle || a.selectOnRowClick !== b.selectOnRowClick ||
       a.selected.size !== b.selected.size || !sameSequence(a.sequence, b.sequence)) return false
+  if (a.selected === b.selected) return sameRows(a.entries, b.entries)
   if (a.selected.size > a.entries.length) {
     // Selections from other pages can dwarf the current page.
     for (const { rowKey } of a.entries) if (a.selected.has(rowKey) !== b.selected.has(rowKey)) return false
@@ -249,7 +265,9 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
     return { ascending, descending }
   }, [rows, compare])
   const reduced = useStaticMotion()
-  const selected = new Set(selectedKeys ?? localKeys)
+  const committed = useRef(emptySelection)
+  const selected = selectionSnapshot(selectedKeys ?? localKeys, committed.current)
+  useLayoutEffect(() => { committed.current = selected }, [selected])
   function toggle(keys: string[], remove: boolean) {
     const next = new Set(selected)
     for (const key of keys) remove ? next.delete(key) : next.add(key)
@@ -269,8 +287,12 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
   const headings = columns.map(({ label, compare }) => ({ label, sortable: !!compare }))
   const eligible = useMemo(() => getRowLabel ? data.filter(item => !item.disabled).map(item => item.rowKey) : [],
     [data, getRowLabel])
-  let count = 0
-  for (const key of eligible) if (selected.has(key)) count++
+  const count = useMemo(() => {
+    if (!selected.size) return 0
+    let picked = 0
+    for (const key of eligible) if (selected.has(key)) picked++
+    return picked
+  }, [eligible, selected])
   const all = count > 0 && count === eligible.length
   function reorder(column: DataColumn<Row>) {
     const { id } = column

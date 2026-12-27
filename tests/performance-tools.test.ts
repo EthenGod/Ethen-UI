@@ -31,6 +31,9 @@ describe('performance comparisons', () => {
     expect(tableArgs('renderer', [...pair, '--edit', '--refresh', 'columns'])).toMatchObject({
       values: { edit: true, bulk: false, refresh: 'columns' },
     })
+    expect(tableArgs('renderer', [...pair, '--edit', '--off-page'])).toMatchObject({
+      values: { edit: true, 'off-page': true },
+    })
   })
 
   it('rejects malformed comparisons before any browser work', () => {
@@ -40,6 +43,7 @@ describe('performance comparisons', () => {
     expect(() => tableArgs('renderer', [...pair, '1', '120', 'glass'])).toThrow()
     expect(() => tableArgs('renderer', [...pair, '--bulk', '--edit'])).toThrow()
     expect(() => tableArgs('renderer', [...pair, '--outer-theme'])).toThrow()
+    expect(() => tableArgs('renderer', [...pair, '--off-page'])).toThrow()
     expect(() => tableArgs('motion', [...pair, '--edit'])).toThrow()
     expect(() => tableArgs('motion', [...pair, '--pait'])).toThrow()
     expect(() => tableArgs('motion', [...pair, '1', '120', 'glass', '--style', 'default'])).toThrow()

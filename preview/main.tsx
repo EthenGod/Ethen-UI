@@ -18,13 +18,13 @@ import { CollectionBrowser, type InspectMode, type LibraryStyle } from './galler
 import { ShellButton, ShellDialog, ShellDownload, ShellSegmented, ShellSurface, ShellToggle, ShellTooltip } from './shell/skin.js'
 import { currentLibrary, initialDisplay, SkinLoadNotice, useLibraryRequest } from './shell/library-request.js'
 import { ReflowCopy } from './shell/reflow-copy.js'
-import { useResponsiveMotion } from './shell/responsive-motion.js'
+import { syncGalleryWidth, useResponsiveMotion } from './shell/responsive-motion.js'
 import { usePreviewAppearance } from './shell/appearance.js'
 import { initialPreferences, previewHref, usePreviewScene } from './shell/preferences.js'
 import { GallerySearch, type GallerySearchProps } from './gallery/spotlight.js'
 import { Brand, CopyCode } from './shell/shared.js'
 import type { ShowcaseItem } from './gallery/types.js'
-import '../src/styles.css'
+import './controls.css'
 import './preview.css'
 
 const SampleApp = lazy(() => import('./samples/page.js').catch(() => ({ default: SampleUnavailable })))
@@ -129,6 +129,7 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
   const restore = useRef<{ selector: string; selection?: Pick<HTMLInputElement, 'selectionStart' | 'selectionEnd' | 'selectionDirection'> } | null>(null)
   const measureHeader = useCallback((header: HTMLElement | null) => {
     if (!header) return
+    syncGalleryWidth(header.parentElement!)
     const stopScrollbar = observeDocumentScrollbar(header)
     const style = document.documentElement.style
     const shortScreen = window.matchMedia('(max-height:440px)')

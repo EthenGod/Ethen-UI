@@ -1,7 +1,8 @@
 // The viewport is column-reverse. Positive travel moves the cards down
 // towards the oldest message. Only the distance beyond a stop is elastic.
-export function toastScroll(region: HTMLDivElement, reduced: boolean, refresh: () => void) {
+export function toastScroll(region: HTMLDivElement, reduced: boolean, refresh: () => void, light?: () => void) {
   let frame = 0, wheelEnd = 0, pull = 0, held = false
+  let drag: { max: number; position: number; frame: number; dirty: boolean } | undefined
   const range = () => Math.max(0, region.scrollHeight - region.clientHeight)
   const position = () => Math.max(0, -region.scrollTop)
   // Keep a short stack within reach even when pulled towards the home bar.
@@ -17,11 +18,23 @@ export function toastScroll(region: HTMLDivElement, reduced: boolean, refresh: (
     pull = y
     if (y) region.style.setProperty('--eu-toast-pull', y + 'px')
     else region.style.removeProperty('--eu-toast-pull')
-    refresh()
+    // Keep the physical gesture and light immediate. The veil needs the
+    // final geometry only once before paint, including a burst of moves.
+    if (drag) drag.dirty = true
+    else refresh()
+    light?.()
+  }
+  function finishFrame() {
+    const dirty = drag?.dirty
+    drag = undefined
+    if (dirty) refresh()
   }
   function place(value: number, max: number) {
     const next = Math.max(0, Math.min(value, max))
-    if (max && -region.scrollTop !== next) region.scrollTop = -next
+    if (max && (drag?.position ?? -region.scrollTop) !== next) {
+      region.scrollTop = -next
+      if (drag) drag.position = next
+    }
     if (!reduced) paint(soften(value - next))
     return pull
   }
@@ -53,6 +66,10 @@ export function toastScroll(region: HTMLDivElement, reduced: boolean, refresh: (
   }
   function release(speed = 0) {
     held = false
+    if (drag) {
+      cancelAnimationFrame(drag.frame)
+      finishFrame()
+    }
     if (pull) return spring(speed)
     if (reduced || Math.abs(speed) < .08 || !range()) return
     // Let the last movement continue. Crossing an end transfers the
@@ -75,7 +92,12 @@ export function toastScroll(region: HTMLDivElement, reduced: boolean, refresh: (
     stop()
     held = true
     const start = position() + unbend()
-    return (dy: number) => place(start + dy, range())
+    return (dy: number) => {
+      // Pull and strain affect paint, not the scroll range. Re-read the
+      // range next frame in case the viewport or a row changed size.
+      drag ??= { max: range(), position: position(), frame: requestAnimationFrame(finishFrame), dirty: false }
+      return place(start + dy, drag.max)
+    }
   }
   function interrupt() {
     if (!held) spring()
@@ -100,7 +122,11 @@ export function toastScroll(region: HTMLDivElement, reduced: boolean, refresh: (
     destroy() {
       region.removeEventListener('wheel', wheel)
       stop()
+      // The last move may already have returned the stack to zero while
+      // its shadow update is queued. Flush that frame even on interruption.
+      if (drag) cancelAnimationFrame(drag.frame)
       paint(0)
+      if (drag) finishFrame()
     },
   }
 }

@@ -11,7 +11,11 @@ type Field = Pick<ComponentPropsWithRef<'textarea'>, 'value' | 'defaultValue' | 
 // Match the browser's maxlength (UTF-16, with CRLF normalized). Let the native
 // field own composition, pastes and the caret, even on uncontrolled forms.
 function units(value: Field['value']) {
-  return String(value ?? '').replace(/\r\n?/g, '\n').length
+  const text = String(value ?? '')
+  let length = text.length
+  // Only CRLF pairs shrink. Count them without copying a long draft.
+  for (let i = text.indexOf('\r\n'); i >= 0; i = text.indexOf('\r\n', i + 2)) length--
+  return length
 }
 
 // Anchor each decimal place independently. Retained places can move
@@ -45,15 +49,27 @@ export function useTextAreaMeter({ value, defaultValue, maxLength, ref, 'aria-de
   useEffect(() => {
     const node = local.current
     if (!observe || !node) return
-    const form = node.form
-    const sync = () => setLength(node.value.length)
-    const reset = () => queueMicrotask(() => { if (local.current === node) sync() })
+    const root = node.getRootNode()
+    const sync = () => setLength(node.textLength)
+    let pending: number | undefined
+    const reset = (event: Event) => {
+      // Form ownership can change without remounting the control. A real
+      // reset click can also run microtasks *before* the native reset.
+      if (event.target !== node.form) return
+      const before = node.textLength
+      queueMicrotask(() => {
+        if (local.current !== node || event.defaultPrevented) return
+        if (node.textLength !== before) sync()
+        else pending ??= requestAnimationFrame(() => { pending = undefined; sync() })
+      })
+    }
     sync()
     node.addEventListener('input', sync)
-    form?.addEventListener('reset', reset)
+    root.addEventListener('reset', reset, true)
     return () => {
       node.removeEventListener('input', sync)
-      form?.removeEventListener('reset', reset)
+      root.removeEventListener('reset', reset, true)
+      if (pending !== undefined) cancelAnimationFrame(pending)
     }
   }, [observe, defaultValue])
 

@@ -216,7 +216,7 @@ export async function checkResponsiveGallery(browser, base) {
       await usage.focus()
       await frame(page)
       const widths = []
-      for (const width of [1226, 1190, 1120, 1096, 940, 604, 592, 320, 605, 1150]) {
+      for (const width of [1226, 1190, 1120, 1096, 940, 1100, 1101, 1047, 1153, 604, 592, 320, 605, 1150]) {
         await page.setViewportSize({ width, height:width < 600 ? 800 : 1200 })
         await frame(page)
         await expect(usage).toBeFocused()
@@ -226,13 +226,27 @@ export async function checkResponsiveGallery(browser, base) {
           const grid = document.querySelector('.eu-suite-grid')
           return getComputedStyle(grid).gridTemplateColumns.split(' ').length === expected
         }, width <= 600 ? 1 : width <= 1100 ? 2 : 3, { timeout: 1500 })
-        const { columns, overflow } = await grid.evaluate(node => ({
+        const { columns, overflow, headerGap, inset } = await grid.evaluate(node => ({
           columns: getComputedStyle(node).gridTemplateColumns.split(' ').length,
+          headerGap: getComputedStyle(document.querySelector('.eu-suite-header-inner')).columnGap,
+          inset: parseFloat(getComputedStyle(node.closest('.eu-suite-main')).paddingInlineStart),
           overflow: document.documentElement.scrollWidth - innerWidth,
         }))
         assert.equal(columns, width <= 600 ? 1 : width <= 1100 ? 2 : 3)
+        if (width > 720) {
+          assert.equal(headerGap, width <= 1100 ? '20px' : '24px')
+          // Use the plateaus. A native scrollbar can change the value of 1vw.
+          if (width === 940) assert.equal(inset, 28)
+          if (width === 1226) assert.equal(inset, 40)
+        }
         assert(overflow <= 1, skin + ' overflow at ' + width + 'px: ' + overflow)
         widths.push({ width, columns, animations:await moves(page) })
+        if (skin === 'glass' && width === 605) {
+          // Invalidate a held layout just like returning to a visible tab.
+          await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+          await frame(page)
+          await expect(page.locator('.eu-suite-intro')).toHaveCSS('flex-direction', 'row')
+        }
       }
       assert(widths.some(step => step.animations > 0), 'A visible breakpoint crossing should animate')
       await expect.poll(() => moves(page)).toBe(0)

@@ -14,7 +14,7 @@ import { checkFocusSearch } from './check-focus-search.mjs'
 import { checkSpotlightPresence } from './check-spotlight-presence.mjs'
 import { checkGallerySearch } from './check-gallery-search.mjs'
 import { checkCollections } from './check-collections.mjs'
-import { checkEssentials } from './check-essentials.mjs'
+import { checkEssentials, checkGlassRows } from './check-essentials.mjs'
 import { checkCivilDates } from './collections/calendar-civil.mjs'
 import { checkNavigationFeedback } from './check-navigation-feedback.mjs'
 import { checkChoiceFeedback } from './check-choice-feedback.mjs'
@@ -322,6 +322,7 @@ async function traceOverlayExit({ trigger, dialog, kind, close, drawer = false }
     const state = {
       before,
       finished: null,
+      nativeFade: false,
       stop() { cancelAnimationFrame(frame); clearTimeout(timeout); events.abort(); release() },
       begin(element, kind, timeoutMs) {
         const overlay = element.closest(selectors[0])
@@ -398,10 +399,13 @@ async function traceOverlayExit({ trigger, dialog, kind, close, drawer = false }
         timeout = setTimeout(() => finish(true), timeoutMs)
       },
     }
+    document.addEventListener('transitionrun', event => {
+      if (event.propertyName === 'opacity' && event.target.matches(selectors[0] + '[data-exiting]')) state.nativeFade = true
+    }, { capture: true, signal: events.signal })
     return state
   }, selectors)
-  const clockRate = kind === 'glass' ? samplingRate : 1
-  const timeoutMs = kind === 'glass' ? 5000 : 2500
+  const clockRate = kind === 'glass' ? samplingRate : .15
+  const timeoutMs = 5000
   async function openSettled() {
     // The trigger was scrolled into view before we measured the page.
     // A retry while it springs back must not realign it to the viewport edge.
@@ -419,14 +423,14 @@ async function traceOverlayExit({ trigger, dialog, kind, close, drawer = false }
   let evidence
   try {
     await openSettled()
-    if (kind === 'glass') {
-      // Exercise the entire operation first at normal speed, including return
-      // focus. The second opening measures the phases on the native clocks.
-      await close()
-      await expect(dialog).not.toBeAttached()
-      await expect(trigger).toBeFocused()
-      await openSettled()
-    }
+    // Complete the real interaction at normal speed in both styles. Even
+    // the entire default fade can fit between two software-rendered frames.
+    // Inspect a second exit on a slower animation clock without slowing input.
+    await close()
+    await expect(dialog).not.toBeAttached()
+    await expect(trigger).toBeFocused()
+    if (kind === 'default') assert(await probe.evaluate(state => state.nativeFade), 'Missing default backdrop fade at normal speed')
+    await openSettled()
     const element = await dialog.elementHandle()
     assert(element, 'The open dialog must have a DOM node')
     const capture = async () => {
@@ -435,7 +439,7 @@ async function traceOverlayExit({ trigger, dialog, kind, close, drawer = false }
       return probe.evaluate(state => state.finished)
     }
     try {
-      evidence = kind === 'glass' ? await sampleAnimation(page, capture) : await capture()
+      evidence = await sampleAnimation(page, capture, clockRate)
     } finally {
       await element.dispose()
     }
@@ -551,7 +555,7 @@ try {
     for (const id of collections.glass.ids) await expect(card(id)).toBeAttached()
     await expect(card('buttons')).toHaveCount(0)
     await expect(card('glass-buttons').locator('.eu-suite-stage')).toHaveCSS('border-block-width', '0px')
-    await expect(card('glass-switch').locator('.eu-lg-settings > div').first()).toHaveCSS('border-bottom-width', '1px')
+    await checkGlassRows(card('glass-switch'), card('glass-tabs').getByRole('tabpanel'))
     await noOverflow('desktop glass collection')
     await screenshot('gallery-glass-light.png')
     return { ...layout, glassCards: gallerySize('glass') }
@@ -1112,10 +1116,12 @@ try {
       else await picker.press('Space')
       await expect.poll(() => picker.evaluate(node => node.matches(':open'))).toBe(true)
       await expect(rail).toHaveCSS('visibility', 'hidden')
-      await page.keyboard.press('Escape')
+      if (input === 'pointer') await page.keyboard.press('Escape')
+      else await page.getByRole('option', { name: /高清/ }).click()
+      await expect.poll(() => picker.evaluate(node => node.matches(':open'))).toBe(false)
+      await expect(rail).toHaveCSS('visibility', 'visible')
       await expect(rail).toHaveCSS('opacity', '1')
       await page.keyboard.press('Tab')
-      await expect(page.locator('html')).not.toHaveAttribute('data-eu-picker-target')
     }
   })
 

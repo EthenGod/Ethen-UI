@@ -11,11 +11,9 @@ import { surfaceChanges } from './surface-changes.js'
 
 // Mount independent surface maps and input feedback for one theme container.
 let nextFilterId = 0
-// Share only the last painted bitmap of each kind in this document. The
-// canvases already belong to live themes. No extra pixel buffers or input
-// state are retained across surfaces or after their owner unmounts.
-const washTextures = new WeakMap()
-const sheenTextures = new WeakMap()
+// Share only live light canvases, never a background or an input state.
+// A temporary overlay or a different mode must not evict the page's source.
+const lightTextures = new WeakMap()
 let lightDither
 function pointerDither() {
   if (lightDither) return lightDither
@@ -83,7 +81,7 @@ export function mountGlass(root, animate = true) {
     }
   }, true)
   let optics, pointer
-  const { fine, reduced, contrast, forced, opaque, transparent } = glassMedia(document)
+  const { fine, reduced, contrast, forced, opaque, transparent } = animate ? glassMedia(document) : {}
   const pageControl = '.eu-pages > :is(button,a[href])'
   const navigationControl = pageControl + ',.eu-crumbs li > :is(button,a[href]),.eu-month-header > button,.eu-column-sort'
   // One optical plane per scrollport or field. A calendar inside a
@@ -103,14 +101,18 @@ export function mountGlass(root, animate = true) {
   // evaluate the transparency preference. No SVG backdrop consumes maps there.
   if (animate && CSS?.supports('backdrop-filter', 'url("#dk-backdrop-probe")') &&
     (opaque.matches || transparent.matches)) {
-    const ns = 'http://www.w3.org/2000/svg',
-      defs = document.createElementNS(ns, 'svg')
-    defs.setAttribute('aria-hidden', 'true')
-    defs.setAttribute('width', '0')
-    defs.setAttribute('height', '0')
-    defs.style.cssText = 'position:fixed;pointer-events:none;overflow:hidden'
-    root.append(defs)
-    cleanup.push(() => defs.remove())
+    // Group the non-rendering resources. Modal accessibility isolation
+    // can hide this single subtree without touching every live filter.
+    const ns = 'http://www.w3.org/2000/svg'
+    const svg = document.createElementNS(ns, 'svg')
+    const defs = document.createElementNS(ns, 'defs')
+    svg.setAttribute('aria-hidden', 'true')
+    svg.setAttribute('width', '0')
+    svg.setAttribute('height', '0')
+    svg.style.cssText = 'position:fixed;pointer-events:none;overflow:hidden'
+    svg.append(defs)
+    root.append(svg)
+    cleanup.push(() => svg.remove())
     const records = new Map(),
       pressureTransitions = new Map()
     let pressureFrame = 0
@@ -314,41 +316,43 @@ export function mountGlass(root, animate = true) {
         pressureFrame = 0
       }
     }
+    // Only this runtime owns each filter's bounds. Compare numeric geometry
+    // before touching the SVG, including when a short axis changes the cap.
     function sizeOptics(rec, w, h) {
-      if (!rec.filter || w < 2 || h < 2) return
-      const margin = rec.margin || 48
-      const set = (node, bounds) => {
-        for (const [name, value] of Object.entries(bounds))
-          if (node.getAttribute(name) !== String(value))
-            node.setAttribute(name, value)
+      const { filter, images, margin, cap } = rec
+      if (!filter || w < 2 || h < 2) return
+      const previous = rec.bounds
+      const horizontal = previous?.w !== w, vertical = previous?.h !== h
+      const edge = previous?.margin !== margin, corner = previous?.cap !== cap
+      if (!horizontal && !vertical && !edge && !corner) return
+      rec.bounds = { w, h, margin, cap }
+      function frame(node) {
+        if (edge) {
+          node.setAttribute('x', -margin)
+          node.setAttribute('y', -margin)
+        }
+        if (horizontal || edge) node.setAttribute('width', w + margin * 2)
+        if (vertical || edge) node.setAttribute('height', h + margin * 2)
       }
-      set(rec.filter, {
-        x: -margin,
-        y: -margin,
-        width: w + margin * 2,
-        height: h + margin * 2,
+      frame(filter)
+      if (!rec.sliced) return frame(images[0])
+
+      // A change in width moves the last column and stretches the middle
+      // one. The same applies to rows. The fixed corners need no DOM reads.
+      const start = edge ? -margin : null
+      const middle = corner ? cap : null
+      const outer = edge || corner ? margin + cap : null
+      const xs = [start, middle, horizontal || corner ? w - cap : null]
+      const ys = [start, middle, vertical || corner ? h - cap : null]
+      const widths = [outer, horizontal || corner ? w - 2 * cap : null, outer]
+      const heights = [outer, vertical || corner ? h - 2 * cap : null, outer]
+      images.forEach((image, i) => {
+        const col = i % 3, row = Math.floor(i / 3)
+        if (xs[col] !== null) image.setAttribute('x', xs[col])
+        if (ys[row] !== null) image.setAttribute('y', ys[row])
+        if (widths[col] !== null) image.setAttribute('width', widths[col])
+        if (heights[row] !== null) image.setAttribute('height', heights[row])
       })
-      if (rec.sliced) {
-        const r = rec.cap,
-          xs = [-margin, r, w - r],
-          ys = [-margin, r, h - r],
-          ws = [margin + r, Math.max(0, w - 2 * r), margin + r],
-          hs = [margin + r, Math.max(0, h - 2 * r), margin + r]
-        rec.images.forEach((image, i) =>
-          set(image, {
-            x: xs[i % 3],
-            y: ys[Math.floor(i / 3)],
-            width: ws[i % 3],
-            height: hs[Math.floor(i / 3)],
-          }),
-        )
-      } else
-        set(rec.images[0], {
-          x: -margin,
-          y: -margin,
-          width: w + margin * 2,
-          height: h + margin * 2,
-        })
     }
     function cancelUpdate(el, rec) {
       const batch = rec.batch
@@ -417,8 +421,9 @@ export function mountGlass(root, animate = true) {
       if (resize && enabled()) schedule(records.keys())
       for (const el of records.keys()) pressure(el, 0, true)
     }
-    optics = { pressure, update, refresh }
+    optics = { defs, pressure, update, refresh }
     function update(changes) {
+      let checkDescendants = false
       for (const change of changes) {
         // A button can keep its DOM node and focus while its material changes.
         if (change.type === 'attributes') {
@@ -428,16 +433,22 @@ export function mountGlass(root, animate = true) {
           else unregister(el)
           continue
         }
+        if (change.target === defs) continue
         for (const node of change.addedNodes) {
           if (!(node instanceof HTMLElement)) continue
           if (node.matches(opticsSelector)) register(node)
           if (node.childElementCount) node.querySelectorAll(opticsSelector).forEach(register)
         }
+        // Replacing text or a counter digit cannot detach any other lens.
+        // A removed leaf can itself be a registered or pending surface.
+        if (!checkDescendants) for (const node of change.removedNodes) {
+          if (!(node instanceof Element)) continue
+          if (node.childElementCount) { checkDescendants = true; break }
+          if (records.has(node) && !owns(node)) unregister(node)
+        }
       }
-      // Adding a filter or a new control cannot detach an existing surface.
-      if (!changes.some(change => change.removedNodes.length)) return
-      for (const el of records.keys())
-        if (!owns(el) || !root.contains(el)) unregister(el)
+      if (checkDescendants) for (const el of records.keys())
+        if (!owns(el)) unregister(el)
     }
     cleanup.push(() => {
       observer.disconnect()
@@ -473,7 +484,7 @@ export function mountGlass(root, animate = true) {
   const bound = (v, a, b) => Math.max(a, Math.min(b, v))
   const dragThreshold = 6
   const omega = 36
-  const customPicker = CSS?.supports('(appearance: base-select) and selector(::picker(select))')
+  const customPicker = animate && CSS?.supports('(appearance: base-select) and selector(::picker(select))')
   function isEditing(target) {
     if (!(target instanceof Element)) return false
     return !!target.closest('input, textarea') ||
@@ -753,9 +764,10 @@ export function mountGlass(root, animate = true) {
         )
           active = true
       }
-      paintMotion(state)
-      if (active) moving = true
-      else if (state.held) {
+      if (active) {
+        paintMotion(state)
+        moving = true
+      } else if (state.held) {
         state.pose = [...state.target]
         state.velocity.fill(0)
         paintMotion(state)
@@ -1100,6 +1112,9 @@ export function mountGlass(root, animate = true) {
   // mutation records and classify each move only once within this root.
   const attributeFilter = optics ? ['data-held', 'data-variant'] : ['data-held']
   watch(root, { childList: true, subtree: true, attributeFilter }, (records) => {
+    // Installing or retiring our own filters changes neither hit targets
+    // nor the switch mask. The SVG is fixed-size and outside normal flow.
+    if (optics && records.every(record => record.target === optics.defs)) return
     const changes = surfaceChanges(records)
     if (!changes.length) return switchWash?.invalidate()
     optics?.update(changes)
@@ -1150,9 +1165,11 @@ export function mountGlass(root, animate = true) {
     const t = clamp((r - start) / (end - start), 0, 1)
     return 1 - t * t * t * (t * (t * 6 - 15) + 10)
   }
+  let textures = lightTextures.get(document)
+  if (!textures) lightTextures.set(document, textures = new Map())
   cleanup.push(() => {
-    if (washTextures.get(document)?.canvas === base) washTextures.delete(document)
-    if (sheenTextures.get(document)?.canvas === sheen) sheenTextures.delete(document)
+    textures.delete(base)
+    textures.delete(sheen)
   })
   let textureKey = '', washKey = ''
   function buildTextures() {
@@ -1169,12 +1186,13 @@ export function mountGlass(root, animate = true) {
         half = size / 2
       canvas.width = canvas.height = size
       const ctx = canvas.getContext('2d')
-      const textures = canvas === base ? washTextures : sheenTextures
-      const previous = textures.get(document)
-      textures.set(document, { canvas, key })
-      if (previous?.key === key && previous.canvas !== canvas && previous.canvas.isConnected) {
-        ctx.drawImage(previous.canvas, 0, 0)
-        return
+      const profileKey = cssSize + ':' + key
+      textures.set(canvas, profileKey)
+      for (const [source, painted] of textures) {
+        if (source !== canvas && painted === profileKey && source.isConnected) {
+          ctx.drawImage(source, 0, 0)
+          return
+        }
       }
       const image = ctx.createImageData(size, size)
       // The radial profile is symmetric across both axes and the diagonal.
@@ -1351,6 +1369,12 @@ export function mountGlass(root, animate = true) {
       host.removeAttribute('data-on')
       return
     }
+    // The local lens carries a touch swipe once the fixed highlight is
+    // fully transparent. Track it throughout the fade and on any reversal.
+    if (!mouse && contact && contact.surface === material && material.isConnected &&
+      glass.hasAttribute('data-eu-toast') && glass.hasAttribute('data-covered') &&
+      material.parentElement?.hasAttribute('data-eu-swipe') &&
+      getComputedStyle(glass).opacity === '0') return
     activeTarget = document.elementFromPoint(pos.x, pos.y) || contact?.surface
     if (!activeTarget) return
     if (!contact && !owns(activeTarget)) {
@@ -1380,15 +1404,15 @@ export function mountGlass(root, animate = true) {
     const bounds = placeGlass(measured, pos.x, pos.y, !!contact)
     if (contact && bounds) locateSpread(bounds, pos.x, pos.y)
   }
+  function scheduleLight() {
+    if (!frame && lightAllowed()) frame = requestAnimationFrame(drawLight)
+  }
   function queue() {
-    if (
-      (contact || (point && mouse && fine.matches)) &&
-      lightAllowed() &&
-      !frame
-    )
-      frame = requestAnimationFrame(drawLight)
+    if (contact || (point && mouse && fine.matches)) scheduleLight()
   }
   function clear() {
+    // Editing can produce many keydowns after the first one hid the light.
+    if (!point && !activeTarget && !contact && !pulseTarget && !frame) return
     optics?.pressure(opticalPlane(contact?.surface || pulseTarget), 0, true)
     cancelAnimationFrame(frame)
     frame = 0
@@ -1478,6 +1502,9 @@ export function mountGlass(root, animate = true) {
   }
   // The cursor is native. Only the material light follows page input.
   cleanup.push(subscribePointerMoves(root, (event, local) => {
+    // A portal hand-off may still belong to a different theme. Idle roots
+    // have no exit or ongoing press and need no synchronous media query.
+    if (!local && !point && !contact && !gesture?.menuTarget) return
     if (contact && contact.id === event.pointerId && pointerPressInterrupted(event, window)) clear()
     // A command and the surrounding panel share one optical plane.
     // Keep its pressure through a crossing, including outside the panel.
@@ -1499,7 +1526,7 @@ export function mountGlass(root, animate = true) {
     }
     mouse = true
     point = { x: event.clientX, y: event.clientY }
-    queue()
+    scheduleLight()
   }))
   on(
     root,

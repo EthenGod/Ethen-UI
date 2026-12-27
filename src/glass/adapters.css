@@ -570,7 +570,9 @@
   .eu-toast[data-tone=danger] { --eu-toast-tone: var(--eu-glass-error); }
   @media (forced-colors: none) {
     .eu-toast > :is(.eu-toast-content,.eu-toast-surface) { opacity: var(--eu-toast-strength); }
-    [data-eu-toast-skin=glass] {
+    /* Pull is a non-inheriting length. Only the shadow needs to turn it
+       into a lift, so the lenses and text do not inherit a changing value. */
+    [data-eu-toast-skin=glass] .eu-toast-shadow {
       --eu-toast-lift: min(3px, .065 * max(var(--eu-toast-pull, 0px), 0px - var(--eu-toast-pull, 0px)));
     }
     .eu-toast-shadow::before {

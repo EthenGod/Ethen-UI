@@ -1,0 +1,8 @@
+/* Gallery and reading sample use the controls directly. Loading app recipes
+   here makes their viewport breakpoints invalidate unrelated gallery cards. */
+@import '../src/control-styles.css';
+@import '../src/layout/layout.css';
+@import '../src/motion/motion.css';
+@source "../src";
+/* PortalHost's container prop isn't the Tailwind layout utility. */
+@source not inline("container");

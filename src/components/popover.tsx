@@ -4,14 +4,14 @@ import { Popover as HeroPopover } from '@heroui/react/popover'
 import type { ComponentProps } from 'react'
 import { PopoverContext } from 'react-aria-components/Popover'
 import { useSlottedContext } from 'react-aria-components/slots'
-import { OverlayScrollLock, useOverlayInput } from '../lib/overlay-input.js'
+import { OverlayScrollLock, useHeroOverlay } from '../lib/overlay-input.js'
 import { usePortalReady } from '../lib/portal-host.js'
 
 function PopoverContent({ ref, children, ...props }: ComponentProps<typeof HeroPopover.Content>) {
   const context = useSlottedContext(PopoverContext, props.slot)
-  const merged = useOverlayInput(ref)
+  const { instance, binding } = useHeroOverlay(ref, props)
   if (!usePortalReady(props.UNSTABLE_portalContainer)) return <></>
-  return <HeroPopover.Content {...props} ref={merged}>
+  return <HeroPopover.Content key={instance} {...props} {...binding}>
     {!(props.isNonModal ?? context?.isNonModal) && <OverlayScrollLock />}
     {children}
   </HeroPopover.Content>

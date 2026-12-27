@@ -1305,7 +1305,11 @@ export function mountGlass(root, animate = true) {
     const choice = target.matches('.dk-segments > button,.dk-tab-list > :is(button,[role=tab]),[role=group] > .dk-button[aria-pressed]')
       || (target.matches(pageControl) && target.querySelector('.eu-page-number') !== null)
     const covered = choice && (pressed || target.matches('[aria-selected=true],[aria-checked=true],[aria-pressed=true],[aria-current=page]'))
-    glass.toggleAttribute('data-covered', covered)
+    // The light is in the top layer, outside the toast's swipe mask.
+    // Let the local refraction carry the gesture once the card departs.
+    const toast = target.matches('.eu-toast-surface')
+    glass.toggleAttribute('data-eu-toast', toast)
+    glass.toggleAttribute('data-covered', covered || (toast && target.parentElement.matches('[data-eu-swipe],[data-eu-returning]')))
     glass.toggleAttribute('data-on', true)
     return r
   }
@@ -1588,6 +1592,9 @@ export function mountGlass(root, animate = true) {
     else queue()
   }, { capture: true, passive: true })
   function refreshWashAfterLayout(event) {
+    // Reacquire the hover under a stationary pointer after a caught or
+    // completed return. Do not poll layout while the card is in flight.
+    if (event.propertyName === '--eu-toast-offset') queue()
     if ((event.propertyName === 'transform' || event.propertyName === 'translate') &&
       event.target.matches('.dk-dialog,[data-eu-glass-host]')) switchWash?.refresh(event.target)
   }

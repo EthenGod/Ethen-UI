@@ -337,6 +337,7 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     const current = tabs.getByRole('tab', { name: '最近' })
     const browse = tabs.getByRole('tab', { name: '浏览' })
     await center(current)
+    const shelf = glass && await tabs.locator('.eu-show-file-shelf').elementHandle()
     if (touch) await press(browse)
     else await current.press('ArrowRight')
     await expect(browse).toHaveAttribute('aria-selected', 'true')
@@ -347,6 +348,14 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     await expect(panel).toBeFocused()
     await expect(panel).toHaveCSS('outline-style', 'solid')
     if (glass) {
+      // The static lens must survive a tab change without catching input.
+      assert(shelf && await shelf.evaluate(el => {
+        const track = el.parentElement.querySelector('[role=tablist]')
+        const a = el.getBoundingClientRect(), b = track.getBoundingClientRect()
+        return el.isConnected && el.matches('.dk-glass-surface') && getComputedStyle(el).pointerEvents === 'none' &&
+          Math.abs(a.width - b.width) < 1 && Math.abs(a.x - b.x) < 1 && a.y >= b.bottom
+      }))
+      await expect(panel.locator('.eu-show-tab-file').last()).toHaveCSS('border-top-width', '0px')
       const trigger = button(card('popover'), '编辑说明')
       const editor = page.getByRole('dialog', { name: '编辑照片说明' })
       const input = editor.getByRole('textbox', { name: '照片说明' })
@@ -682,7 +691,9 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       const readSwipe = () => front.evaluate(el => {
         const style = getComputedStyle(el)
         const mask = selector => parseFloat(getComputedStyle(el.querySelector(selector)).maskPosition)
-        return [parseFloat(style.translate), mask('.eu-toast-content'), mask('.eu-toast-shadow')]
+        const strength = Number(getComputedStyle(el.querySelector('.eu-toast-content')).opacity)
+        const close = Number(getComputedStyle(el.querySelector('.eu-toast-layout > button')).opacity)
+        return [parseFloat(style.translate), mask('.eu-toast-content'), mask('.eu-toast-shadow'), strength, close]
       })
       const before = await readSwipe()
       await page.mouse.down()
@@ -701,6 +712,15 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       await expect(front).toHaveCSS('mask-image', 'none')
       await expect(ink).not.toHaveCSS('mask-image', 'none')
       await expect(shade).not.toHaveCSS('mask-image', 'none')
+      // A held swipe must already feather the trailing end, even before
+      // pointerup. On the default face the outline should be gone first.
+      const [, , , strength, close] = await readSwipe()
+      assert(strength > .5 && strength < 1, String(strength))
+      assert(close > 0 && close < 1, String(close))
+      if (!glass) {
+        const stroke = await front.evaluate(el => getComputedStyle(el, '::before').borderTopColor)
+        assert.match(stroke, /(?:transparent|[,/]\s*0\))$/)
+      }
       assert(await shade.evaluate(el => {
         const rect = el.getBoundingClientRect(), face = el.parentElement.getBoundingClientRect()
         return rect.left < face.left - 80 && rect.bottom > face.bottom + 80 &&

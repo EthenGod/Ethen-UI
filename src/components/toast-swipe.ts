@@ -87,12 +87,12 @@ export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement |
   }
 
   function drag(row: HTMLDivElement, offset: number, width: number) {
+    // Use unscaled CSS pixels. The same scalar drives travel, strain and
+    // the feather on both sides of pointerup, including a caught return.
+    if (!row.dataset.euSwipe) row.style.setProperty('--eu-toast-width', String(Math.max(width, 1)))
     row.dataset.euSwipe = offset < 0 ? 'left' : 'right'
     row.toggleAttribute('data-eu-dragging', true)
-    row.style.setProperty('--eu-toast-offset', offset + 'px')
-    // Couple the material to the current drag, including a caught return.
-    // Use the original width so the strain never feeds back into the throw.
-    if (glass) row.style.setProperty('--eu-toast-strain', String(Math.min(1, 2.5 * Math.abs(offset) / Math.max(width, 1))))
+    row.style.setProperty('--eu-toast-offset', String(offset))
   }
 
   function release(dismiss = false, velocity = 0) {

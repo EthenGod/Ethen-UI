@@ -97,9 +97,11 @@
   .eu-glass-tab-panel[data-inert]:not([data-exiting]) { display: none; }
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     :scope:not([data-eu-glass-reduced]) .eu-glass-tab-panel {
-      transition: opacity 175ms cubic-bezier(.25,.65,.35,1);
+      /* Let the old label clear before the next one gains contrast.
+         Keep the panel in its final layout throughout rapid key repeats. */
+      transition: opacity 185ms cubic-bezier(.32,.58,.25,1) 35ms;
       &[data-entering] { opacity: 0; }
-      &[data-exiting] { opacity: 0; transition: opacity 105ms ease-in; pointer-events: none; }
+      &[data-exiting] { opacity: 0; transition: opacity 105ms ease-out; pointer-events: none; }
     }
   }
   .eu-glass-popover {
@@ -122,6 +124,8 @@
     opacity: 0;
     transition-duration: var(--eu-choice-exit);
   }
+  .dk-light-clip[data-on][data-eu-toast]:not([data-covered]) { opacity: .42; }
+  .dk-light-clip[data-eu-toast][data-covered] { transition-duration: 90ms; }
   /* Keep both ends of the lens on the same trajectory when it narrows.
      Ease-out on size alone lets the trailing edge cross the track. */
   [data-dk-selection-ready] > .dk-selection-pane {
@@ -557,23 +561,29 @@
     --eu-glass-popup-strength: 1;
     /* WebKit can retain the first opacity when descendants explicitly
        inherit a registered, non-inheriting property. Forward its live value. */
-    --eu-toast-strength: var(--eu-glass-popup-strength);
+    --eu-toast-strength: calc(var(--eu-glass-popup-strength) * var(--eu-toast-alpha, 1));
     --eu-glass-secondary-text: var(--eu-glass-overlay-secondary);
   }
   .eu-toast > .eu-toast-surface {
     --dk-glass-optics: initial;
     /* No modal scrim. Keep labels legible over both white and black photos. */
     --eu-toast-tint: 70%;
+    --eu-toast-scene: color-mix(in oklab, var(--eu-glass-environment, var(--dk-surface)) 78%, var(--dk-accent));
+    --eu-toast-glass: color-mix(in oklab, var(--dk-surface) 76%, var(--eu-toast-scene));
     --dk-glass-panel-tint: var(--eu-toast-tint);
     --dk-glass-control-tint: var(--dk-glass-panel-tint);
     --dk-glass-blur: 2px;
   }
-  :scope[data-dk-mode=dark] .eu-toast > .eu-toast-surface { --eu-toast-tint: 76%; }
+  :scope[data-dk-mode=dark] .eu-toast > .eu-toast-surface {
+    --eu-toast-glass: color-mix(in oklab, var(--dk-surface) 62%, var(--eu-toast-scene));
+    --eu-toast-tint: 74%;
+  }
   :scope { --eu-glass-success: light-dark(#08634d, #79e6c3); }
   .eu-toast[data-tone=success] { --eu-toast-tone: var(--eu-glass-success); }
   .eu-toast[data-tone=warning] { --eu-toast-tone: light-dark(#865300, #ffce70); }
   .eu-toast[data-tone=danger] { --eu-toast-tone: var(--eu-glass-error); }
   @media (forced-colors: none) {
+    .eu-toast > :is(.eu-toast-content,.eu-toast-surface) { opacity: var(--eu-toast-strength); }
     [data-eu-toast-skin=glass] {
       --eu-toast-lift: min(3px, .065 * max(var(--eu-toast-pull, 0px), 0px - var(--eu-toast-pull, 0px)));
     }
@@ -585,13 +595,19 @@
   }
   @supports (backdrop-filter: blur(1px)) {
     @media screen and (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
-      /* Shield lettering from the second live face while they overlap. */
+      /* Temper the overlapping coats. When pressed, the next face is
+         live under the front one and needs slightly more separation. */
+      :scope .eu-toast[data-folded] > .eu-toast-surface { --eu-toast-tint: 62%; }
       :scope .eu-toast:not([data-behind]):has(~ [data-folded=middle]) > .eu-toast-surface {
-        --eu-toast-tint: 89%;
+        --eu-toast-tint: 81%;
+      }
+      :scope .eu-toast:is([data-eu-pressed],[data-eu-returning]):has(~ [data-folded=middle]) > .eu-toast-surface {
+        --eu-toast-tint: 91%;
       }
       /* The opaque fallback paints its own background. With optics the
          mask belongs only to ::before, so the lens still sees the scene. */
       :scope [data-eu-toast-skin=glass] .eu-toast > .eu-toast-surface {
+        opacity: 1;
         mask-image: none;
         border-color: transparent;
         box-shadow: none;
@@ -599,39 +615,51 @@
       .eu-toast > .eu-toast-surface::before {
         inset: -1px;
         box-shadow: none;
+        background: color-mix(in srgb, var(--eu-toast-glass) calc(var(--dk-glass-panel-tint) * var(--eu-toast-strength)), transparent);
+        backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-blur))) saturate(125%) opacity(var(--eu-toast-strength));
       }
+      .eu-toast-layout { gap: 10px; padding-inline-start: 14px; }
+      .eu-toast-title { font-weight: 550; }
       .eu-toast-layout > svg {
         padding: 3px;
         box-sizing: content-box;
         border-radius: 50%;
-        background: color-mix(in srgb, var(--eu-toast-tone) 12%, transparent);
+        background: color-mix(in srgb, var(--eu-toast-tone) 10%, transparent);
       }
       :scope .eu-toast-layout > button {
         border-radius: 50%;
-        background-color: color-mix(in srgb, var(--dk-text) 6%, transparent);
+        color: var(--eu-glass-secondary-text);
+        background-color: color-mix(in srgb, var(--dk-text) 4%, transparent);
       }
       :scope .eu-toast-layout > button:is([data-hovered],[data-pressed]) {
-        background-color: color-mix(in srgb, var(--dk-text) 13%, transparent);
+        color: var(--dk-text);
+        background-color: color-mix(in srgb, var(--dk-text) 10%, transparent);
       }
       :scope .eu-toast-message button {
         background-color: color-mix(in srgb, var(--dk-accent) 11%, transparent);
       }
     }
   }
+  /* The swipe already drives the close glyph. A second opacity transition
+     on GlassButton trails the material, particularly on a quick reversal. */
+  .eu-toast:is([data-eu-swipe],[data-eu-returning]) .eu-toast-layout > button {
+    transition-property: background-color, border-color, color, transform;
+  }
   .eu-toast-content { color: var(--dk-text); }
   .eu-toast-description { color: var(--eu-glass-secondary-text); }
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     :scope:not([data-eu-glass-reduced]) .eu-toast > .eu-toast-surface {
-      transition: --eu-toast-tint 190ms var(--eu-toast-ease), mask-position var(--eu-toast-slide);
+      transition: --eu-toast-tint 220ms var(--eu-toast-ease);
     }
     :scope:not([data-eu-glass-reduced]) [data-eu-toast-skin=glass] .eu-toast {
       transition: transform var(--eu-toast-deform, var(--eu-toast-shift)), --eu-glass-popup-strength var(--eu-toast-fade, var(--dk-exit) linear), var(--eu-toast-flow);
-      &:is([data-starting-style],[data-ending-style],[data-folded=hidden]) { --eu-glass-popup-strength: 0; }
+      &:is([data-starting-style],[data-ending-style]:not([data-eu-swipe]),[data-folded=hidden]) { --eu-glass-popup-strength: 0; }
       /* The whole card yields along the swipe axis. Leave the actual
          translation, hit testing and exit velocity to the shared gesture. */
-      &[data-eu-dragging]:not([data-folded]) {
+      &:is([data-eu-dragging],[data-ending-style][data-eu-swipe]):not([data-folded]) {
         --eu-toast-scale-time: 85ms;
-        scale: calc(.976 + .036 * var(--eu-toast-strain)) calc(.976 - .019 * var(--eu-toast-strain));
+        --eu-toast-stretch: min(1, 2.5 * var(--eu-toast-progress));
+        scale: calc(.976 + .028 * var(--eu-toast-stretch)) calc(.976 - .014 * var(--eu-toast-stretch));
       }
       /* A softer scale rebound must not delay the swipe reversal. */
       &[data-eu-returning] { --eu-toast-scale-ease: var(--dk-spring); }
@@ -641,20 +669,6 @@
          the rubber band on the same frame, then eases out on release. */
       --eu-toast-deform: 0ms;
       transform: scale(calc(1 - .016 * var(--eu-toast-strain, 0)), calc(1 + .046 * var(--eu-toast-strain, 0)));
-    }
-    .eu-toast > :is(.eu-toast-content,.eu-toast-surface) {
-      opacity: var(--eu-toast-strength);
-    }
-    @supports (backdrop-filter: blur(1px)) {
-      @media screen and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
-        .eu-toast > .eu-toast-surface {
-          opacity: 1;
-          &::before {
-            background: color-mix(in srgb, var(--dk-surface) calc(var(--dk-glass-panel-tint) * var(--eu-toast-strength)), transparent);
-            backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-blur))) saturate(145%) opacity(var(--eu-toast-strength));
-          }
-        }
-      }
     }
   }
 }

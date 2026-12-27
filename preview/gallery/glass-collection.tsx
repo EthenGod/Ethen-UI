@@ -250,7 +250,10 @@ export function PhotoNote({ mode }: Pick<GlassThemeProps, 'mode'> = {}) {
   {id:'glass-segmented',title:'分段选择',name:'GlassSegmented',description:'一块连续镜片跟随选项移动，方向键可以切换。',source:'Ethen UI',tags:['segmented','分段','互斥','选中层'],Preview:Segmented,code:codeFor('GlassSegmented','<GlassSegmented label="时间范围" value={value} onChange={setValue}\n  options={[\n    { value: "day", label: "日" },\n    { value: "week", label: "周" },\n    { value: "month", label: "月" },\n  ]} />','const [value, setValue] = useState("week")')},
   { id: 'glass-tabs', name: 'GlassTabs', title: '标签页', description: '在最近、浏览和收藏三个内容面板间切换。',
     source: 'Ethen UI', tags: [...keywords.Tabs], Preview: () => <GlassScene>
-      <GlassTabs className="eu-show-tabs-demo" label="创作方式" items={tabSections} />
+      <div className="eu-show-workspace">
+        <GlassSurface aria-hidden="true" data-eu-glass-static="" className="eu-show-file-shelf" />
+        <GlassTabs className="eu-show-tabs-demo" label="创作方式" items={tabSections} />
+      </div>
     </GlassScene>, code: `import { GlassTheme, type GlassThemeProps, GlassTabs } from '@ethengod/ui/glass'
 import '@ethengod/ui/glass.css'
 

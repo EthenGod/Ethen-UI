@@ -92,8 +92,10 @@ export function mountGlass(root, animate = true) {
   const collectionPlane = collectionPanel + ',.eu-date-control,.eu-collection-popup'
   const cell = '.eu-row-check,.eu-day,.eu-month-options > button,.eu-command'
   const collectionHit = cell + ',.eu-date-part[role=spinbutton],.eu-data-table tr[data-selectable]'
+  const wells = '.eu-textarea-frame,.eu-scroll-frame.eu-scroll-fade'
+  const checkFace = '.eu-glass-checkbox .eu-row-check > span'
   const glassSelector =
-    '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-button:not([data-variant=ghost]),.dk-dialog,.dk-tooltip,.eu-slider-optical-plane,.dk-switch .dk-thumb,.dk-field select,.eu-pages,' + collectionPlane
+    '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-button:not([data-variant=ghost]),.dk-dialog,.dk-tooltip,.eu-slider-optical-plane,.dk-switch .dk-thumb,.dk-field select,.eu-pages,' + collectionPlane + ',' + wells + ',' + checkFace
   // A cached curved surface refracts only the backdrop; foreground content stays exact.
   // It is rebuilt only after a real size change, never on pointer motion or scrolling.
   // The material stylesheet chooses an opaque surface when the browser cannot
@@ -133,8 +135,8 @@ export function mountGlass(root, animate = true) {
     }
     function paintOptics({ el, rec, liveW, liveH, r, blur }) {
       const header = el.matches('.dk-glass-surface'),
-        // A long table must never allocate a displacement map as tall as its rows.
-        sliced = header || el.matches('.eu-table-frame')
+        // Keep long lists and live resizes on one fixed-size set of corners.
+        sliced = header || el.matches('.eu-table-frame,' + wells)
       if (rec.surface !== el) {
         rec.surface.style.setProperty('--dk-picker-height', liveH + 'px')
       }
@@ -432,7 +434,7 @@ export function mountGlass(root, animate = true) {
   const menuButton = 'button:is([aria-haspopup="true"],[aria-haspopup="menu"])'
   const interactiveSelector = 'button,a[href],input,select,textarea,label,[contenteditable]:not([contenteditable=false]),[role=option],[role=button],[role=tab],[role=switch],[role=radio],[role=slider],[role=checkbox],summary'
   const surfaceSelector = panelSelector + ',' + hostSelector
-  const targetSelector = [controlSelector, interactiveSelector, surfaceSelector, collectionHit, collectionPlane].join(',')
+  const targetSelector = [controlSelector, interactiveSelector, surfaceSelector, collectionHit, collectionPlane, wells, '.eu-toast'].join(',')
   const modalSelector = 'dialog,[role=dialog],[role=alertdialog],.dk-dialog,.eu-suite-overlay-target'
   const states = new Map(),
     mirrors = new WeakMap(),
@@ -514,6 +516,9 @@ export function mountGlass(root, animate = true) {
           point.y < box.top || point.y > box.bottom) return [anchor]
       }
     }
+    // Anchor native selection on the editor, but keep its overlay, thumb and
+    // resize corner in the same coordinate system through the entire spring.
+    if (front.matches('.eu-textarea-frame > textarea')) return [front.parentElement]
     if (front.matches('.dk-field :is(input,textarea)')) {
       const field = front.closest(hostSelector)
       if (owns(field) && field.dataset.euGlassHost === 'field') return [field]
@@ -540,15 +545,17 @@ export function mountGlass(root, animate = true) {
       large = group || el.matches('.dk-glass-surface,.dk-dialog') || el.matches(contentSurface)
     const peak = panel ? 1.008 : row ? 1.012 : 1.018,
       maxScale = panel ? 1.014 : row ? 1.022 : 1.028
-    // The painted check is much smaller than its hit area. Preserve the
-    // same absolute expansion at its edge as a full-size button.
+    // Match the table check's visible expansion even when the standalone
+    // checkbox uses just the painted square as its hit target.
     const check = el.matches('.eu-row-check') && el.querySelector('span')
-    const ratio = check?.offsetWidth ? el.offsetWidth / check.offsetWidth : 1
+    const standaloneCheck = check && check.matches(checkFace)
+    const ratio = check?.offsetWidth ? (standaloneCheck ? Math.max(44, el.offsetWidth) : el.offsetWidth) / check.offsetWidth : 1
     const state = {
       el,
       host: el.hasAttribute('data-eu-glass-layer') ? el.closest('[data-eu-glass-host]:not([aria-hidden=true])') : el,
       panel,
       local,
+      standaloneCheck,
       // A fast hand-off to the whole menu must keep expanding even
       // when the pointer has already moved beyond the drag threshold.
       menu,
@@ -626,6 +633,7 @@ export function mountGlass(root, animate = true) {
       // Native hit targets and layout remain stationary.
       el.style.setProperty('--eu-cell-pull', pose[0] + 'px ' + pose[1] + 'px')
       el.style.setProperty('--eu-cell-scale', pose[2] + ' ' + pose[3])
+      if (state.standaloneCheck) pointer?.refresh(el)
       return
     }
     if (state.picker) {
@@ -1233,15 +1241,21 @@ export function mountGlass(root, animate = true) {
   }
   function measureGlass(target) {
     if (!target?.isConnected) return null
-    return { target, bounds: target.getBoundingClientRect(), radius: getComputedStyle(target).borderRadius }
+    // The shared light lives in the top layer. Clip even a partly scrolled
+    // notification or close button to the same boundary as its actual row.
+    const bounds = target.getBoundingClientRect()
+    const region = target.closest('.eu-toast-region')
+    const top = region ? Math.max(0, region.getBoundingClientRect().top - bounds.top) : 0
+    return { target, bounds, top, radius: getComputedStyle(target).borderRadius }
   }
   function placeGlass(measured, x, y, pressed) {
     if (!measured) {
       glass.removeAttribute('data-on')
       return
     }
-    const { target, bounds: r, radius } = measured
+    const { target, bounds: r, radius, top } = measured
     Object.assign(glass.style, {
+      clipPath: top ? 'inset(' + top + 'px 0 0)' : '',
       translate: r.left + 'px ' + r.top + 'px',
       width: r.width + 'px',
       height: r.height + 'px',
@@ -1267,10 +1281,21 @@ export function mountGlass(root, animate = true) {
     return surface?.matches('.dk-slider-thumb') ? surface.firstElementChild : surface
   }
   function lightSurface(target) {
+    // Rail and grip contacts can change refraction without taking the
+    // gesture away from the browser or translating the scrollport.
+    const handle = target?.closest?.('.eu-textarea-grip,.eu-textarea-rail,.eu-scrollbar')
+    if (handle) {
+      const well = handle.parentElement
+      return owns(well) && well.matches(wells) &&
+        !well.closest('[inert],[hidden],[data-eu-glass-static],[aria-disabled=true]') ? well : null
+    }
     const front = interactionTarget(target)
     if (!front || target.closest('option, optgroup, .eu-glass-switch')) return null
     // Menu drag selection already hands pressure between commands. Clip
     // the moving light to the panel, not the item where the drag began.
+    if (front.matches('.eu-toast')) return front.querySelector(':scope > .eu-toast-surface')
+    if (front.matches('.eu-textarea-frame > textarea')) return front.parentElement
+    if (front.matches('.eu-glass-checkbox .eu-row-check')) return front.querySelector('span')
     if (front.matches(collectionHit)) return front.closest(collectionPlane)
     if (front.matches('.dk-slider-input')) return front.parentElement.querySelector('.dk-slider-thumb')
     if (front.matches(glassSelector + ',.dk-button,.dk-segments>button,.dk-tab-list>:is(button,[role=tab]),.dk-field :is(input,textarea),' + navigationControl)) return front

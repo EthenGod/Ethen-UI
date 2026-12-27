@@ -64,11 +64,13 @@
 
 传 `action: { label: '撤销', onPress: restore }` 后，只有用户选择「撤销」才会关闭消息并调用 `restore`。超时和手动关闭都会触发 `onClose`，不会执行撤销。多条消息默认堆叠，点按最前一条的正文可展开或收起。聚焦该通知后也可按 Enter 或空格键切换。按 F6 进入通知区时也会展开。悬停或聚焦期间暂停计时，鼠标经过的消息离开后从完整时长重新计时。Tab 到达消息与操作，Escape 先收起列表，再关闭当前通知。按住通知正文时整张卡片略微缩小，后方一条会显示内容，仍不可操作。向左或向右快甩可以关闭通知。慢拖或停住再松手时按距离判断，松手前向回拉可以保留通知。回弹期间可以接着拖。长列表允许竖向滚动。需持续阅读的错误留在字段或页内。重要操作在页面中保留恢复入口。
 
+如页面有常驻顶栏，可在通知传送目标的祖先设置 `--eu-toast-top-inset`，例如 `:root { --eu-toast-top-inset: 76px; }`。默认值为 `0px`。两套风格的长列表都在剩余高度内滚动。展厅按顶栏实际高度、顶部间距和额外的 12px 留白计算。
+
 需要查看历史时给提供器设置 `historyDuration={300_000}` 保留最近 5 分钟的记录，在后代调用 `useToastHistory()` 或 `useGlassToastHistory()`。返回从新到旧的只读数组，条目类型为 `ToastRecord` 或 `GlassToastRecord`，包含 `id`、`title`、可选的 `description`、`tone` 和毫秒时间戳 `time`。相同 ID 更新一条记录。进行中的任务等待结果，关闭消息不删除记录，历史不保留操作回调。默认关闭记录。需要限定数量时可单独或同时设置 `historyLimit`。卸载提供器会清空记录。展厅的「通知记录」按时间过期，不限条数。打开记录时收起该示例的临时通知，让历史列表和窗底操作保持可见。
 
 ## 局部滚动
 
-两个入口都支持 `label`、`className`、`style`、`dir` 和 `resetKey`。例如在 `<ScrollArea label="最近影集" className="eu-scroll-fade" style={{ maxHeight: 148 }}>` 内放入列表。`eu-scroll-fade` 为独立列表添加边框，沿可滚动方向渐隐，在玻璃主题中使用与输入框一致的材质。仅溢出时增加键盘停靠点，聚焦后用方向键、Home 和 End 浏览。自身有键盘导航的复合控件可以省略 `label`。用字符串 `resetKey` 区分不同结果集，改变它只重置垂直滚动位置。初次挂载时读取最近的 `dir`，运行时切换方向时传入 `dir="rtl"` 或 `dir="ltr"`。自定义 `viewport` 或 `content` 元素须转发属性和 ref。
+两个入口都支持 `label`、`className`、`style`、`dir` 和 `resetKey`。例如在 `<ScrollArea label="最近影集" className="eu-scroll-fade" style={{ maxHeight: 148 }}>` 内放入列表。`eu-scroll-fade` 为独立列表添加边框，沿可滚动方向渐隐，在玻璃主题中使用与输入框一致的材质。按住列表或拖动滑块时，折射只作用于列表背景。仅溢出时增加键盘停靠点，聚焦后用方向键、Home 和 End 浏览。自身有键盘导航的复合控件可以省略 `label`。用字符串 `resetKey` 区分不同结果集，改变它只重置垂直滚动位置。初次挂载时读取最近的 `dir`，运行时切换方向时传入 `dir="rtl"` 或 `dir="ltr"`。自定义 `viewport` 或 `content` 元素须转发属性和 ref。
 
 此组件用于局部列表、代码片段和选项区。正文和占据主要视野的大面积面板遵循[滚动条分级规则](DESIGN.md#排版与布局)。
 

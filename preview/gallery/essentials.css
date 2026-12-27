@@ -61,6 +61,30 @@
   color: var(--eu-glass-secondary-text, var(--eu-nav-muted));
   font-size: var(--eu-type-caption);
 }
+/* Use the dialog's existing lens for every row. Light the list as one
+   inset surface, without additional filters or transforms on text. */
+@supports (backdrop-filter: blur(1px)) {
+  @media screen and (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
+    .eu-glass-theme .eu-note-options { gap: 8px; flex-wrap: wrap; }
+    .eu-glass-theme .eu-example-history {
+      padding: 4px 12px;
+      background: linear-gradient(140deg, light-dark(#ffffff57, #e3f0ff14), transparent 62%),
+        color-mix(in srgb, var(--dk-surface) 24%, transparent);
+      border-radius: var(--dk-panel-radius);
+      box-shadow: inset 0 1px light-dark(#ffffffb3, #d7edff2b), inset 0 0 0 1px var(--dk-glass-edge);
+    }
+    .eu-glass-theme .eu-example-history li + li {
+      background: linear-gradient(color-mix(in srgb, var(--dk-text) 10%, transparent) 0 100%) top right / calc(100% - 30px) 1px no-repeat;
+    }
+    .eu-glass-theme .eu-example-history svg {
+      box-sizing: content-box;
+      padding: 3px;
+      color: var(--eu-glass-success);
+      border-radius: 50%;
+      background: color-mix(in srgb, currentColor 12%, transparent);
+    }
+  }
+}
 .eu-example-editor { display: grid; justify-items: center; gap: 16px; text-align: center; white-space: pre-wrap; }
 .eu-example-edit-form { display: grid; gap: 12px; }
 .eu-example-edit-form > button { justify-self: end; }

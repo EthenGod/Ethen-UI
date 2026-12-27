@@ -16,7 +16,11 @@
 
 html { scroll-padding-top:100px; scrollbar-gutter:stable; }
 html[data-eu-preview="gallery"] {
-  --eu-gallery-scroll-inset:calc(var(--eu-gallery-header-height,65px) + var(--eu-gallery-header-top,0px) + 12px);
+  /* Short viewports can scroll the header away. Keep the notification
+     boundary even there, so scrolling back cannot cover its controls. */
+  --eu-gallery-header-clearance:calc(var(--eu-gallery-header-height,65px) + var(--eu-gallery-header-top,0px) + 12px);
+  --eu-toast-top-inset:var(--eu-gallery-header-clearance);
+  --eu-gallery-scroll-inset:var(--eu-gallery-header-clearance);
   scroll-padding-block-start:var(--eu-gallery-scroll-inset);
 }
 html[data-eu-preview="gallery"][data-eu-preview-library="glass"] { --eu-gallery-header-top:clamp(6px,1vw,12px); }

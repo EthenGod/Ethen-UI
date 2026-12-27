@@ -37,16 +37,16 @@ const sizes = [
   ['none', '固定尺寸', LockKeyhole],
 ] as const
 
-export function useNoteOptions() {
+export function useNoteOptions(variant: 'ghost' | 'secondary' = 'ghost') {
   const [index, setIndex] = useState(0)
   const [warning, setWarning] = useState(false)
   const [resize, label, Direction] = sizes[index]
   const counterMode = warning ? 'warning' : 'always'
   const settings = <div className="eu-note-options">
-    <ShellButton variant="ghost" size="sm" onPress={() => setIndex(value => (value + 1) % sizes.length)}>
+    <ShellButton variant={variant} size="sm" onPress={() => setIndex(value => (value + 1) % sizes.length)}>
       <Direction size={14} aria-hidden="true" />{label}
     </ShellButton>
-    <ShellButton variant="ghost" size="sm" onPress={() => setWarning(value => !value)}>
+    <ShellButton variant={variant} size="sm" onPress={() => setWarning(value => !value)}>
       <CircleGauge size={14} aria-hidden="true" />{warning ? '临近上限提示' : '始终提示'}
     </ShellButton>
   </div>
@@ -85,7 +85,8 @@ function AlbumFlag({ album: [name, count], action }: { album: typeof albums[numb
   </div>
 }
 
-export function ArchivePreview({ Confirm, cancel }: {
+export function ArchivePreview({ Confirm, cancel, historyVariant = 'ghost' }: {
+  historyVariant?: 'ghost' | 'secondary'
   Confirm: ComponentType<DialogPanelProps>
   cancel?: ReactNode
 }) {
@@ -116,7 +117,7 @@ export function ArchivePreview({ Confirm, cancel }: {
     </div>
     <AlbumFlag album={albums[0]} action="收藏" />
     <AlbumFlag album={albums[2]} action="置顶" />
-    <ShellButton variant="ghost" size="sm" isDisabled={!history.length} onPress={() => {
+    <ShellButton variant={historyVariant} size="sm" isDisabled={!history.length} onPress={() => {
       // Hand off this example's pending notifications to the read-only log.
       // On a short screen a floating stack would cover its last rows and footer.
       toast.close()

@@ -68,7 +68,7 @@ function ToastScope({ children, historyLimit, historyDuration = 0, label = 'é€šç
   const records = useRecentMessages(toasts, historyLimit, historyDuration)
   const region = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
-  const swipe = useToastSwipe()
+  const swipe = useToastSwipe(!!surface)
   const active = toasts.filter(toast => !toast.limited && toast.transitionStatus !== 'ending')
   const multiple = active.length > 1
   const expanded = multiple && open

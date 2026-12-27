@@ -35,12 +35,6 @@ function releaseSpeed({ samples }: Contact, now: number) {
   return (last.x - origin.x) / Math.max(12, elapsed) * (1 - pause / sampleWindow)
 }
 
-function drag(row: HTMLDivElement, offset: number) {
-  row.dataset.euSwipe = offset < 0 ? 'left' : 'right'
-  row.toggleAttribute('data-eu-dragging', true)
-  row.style.setProperty('--eu-toast-offset', offset + 'px')
-}
-
 // Keep the edge fade attached until the card is home. At rest a mask
 // would clip the shadow and change how the glass samples its backdrop.
 function springBack(row: HTMLDivElement) {
@@ -55,9 +49,18 @@ function springBack(row: HTMLDivElement) {
 
 // Base UI handles pause, focus and closing. Keep the gesture local so its
 // threshold follows the card and the release position includes the first move.
-export function useToastSwipe() {
+export function useToastSwipe(glass: boolean) {
   const contact = useRef<Contact | null>(null)
   const suppressClick = useRef(false)
+
+  function drag(row: HTMLDivElement, offset: number, width: number) {
+    row.dataset.euSwipe = offset < 0 ? 'left' : 'right'
+    row.toggleAttribute('data-eu-dragging', true)
+    row.style.setProperty('--eu-toast-offset', offset + 'px')
+    // Couple the material to the current drag, including a caught return.
+    // Use the original width so the strain never feeds back into the throw.
+    if (glass) row.style.setProperty('--eu-toast-strain', String(Math.min(1, 2.5 * Math.abs(offset) / Math.max(width, 1))))
+  }
 
   function release(dismiss = false) {
     const start = contact.current
@@ -68,6 +71,7 @@ export function useToastSwipe() {
     row.removeAttribute('data-eu-pressed')
     row.removeAttribute('data-eu-dragging')
     row.style.removeProperty('--eu-toast-offset')
+    if (glass) row.style.removeProperty('--eu-toast-strain')
     if (!dismiss) springBack(row)
     if (row.hasPointerCapture?.(id)) row.releasePointerCapture(id)
   }
@@ -93,7 +97,7 @@ export function useToastSwipe() {
     row.removeAttribute('data-eu-returning')
     if (carry) {
       suppressClick.current = true
-      drag(row, carry)
+      drag(row, carry, width)
     }
     row.setAttribute('data-eu-pressed', '')
     contact.current = {
@@ -116,7 +120,7 @@ export function useToastSwipe() {
       suppressClick.current = true
     }
     sample(start, event)
-    drag(start.row, start.carry + dx)
+    drag(start.row, start.carry + dx, start.width)
   }
 
   function finish(event: Press) {

@@ -112,7 +112,7 @@ function Fields() {
   return <GlassScene><div className="eu-lg-fields"><GlassField className="eu-lg-validating-field" label="项目名称" value={name} onChange={event => setName(event.target.value)} error={!name.trim() ? '请输入项目名称' : undefined} /><GlassField label="工作空间" value="Design collection" readOnly /></div></GlassScene>
 }
 function NotesPreview() {
-  const options = useNoteOptions()
+  const options = useNoteOptions('secondary')
   const [note, setNote] = useState('午后退潮，浅滩露出一条白色的沙脊。')
   return <GlassScene><div className="eu-example-note">
     <GlassTextArea {...options.props} label="照片说明" value={note} onChange={event => setNote(event.target.value)} characterLimit={80}
@@ -140,7 +140,7 @@ function EditPreview() {
 }
 
 function ToastPreview() {
-  return <GlassScene><GlassToastProvider historyDuration={300_000}><ArchivePreview Confirm={GlassDialog} /></GlassToastProvider></GlassScene>
+  return <GlassScene><GlassToastProvider historyDuration={300_000}><ArchivePreview Confirm={GlassDialog} historyVariant="secondary" /></GlassToastProvider></GlassScene>
 }
 
 function SelectDemo() {

@@ -8,7 +8,7 @@
   inset-inline-end: 0;
   box-sizing: border-box;
   inline-size: min(100%, 368px + 2 * var(--eu-toast-gutter));
-  max-block-size: 100dvh;
+  max-block-size: max(0px, 100dvh - var(--eu-toast-top-inset, 0px));
   padding: var(--eu-toast-gutter);
   padding-block-end: max(var(--eu-toast-gutter), env(safe-area-inset-bottom));
   padding-block-start: max(var(--eu-toast-gutter), env(safe-area-inset-top));
@@ -165,7 +165,7 @@
     --eu-toast-shift: 280ms var(--eu-toast-ease);
     --eu-toast-slide: var(--eu-toast-swipe-time, 0ms) cubic-bezier(.28, var(--eu-toast-launch, .05), .58, 1);
     --eu-toast-flow: var(--eu-toast-pan, translate var(--eu-toast-slide), mask-position var(--eu-toast-slide)),
-      scale var(--eu-toast-scale-time, 280ms) var(--eu-toast-ease),
+      scale var(--eu-toast-scale-time, 280ms) var(--eu-toast-scale-ease, var(--eu-toast-ease)),
       grid-template-rows var(--eu-toast-shift), margin-block var(--eu-toast-shift), visibility 220ms;
     transition: opacity var(--eu-toast-fade, 195ms ease-out), transform var(--eu-toast-shift), var(--eu-toast-flow);
     &[data-ending-style] { --eu-toast-fade: 240ms ease-in-out; }

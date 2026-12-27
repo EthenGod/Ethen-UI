@@ -30,6 +30,20 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     const meter = card('notes').locator('.eu-textarea-meter')
     const grip = card('notes').locator('.eu-textarea-grip')
     const rail = card('notes').locator('.eu-textarea-rail')
+    const lens = glass && !touch && await page.evaluate(() =>
+      CSS.supports('backdrop-filter', 'url("#probe")') && matchMedia('(prefers-reduced-transparency: no-preference)').matches)
+    if (lens) {
+      const frame = card('notes').locator('.eu-textarea-frame')
+      await expect(frame).toHaveCSS('backdrop-filter', /dk-rim-/)
+      await expect(card('notes').locator('.eu-row-check > span')).toHaveCSS('backdrop-filter', /dk-rim-/)
+      await field.hover()
+      await page.mouse.down()
+      await expect(frame).toHaveAttribute('data-dk-glass-contact')
+      await expect(field).not.toHaveAttribute('data-dk-glass-motion')
+      await page.mouse.up()
+      await expect(frame).not.toHaveAttribute('data-dk-glass-motion')
+      await field.blur()
+    }
     // Observe an actual line break, even if its short animation finishes
     // before the next Playwright command. No write to the native value.
     const wrap = await field.evaluate(async node => {
@@ -290,7 +304,14 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     await expect(check).toBeChecked()
     await clickAt(box.x - 4, box.y + box.height / 2)
     await expect(check).toBeChecked()
-    await clickAt(box.x + box.width / 2, box.y + box.height / 2)
+    if (lens) {
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.down()
+      await expect.poll(() => square.locator('span').evaluate(el =>
+        parseFloat(getComputedStyle(el).scale))).toBeGreaterThan(1.03)
+      assert.equal((await square.boundingBox()).width, box.width)
+      await page.mouse.up()
+    } else await clickAt(box.x + box.width / 2, box.y + box.height / 2)
     await expect(check).not.toBeChecked()
     await field.focus()
     await page.keyboard.press('Tab')
@@ -345,6 +366,7 @@ export async function checkEssentials(browser, base, skin, touch = false) {
     if (!glass && !touch) await settledFrame(page)
     const region = card('scroll').getByRole('region', { name: '最近影集' })
     await center(region)
+    if (lens) await expect(card('scroll').locator('.eu-scroll-frame')).toHaveCSS('backdrop-filter', /dk-rim-/)
     await expect(region).toHaveAttribute('tabindex', '0')
     await expect(region.locator('li').first()).toHaveCSS('border-bottom-width', '0px')
     const partial = await region.evaluate(el => {
@@ -577,6 +599,10 @@ export async function checkEssentials(browser, base, skin, touch = false) {
       await expect.poll(() => front.evaluate(el => parseFloat(getComputedStyle(el).scale))).toBeLessThan(.99)
       await page.mouse.move(face.x + face.width / 2 - 110, face.y + face.height / 2)
       await page.mouse.move(face.x + face.width / 2 - 73, face.y + face.height / 2)
+      if (glass) await expect.poll(() => front.evaluate(el => {
+        const [x, y = x] = getComputedStyle(el).scale.split(' ').map(Number)
+        return x - y
+      })).toBeGreaterThan(.01)
       // Freeze the spring inside the feathered edge, then take it back
       // with a real press. Neither the card nor its mask should jump.
       await front.evaluate(el => el.addEventListener('transitionrun', function freeze(event) {
@@ -623,6 +649,29 @@ export async function checkEssentials(browser, base, skin, touch = false) {
         return style.visibility === 'hidden' || parseFloat(style.height) >= 52
       })))
       await expect(hidden.first()).toHaveCSS('visibility', 'hidden')
+      // Use the same six messages on a short screen, including the
+      // non-sticky header that scrolls back into view in landscape.
+      await heading.click()
+      await expect(target).toHaveAttribute('data-eu-open', 'true')
+      // Scroll to the full extent, not to a transient height mid-expansion.
+      await expect.poll(() => target.locator('.eu-toast').evaluateAll(rows =>
+        rows.length === 6 && rows.every(row => row.offsetHeight >= 52))).toBe(true)
+      for (const viewport of [{ width: 320, height: 464 }, { width: 844, height: 390 }]) {
+        await page.setViewportSize(viewport)
+        await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+        await expect.poll(() => target.evaluate(region => {
+          const header = document.querySelector('.eu-suite-header')
+          const top = header.getBoundingClientRect()
+          const list = region.getBoundingClientRect()
+          return top.top >= 0 && top.bottom + 11 <= list.top && list.bottom <= innerHeight + 1 &&
+            region.scrollHeight > region.clientHeight &&
+            header.contains(document.elementFromPoint(top.right - 28, top.top + top.height / 2))
+        })).toBe(true)
+        await target.evaluate(el => { el.scrollTop = -el.scrollHeight })
+        await expect(target.locator('.eu-toast').last()).toBeInViewport({ ratio: .95 })
+        await target.evaluate(el => { el.scrollTop = 0 })
+        await expect(front).toBeInViewport({ ratio: .95 })
+      }
     }
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
     assert.deepEqual(errors, [])

@@ -574,7 +574,7 @@
   .eu-toast-description { color: var(--eu-glass-secondary-text); }
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     :scope:not([data-eu-glass-reduced]) [data-eu-toast-skin=glass] .eu-toast {
-      transition: transform var(--eu-toast-shift), --eu-glass-popup-strength var(--dk-exit) linear, var(--eu-toast-flow);
+      transition: transform var(--eu-toast-shift), --eu-glass-popup-strength var(--eu-toast-fade, var(--dk-exit) linear), var(--eu-toast-flow);
       &:is([data-starting-style],[data-ending-style],[data-folded=hidden]) { --eu-glass-popup-strength: 0; }
     }
     .eu-toast > :is(.eu-toast-content,.eu-toast-surface) {

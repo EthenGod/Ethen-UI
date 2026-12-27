@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type ReactNode, useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -49,7 +49,7 @@ for (const glass of [false, true]) describe(glass ? 'glass toasts' : 'default to
     expect(undo).toHaveBeenCalledOnce()
   })
 
-  it('keeps two outlines and dismisses only a horizontal swipe released past the threshold', async () => {
+  it('keeps two outlines, ignores vertical gestures and settles a horizontal drag', async () => {
     const { api } = setup()
     const onClose = vi.fn()
     act(() => {
@@ -62,7 +62,7 @@ for (const glass of [false, true]) describe(glass ? 'glass toasts' : 'default to
     Object.defineProperty(front, 'offsetWidth', { value: 368 })
     const point = (clientX: number, clientY = 30) =>
       ({ pointerId: 1, pointerType: 'mouse', button: 0, isPrimary: true, clientX, clientY })
-    for (const [dx, dy, release] of [[-88, 0, -88], [-140, 0, -20], [0, 60, -120]]) {
+    for (const [dx, dy, release] of [[-20, 0, -20], [-140, 0, -20], [0, 60, -120]]) {
       fireEvent.pointerDown(front, point(240))
       expect(front).toHaveAttribute('data-eu-pressed')
       fireEvent.pointerMove(front, point(240 + dx, 30 + dy))
@@ -90,6 +90,34 @@ for (const glass of [false, true]) describe(glass ? 'glass toasts' : 'default to
     await waitFor(() => expect(front).not.toBeInTheDocument())
     expect(onClose).toHaveBeenCalledOnce()
     expect(stack.querySelectorAll('[data-folded=hidden]')).toHaveLength(1)
+  })
+
+  it.each([-1, 1])('projects recent velocity without mistaking a pause or retreat for a flick (%i)', async direction => {
+    const { api } = setup()
+    const onClose = vi.fn()
+    act(() => { api.add({ title: '通知', onClose }) })
+    const row = screen.getByRole('dialog', { name: '通知' })
+    Object.defineProperty(row, 'offsetWidth', { value: 368 })
+    function stroke(points: [number, number][]) {
+      points.forEach(([dx, ms], i) => {
+        const name = i === 0 ? 'pointerDown' : i === points.length - 1 ? 'pointerUp' : 'pointerMove'
+        const event = createEvent[name](row, {
+          clientX: 180 + dx * direction, clientY: 30, pointerId: 1, isPrimary: true, button: 0,
+        })
+        Object.defineProperty(event, 'timeStamp', { value: 1000 + ms })
+        fireEvent(row, event)
+      })
+    }
+    stroke([[0, 0], [22, 18], [22, 20]]) // too little travel
+    stroke([[0, 0], [20, 140], [52, 310]]) // slow
+    stroke([[0, 0], [52, 38], [52, 165]]) // paused
+    stroke([[0, 0], [88, 450], [88, 540]]) // stopped just below 24%
+    stroke([[0, 0], [145, 90], [108, 126], [108, 132]]) // moving back above the distance threshold
+    expect(onClose).not.toHaveBeenCalled()
+    expect(row).not.toHaveAttribute('data-eu-pressed')
+    stroke([[0, 0], [7, 510], [29, 530], [52, 550], [52, 555]]) // short flick after a hold
+    await waitFor(() => expect(row).not.toBeInTheDocument())
+    expect(onClose).toHaveBeenCalledOnce()
   })
 
   it('limits visible notifications, reveals queued items and supports closing all', async () => {

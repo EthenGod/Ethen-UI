@@ -355,15 +355,18 @@ export async function checkEssentials(browser, base, skin, touch = false) {
         return el.isConnected && el.matches('.dk-glass-surface') && getComputedStyle(el).pointerEvents === 'none' &&
           Math.abs(a.width - b.width) < 1 && Math.abs(a.x - b.x) < 1 && a.y >= b.bottom
       }))
-      // Glass rows are separated by open space, including when switching
-      // tabs. Check both physical borders and generated dividers.
-      for (const rows of [card('switch').locator('.eu-lg-settings > div'), tabs.locator('.eu-show-tab-file')]) {
-        assert(await rows.evaluateAll(items => items.length >= 2 && items.every((item, i) => {
-          const style = getComputedStyle(item)
-          return style.borderTopWidth === '0px' && style.borderBottomWidth === '0px' &&
-            getComputedStyle(item, '::before').content === 'none' &&
-            (!i || item.getBoundingClientRect().top > items[i - 1].getBoundingClientRect().bottom)
-        })), 'Expected spaced, divider-free glass rows in ' + rows)
+      // The exiting list can still be mounted. Read each active list as
+      // one element so its row spacing only compares siblings.
+      for (const list of [card('switch').locator('.eu-lg-settings'), panel.locator('.eu-show-tab-files')]) {
+        assert(await list.evaluate(el => {
+          const items = [...el.children]
+          return items.length >= 2 && items.every((item, i) => {
+            const style = getComputedStyle(item)
+            return style.borderTopWidth === '0px' && style.borderBottomWidth === '0px' &&
+              getComputedStyle(item, '::before').content === 'none' &&
+              (!i || item.getBoundingClientRect().top > items[i - 1].getBoundingClientRect().bottom)
+          })
+        }), 'Expected spaced, divider-free glass rows in ' + list)
       }
       const trigger = button(card('popover'), '编辑说明')
       const editor = page.getByRole('dialog', { name: '编辑照片说明' })

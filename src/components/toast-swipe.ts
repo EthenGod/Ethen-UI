@@ -61,17 +61,13 @@ function grabList(region: HTMLDivElement): Lift {
   const max = scroll ? overflow : Math.max(0, (parseFloat(style.maxBlockSize) || 0) - region.offsetHeight)
   const start = clamp(scroll ? -region.scrollTop : parseFloat(style.getPropertyValue('--eu-toast-lift')) || 0, max)
   region.setAttribute('data-eu-moving', '')
-  if (scroll) region.scrollTop = -start
-  else region.style.setProperty('--eu-toast-lift', start + 'px')
   return { region, scroll, start, current: start, max }
 }
 
-function placeList(lift: Lift, distance: number, coast = false) {
+function placeList(lift: Lift, distance: number) {
   lift.current = clamp(distance, lift.max)
-  if (lift.scroll) {
-    if (coast) lift.region.scrollTo({ top: -lift.current, behavior: 'smooth' })
-    else lift.region.scrollTop = -lift.current
-  } else lift.region.style.setProperty('--eu-toast-lift', lift.current + 'px')
+  if (lift.scroll) lift.region.scrollTop = -lift.current
+  else lift.region.style.setProperty('--eu-toast-lift', lift.current + 'px')
 }
 
 // Keep the edge fade attached until the card is home. At rest a mask
@@ -92,6 +88,33 @@ export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement |
   const reduced = useStaticMotion()
   const contact = useRef<Contact | null>(null)
   const suppressClick = useRef(false)
+  const coastFrame = useRef<number | null>(null)
+
+  function stopCoast() {
+    if (coastFrame.current !== null) cancelAnimationFrame(coastFrame.current)
+    coastFrame.current = null
+  }
+
+  function coast(lift: Lift, velocity: number) {
+    if (reduced || Math.abs(velocity) <= .08) return
+    const from = lift.current
+    const ratio = lift.region.ownerDocument.defaultView?.devicePixelRatio || 1
+    const travel = Math.sign(velocity) * Math.min(120, Math.abs(velocity) * 92)
+    const goal = Math.round((from + (lift.scroll ? travel : -travel)) * ratio) / ratio
+    const to = clamp(goal, lift.max)
+    if (from === to) return
+    // Time from release, even if the first paint of the glass is late.
+    // The first derivative matches the throw. The last frame comes to
+    // rest on a physical pixel. Any new contact can take over in place.
+    const start = performance.now()
+    const duration = Math.max(90, Math.min(280, 3 * Math.abs((to - from) / velocity)))
+    function advance() {
+      const t = Math.min(1, (performance.now() - start) / duration)
+      placeList(lift, to + (from - to) * (1 - t) ** 3)
+      coastFrame.current = t < 1 ? requestAnimationFrame(advance) : null
+    }
+    coastFrame.current = requestAnimationFrame(advance)
+  }
 
   function drag(row: HTMLDivElement, offset: number, width: number) {
     row.dataset.euSwipe = offset < 0 ? 'left' : 'right'
@@ -118,11 +141,13 @@ export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement |
     if (row.hasPointerCapture?.(id)) row.releasePointerCapture(id)
   }
   function cancel() {
+    stopCoast()
     if (!contact.current) return
     suppressClick.current = true
     release()
   }
   useLayoutEffect(() => {
+    if (empty || reduced) stopCoast()
     if (empty) region.current?.style.removeProperty('--eu-toast-lift')
     const row = contact.current?.row
     if (row && (!row.isConnected || row.hasAttribute('inert'))) cancel()
@@ -135,12 +160,6 @@ export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement |
     if (event.target instanceof Element && event.target.closest('button,a,input,textarea,[role=button]')) return
     const row = event.currentTarget
     const width = row.offsetWidth
-    // Pressing during a coast should catch the list where it is painted.
-    const list = region.current
-    if (list?.getAnimations?.().some(a => 'transitionProperty' in a && a.transitionProperty === '--eu-toast-lift')) {
-      list.style.setProperty('--eu-toast-lift', getComputedStyle(list).getPropertyValue('--eu-toast-lift'))
-    }
-    if (list && list.scrollHeight > list.clientHeight) list.scrollTo?.({ top: list.scrollTop, behavior: 'instant' })
     // Freeze a return at its painted position, not at the destination.
     const carry = row.dataset.euReturning ? parseFloat(getComputedStyle(row).translate) || 0 : 0
     row.removeAttribute('data-eu-returning')
@@ -211,13 +230,7 @@ export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement |
     if (start.lift) {
       const lift = start.lift
       release()
-      if (!reduced && Math.abs(velocity) > .08) {
-        const coast = Math.sign(velocity) * Math.min(120, Math.abs(velocity) * 92)
-        // End on a physical pixel so the lettering stays crisp at rest.
-        const ratio = lift.region.ownerDocument.defaultView?.devicePixelRatio || 1
-        const destination = lift.current + (lift.scroll ? coast : -coast)
-        placeList(lift, Math.round(destination * ratio) / ratio, true)
-      }
+      coast(lift, velocity)
       return false
     }
     const speed = Math.sign(offset) * velocity
@@ -244,5 +257,5 @@ export function useToastSwipe(glass: boolean, region: RefObject<HTMLDivElement |
     return dismiss
   }
 
-  return { begin, move, finish, suppressClick, cancel }
+  return { begin, move, finish, suppressClick, cancel, stopCoast }
 }

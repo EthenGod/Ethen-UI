@@ -133,11 +133,6 @@
 }
 .eu-toast[data-eu-pressed] { user-select: none; -webkit-touch-callout: none; }
 .eu-toast-region .eu-toast:is([data-eu-dragging], [data-eu-grab]) { cursor: grabbing; }
-@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  .eu-toast-region:not([data-eu-moving], :where([data-reduce-motion=true] *,[data-eu-glass-reduced=true] *)) {
-    transition: --eu-toast-lift 280ms cubic-bezier(.19,.78,.24,1);
-  }
-}
 .eu-toast[data-eu-swipe]:not([data-eu-dragging]) { --eu-toast-swipe-time: var(--eu-toast-duration); }
 .eu-toast[data-eu-returning] {
   /* Animate one distance. The feather's position is nonlinear near the

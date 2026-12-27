@@ -160,10 +160,14 @@ function ToastScope({ children, historyLimit, historyDuration = 0, label = 'é€šç
   }
   const viewport = <Toast.Viewport ref={region} aria-label={label} className="eu-toast-region"
     data-eu-open={expanded || undefined} data-stack={multiple || undefined}
+    onPointerDownCapture={swipe.stopCoast}
+    onWheel={swipe.stopCoast}
     onFocus={event => {
+      swipe.stopCoast()
       if (multiple && event.target === event.currentTarget) setOpen(true)
     }}
     onKeyDownCapture={event => {
+      swipe.stopCoast()
       if (event.nativeEvent.isComposing) return
       if (event.key === 'Escape') swipe.cancel()
       if (event.key === 'Escape' && expanded) {

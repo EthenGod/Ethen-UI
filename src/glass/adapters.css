@@ -597,13 +597,14 @@
   }
   @supports (backdrop-filter: blur(1px)) {
     @media screen and (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
-      /* Without a scrim, halve the panel's light transmission behind text.
-         Keep some ambient color when the stacked faces obscure the scene. */
+      /* A toast can cross a white highlight without a scrim. Limit the
+         light transmitted behind text, keeping the scene tint and lens. */
       .eu-toast > .eu-toast-surface {
         --dk-glass-optics: initial;
         --dk-glass-blur: var(--dk-glass-control-blur);
         --eu-toast-glass: color-mix(in oklab, var(--dk-surface) 76%, var(--eu-glass-environment, var(--dk-surface)));
-        --eu-toast-tint: calc(50% + var(--dk-glass-panel-tint) / 2);
+        --eu-toast-panel: max(46%, var(--dk-glass-panel-tint));
+        --eu-toast-tint: calc(50% + var(--eu-toast-panel) / 2);
         /* Forward the live, non-inheriting tint to the optical plane. */
         --eu-toast-coat: calc(var(--eu-toast-tint) * var(--eu-toast-strength));
       }
@@ -613,7 +614,7 @@
         --eu-toast-tint: calc(25% + var(--dk-glass-panel-tint) * .75);
       }
       :scope .eu-toast:not([data-behind]):has(~ [data-folded=middle]) > .eu-toast-surface {
-        --eu-toast-tint: calc(60% + var(--dk-glass-panel-tint) * .4);
+        --eu-toast-tint: calc(60% + var(--eu-toast-panel) * .4);
       }
       :scope .eu-toast:is([data-eu-pressed],[data-eu-returning]):has(~ [data-folded=middle]) > .eu-toast-surface {
         --eu-toast-tint: calc(90% + var(--dk-glass-panel-tint) * .1);
@@ -645,6 +646,12 @@
       }
       :scope .eu-toast-message button {
         background-color: color-mix(in srgb, var(--dk-accent) 11%, transparent);
+      }
+      /* The contact highlight adds light on top of the action. Keep the
+         label legible while pressed without dimming the whole toast. */
+      :scope[data-dk-mode='dark'] .eu-toast-message button {
+        color: var(--dk-text);
+        --dk-button-active: color-mix(in srgb, var(--dk-surface) 24%, var(--dk-button-hover));
       }
     }
   }

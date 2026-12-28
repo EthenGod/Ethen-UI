@@ -322,15 +322,26 @@ async function glassCaptions(page) {
           center: false, capture: false, required: { '.eu-toast-title': 1, button: 1 },
         })
         await measureToast(prefix + '-undo')
-        if (scene === 'blue') {
-          // An unshielded notification can land on a white highlight or a black shadow.
-          const backdrop = mode === 'dark' ? 'white' : 'black'
-          const layer = await page.addStyleTag({ content:
-            '.eu-toast-region::before { content: ""; position: fixed; inset: 0; z-index: -1; background: ' + backdrop + '; }',
-          })
-          try { await measureToast(prefix + '-' + backdrop) } finally { await layer.evaluate(el => el.remove()) }
-        }
-        await toast.getByRole('button', { name: '撤销' }).click()
+        // Scene tint affects the foreground even on the same solid backdrop.
+        // Hold focus to pause dismissal while measuring the live contact light.
+        await toast.focus()
+        const undo = toast.getByRole('button', { name: '撤销' })
+        const backdrop = mode === 'dark' ? 'white' : 'black'
+        const layer = await page.addStyleTag({ content:
+          '.eu-toast-region::before { content: ""; position: fixed; inset: 0; z-index: -1; background: ' + backdrop + '; }',
+        })
+        try {
+          const name = prefix + '-' + backdrop
+          await measureToast(name)
+          await undo.hover()
+          await expect(undo).toHaveAttribute('data-hovered', /^(true)?$/)
+          await measureToast(name + '-hover')
+          await page.mouse.down()
+          try {
+            await expect(undo).toHaveAttribute('data-pressed', 'true')
+            await measureToast(name + '-press')
+          } finally { await page.mouse.up() }
+        } finally { await layer.evaluate(el => el.remove()) }
         await page.getByRole('dialog', { name: '已恢复「海岸」' }).getByRole('button', { name: '关闭通知' }).click()
         await expect(page.locator('.eu-toast')).toHaveCount(0)
         await expect(archive).toBeVisible()

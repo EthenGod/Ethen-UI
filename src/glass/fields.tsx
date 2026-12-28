@@ -1,6 +1,6 @@
 'use client'
 
-import { mergeRefs } from '@react-aria/utils'
+import { mergeRefs } from "../lib/react-tools.js";
 import { useId, useMemo, useRef, type ComponentPropsWithoutRef, type Ref } from 'react'
 import { TextAreaFrame, type ResizeMode } from '../components/textarea-frame.js'
 import { useTextAreaMeter, type CounterMode } from '../components/textarea-meter.js'

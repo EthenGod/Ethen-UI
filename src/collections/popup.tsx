@@ -1,7 +1,7 @@
 'use client'
 
 import { useLayoutEffect, useReducer, useRef, useState, type RefObject } from 'react'
-import { useEffectEvent } from '@react-aria/utils'
+import { useEvent } from '../lib/react-tools.js'
 import { Popover, type PopoverProps } from 'react-aria-components/Popover'
 import { useOverlayInput, OverlayScrollLock } from '../lib/overlay-input.js'
 import { finishInterruptedExit } from '../lib/overlay-exit.js'
@@ -14,7 +14,7 @@ export function usePopupVisibility(available: boolean, controlled?: boolean, onC
   const requested = controlled ?? local
   const open = available && requested
   const wasOpen = useRef(false)
-  const change = useEffectEvent((next: boolean) => {
+  const change = useEvent((next: boolean) => {
     // Choosing can both request a close and make the trigger unavailable
     // in the same update. Notify once, including a synchronous host update.
     if (!available && (next || !wasOpen.current)) return

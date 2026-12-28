@@ -3,7 +3,8 @@
 /*! Adapted from Motion Primitives animated-number.tsx, MIT, Copyright (c) 2024 ibelick.
  * Upstream revision 120f64f6ca60348e251f929e9c81f11ccbe45eda; see SOURCES.md. */
 import { useEffect, useMemo, type ComponentPropsWithoutRef } from 'react'
-import { motion, useSpring, useTransform, type SpringOptions } from 'motion/react'
+import type { SpringOptions } from 'framer-motion'
+import { motion, useSpring, useTransform } from '../vendor/motion/index.js'
 import { useReducedMotionPreference } from './provider.js'
 
 export interface AnimatedNumberProps extends Omit<ComponentPropsWithoutRef<'span'>, 'children'> {

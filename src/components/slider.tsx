@@ -1,7 +1,7 @@
 'use client'
 
 import { Slider as HeroSlider } from '@heroui/react/slider'
-import { mergeRefs } from '@react-aria/utils'
+import { mergeRefs } from '../lib/react-tools.js'
 import { useMemo, type ComponentProps } from 'react'
 
 // React Aria starts "dragging" even for a stationary track tap. Let a tap

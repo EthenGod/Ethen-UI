@@ -1,5 +1,6 @@
 import { useContext, useLayoutEffect, type ContextType } from 'react'
-import { mergeProps, useEffectEvent } from '@react-aria/utils'
+import { mergeProps } from '@react-aria/utils'
+import { useEvent } from './react-tools.js'
 import { ButtonContext, type ButtonProps } from 'react-aria-components/Button'
 import { DEFAULT_SLOT, useSlottedContext } from 'react-aria-components/slots'
 import { releaseDetachedTransitions } from './detached-transitions.js'
@@ -32,7 +33,7 @@ export function useButtonActions(props: Actions): { value: ContextType<typeof Bu
   const type = props.type ?? slot?.type
   const busy = props.isPending ?? slot?.isPending
   const render = props.render ?? slot?.render
-  const click = useEffectEvent(busy ? undefined : actions.onClick)
+  const click = useEvent(busy ? undefined : actions.onClick)
   if (busy) {
     // DialogTrigger supplies its own press handler after slot resolution.
     // React Aria's mergeProps keeps it for undefined and clears it for null.

@@ -1,0 +1,14 @@
+import createLucideIcon from '../createLucideIcon.mjs';
+
+const __iconData = {
+  name: "move-diagonal-2",
+  size: 24,
+  node: [
+    ["path", { d: "M19 13v6h-6", key: "1hxl6d" }],
+    ["path", { d: "M5 11V5h6", key: "12e2xe" }],
+    ["path", { d: "m5 5 14 14", key: "11anup" }]
+  ]
+};
+const MoveDiagonal2 = /* @__PURE__ */ createLucideIcon(__iconData);
+
+export { __iconData, MoveDiagonal2 as default };

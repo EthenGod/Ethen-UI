@@ -1,0 +1,63 @@
+{
+  "name": "framer-motion",
+  "version": "14.14.0",
+  "resolved": "https://registry.npmjs.org/framer-motion/-/framer-motion-14.14.0.tgz",
+  "integrity": "sha512-fidRX0VzkZdA9OovFiBSzJtt9/jLcJpna78Z+KCqQQZIWoIpN3tOhEXAhhAw/FObUUh+o3Y18yx1F4BP0mVJ8Q==",
+  "license": "MIT",
+  "exports": [
+    "motion",
+    "AnimatePresence",
+    "MotionConfig",
+    "useIsPresent",
+    "useSpring",
+    "useTransform"
+  ],
+  "shared": {
+    "context/LayoutGroupContext.mjs": "LayoutGroupContext",
+    "context/MotionConfigContext.mjs": "MotionConfigContext",
+    "context/PresenceContext.mjs": "PresenceContext"
+  },
+  "inputs": {
+    "LICENSE.md": "5ff46083b88563822b0560dd6221ab89d2f74bc97a52d4c97a75020fd62c6f32",
+    "dist/es/components/AnimatePresence/PopChild.mjs": "93684624f486f57a9053cce439a31017e476793bec85ef6659634f24d29feaf4",
+    "dist/es/components/AnimatePresence/PresenceChild.mjs": "ab041e0a0557f645d679dcf8fe70e7d822939903c9eb7e0b74c440aba8cd5e79",
+    "dist/es/components/AnimatePresence/index.mjs": "c5640dfcfb375df28628d611e117b8eb82d38ada476dea3a3a7e09c75d4b5e1b",
+    "dist/es/components/AnimatePresence/use-presence.mjs": "c01bc6db31bbd19ee3a8aaf10bd186c631a5a0bf0518eec6f30fcf6ea4aeb4a9",
+    "dist/es/components/AnimatePresence/utils.mjs": "79592a3084615d58492391455002fb3fe57838ae2ad2351c53f19cd1083ba12a",
+    "dist/es/components/MotionConfig/index.mjs": "460cae5b318f7396aa5f70d19cc3d9466f0457f8626126763f0ff585d4c2709f",
+    "dist/es/utils/is-browser.mjs": "f740fc170388dba3abb7a17bf255863c9196622091c2af4309f3d797bbcbb87f",
+    "dist/es/utils/use-composed-ref.mjs": "7eca0f14bf6f0ca395496e965cf67ebce62ba3ab7f57f7bb5c9da3651f713fd6",
+    "dist/es/utils/use-constant.mjs": "1b12a12cf441c2161de227f924705ad1e1871ba8b7ec37ff31b01a90783ac439",
+    "dist/es/utils/use-isomorphic-effect.mjs": "07065d74682b3899b56bad74ce6cf0a3db5e98a06d43589dfff4685e76c7e23b",
+    "dist/es/value/use-combine-values.mjs": "3f8eed9b1c256c9c071f482e9275e0d07640c96fe217091cf600658b27afc228",
+    "dist/es/value/use-computed.mjs": "ec06b01dd46af88b8c60c16a90958a9a24d30d66e1864e9a50f4386c1bb8b90f",
+    "dist/es/value/use-follow-value.mjs": "003effaf026996ececa8fd2ea8761b6b1eb63e256f544351d9f67600a0a499e2",
+    "dist/es/value/use-motion-value.mjs": "7804c3abdff7f90b8cb3cae8fccb1e12f674f509843d23621bb995f7e8ada051",
+    "dist/es/value/use-spring.mjs": "3d354afa8698f7cb8d5ae33ba65fdc662144148e7cc0d1f59f64fa9ef8694221",
+    "dist/es/value/use-transform.mjs": "0d3d0cd6d8042930b657add504e0dc0b1ba7656b410516fb423e83fe88418578"
+  },
+  "files": {
+    "LICENSE.md": "5ff46083b88563822b0560dd6221ab89d2f74bc97a52d4c97a75020fd62c6f32",
+    "components/AnimatePresence/PopChild.mjs": "83bfc79e48903cb59f5c9a648461a38d9536057980b347dc334586ca5388cc7d",
+    "components/AnimatePresence/PresenceChild.mjs": "91de0349b2fd70d1100f6c4ef0fb0c09129c086d984832268a48ffa113be29e4",
+    "components/AnimatePresence/index.mjs": "833d92dc8f0ccaa4f353e307a86433c467fefe2e4cd66b2fa66a01c97f61a764",
+    "components/AnimatePresence/use-presence.mjs": "fc27ae9dc7730f627041213607940eb8fd84e4bde2787ba4d058b40fd3edc7aa",
+    "components/AnimatePresence/utils.mjs": "9b1ced5135cb131beabd4511356a7b0de38e221beb9f350eafc5811a24dcf1ea",
+    "components/MotionConfig/index.mjs": "99b3a12f9ab6fff35c9c5374dde4f713d936a77a54f369e38165c8b96f6717e9",
+    "context/LayoutGroupContext.mjs": "a9fa49ce5b83c132ef231f079feec9a23675b8fcfc6001dddb009383cc757806",
+    "context/MotionConfigContext.mjs": "ed05ea50239b29700d7c0dec7a316b6508ff7fe35c12a6b8c084729856a9e864",
+    "context/PresenceContext.mjs": "7cc82bd17214441f680f22b9c3d9b67134eaf4c262a6055f988c6f6da79b8d6f",
+    "index.d.ts": "a2ee4742014c01f4d8e2e2d8ef4b48b114000683ce5b21da301ef3bc038fe705",
+    "index.js": "a78f9a31c403a22732ee449b94140719a101a705d534ae6f1e49fea1985cb192",
+    "utils/is-browser.mjs": "637b50f21edeb0d779b261ea45ac153b1a98992d5f6b735b654d9c9ce52a61c1",
+    "utils/use-composed-ref.mjs": "0b4ce27951580420700fbb2702ad13189f88eff4412d3d47f8d7489f67ad09ba",
+    "utils/use-constant.mjs": "ced7678ca5afbcdeddca9bbd33abad215dba571f7135269e19b94fa3fa629faa",
+    "utils/use-isomorphic-effect.mjs": "a7fd960007b58cfbe9335469e522965ee3d27144235661e03ae399ba7c527a0a",
+    "value/use-combine-values.mjs": "7581805d19074b3bd920e32c20e5facb86a87204c7baae847d1b09a8dded594b",
+    "value/use-computed.mjs": "15096791a3bbe7bb8bbccf8b06ea551014e9c15e857e3033ee201d42f61cf9e7",
+    "value/use-follow-value.mjs": "e650b9e40de9f429f963f6893c714638a7c5045f6be8e6f0ea14dca963e89815",
+    "value/use-motion-value.mjs": "54b21e63bf8dc9580cce9841e8f851964b9edfde3c8ab8b5be419cc1845e20fa",
+    "value/use-spring.mjs": "0c3b4346fe5a9f65bc823db154f962f7047040d2c638a7d0e1d02c43b1e93cf3",
+    "value/use-transform.mjs": "75ac7a286c1f1e6d492a8e4ac14d4bfc6bd77cbca4e3ca5608edec66c7e730d0"
+  }
+}

@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffectEvent } from '@react-aria/utils'
+import { useEvent } from '../lib/react-tools.js'
 import { memo, useContext, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { endOfMonth, endOfYear, startOfMonth, startOfYear, toCalendar, toCalendarDate, type CalendarDate } from '@internationalized/date'
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight } from '../vendor/icons/index.js'
 import { I18nProvider, useLocale } from 'react-aria-components/I18nProvider'
 import { CalendarStateContext, Button } from 'react-aria-components/Calendar'
 import { DatePicker as AriaPicker, DateInput, DateSegment, FieldError, Group, Label, Text } from 'react-aria-components/DatePicker'
@@ -226,7 +226,7 @@ function Month({ label }: { label?: string }) {
 // Sibling inputs often replace inline listeners on each keystroke. Skip the
 // unchanged grid, but always refresh the listener and any unavailable dates.
 export function Calendar(props: CalendarProps) {
-  const onChange = useEffectEvent(props.onChange)
+  const onChange = useEvent(props.onChange)
   return <CalendarView {...props} onChange={onChange} />
 }
 
@@ -240,7 +240,7 @@ const CalendarView = /* @__PURE__ */ memo(function CalendarView({ label, locale 
 })
 
 export function DatePicker(props: DatePickerProps) {
-  const onChange = useEffectEvent(props.onChange)
+  const onChange = useEvent(props.onChange)
   const [open, changeOpen] = usePopupVisibility(!props.isDisabled, props.isOpen, props.onOpenChange)
   return <DatePickerView {...props} onChange={onChange} isOpen={open} onOpenChange={changeOpen} />
 }

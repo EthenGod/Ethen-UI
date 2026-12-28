@@ -1,0 +1,6 @@
+export { motion } from 'framer-motion'
+export { AnimatePresence } from './components/AnimatePresence/index.mjs'
+export { MotionConfig } from './components/MotionConfig/index.mjs'
+export { useIsPresent } from './components/AnimatePresence/use-presence.mjs'
+export { useSpring } from './value/use-spring.mjs'
+export { useTransform } from './value/use-transform.mjs'

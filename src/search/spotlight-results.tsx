@@ -1,7 +1,7 @@
 'use client'
 
 import { memo, useMemo, type MouseEvent, type ReactNode } from 'react'
-import { Search } from 'lucide-react'
+import { Search } from '../vendor/icons/index.js'
 import { withSelection } from './choice.js'
 import type { SearchItem } from './types.js'
 

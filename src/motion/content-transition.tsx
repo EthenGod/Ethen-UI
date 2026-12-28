@@ -3,8 +3,8 @@
 /*! Adapted from Motion Primitives transition-panel.tsx, MIT, Copyright (c) 2024 ibelick.
  * Upstream revision 120f64f6ca60348e251f929e9c81f11ccbe45eda; see SOURCES.md. */
 import { Component, forwardRef, useId, useMemo, useRef, type ReactNode, type RefObject } from 'react'
-import { mergeRefs } from '@react-aria/utils'
-import { AnimatePresence, motion, useIsPresent } from 'motion/react'
+import { mergeRefs } from '../lib/react-tools.js'
+import { AnimatePresence, motion, useIsPresent } from '../vendor/motion/index.js'
 import { useReducedMotionPreference } from './provider.js'
 
 export interface ContentTransitionProps {
@@ -68,7 +68,7 @@ class PanelFields extends Component<PanelFieldsProps> {
   render() { return this.props.children }
 }
 
-const Panel = forwardRef<HTMLDivElement, { children: ReactNode }>(function Panel({ children }, ref) {
+const Panel = /* @__PURE__ */ forwardRef<HTMLDivElement, { children: ReactNode }>(function Panel({ children }, ref) {
   const present = useIsPresent()
   const reduced = useReducedMotionPreference()
   const host = useRef<HTMLDivElement>(null)

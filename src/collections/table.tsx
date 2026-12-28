@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffectEvent } from '@react-aria/utils'
+import { useEvent } from '../lib/react-tools.js'
 import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { TableBody } from './table-motion.js'
 import { releaseDetachedTransitions } from '../lib/detached-transitions.js'
@@ -277,7 +277,7 @@ export function DataTable<Row>({ label, rows, columns, getRowKey, sort, defaultS
   }
   // Keep row props stable even when a controlled parent replaces its callback.
   // Events read only the most recently committed selection.
-  const toggleRow = useEffectEvent((key: string) => toggle([key], selected.has(key)))
+  const toggleRow = useEvent((key: string) => toggle([key], selected.has(key)))
   const entries = useMemo(() => records.map(({ row, cells }) => ({
     rowKey: getRowKey(row), label: getRowLabel?.(row), disabled: !!isRowDisabled?.(row), cells,
   })), [records, getRowKey, getRowLabel, isRowDisabled])

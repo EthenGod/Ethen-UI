@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { Menu, X } from 'lucide-react'
+import { Menu, X } from '../vendor/icons/index.js'
 import { Button } from '../components/index.js'
 import { cn } from '../lib/cn.js'
 import { watchContentSize } from '../lib/content-size.js'

@@ -8,5 +8,5 @@
     "rootDir": "src"
   },
   "include": ["src"],
-  "exclude": ["tests", "preview"]
+  "exclude": ["tests", "preview", "src/vendor"]
 }

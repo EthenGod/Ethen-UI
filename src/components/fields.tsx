@@ -1,7 +1,6 @@
 "use client";
 
-import { useIsSSR } from "@react-aria/ssr";
-import { mergeRefs } from "@react-aria/utils";
+import { useIsSSR, mergeRefs } from "../lib/react-tools.js";
 import { Description } from "@heroui/react/description";
 import { FieldError } from "@heroui/react/field-error";
 import { Input, type InputProps } from "@heroui/react/input";
@@ -11,7 +10,7 @@ import { SearchField, type SearchFieldProps } from "@heroui/react/search-field";
 import type { SelectProps } from "@heroui/react/select";
 import { Switch, type SwitchProps } from "@heroui/react/switch";
 import { TextField, type TextFieldProps } from "@heroui/react/textfield";
-import { Search, X } from "lucide-react";
+import { Search, X } from "../vendor/icons/index.js";
 import { useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import type { PressEvent } from "react-aria";
 import { FieldInputContext } from "react-aria-components/Autocomplete";

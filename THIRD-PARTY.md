@@ -20,11 +20,24 @@ FieldGroup 从 shadcn/ui 的 FieldSet、FieldLegend、FieldGroup 组合适配而
 
 阅读排版的状态切换复用上述 Motion Primitives 的 ContentTransition。本轮对照了 Animate UI Copy 在状态替换时的出现、退出与即时按压反馈，未分发其组件源码。[核对的 Copy 实现](https://github.com/imskyleen/animate-ui/blob/9873c628afdcdb030e74dc2930774a2aa473bd39/apps/v1/apps/www/components/buttons/copy.tsx) · [该修订的分发条款](https://github.com/imskyleen/animate-ui/blob/9873c628afdcdb030e74dc2930774a2aa473bd39/LICENSE.md)
 
+## 随源码内置的上游模块
+
+每个目录的 `manifest.json` 记录 npm 包、固定版本、下载地址、完整性值、选用的导出和输入、输出文件的 SHA-256。各自的 `LICENSE.md` 随源码分发。更新方法见[维护约定](docs/MAINTENANCE.md#内置模块的单独更新)。
+
+| 目录 | 固定来源 | 使用范围 |
+| --- | --- | --- |
+| [icons](src/vendor/icons/manifest.json) | [lucide-react 1.84.0](https://www.npmjs.com/package/lucide-react/v/1.84.0) · ISC 和 Feather MIT | 按组件与展厅使用的名称抽取图形、别名、工厂和渲染辅助模块。通过原包读取宿主 LucideProvider。 |
+| [motion](src/vendor/motion/manifest.json) | [framer-motion 14.14.0](https://www.npmjs.com/package/framer-motion/v/14.14.0) · MIT | 采用 motion/react 原本转出的 AnimatePresence、MotionConfig、useIsPresent、useSpring、useTransform 及辅助模块。保留原渲染器、共享上下文和 motion-dom 调度。 |
+| [panels](src/vendor/panels/manifest.json) | [react-resizable-panels 4.27.0](https://www.npmjs.com/package/react-resizable-panels/v/4.27.0) · MIT | 展厅从原版 ESM 和声明中使用 Group、Panel、Separator。对外的 /layout 继续与宿主使用同一包。 |
+| [classes](src/vendor/classes/manifest.json) | [tailwind-merge 3.7.1](https://www.npmjs.com/package/tailwind-merge/v/3.7.1) · MIT | 从 twMerge 入口复制所需的 TypeScript 源文件。 |
+
+上游文本统一为 LF 并移除没有随附映射文件的 sourceMappingURL 注释。图标、动效和类名的入口、类型转出和标注为 shared 的上下文连接文件由本项目生成。为便于消费项目移除未使用的图标，生成器给原版图标工厂调用及 Icon 的 forwardRef 添加纯调用标记，移除图标数据字面量上未使用的独立读取语句 `__iconData.node;`。图形、别名和绘制参数保持原样。上游代码及版权归原作者。
+
 ## 其他依赖
 
 本地交互样板的照片为国际空间站第 49 次远征队拍摄的 *Little Bahama Bank*（ISS049-E-41356，2016-10-20）。NASA / Johnson Space Center 提供影像。展厅使用宽 1280px 的 JPEG，随单文件预览内嵌。摄影署名保留在样张下方。[NASA Earth Observatory 原图与说明](https://science.nasa.gov/earth/earth-observatory/little-bahama-bank-89060/)
 
-Motion 14.14.0 提供动效运行时。React / ReactDOM 为使用项目的 peer dependencies。React Aria 与相关包支持 HeroUI 的语义交互、两套主题的 portal，以及玻璃按钮、开关和浮层适配。Lucide 1.84.0 提供图标，ISC 声明位于 `docs/licenses/Lucide-ISC.txt`。clsx 和 tailwind-merge 仅组合类名。精确依赖以 `package.json` 和仓库 `package-lock.json` 为准，安装时依赖包自带其许可证。
+Motion 14.14.0 提供动效运行时。React / ReactDOM 为使用项目的 peer dependencies。React Aria 与相关包支持 HeroUI 的语义交互、两套主题的 portal，以及玻璃按钮、开关和浮层适配。Lucide 1.84.0 提供图标，ISC 声明位于 `docs/licenses/Lucide-ISC.txt`。库内代码收集条件类名，tailwind-merge 处理冲突。clsx 仍可能由其他包间接引入。精确依赖以 `package.json` 和仓库 `package-lock.json` 为准，安装时依赖包自带其许可证。
 
 两套通知队列使用已有依赖 `@base-ui/react` 1.9.0 的 [Toast](https://base-ui.com/react/components/toast) 公开 API，复用队列、计时和键盘访问。横向轻扫、纵向拖动与回弹、外观和业务接口由本库提供。[MIT 许可](docs/licenses/Base-UI-MIT.txt)
 

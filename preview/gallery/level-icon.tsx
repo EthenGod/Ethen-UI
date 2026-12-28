@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { Sun, Volume2, VolumeX } from 'lucide-react'
+import { Sun, Volume2, VolumeX } from '../../src/vendor/icons/index.js'
 
 /** The waves and rays report the control's value, not a looping hover effect. */
 export function LevelIcon({ kind, value, size = 16 }: { kind: 'volume' | 'brightness'; value: number; size?: number }) {

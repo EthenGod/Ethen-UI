@@ -1,7 +1,8 @@
 'use client'
 
 import { Children, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { motion, type HTMLMotionProps } from 'motion/react'
+import type { HTMLMotionProps } from 'framer-motion'
+import { motion } from '../vendor/motion/index.js'
 import { useReducedMotionPreference } from './provider.js'
 
 export interface RevealProps extends Omit<HTMLMotionProps<'div'>, 'initial' | 'animate' | 'whileInView' | 'transition' | 'viewport'> {

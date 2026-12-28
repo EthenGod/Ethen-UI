@@ -9,6 +9,14 @@
 | 主题 | `Theme`，导入 `styles.css` | `GlassTheme`，导入 `glass.css` |
 | 按钮 | `Button onPress/isDisabled/isPending` | `GlassButton onPress/isDisabled/pending` |
 | 单行输入 | `Field value/onValueChange(string)` | `GlassField value/onChange(event)` |
+| 多行输入 | `TextField` 内组合 `Label`、`TextArea` 和 `Description` | `GlassTextArea value/onChange(event)` |
+| 复选 | `Checkbox isSelected/onChange`，半选用 `isIndeterminate` | `GlassCheckbox checked/onCheckedChange`，半选用 `checked="mixed"` |
+| 标签页 | `Tabs` 和子组件 | `GlassTabs items/value/onValueChange` |
+| 交互浮层 | `Popover` 和 `Popover.Dialog` | `GlassPopover trigger/label` |
+| 重要确认 | `DialogPanel role="alertdialog"` | `GlassDialog role="alertdialog"` |
+| 临时通知 | `ToastProvider` 和 `useToast()` | `GlassToastProvider` 和 `useGlassToast()` |
+| 通知记录 | `useToastHistory()` | `useGlassToastHistory()` |
+| 局部滚动 | `ScrollArea` | `GlassScrollArea` |
 | 页内聚焦搜索 | `FocusSearch` | `GlassFocusSearch` |
 | 全局聚焦搜索 | `SpotlightSearch` | `GlassSpotlightSearch` |
 | 下拉 | `SelectField items/value/onValueChange(string \| null)` | `GlassSelect` 内写 `option`，`value/onChange(event)` |
@@ -22,6 +30,49 @@
 | 字段禁用 | `isDisabled` | 原生 `disabled` |
 
 业务代码不依赖 `eu-*` 或 `dk-*` 内部选择器。需要调整布局时传 `className` 或包一层自己的容器。
+
+## 多行输入与复选
+
+默认风格在 `TextField` 上设置 `value` 或 `defaultValue`，内部放 `Label` 和 `TextArea`。玻璃风格直接传给 `GlassTextArea`。在 `TextArea` 或 `GlassTextArea` 上传 `characterLimit={80}`，进度环就会提示剩余字数。超过上限后仍可输入，红色数字显示超出量的绝对值，鼠标悬停和读屏会说明已超出多少。要阻止超长输入，可在 `TextField` 或 `GlassTextArea` 上使用原生 `maxLength`，两者共存时进度环按 `characterLimit` 计算。沿用原生的 UTF-16 单位，换行计一个单位。已有帮助信息与计数一同关联到输入框。未传上限时不显示计数。在两种多行输入组件上都可设置以下选项。
+
+| 属性 | 默认值 | 选项与行为 |
+| --- | --- | --- |
+| `counterMode` | `"always"` | 始终显示计数。设为 `"warning"` 后，剩余量不超过 10% 时才出现黄色提示。两种模式在到达上限时都显示红色 0。 |
+| `resize` | `"vertical"` | 仅调高度。`"horizontal"` 仅调宽度，`"both"` 自由调整，`"none"` 固定。悬停或聚焦后拖动圆弧，双击圆弧恢复当前可调方向的初始尺寸。宽度受父容器约束。 |
+
+计数到四位时会展开为圆角矩形，仍显示完整数字。改宽时，局部换行沿用阅读区的文字移动。同一段后面多行一起变化时，该段新旧排版交叉淡化，其他段落独立判断。超大文本只在原生输入框内过渡字色。调整尺寸时保留滚动比例，已到文末时保持贴底。编辑、选字或开启减少动态效果时停用换行动画。内容溢出时，聚焦输入框即可看见圆头滚动条，失焦后仍可滚动。滚动条隐藏时，正文用 100ms 向行末移 2px，换行位置保持不变。按住滑块或其两侧拖动，越过边界后反向即可返回。滚轮停在调整柄上也能滚动正文。
+
+独立复选框点击方框或聚焦后按空格切换，点文字或空白保留当前状态。默认风格在 `Checkbox.Content` 内放 `Label` 和 `Checkbox.Control`，玻璃风格传 `label`。数据表格的 `selectOnRowClick` 单独配置。
+
+## 确认与通知
+
+在展厅搜索「重要确认」或「撤销」，试着归档和恢复同一张影集。重要操作需要用户明确选择时，给现有的 `DialogPanel` 或 `GlassDialog` 传 `role="alertdialog"`、简短的 `title` 和描述后果的 `description`。两者都默认忽略遮罩点击，保留取消按钮和 Escape。只有确认按钮执行业务操作。`onOpenChange(false)` 也可能来自取消。普通 `role="dialog"` 默认允许点击遮罩关闭，均可通过 `isDismissable` 显式设置。
+
+- 默认风格在 `actions` 里放 `<Button slot="close" autoFocus>取消</Button>`，再放提交按钮。
+- 玻璃风格内置页脚自动聚焦「取消」。`actions` 只需传提交按钮。使用 `hideFooter` 时，自行提供可聚焦的安全操作。
+
+在 `Theme` 里放一个 `ToastProvider`，由其子组件调用 `useToast()`。玻璃风格对应 `GlassTheme`、`GlassToastProvider` 和 `useGlassToast()`。把提供器放在切换页面或关弹窗时仍保留的位置，后代使用最近一层的队列。两套共用以下接口。
+
+| 调用 | 行为 |
+| --- | --- |
+| `toast.add({ title, description, tone, action })` | 只有 `title` 必填。返回字符串 ID。传相同 `id` 可替换内容并重新计时。 |
+| `toast.update(id, { title, tone })` | 局部更新同一条通知。可传 `action: undefined` 移除操作。 |
+| `toast.close(id)` | 关闭指定消息。省略参数关闭当前队列全部消息。 |
+| `toast.promise(task, { loading, success, error })` | 等待、成功、失败依次更新同一条消息。成功或失败文案也可用函数生成。返回的 Promise 保留业务结果或拒绝原因，调用方仍需处理异常。 |
+
+`tone` 可选 `info`、`success`、`warning`、`danger`、`loading`。仅急需播报的消息使用 `priority="high"`。提供器默认 `timeout={5000}`，展开时可查看所有未过期的消息。显式传入 `limit` 可以限制同时显示的条数。单条 `timeout` 覆盖默认毫秒数，0 表示手动关闭。`loading` 持续到更新或关闭。可用 `label` 和 `closeLabel` 本地化通知区域和关闭按钮。
+
+传 `action: { label: '撤销', onPress: restore }` 后，只有用户选择「撤销」才会关闭消息并调用 `restore`。超时和手动关闭都会触发 `onClose`，不会执行撤销。多条消息默认堆叠，点按最前一条的正文可展开或收起。聚焦该通知后也可按 Enter 或空格键切换。按 F6 进入通知区时也会展开。悬停或聚焦期间暂停计时，鼠标经过的消息离开后从完整时长重新计时。Tab 到达消息与操作，Escape 先收起列表，再关闭当前通知。按住通知正文时整张卡片略微缩小，后方一条会显示内容，仍不可操作。向左或向右快甩可以关闭通知。慢拖或停住再松手时按距离判断，松手前向回拉可以保留通知。回弹期间可以接着拖。直接上下拖动正文即可浏览消息。未满一屏时，整组随拉动稍微让位，松手回到原位。展开后超过一屏时，拖动可滚动，松手后可惯性滑行。在两端继续拉动有阻力，松手回弹，中途可再次按住。减少动态效果时只保留范围内的滚动。需持续阅读的错误留在字段或页内。重要操作在页面中保留恢复入口。
+
+如页面有常驻顶栏，可在通知传送目标的祖先设置 `--eu-toast-top-inset`，例如 `:root { --eu-toast-top-inset: 76px; }`。默认值为 `0px`。两套风格的长列表都在剩余高度内滚动。展厅沿顶栏可见下缘裁切通知。长列表的上端有渐隐，到达最早一条时完整显示。
+
+需要查看历史时给提供器设置 `historyDuration={300_000}` 保留最近 5 分钟的记录，在后代调用 `useToastHistory()` 或 `useGlassToastHistory()`。返回从新到旧的只读数组，条目类型为 `ToastRecord` 或 `GlassToastRecord`，包含 `id`、`title`、可选的 `description`、`tone` 和毫秒时间戳 `time`。相同 ID 更新一条记录。进行中的任务等待结果，关闭消息不删除记录，历史不保留操作回调。默认关闭记录。需要限定数量时可单独或同时设置 `historyLimit`。卸载提供器会清空记录。展厅的「通知记录」按时间过期，不限条数。打开记录时收起该示例的临时通知，让历史列表和窗底操作保持可见。
+
+## 局部滚动
+
+两个入口都支持 `label`、`className`、`style`、`dir` 和 `resetKey`。例如在 `<ScrollArea label="最近影集" className="eu-scroll-fade" style={{ maxHeight: 148 }}>` 内放入列表。`eu-scroll-fade` 为独立列表添加边框，沿可滚动方向渐隐，在玻璃主题中使用与输入框一致的材质。按住列表或拖动滑块时，折射只作用于列表背景。仅溢出时增加键盘停靠点，聚焦后用方向键、Home 和 End 浏览。自身有键盘导航的复合控件可以省略 `label`。用字符串 `resetKey` 区分不同结果集，改变它只重置垂直滚动位置。初次挂载时读取最近的 `dir`，运行时切换方向时传入 `dir="rtl"` 或 `dir="ltr"`。自定义 `viewport` 或 `content` 元素须转发属性和 ref。
+
+此组件用于局部列表、代码片段和选项区。正文和占据主要视野的大面积面板遵循[滚动条分级规则](DESIGN.md#排版与布局)。
 
 ## 操作菜单
 
@@ -71,7 +122,7 @@
 <GlassKbd>Enter</GlassKbd>
 ```
 
-以上两组片段分别放在 `Theme` 和 `GlassTheme` 内。完整的本地列表示例见 [PagedList](https://github.com/EthenGod/Ethen-UI/blob/92dc3e7688b988e29a86adfee1b5fc662ce71279/registry/paged-list.tsx)。安装包内的 `registry/items/ethen-ui-paged-list.json` 包含同一份源码。按宿主路由设置路径，服务端已分页时不要再次切片。
+以上两组片段分别放在 `Theme` 和 `GlassTheme` 内。完整的本地列表示例见 [PagedList](https://github.com/EthenGod/Ethen-UI/blob/42e904637cce7e05b110c6a516791dea5a0c0137/registry/paged-list.tsx)。安装包内的 `registry/items/ethen-ui-paged-list.json` 包含同一份源码。按宿主路由设置路径，服务端已分页时不要再次切片。
 
 ## 两种聚焦搜索
 
@@ -148,11 +199,15 @@ Button 使用 `onPress`、`isDisabled`、`isPending`。复杂组合查看已安�
 | --- | --- |
 | GlassButton | `variant="primary|outline|ghost"`，默认 outline；`size="default|small|icon"`；`onPress`、`isDisabled`、`pending`，以及 React Aria Button 属性。图标按钮必须提供可访问名称。 |
 | GlassField | 原生 input 属性，加 `label`、`description?`、`error?`。使用 `onChange(event)`、`disabled`、`required`、`name`；错误与输入关联。 |
+| GlassTextArea | 原生 textarea 属性与 `label`、`description`、`error`，默认三行，`ref` 指向 textarea。用 `onChange(event)` 读取 `event.currentTarget.value`。 |
+| GlassCheckbox | 可见 `label`、`description`、`error`、`checked/defaultChecked`、`onCheckedChange(boolean)`。支持 `disabled`、`required`、`form`、`name`、`value` 和原生 input ref。半选传 `checked="mixed"`，不提交表单值，激活时请求 true。 |
+| GlassTabs | `label`、`items=[{value,label,content,disabled?}]`，可传 `value/onValueChange` 或 `defaultValue`。每个 value 是唯一稳定的字符串。方向键跳过禁用项，`keyboardActivation="manual"` 用 Enter 或空格确认。默认卸载非活动内容，`keepMounted` 保留本地草稿，隐藏面板中的表单控件仍参与提交和校验。 |
+| GlassPopover | `trigger` 传单个 `<GlassButton>`，`label` 给浮层命名。支持 `placement`、`open/defaultOpen/onOpenChange` 和内容 `className`。children 可为节点或 `({ close }) => …`，保存成功后调用 close。Escape 和点击外部可取消并回焦。 |
 | GlassSelect | 原生 select 属性加 `label`；children 为 option。支持 `value/defaultValue`、`onChange(event)`、`disabled`、`name`。单选增强菜单与选择框独立，浏览器不支持时保留原生交互。 |
 | GlassSwitch | `label` 为可访问名称。支持 `checked/defaultChecked`、`onCheckedChange(boolean)`、`disabled`、`pending`、`name`、`value`。设置 `id` 后可用 `<label htmlFor={id}>` 将可见文字与开关关联。 |
 | GlassSlider | 受控 `value: number`、`onValueChange(number)`、`label`；可选 `min/max/step/unit/disabled/name/hideLabel`。当前值显示在轨道末端，无端点行。仅在图标或上下文已说明用途时使用 `hideLabel`，仍须传入可访问名称 `label`。保留原生范围输入的键盘与表单行为。 |
 | GlassSegmented | `label`、`value`、`options=[{value,label,disabled?}]`、`onChange(value)`、`name?`。按钮组使用 radio 语义与方向键；选中层是单块连续玻璃。 |
-| GlassDialog | `trigger?`、`title`、`description?`、`children?`、`actions?`，`variant="dialog|sheet"`。支持 `open/defaultOpen/onOpenChange`；`closeLabel` 默认“关闭”，`closeButtonLabel` 为右上关闭按钮的可访问名称。`className` 加在材质面板上；`hideFooter` 隐藏内置页脚。trigger 是按钮内的文字/图标内容，不能再传一个 button；省略 trigger 时以 open/onOpenChange 接入外部触发器。 |
+| GlassDialog | `trigger?`、`title`、`description?`、`children?`、`actions?`，`variant="dialog|sheet"`。支持 `open/defaultOpen/onOpenChange`；`closeLabel` 普通弹窗默认“关闭”，重要确认默认“取消”。`closeButtonLabel` 为右上关闭按钮的可访问名称。`className` 加在材质面板上；`hideFooter` 隐藏内置页脚。trigger 是按钮内的文字/图标内容，不能再传一个 button；省略 trigger 时以 open/onOpenChange 接入外部触发器。 |
 | GlassTooltipGroup | 包住相邻的 GlassTooltip，让同一片玻璃在按钮间移动并适应文字尺寸。离开时文字和镜片一同收起。 |
 | GlassTooltip | `label`、`children`、`placement?`。children 提供一个可聚焦触发器，如 GlassButton。提示不能代替控件自身标签。 |
 
@@ -171,7 +226,7 @@ Button 使用 `onPress`、`isDisabled`、`isPending`。复杂组合查看已安�
 
 GlassDialog 传入 trigger 时自带触发按钮与关闭行为。省略 trigger 可作为外部触发的受控弹层，配合 open/onOpenChange；关闭后焦点由 React Aria 返回打开前的元素。`actions` 可加入业务操作，`hideFooter` 适用于已有独立操作区的内容。不要对 GlassTheme 或祖先施加会影响 fixed 浮层的 transform、filter 或裁剪。
 
-`GlassSelection` 仍保留为底层能力。将它放进 `position: relative` 的按钮组，按钮以 `aria-selected` 或 `aria-checked` 标记选择。常规互斥选择优先用 GlassSegmented。
+`GlassSelection` 仍保留为底层能力。将它放进 `position: relative` 的按钮组，按钮以 `aria-selected` 或 `aria-checked` 标记选择。常规互斥选择优先用 GlassSegmented。每个选项都对应独立内容面板时用 GlassTabs。只读提示用 GlassTooltip，触发命令用 GlassActionMenu，放置表单或自由内容用 GlassPopover。
 
 ### 适用范围
 

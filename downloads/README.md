@@ -14,7 +14,7 @@
 ## 安装
 
 1. 准备支持 ESM、JSX 和 CSS 导入的项目，使用 Node.js ≥ 22.12、React 19 和 React DOM 19。样式已编译，无需配置 Tailwind。
-2. 在[展厅](https://ethengod.github.io/Ethen-UI/)打开「接入项目」下载组件包，放入项目的 `vendor/`。也可[从源码打包](#开发与验证)。项目尚未发布到 npm。
+2. 在[展厅](https://ethengod.github.io/Ethen-UI/)打开「接入项目」下载组件包，放入项目的 `vendor/`。展厅和主线分别更新。需要某个提交的组件时，请用该提交的[源码打包](#开发与验证)，再核对包内的 `catalog.json`。项目尚未发布到 npm。
 3. 在目标项目根目录安装，按实际文件名替换下面的包名。
 
 ```sh
@@ -116,7 +116,7 @@ export function GlassPreferences(
 两套样式随包提供 Open Sans、Noto Sans Mono 拉丁可变字体和完整的 Noto Sans CJK SC Regular 回退字库。**MiSans 需单独获取**。开发机和私有 CI 使用同一官方原件，用户无需安装字体。
 
 1. 阅读[小米官方许可](https://hyperos.mi.com/font/download)，下载简体中文 MiSans。将 `MiSans/可变字体/MiSansVF.ttf` 保存在仓库外。禁止转换、裁剪或把原件放入公共仓库、接入包和下载区。
-2. 在目标项目根目录执行以下命令。脚本校验原件并生成 `ethen-fonts/`，可重复执行。版本不符时核对[来源和摘要](https://github.com/EthenGod/Ethen-UI/blob/92dc3e7688b988e29a86adfee1b5fc662ce71279/THIRD-PARTY.md#界面字体)。
+2. 在目标项目根目录执行以下命令。脚本校验原件并生成 `ethen-fonts/`，可重复执行。版本不符时核对[来源和摘要](https://github.com/EthenGod/Ethen-UI/blob/42e904637cce7e05b110c6a516791dea5a0c0137/THIRD-PARTY.md#界面字体)。
 
    ```sh
    node node_modules/@ethengod/ui/scripts/prepare-fonts.mjs "/path/to/MiSans/可变字体/MiSansVF.ttf"
@@ -130,11 +130,11 @@ export function GlassPreferences(
 
 按需导入以下模块。默认入口不加载玻璃、分栏或 Motion 运行时。
 
-- `@ethengod/ui/recipes` 提供应用外壳、设置页、数据列表和详情抽屉。参见 [SettingsStarter](https://github.com/EthenGod/Ethen-UI/blob/92dc3e7688b988e29a86adfee1b5fc662ce71279/registry/settings-starter.tsx)。
+- `@ethengod/ui/recipes` 提供应用外壳、设置页、数据列表和详情抽屉。参见 [SettingsStarter](https://github.com/EthenGod/Ethen-UI/blob/42e904637cce7e05b110c6a516791dea5a0c0137/registry/settings-starter.tsx)。
 - `@ethengod/ui/layout` 提供可调整分栏。页面组合与分栏使用默认样式。
 - `@ethengod/ui/motion` 提供入场、内容过渡和连续数字动效，两套主题均含所需样式。
 
-[分页导航](COMPONENTS.md#分页导航)包含两套风格的路径、页码与按键提示。默认风格的本地列表可从 [PagedList](https://github.com/EthenGod/Ethen-UI/blob/92dc3e7688b988e29a86adfee1b5fc662ce71279/registry/paged-list.tsx) 开始。
+[分页导航](COMPONENTS.md#分页导航)包含两套风格的路径、页码与按键提示。默认风格的本地列表可从 [PagedList](https://github.com/EthenGod/Ethen-UI/blob/42e904637cce7e05b110c6a516791dea5a0c0137/registry/paged-list.tsx) 开始。
 
 ## 让 AI 使用
 
@@ -176,14 +176,15 @@ npm exec -- vite preview --host 127.0.0.1 --port 4184 --strictPort
 
 ```sh
 npm exec -- playwright install chromium
+npm run check:consumer -- --browser
 npm run test:browser
 npm run review:motion -- http://127.0.0.1:4184/ .
 ```
 
 </details>
 
-[项目地图](https://github.com/EthenGod/Ethen-UI/blob/92dc3e7688b988e29a86adfee1b5fc662ce71279/PROJECT_MAP.md) · [验证记录](https://github.com/EthenGod/Ethen-UI/blob/92dc3e7688b988e29a86adfee1b5fc662ce71279/VALIDATION.md)
+[项目地图](https://github.com/EthenGod/Ethen-UI/blob/42e904637cce7e05b110c6a516791dea5a0c0137/PROJECT_MAP.md) · [验证记录](https://github.com/EthenGod/Ethen-UI/blob/42e904637cce7e05b110c6a516791dea5a0c0137/VALIDATION.md)
 
 ## 来源与许可
 
-项目采用 [GPL-3.0-only](https://github.com/EthenGod/Ethen-UI/blob/92dc3e7688b988e29a86adfee1b5fc662ce71279/LICENSE)。依赖和移植代码的版权及许可见[第三方声明](https://github.com/EthenGod/Ethen-UI/blob/92dc3e7688b988e29a86adfee1b5fc662ce71279/THIRD-PARTY.md)。
+项目采用 [GPL-3.0-only](https://github.com/EthenGod/Ethen-UI/blob/42e904637cce7e05b110c6a516791dea5a0c0137/LICENSE)。依赖和移植代码的版权及许可见[第三方声明](https://github.com/EthenGod/Ethen-UI/blob/42e904637cce7e05b110c6a516791dea5a0c0137/THIRD-PARTY.md)。

@@ -2,15 +2,23 @@
 
 ## 当前入口
 
-先用 `git status --short --branch` 和 `git rev-parse HEAD` 核对分支与提交。PR #28 之后的 `work/menu-table-calendar` 增加操作菜单、数据表格、日历与日期选择。私有预览 v39 的 `411c3d4` 是这一轮性能对照起点。工作分支提交、预览和两处正式展厅分别登记。
+先用 `git status --short --branch` 和 `git rev-parse HEAD` 核对分支与提交。工作分支提交、预览和两处正式展厅分别登记。
 
-- 本轮 `work/catalog-search` 基于 `f677da9`。从两个入口检索「表格 排序」「批量选择」，切换效果预览与代码，检查计量列顺序和勾选。另测列表更新中打开详情立即按 Esc。见[组件检索](VALIDATION.md#组件检索)和[增量更新与计量列](VALIDATION.md#增量更新与计量列)。
-- [第三轮验收](docs/verification/collections-2026-12-21.md#分支验收)的组件源码为 `09c7984`。七项展厅操作对照 v39，千行表格对照 `ac8704d`。优先在目标设备复核换向首帧。另可按[菜单高光折返](docs/verification/collections-2026-12-21.md#菜单高光折返)和[改选日期后立即重开](docs/verification/collections-2026-12-21.md#改选日期后立即重开)复查中断场景。
+- [两套组件的性能与回归](docs/verification/components-2026-12-27.md)以合并前主线 `92dc3e7` 和私有展厅 v61 工作分支 `aadbd5e` 分别对照。后者已有 [集合组件优化](docs/verification/collections-2026-12-26.md)、[新增控件](docs/verification/essential-controls-2026-12-26.md)、[联合验收](docs/verification/joint-2026-12-26.md)和[通知与输入修订](VALIDATION.md#多行输入复选与通知)。无需再次合并这些祖先分支。
+- 先从两套展厅检查照片说明和通知。再复核菜单焦点及图标更新、跨页勾选、千行表排序中途换向、日历关开和搜索结果回焦。完整操作见[开放问题](docs/handoff/ISSUES.md)。
 - 在展厅 `#default` 与 `#glass` 搜索「操作菜单」「数据表格」「日历与日期选择」。[组件手册](COMPONENTS.md#操作菜单)列出值格式和受控边界，[复验清单](docs/MAINTENANCE.md#操作菜单数据表格与日历)按交互归类，[验证索引](VALIDATION.md)记录实测版本与环境。
 - [私有展厅](https://ethen-ui-gallery.ethengod.chatgpt.site/)与 [GitHub Pages](https://ethengod.github.io/Ethen-UI/) 均与主线合并独立。
 - [仓库](https://github.com/EthenGod/Ethen-UI)：先核对 `git rev-parse HEAD`。不要把工作分支、主分支和在线展厅当成同一版本。
 - [项目地图](PROJECT_MAP.md)、[维护约定](docs/MAINTENANCE.md)、[开放问题](docs/handoff/ISSUES.md)：分别查位置、长期契约和未验证边界。
 - [接入指南](AI_INTEGRATION.md)、[组件目录](catalog.json)、[组件手册](COMPONENTS.md)：接入者使用实际安装版，并在目标项目记录所选风格、范围、环境与验收要求。
+
+## 表单、确认与反馈
+
+两套展厅可搜索「多行输入」「重要确认」「滚动区域」，检查表单提交、归档后撤销和键盘滚动。玻璃展厅另测「标签页」「交互浮层」。运行 `npm run check:consumer -- --browser` 检查真实安装后的两套独立样式、弹窗通知播报节点、焦点与双轴滚动。见[组件手册](COMPONENTS.md#确认与通知)和[分支复验](docs/verification/essential-controls-2026-12-26.md)。
+
+1. 照片说明输入 91 个 a，触底后从滑块边缘回拖，再试调整角滚轮。改成前短后长的两段内容，核对短句移动、长段淡化、正文回中、选区、滚动位置和四位计数收尾。
+2. 在「确认与通知」中连续切换收藏，试短拖、快甩、回拉和松手后立即接住。上下拖动短列表和长列表到两端，检查回弹、后排标题、顶栏和侧边阴影。在亮色背景上悬停并按住深色玻璃通知的「撤销」，检查光照下的文字。展开后用键盘访问后排，切换横竖屏和减动效，再打开记录。
+3. 玻璃模式连续用方向键切换文件列表，核对开关、文件行的留白与明暗背景上的材质。在「最近影集」检查边缘渐隐和末端滑块。
 
 ## 本地开发和交接复验
 
@@ -53,6 +61,7 @@ npm exec -- vite preview --host 127.0.0.1 --port 4184 --strictPort
 
 ## 版本沿革
 
+- #30 合入[组件检索](VALIDATION.md#组件检索)和[增量更新与计量列](VALIDATION.md#增量更新与计量列)。较早的七项展厅操作以 v39 对照，见[第三轮验收](docs/verification/collections-2026-12-21.md#分支验收)。
 - `be68f504` 之后的图标、滚动条、控件动效与玻璃滑块见[细节验收](docs/verification/details-2026-12-14.md)。抽屉、搜索、页签、折叠区和文字选择复核于 `280d437a`。
 - #23 合入[设计、动效与交互修正](docs/verification/design-motion-2026-12-12.md)，#24 将两套风格首次打开改为深色。当时对照提交为 `511b803b`。
 - #21 后以 `73e67c0` 开始的[公共组件审查](docs/verification/public-components-2026-12-10.md)以 `bcea826` 对照 78 项导出。#22 保留 `25a9526` 的行内搜索优化，`b96b50b` 恢复 DataListPage 对新数组复用已更新行对象的支持。

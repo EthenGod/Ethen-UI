@@ -80,7 +80,7 @@ export function useFilterMotion(visible: ShowcaseItem[], library: LibraryStyle, 
         const resume = node.animate([{ '--eu-gallery-card-strength': strength }, { '--eu-gallery-card-strength': 1 }], {
           duration: 130, easing: 'ease-out',
         })
-        resume.onfinish = () => { if (current) node.removeAttribute('data-filter-reveal') }
+        resume.onfinish = resume.oncancel = () => { if (current) node.removeAttribute('data-filter-reveal') }
         revealing.push(node)
         animations.push(resume)
       }

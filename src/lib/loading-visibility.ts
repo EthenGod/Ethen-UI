@@ -157,9 +157,10 @@ export function useLoadingVisibility(root: HTMLElement | null, reduced: boolean)
       }
       loop.finished.then(release, release)
     }
-    // The first start event discovers a whole newly mounted list in one pass.
-    const discover = () => {
-      for (const loop of root.getAnimations({ subtree: true })) {
+    // Scan the initial tree once. Without AnimationEvent.animation a
+    // streamed indicator only needs its own row, including pseudo-elements.
+    const discover = (scope: Element) => {
+      for (const loop of scope.getAnimations({ subtree: true })) {
         if (!('animationName' in loop)) continue
         const target = targets.get(String(loop.animationName))
         if (!target || loop.effect?.getTiming().iterations !== Infinity) continue
@@ -171,10 +172,17 @@ export function useLoadingVisibility(root: HTMLElement | null, reduced: boolean)
       const target = targets.get(event.animationName)
       if (!target || !(event.target instanceof win.Element)) return
       const el = event.target
-      if (el.matches(target) && !known.has(el) && el.closest(theme) === root) discover()
+      if (!el.matches(target) || el.closest(theme) !== root) return
+      // A streamed row can join hundreds of existing, paused loops. Use
+      // the actual CSS animation, including ::after, without asking the
+      // browser to flush and enumerate the entire theme for each insert.
+      const loop = (event as AnimationEvent & { animation?: CSSAnimation | null }).animation
+      if (loop?.animationName === event.animationName && (loop.effect as KeyframeEffect | null)?.target === el) {
+        if (loop.effect?.getTiming().iterations === Infinity && loop.playState !== 'idle') track(el, loop, target)
+      } else if (!known.has(el)) discover(anchor(el, target))
     }
     root.addEventListener('animationstart', start, true)
-    if (root.querySelector(parts)) discover()
+    if (root.querySelector(parts)) discover(root)
     return () => {
       root.removeEventListener('animationstart', start, true)
       doc.removeEventListener('visibilitychange', refresh)

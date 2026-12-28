@@ -7,17 +7,21 @@ import { comparisonArgs } from './performance/benchmark-args.mjs'
 import { elapsedMs, median, rendererProbe, statKeys } from './performance/renderer-metrics.mjs'
 
 // Run against two already built production galleries, not the development server.
-// node scripts/check-component-performance.mjs BASELINE CANDIDATE [PAIRS=3] [--collections [--legacy-clock]]
+// node scripts/check-component-performance.mjs BASELINE CANDIDATE [PAIRS=3] [--collections [--legacy-clock]] [--fresh-browser] [--baseline-pre-essentials]
 const { baseline: base, candidate, count, values } = comparisonArgs({ options: {
   collections: { type: 'boolean', default: false },
   'legacy-clock': { type: 'boolean', default: false },
+  'baseline-pre-essentials': { type: 'boolean', default: false },
+  'fresh-browser': { type: 'boolean', default: false },
 } })
-const { collections, 'legacy-clock': legacyClock } = values
+const { collections, 'legacy-clock': legacyClock, 'fresh-browser': freshBrowser, 'baseline-pre-essentials': older } = values
+// Explicitly enumerate the historical gap. Never infer the workload from
+// whichever elements happen to mount: missing coverage must fail the run.
+const newCards = new Set(['notes', 'scroll', 'toast', 'glass-notes', 'glass-scroll', 'glass-toast', 'glass-tabs', 'glass-popover'])
 assert(!legacyClock || collections, '--legacy-clock requires --collections')
-const launch = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+const launch = () => chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
 const visual = process.env.ETHEN_PERF_SCREENSHOTS
 if (visual) mkdirSync(visual, { recursive: true })
-const browser = await chromium.launch(launch ? { executablePath: launch } : {})
 const button = (scope, name) => scope.getByRole('button', { name, exact: true })
 const press = (scope, name, key = 'Enter') => button(scope, name).press(key)
 const checkText = (scope, value) => expect(scope.getByText(value, { exact: true }).first()).toBeVisible()
@@ -144,6 +148,34 @@ const navigation = async scope => {
   await press(scope, '下一页')
   await expect(scope.getByRole('status')).toContainText('风口')
 }
+const notes = async scope => {
+  const field = scope.getByRole('textbox', { name: '照片说明' })
+  await field.fill('影集\n退潮')
+  const check = scope.getByRole('checkbox', { name: '分享时附上说明' })
+  await check.press('Space')
+  await expect(check).not.toBeChecked()
+  await expect(field).toHaveValue('影集\n退潮')
+}
+const tabs = async scope => {
+  await scope.getByRole('tab', { name: '浏览', exact: true }).press('Enter')
+  await checkText(scope, '颜色与间距')
+}
+const scroll = async scope => {
+  const region = scope.getByRole('region', { name: '最近影集' })
+  await region.press('End')
+  await expect.poll(() => region.evaluate(el => el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 1)).toBe(true)
+}
+const toast = async (scope, page) => {
+  await press(scope, '归档影集')
+  const dialog = page.getByRole('alertdialog', { name: '归档「海岸」？' })
+  await expect(button(dialog, '取消')).toBeFocused()
+  await press(dialog, '归档')
+  await expect(dialog).toHaveCount(0)
+  await press(page, '撤销')
+  await expect(button(scope, '归档影集')).toBeVisible()
+  await press(page.getByRole('dialog', { name: '已恢复「海岸」' }), '关闭通知')
+  await expect(page.locator('.eu-toast')).toHaveCount(0)
+}
 const scenarios = {
   default: {
     buttons: async scope => flip(scope, 'button', '收藏', 'aria-pressed'),
@@ -158,10 +190,7 @@ const scenarios = {
       await expect(check).toBeChecked()
     },
     select: select('强调色', /松石绿/),
-    tabs: async scope => {
-      await scope.getByRole('tab', { name: '浏览', exact: true }).press('Enter')
-      await checkText(scope, '颜色与间距')
-    },
+    tabs, notes, scroll, toast,
     accordion: async scope => { await press(scope, '交互与动效'); await expect(button(scope, '交互与动效')).toHaveAttribute('aria-expanded', 'true') },
     modal: modal('打开弹窗', '新建项目'),
     popover: async (scope, page) => {
@@ -187,6 +216,18 @@ const scenarios = {
   glass: {
     'glass-buttons': async scope => { await press(scope, '添加到项目'); await expect(button(scope, '已添加')).toBeVisible() },
     'glass-fields': useField,
+    'glass-notes': notes,
+    'glass-tabs': tabs,
+    'glass-scroll': scroll,
+    'glass-toast': toast,
+    'glass-popover': async (scope, page) => {
+      await press(scope, '编辑说明')
+      const editor = page.getByRole('dialog', { name: '编辑照片说明' })
+      await editor.getByRole('textbox').fill('堤岸和白帆')
+      await press(editor, '保存说明')
+      await expect(editor).toHaveCount(0)
+      await checkText(scope, '堤岸和白帆')
+    },
     'glass-select': select('导出画质', /高清/),
     'glass-switch': async scope => {
       const control = scope.getByRole('switch', { name: '无线连接', exact: true })
@@ -215,29 +256,32 @@ const scenarios = {
   },
 }
 const tick = page => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
-async function run(root, style, pair, side) {
+async function run(browser, root, style, pair, side) {
   const context = await browser.newContext({ viewport: { width: 1221, height: 1000 }, colorScheme: 'dark', timezoneId: 'UTC', reducedMotion: visual ? 'reduce' : 'no-preference' })
   try {
     const page = await context.newPage()
-    if (collections) {
-      const date = '2026-12-19T10:00:00Z'
-      if (legacyClock) await page.clock.setFixedTime(new Date(date))
-      else await page.addInitScript(setCalendarDate, date)
-    }
+    const errors = []
+    page.on('pageerror', error => errors.push(error.message))
+    const date = '2026-12-19T10:00:00Z'
+    if (legacyClock) await page.clock.setFixedTime(new Date(date))
+    else await page.addInitScript(setCalendarDate, date)
     const metrics = await rendererProbe(page)
     const url = new URL(root)
     url.hash = style
     url.searchParams.set('mode', 'dark')
     await page.goto(url.href)
-    await expect(page.locator('[data-component]')).toHaveCount(Object.keys(scenarios[style]).length - 2)
+    const actions = Object.entries(scenarios[style])
+    const common = older ? actions.filter(([name]) => !newCards.has(name)) : actions
+    const expected = (side === 'base' ? common : actions).map(([name]) => name).filter(id => !['spotlight','inline'].includes(id))
+    await expect(page.locator('[data-component]')).toHaveCount(expected.length)
     const ids = await page.locator('[data-component]').evaluateAll(els => els.map(node => node.getAttribute('data-component')))
-    assert.deepEqual([...ids].sort(), Object.keys(scenarios[style]).filter(id => !['spotlight','inline'].includes(id)).sort(), 'every gallery card must have a recorded interaction')
+    assert.deepEqual([...ids].sort(), expected.sort(), 'every gallery card must have a recorded interaction')
     const results = {}
     if (collections) {
       await page.evaluate(() => document.fonts.ready)
       await page.waitForTimeout(600)
     }
-    for (const [name, action] of Object.entries(collections ? collectionActions : scenarios[style])) {
+    for (const [name, action] of collections ? Object.entries(collectionActions) : common) {
       const id = collections ? (style === 'glass' ? 'glass-' : '') + name.split('-')[0] : name
       const card = ids.includes(id) ? page.locator('[data-component="' + id + '"]') : page.locator('main')
       await card.first().evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
@@ -257,13 +301,15 @@ async function run(root, style, pair, side) {
       const after = await metrics()
       results[name] = elapsedMs(before, after)
     }
-    if (collections) {
-      const cases = Object.values(results)
-      results.total = Object.fromEntries(statKeys.map(key => [key, cases.reduce((sum, row) => sum + row[key], 0)]))
-    }
+    assert.deepEqual(errors, [], 'Uncaught errors in the component gallery')
+    // Sum within each run before taking the median across pairs.
+    const cases = Object.values(results)
+    results.total = Object.fromEntries(statKeys.map(key => [key, cases.reduce((sum, row) => sum + row[key], 0)]))
     return results
   } finally { await context.close() }
 }
+const shared = freshBrowser ? null : await launch()
+let version
 try {
   const samples = []
   for (let pair = 0; pair < count; pair++) {
@@ -272,7 +318,15 @@ try {
     if (pair % 2) sides.reverse()
     for (const [side, root] of sides) {
       row[side] = {}
-      for (const style of Object.keys(scenarios)) row[side][style] = await run(root, style, pair, side)
+      for (const style of Object.keys(scenarios)) {
+        const browser = shared ?? await launch()
+        try {
+          version = browser.version()
+          row[side][style] = await run(browser, root, style, pair, side)
+        } finally {
+          if (!shared) await browser.close()
+        }
+      }
     }
     samples.push(row)
     process.stderr.write('completed pair ' + (pair + 1) + '\n')
@@ -282,6 +336,6 @@ try {
       side, Object.fromEntries(statKeys.map(k => [k, median(samples.map(row => row[side][style][name][k]))])),
     ]))])),
   ]))
-  const clock = !collections ? 'native' : legacyClock ? 'playwright' : 'date-only'
-  console.log(JSON.stringify({ browser: browser.version(), pairs: count, collections, clock, reducedMotion: Boolean(visual), units: 'cumulative renderer milliseconds (ThreadTime is thread CPU time, TaskDuration is elapsed time in tasks), excluding GPU and presentation delay', medianMs, samples }, null, 2))
-} finally { await browser.close() }
+  const clock = legacyClock ? 'playwright' : 'date-only'
+  console.log(JSON.stringify({ browser: version, freshBrowser, pairs: count, collections, excludedCards: older ? [...newCards] : [], clock, reducedMotion: Boolean(visual), units: 'cumulative renderer milliseconds (ThreadTime is thread CPU time, TaskDuration is elapsed time in tasks), excluding GPU and presentation delay', medianMs, samples }, null, 2))
+} finally { await shared?.close() }

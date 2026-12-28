@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import Ajv from 'ajv'
 import { catalog as generated } from './catalog-data.mjs'
+import { cases, coverage } from './design-coverage.mjs'
 const read = path => JSON.parse(readFileSync(path, 'utf8'))
 const pkg = read('package.json')
 const catalog = read('catalog.json')
@@ -11,6 +12,9 @@ const validate = new Ajv({ allErrors: true }).compile(read('docs/catalog.schema.
 assert(validate(catalog), JSON.stringify(validate.errors))
 assert.deepEqual(catalog, generated, 'catalog.json is stale. Run npm run build:catalog.')
 assert.equal(catalog.version, pkg.version)
+assert.deepEqual(coverage.flatMap(([, , names]) => names.split(' ')).sort(), catalog.entries.map(item => item.name).sort(),
+  'Assign every public export to one browser review case')
+for (const [id] of coverage) assert(cases[id], 'Unregistered browser review case ' + id)
 const keys = new Set()
 for (const item of catalog.entries) {
   const key = `${item.import}:${item.name}`

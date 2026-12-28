@@ -2,8 +2,9 @@
 
 /*! Adapted from EthenGod/Desktop-UI-Kit, src/components/scroll-area, revision
  * 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. GPL-3.0-only. */
+import { DirectionProvider, useDirection, type TextDirection } from '@base-ui/react/direction-provider'
 import { ScrollArea as BaseScrollArea } from '@base-ui/react/scroll-area'
-import { memo, useCallback, useLayoutEffect, useRef, type ReactElement, type ReactNode, type RefObject } from 'react'
+import { Fragment, memo, useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode, type RefObject } from 'react'
 import { observeScrollTravel, scrollActivity } from '../lib/scroll-activity.js'
 import { cn } from '../lib/cn.js'
 import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
@@ -33,18 +34,20 @@ const Scrollbar = /* @__PURE__ */ memo(function Scrollbar({ orientation, viewpor
       const visible = rail.hasAttribute(overflow)
       if (visible) {
         const nextSize = handle.style.getPropertyValue(sizeProperty) || rail.style.getPropertyValue(sizeProperty)
+        const nextOffset = handle.style.transform || 'none'
+        // Ignore our own anchor variable and unrelated style mutations.
+        if (wasVisible && nextSize === size && nextOffset === offset) return
         // A native clamp can reset the offset before Base UI commits overflow
         // loss. Check geometry only on this boundary, away from ordinary motion.
-        const atStart = (vertical ? view.scrollTop : view.scrollLeft) === 0
-        const fits = atStart && (vertical ? view.scrollHeight <= view.clientHeight : view.scrollWidth <= view.clientWidth)
-        if (parseFloat(nextSize) > 0 && !fits) {
-          if (nextSize !== size) {
+        const position = vertical ? view.scrollTop : Math.abs(view.scrollLeft)
+        if (parseFloat(nextSize) > 0) {
+          if (position === 0 || nextSize !== size) {
             const range = vertical ? view.scrollHeight - view.clientHeight : view.scrollWidth - view.clientWidth
-            const position = vertical ? view.scrollTop : Math.abs(view.scrollLeft)
-            rail.style.setProperty('--eu-thumb-anchor', String(Math.min(1, Math.max(0, position / Math.max(1, range)))))
+            if (!position && range <= 0) return
+            if (nextSize !== size) rail.style.setProperty('--eu-thumb-anchor', String(Math.min(1, Math.max(0, position / Math.max(1, range)))))
           }
           size = nextSize
-          offset = handle.style.transform || 'none'
+          offset = nextOffset
         }
       } else if (wasVisible && size) {
         rail.style.setProperty('--dk-last-size', size)
@@ -183,12 +186,35 @@ const Scrollbar = /* @__PURE__ */ memo(function Scrollbar({ orientation, viewpor
 
 const noAnimations = () => []
 
-export function ScrollArea({ label, children, className, content, viewport: renderViewport, resetKey }: {
-  label?: string; children: ReactNode; className?: string; content?: ReactElement; viewport?: ReactElement
+export interface ScrollAreaProps {
+  /** Name the keyboard-scrollable region. Omit only when a child owns keyboard navigation. */
+  label?: string
+  children: ReactNode
+  className?: string
+  /** Also updates the thumb when the application changes direction at runtime. */
+  dir?: TextDirection
+  /** Constrain the frame, for example with maxHeight or maxBlockSize. */
+  style?: CSSProperties
+  /** Custom elements must forward the viewport/content props and ref. */
+  viewport?: ReactElement
+  content?: ReactElement
   /** Reset vertical travel and position when opening or changing a result set. */
   resetKey?: string
-}) {
+}
+
+export function ScrollArea({ label, children, className, dir, style, content, viewport: renderViewport, resetKey }: ScrollAreaProps) {
+  // Base UI binds wheel handling on each rail and observes the viewport
+  // at mount. Keep these together across a custom element replacement,
+  // but preserve them for ordinary rerenders of the same type and key.
+  const type = renderViewport?.type ?? 'div'
+  const key = renderViewport?.key ?? null
+  const [mounted, setMounted] = useState({ type, key, revision: 0 })
+  if (type !== mounted.type || key !== mounted.key) {
+    setMounted({ type, key, revision: mounted.revision + 1 })
+  }
   const viewport = useRef<HTMLDivElement>(null)
+  const fallback = useDirection()
+  const [inherited, setInherited] = useState<TextDirection>()
   const bindViewport = useCallback((node: HTMLDivElement | null) => {
     // Base UI queries the viewport for finite animations before remeasuring
     // its thumb. Keep the empty fallback local to this mounted node.
@@ -196,14 +222,24 @@ export function ScrollArea({ label, children, className, content, viewport: rend
     if (previous?.getAnimations === noAnimations) Reflect.deleteProperty(previous, 'getAnimations')
     if (node && !node.getAnimations) node.getAnimations = noAnimations
     viewport.current = node
-  }, [])
-  return <BaseScrollArea.Root className={cn('eu-scroll-frame', className)}>
-    <BaseScrollArea.Viewport ref={bindViewport} render={renderViewport} className="eu-scroll-viewport" role={label ? "region" : undefined} aria-label={label}
-      {...(!label && { tabIndex: -1 })}>
-      <BaseScrollArea.Content render={content} className="eu-scroll-content" style={{ minWidth: 0 }}>{children}</BaseScrollArea.Content>
-    </BaseScrollArea.Viewport>
-    <Scrollbar orientation="vertical" viewport={viewport} resetKey={resetKey} />
-    <Scrollbar orientation="horizontal" viewport={viewport} />
-    <BaseScrollArea.Corner />
-  </BaseScrollArea.Root>
+    if (node && !dir) {
+      // Native RTL uses negative scrollLeft. Base UI needs the same direction
+      // to move its thumb and route wheel input. No layout read or observer.
+      const host = node.closest<HTMLElement>('[dir]')?.dir
+      setInherited(host === 'rtl' || host === 'ltr' ? host : undefined)
+    }
+  }, [dir])
+  return <DirectionProvider direction={dir ?? inherited ?? fallback}>
+    <BaseScrollArea.Root className={cn('eu-scroll-frame', className)} style={style} dir={dir}>
+      <Fragment key={mounted.revision}>
+        <BaseScrollArea.Viewport ref={bindViewport} render={renderViewport} className="eu-scroll-viewport" role={label ? 'region' : undefined} aria-label={label}
+          {...(!label && { tabIndex: -1 })}>
+          <BaseScrollArea.Content render={content} className="eu-scroll-content" style={{ minWidth: 0 }}>{children}</BaseScrollArea.Content>
+        </BaseScrollArea.Viewport>
+        <Scrollbar orientation="vertical" viewport={viewport} resetKey={resetKey} />
+        <Scrollbar orientation="horizontal" viewport={viewport} />
+        <BaseScrollArea.Corner />
+      </Fragment>
+    </BaseScrollArea.Root>
+  </DirectionProvider>
 }

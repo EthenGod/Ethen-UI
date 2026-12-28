@@ -77,6 +77,10 @@ export async function checkDataTable({ page, touch, card, click }) {
       await page.emulateMedia({ forcedColors: 'active' })
       await expect.poll(() => table.evaluate(node => node.rowMoves.every(move => move.playState === 'idle'))).toBe(true)
       await expect(first).toHaveText('街景32')
+      assert(await table.evaluate(node => {
+        const check = node.querySelector('tbody input:checked + span svg')
+        return check && getComputedStyle(check).color === getComputedStyle(check.parentNode).color
+      }), 'table ticks must use the system highlight foreground')
     } finally {
       await page.emulateMedia({ forcedColors: 'none' })
       await table.evaluate(node => { delete node.rowMoves })

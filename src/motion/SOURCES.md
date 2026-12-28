@@ -10,7 +10,7 @@
 - 保留 useSpring + useTransform 的数字动画实现；增加固定语义内容、Intl 格式参数和减少动画时的直接更新。使用稳定的 span，不在每次渲染时创建新组件类型。
 - ContentTransition 原文件：https://github.com/ibelick/motion-primitives/blob/120f64f6ca60348e251f929e9c81f11ccbe45eda/components/core/transition-panel.tsx
 - 原 blob：`15091cc22fb4ceab8ced13a5e155dd02abe30523`。
-- 保留按 key 的 AnimatePresence + popLayout 结构；改为 stateKey 接口，添加统一过渡和退出内容 inert 处理。
+- 保留按 key 的 AnimatePresence + popLayout 结构。改为 stateKey 接口，统一过渡并对退场内容设置 inert。退场时暂时解除原生控件的表单关联，避免阻断新面板的校验和提交。快速回切时恢复关联。
 
 ## Magic UI 免费仓库
 

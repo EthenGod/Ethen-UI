@@ -39,6 +39,91 @@ function observeExit(control, { trigger, keyboard }) {
   return result
 }
 
+// Change the timing and target of a real CSS transition after React Aria has
+// subscribed to the original finished promise. Leave the replacement running
+// past the other surface's exit, then finish it without a wall-clock race.
+async function replaceExit(page, trigger, glass) {
+  await trigger.press('Enter')
+  const panel = page.locator(glass ? '.dk-dialog' : '.modal__container')
+  await expect(panel).toBeVisible()
+  await expect.poll(() => panel.evaluate(el => !el.closest('[data-entering]') && !el.getAnimations().length)).toBe(true)
+  const locked = () => page.evaluate(() => getComputedStyle(document.documentElement).overflow === 'hidden')
+  await panel.evaluate(el => el.style.setProperty('transition-duration', '8s', 'important'))
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveAttribute('data-exiting')
+  const evidence = await panel.evaluate(async (el, glass) => {
+    const name = glass ? 'transform' : 'opacity'
+    const transition = () => el.getAnimations().find(a => a.transitionProperty === name)
+    const original = transition()
+    const cancelled = original.finished.then(() => false, () => true)
+    el.style.setProperty(name, glass ? 'translateY(24px) scale(.9)' : '.22', 'important')
+    const replacement = transition()
+    const shade = glass ? el.parentElement.querySelector('.eu-glass-shade') : el.parentElement
+    await Promise.allSettled(shade.getAnimations().map(a => a.finished))
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+    return {
+      replaced: replacement !== original && await cancelled,
+      retained: el.isConnected && replacement?.playState === 'running',
+      material: !glass || !!el.style.getPropertyValue('--dk-glass-optics'),
+    }
+  }, glass)
+  assert.deepEqual(evidence, { replaced: true, retained: true, material: true })
+  assert(await locked(), 'the replacement keeps the scroll lock')
+  await panel.evaluate(el => { for (const animation of el.getAnimations()) animation.finish() })
+  await expect(panel).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  await expect.poll(locked).toBe(false)
+  return evidence
+}
+
+// A zero-rate decoration reports "running" even after the actual exit
+// finishes. Leave it attached through dismissal to exercise the real lock.
+async function checkFrozenEffect(page, trigger, glass) {
+  await trigger.press('Enter')
+  const panel = page.locator(glass ? '.dk-dialog' : '.modal__container')
+  await expect(panel).toBeVisible()
+  await expect.poll(() => panel.evaluate(el => !el.closest('[data-entering]') && !el.getAnimations().length)).toBe(true)
+  const state = await panel.evaluate(async el => {
+    const effect = el.animate({ outlineOffset: ['0px', '1px'] }, 800)
+    effect.playbackRate = 0
+    await effect.ready
+    return effect.playState
+  })
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe('hidden')
+  return state
+}
+
+// A host decoration can stay at half progress indefinitely, even though
+// its playState is "running". Only the material and shade own the exit.
+async function checkScrollTimeline(page, trigger) {
+  if (!await page.evaluate(() => typeof ScrollTimeline === 'function')) return false
+  await trigger.press('Enter')
+  const panel = page.locator('.eu-glass-overlay > .dk-dialog')
+  await expect(panel).toBeVisible()
+  await expect.poll(() => panel.evaluate(el => !el.closest('[data-entering]') && !el.getAnimations().length)).toBe(true)
+  const decoration = await panel.evaluateHandle(el => {
+    const source = document.createElement('div')
+    source.style.cssText = 'position:absolute;width:8px;height:50px;overflow:auto;visibility:hidden'
+    const content = document.createElement('div')
+    content.style.height = '250px'
+    source.append(content)
+    el.append(source)
+    source.scrollTop = 100
+    return el.animate({ outlineOffset: ['1px', '4px'] }, { timeline: new ScrollTimeline({ source }), duration: 'auto' })
+  })
+  await expect.poll(() => decoration.evaluate(a => a.playState === 'running' &&
+    Math.abs(a.effect.getComputedTiming().progress - .5) < .05)).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe('hidden')
+  await decoration.dispose()
+  return true
+}
+
 export async function checkOverlayInput(browser, baseUrl) {
   const page = await browser.newPage({ viewport: { width: 1240, height: 862 }, reducedMotion: 'no-preference' })
   const evidence = {}
@@ -97,6 +182,11 @@ export async function checkOverlayInput(browser, baseUrl) {
       }, example)
       await expect.poll(() => page.evaluate(() => scrollY)).toBe(top)
       assert.equal(await gutter(), before, example + ' ends with the existing page gutter')
+      if (example === 'modal' || glass) {
+        evidence[example].replacement = await replaceExit(page, trigger, glass)
+        evidence[example].frozen = await checkFrozenEffect(page, trigger, glass)
+      }
+      if (glass) evidence[example].scrollTimeline = await checkScrollTimeline(page, trigger)
       if (example === 'modal') await expect(page.getByText('项目已创建', { exact: true })).toHaveCount(0)
       if (example === 'popover') await expect(page.getByText('当前选择：蓝色', { exact: true })).toBeVisible()
     }

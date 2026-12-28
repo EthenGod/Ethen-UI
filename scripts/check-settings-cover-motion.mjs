@@ -28,23 +28,31 @@ async function cover(page, library, profile) {
   await title.evaluate(el => el.setSelectionRange(2, 6, 'backward'))
 
   const panel = page.getByRole('dialog', { name: '封面预览' })
-  for (const stacked of [false, true]) {
+  for (const scenario of ['plain', 'nested', 'displaced']) {
     await title.press('Enter')
     await expect(panel).toBeAttached()
-    if (stacked) {
+    if (scenario !== 'plain') {
       // Exercise the fallback's composition guard, then a real dialog above
       // the cover. Dismissing the top dialog must leave the cover available.
       await page.evaluate(() => document.body.dispatchEvent(new KeyboardEvent('keydown',
         { key: 'Escape', isComposing: true, bubbles: true, cancelable: true })))
       await expect(panel).toBeAttached()
-      await page.evaluate(() => {
+      await page.evaluate(displace => {
         const nested = document.createElement('dialog')
         nested.setAttribute('aria-label', '测试子弹窗')
         nested.textContent = 'Esc'
         document.body.append(nested)
         nested.addEventListener('close', () => nested.remove(), { once: true })
         nested.showModal()
-      })
+        if (displace) {
+          // A native child can lose focus before the parent receives its
+          // delayed autofocus. The entry bridge must leave Escape to the UA.
+          nested.blur()
+          const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+          if (document.activeElement !== document.body || !nested.matches(':modal')) throw Error('Expected a modal with focus on body')
+          if (!document.body.dispatchEvent(escape)) throw Error('The entering parent intercepted Escape for the native child')
+        }
+      }, scenario === 'displaced')
       await page.keyboard.press('Escape')
       await expect(page.locator('dialog[aria-label="测试子弹窗"]')).toHaveCount(0)
       await expect(panel).toBeAttached()

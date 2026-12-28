@@ -148,13 +148,19 @@ export async function checkDates({ page, touch, card, click, popup, contained })
       })
       const blends = layers.map(layer => {
         const moves = layer.getAnimations({ subtree: true })
+        const center = node => {
+          const box = node.getBoundingClientRect()
+          return box.y + box.height / 2
+        }
+        const baseline = center(layer.previousElementSibling)
         const frames = [0, 35, 75, 150].map(t => {
           for (const move of moves) {
             move.pause()
             move.currentTime = t
           }
           const [old, next] = layer.children
-          return [alpha(next.firstElementChild), alpha(old.lastElementChild), alpha(next.lastElementChild)]
+          const drift = Math.max(...[old, next].map(row => Math.abs(center(row.lastElementChild) - baseline)))
+          return [alpha(next.firstElementChild), alpha(old.lastElementChild), alpha(next.lastElementChild), drift]
         })
         for (const move of moves) move.finish()
         return frames
@@ -164,6 +170,7 @@ export async function checkDates({ page, touch, card, click, popup, contained })
     assert.deepEqual(steps, [20, 21, 22, 23, 24, 24, 23, 22, 21, 20])
     for (const frames of blends) {
       assert(frames.every(([tens, old, next]) => tens === 1 && Math.abs(old + next - 1) < .01), JSON.stringify(frames))
+      assert(frames.every(([, , , drift]) => drift < .1), 'vertical digit drift: ' + JSON.stringify(frames))
       const [a, b, c, end] = frames.map(frame => frame[2])
       assert(.5 <= a && a < b && b < .9 && b < c && c < end && end === 1, JSON.stringify(frames))
     }
@@ -176,7 +183,7 @@ export async function checkDates({ page, touch, card, click, popup, contained })
         const text = document.createRange()
         text.selectNodeContents(el)
         const box = el.getBoundingClientRect(), ink = text.getBoundingClientRect()
-        return ink.left + ink.width / 2 - (box.left + box.width / 2)
+        return ink.left + ink.width / 2 - (box.left + box.width / 2) - parseFloat(getComputedStyle(el).textIndent) / 2
       })
       assert(Math.abs(shift) <= .5, 'day text left its slot centre: ' + shift)
     }

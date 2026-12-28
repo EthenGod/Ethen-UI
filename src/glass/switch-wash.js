@@ -14,6 +14,7 @@ export function mountSwitchWash(root, wash, size, owns, queue) {
   const bounds = []
   let dirty = true, maskCount = 0, sizes = '', positions = ''
   let paintedBoundary = null
+  let layout, intersection
 
   function invalidate() {
     // A keyboard dismissal can stop the light without another paint.
@@ -23,15 +24,21 @@ export function mountSwitchWash(root, wash, size, owns, queue) {
     dirty = true
     if (tracks.size || maskCount) queue()
   }
-  const layout = new ResizeObserver(invalidate)
-  const intersection = new IntersectionObserver(entries => {
+  function visibility(entries) {
     for (const entry of entries) {
       if (!tracks.has(entry.target)) continue
       if (entry.isIntersecting && entry.intersectionRatio >= .98) visible.add(entry.target)
       else visible.delete(entry.target)
     }
     invalidate()
-  }, { threshold: [.98] })
+  }
+  const events = ['transitionrun','transitionend','transitioncancel']
+  function disconnect() {
+    if (!layout) return
+    for (const type of events) root.removeEventListener(type, transition)
+    intersection.disconnect()
+    layout.disconnect()
+  }
 
   function remove(track) {
     const entry = tracks.get(track)
@@ -46,7 +53,7 @@ export function mountSwitchWash(root, wash, size, owns, queue) {
       if (count) hostCounts.set(entry.host, count)
       else { hostCounts.delete(entry.host); layout.unobserve(entry.host) }
     }
-    if (!tracks.size) layout.unobserve(root)
+    if (!tracks.size) disconnect()
   }
   function add(track) {
     if (!owns(track)) return
@@ -65,7 +72,14 @@ export function mountSwitchWash(root, wash, size, owns, queue) {
     }) }
     entry.motion.observe(track, { attributes: true, attributeFilter: ['style','data-checked','data-eu-switch-moving','data-eu-switch-dragging'] })
     if (track.parentElement) entry.motion.observe(track.parentElement, { attributes: true, attributeFilter: ['data-pressed'] })
-    if (!tracks.size) layout.observe(root)
+    // Many independent themes never mount a switch. Install the geometry
+    // observers and transition listeners only while a lens can use them.
+    if (!tracks.size) {
+      layout ??= new ResizeObserver(invalidate)
+      intersection ??= new IntersectionObserver(visibility, { threshold: [.98] })
+      layout.observe(root)
+      for (const type of events) root.addEventListener(type, transition)
+    }
     if (direction) layout.observe(direction)
     tracks.set(track, entry)
     if (host !== root) {
@@ -83,8 +97,6 @@ export function mountSwitchWash(root, wash, size, owns, queue) {
     entry.rect = null
     if (visible.has(event.target)) queue()
   }
-  const events = ['transitionrun','transitionend','transitioncancel']
-  for (const type of events) root.addEventListener(type, transition)
   function visit(node, callback) {
     if (!(node instanceof Element)) return
     if (node.matches(trackSelector)) callback(node)
@@ -117,6 +129,7 @@ export function mountSwitchWash(root, wash, size, owns, queue) {
   }
 
   function paint(point, boundary) {
+    if (!visible.size && !maskCount) return
     if (dirty || paintedBoundary !== boundary) measure(boundary)
     const half = size / 2
     const nearby = []
@@ -153,10 +166,8 @@ export function mountSwitchWash(root, wash, size, owns, queue) {
       for (const track of visible) if (target?.contains(track)) { invalidate(); break }
     },
     dispose: () => {
-      for (const type of events) root.removeEventListener(type, transition)
+      disconnect()
       for (const entry of tracks.values()) entry.motion.disconnect()
-      intersection.disconnect()
-      layout.disconnect()
     },
   }
 }

@@ -14,7 +14,7 @@
 ## 安装
 
 1. 准备支持 ESM、JSX 和 CSS 导入的项目，使用 Node.js ≥ 22.12、React 19 和 React DOM 19。样式已编译，无需配置 Tailwind。
-2. 在[展厅](https://ethengod.github.io/Ethen-UI/)打开「接入项目」下载组件包，放入项目的 `vendor/`。也可[从源码打包](#开发与验证)。项目尚未发布到 npm。
+2. 在[展厅](https://ethengod.github.io/Ethen-UI/)打开「接入项目」下载组件包，放入项目的 `vendor/`。展厅和主线分别更新。需要某个提交的组件时，请用该提交的[源码打包](#开发与验证)，再核对包内的 `catalog.json`。项目尚未发布到 npm。
 3. 在目标项目根目录安装，按实际文件名替换下面的包名。
 
 ```sh
@@ -176,6 +176,7 @@ npm exec -- vite preview --host 127.0.0.1 --port 4184 --strictPort
 
 ```sh
 npm exec -- playwright install chromium
+npm run check:consumer -- --browser
 npm run test:browser
 npm run review:motion -- http://127.0.0.1:4184/ .
 ```

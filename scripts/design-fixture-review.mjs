@@ -174,7 +174,35 @@ async function exercise(page, id, shot, touch, size, mode) {
     await next('slider')
   } else if (id === 'default-resizable' || id === 'manual-layout') {
     await next('separator')
-  } else if (id === 'default-tabs') {
+  } else if (id.endsWith('-notes')) {
+    const field = role('textbox', '照片说明')
+    await field.fill('海岸\n退潮')
+    await role('checkbox', '分享时附上说明').press('Space')
+    await expect(role('checkbox', '分享时附上说明')).not.toBeChecked()
+    await expect(field).toHaveValue('海岸\n退潮')
+  } else if (id.endsWith('-scroll')) {
+    const region = role('region', '最近影集')
+    await region.press('End')
+    await expect.poll(() => region.evaluate(el => el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 1)).toBe(true)
+  } else if (id.endsWith('-toast')) {
+    await press(button('归档影集'))
+    const confirm = page.getByRole('alertdialog', { name: '归档「海岸」？' })
+    await expect(confirm.getByRole('button', { name: '取消', exact: true })).toBeFocused()
+    await press(confirm.getByRole('button', { name: '归档', exact: true }))
+    await expect(confirm).toHaveCount(0)
+    await expect(button('恢复影集')).toBeVisible()
+    await press(page.getByRole('button', { name: '撤销', exact: true }))
+    await expect(button('归档影集')).toBeVisible()
+    await expect(page.getByRole('dialog', { name: '已恢复「海岸」' })).toBeVisible()
+  } else if (id === 'glass-glass-popover') {
+    await press(button('编辑说明'))
+    const editor = page.getByRole('dialog', { name: '编辑照片说明' })
+    await editor.getByRole('textbox').fill('堤岸和白帆')
+    await press(editor.getByRole('button', { name: '保存说明' }))
+    await expect(editor).toHaveCount(0)
+    await expect(button('编辑说明')).toBeFocused()
+    await expect(content.getByText('堤岸和白帆')).toBeVisible()
+  } else if (id === 'default-tabs' || id === 'glass-glass-tabs') {
     await role('tab', '最近').press('ArrowRight')
     await expect(role('tab', '浏览')).toHaveAttribute('aria-selected', 'true')
     await page.keyboard.press('Tab')
@@ -198,10 +226,19 @@ async function exercise(page, id, shot, touch, size, mode) {
     await page.keyboard.press('Escape')
     await expect(area).toBeFocused()
   } else if (id.endsWith('-table')) {
-    await press(role('checkbox', '选择海岸'))
+    const selected = role('checkbox', '选择海岸')
+    const count = role('columnheader', '张数')
+    const first = content.locator('tbody tr').first()
+    await press(selected)
+    // Quantities sort largest first. The selected record follows both reorders.
     await press(button('张数'))
-    await expect(content.locator('tbody tr').first()).toHaveText('海岸7')
-    await expect(role('checkbox', '选择海岸')).toBeChecked()
+    await expect(count).toHaveAttribute('aria-sort', 'descending')
+    await expect(first).toHaveText('山野18')
+    await expect(selected).toBeChecked()
+    await press(button('张数'))
+    await expect(count).toHaveAttribute('aria-sort', 'ascending')
+    await expect(first).toHaveText('海岸7')
+    await expect(selected).toBeChecked()
   } else if (id.endsWith('-dates')) {
     const calendar = content.locator('.eu-calendar')
     const field = content.locator('input[hidden][name=opening]')

@@ -55,7 +55,7 @@ export function useMonthTravel(title: string, value: string | undefined, reduced
     if (!pending.current) return
     const { move, marker } = pending.current
     pending.current = null
-    move.onfinish = null
+    move.onfinish = move.oncancel = null
     move.cancel()
     marker.parentElement?.removeAttribute('data-moving')
     marker.remove()
@@ -102,13 +102,13 @@ export function useMonthTravel(title: string, value: string | undefined, reduced
     ], { duration: previous ? 135 : 155, easing: 'cubic-bezier(.24,.65,.25,1)', fill: 'both' })
     const finish = () => {
       if (pending.current?.move !== move) return
-      if (!button.isConnected || button.disabled || button.closest('[data-exiting]')) return cancel()
+      if (!button.isConnected || button.matches(':disabled') || button.closest('[data-exiting]')) return cancel()
       // Keep the last frame painted until React commits the new grid.
-      move.onfinish = null
+      move.onfinish = move.oncancel = null
       open()
     }
     pending.current = { move, marker, finish }
-    move.onfinish = finish
+    move.onfinish = move.oncancel = finish
   }
   return { choose, cancel }
 }
@@ -195,9 +195,9 @@ export function useMonthReveal(header: RefObject<HTMLElement | null>, choosing: 
       layer.remove()
       for (const move of moves) move.cancel()
     }
-    expand.onfinish = clear
+    expand.onfinish = expand.oncancel = clear
     return () => {
-      expand.onfinish = null
+      expand.onfinish = expand.oncancel = null
       expand.cancel()
       clear()
     }

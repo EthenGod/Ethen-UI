@@ -206,6 +206,19 @@ export async function checkSpotlightPresence(browser, base) {
       await expect(inspector).not.toBeVisible()
       await expect(trigger).toBeFocused()
 
+      // External cancellation must still close the top layer and restore focus.
+      for (const phase of ['entering', 'exiting']) {
+        await holdNext(dialog, phase)
+        if (phase === 'entering') await trigger.click()
+        else await input.press('Escape')
+        await frame(dialog, .5)
+        await dialog.evaluate(node => node.getAnimations()
+          .find(a => '--eu-spot-strength' in a.effect.getKeyframes()[0]).cancel())
+        if (phase === 'entering') await expect(dialog).toHaveAttribute('data-presence', 'open')
+        else await expect(dialog).not.toBeVisible()
+      }
+      await expect(trigger).toBeFocused()
+
       // A live preference change must also release an already exiting modal.
       await trigger.click()
       await expect(dialog).toHaveAttribute('data-presence', 'open')

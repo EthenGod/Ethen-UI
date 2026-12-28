@@ -9,6 +9,22 @@ import {
 } from '../src/glass/index.js'
 
 describe('complete glass controls', () => {
+  it('does not reset a fixed selection pane when only the viewport changes', async () => {
+    const { container } = render(<GlassTheme effects={false}><GlassSegmented label="时段" value="day" onChange={() => {}}
+      options={[{ value: 'day', label: '日' }, { value: 'week', label: '周' }]} /></GlassTheme>)
+    const group = container.querySelector('.dk-selection-pane')!.parentElement!
+    await waitFor(() => expect(group).toHaveAttribute('data-dk-selection-ready'))
+    const remove = vi.spyOn(group, 'removeAttribute')
+    const width = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1011)
+    try {
+      fireEvent(window, new Event('resize'))
+      expect(remove).not.toHaveBeenCalledWith('data-dk-selection-ready')
+    } finally {
+      width.mockRestore()
+      remove.mockRestore()
+    }
+  })
+
   it('blocks pending presses, preserves focus, and resumes its first completed press', async () => {
     const user = userEvent.setup()
     const press = vi.fn()
@@ -133,6 +149,36 @@ describe('complete glass controls', () => {
     expect(input).toHaveAttribute('aria-valuetext', '0 %')
     expect(screen.queryByText('音量')).toBeNull()
     expect(new FormData(input.closest('form')!).get('volume')).toBe('0')
+  })
+
+  it('respects inherited disabled state and flushes a drag before its first frame', () => {
+    const change = vi.fn()
+    render(<GlassTheme effects={false}><fieldset disabled>
+      <legend><GlassSlider label="启用" value={30} onValueChange={change} /></legend>
+      <GlassSlider label="禁用" value={30} onValueChange={change} />
+    </fieldset></GlassTheme>)
+    function begin(name: string) {
+      const input = screen.getByRole('slider', { name })
+      const rail = input.parentElement!.querySelector('.dk-slider-rail')!
+      vi.spyOn(rail, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 8))
+      fireEvent.pointerDown(input.nextElementSibling!, { clientX: 68, isPrimary: true, pointerId: 1, button: 0 })
+      return input
+    }
+    const end = (input: HTMLElement) => fireEvent.pointerUp(input, { clientX: 148, pointerId: 1 })
+    const blocked = begin('禁用')
+    expect(blocked.parentElement).not.toHaveClass('is-scrubbing')
+    end(blocked)
+    const group = blocked.closest('fieldset')!
+    group.disabled = false
+    const aborted = begin('禁用')
+    expect(aborted.parentElement).toHaveClass('is-scrubbing')
+    group.disabled = true
+    end(aborted)
+    expect(aborted.parentElement).not.toHaveClass('is-scrubbing')
+    expect(change).not.toHaveBeenCalled()
+    end(begin('启用'))
+    expect(change).toHaveBeenCalledTimes(1)
+    expect(change).toHaveBeenCalledWith(70)
   })
 
   it('retains fractional slider values and reacts to controlled updates', () => {

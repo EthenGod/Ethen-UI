@@ -1,0 +1,133 @@
+.eu-example-note, .eu-example-scroll, .eu-example-archive, .eu-example-editor {
+  inline-size: min(100%, 270px);
+  min-inline-size: 0;
+  color: var(--eu-nav-text);
+  font: 400 var(--eu-type-body)/1.45 var(--eu-font-ui);
+  overflow-wrap: anywhere;
+}
+.eu-example-note {
+  display: grid;
+  row-gap: 2px;
+  inline-size: min(100%, 322px);
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+.eu-example-note > :not([data-eu-sized]) { inline-size: min(100%, 270px); }
+.eu-example-note > [data-eu-sized] { justify-self: center; }
+.eu-note-options { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.eu-note-options button { white-space: nowrap; }
+.eu-suite-stage:has(> .eu-example-note), .eu-lg-content:has(> .eu-example-note) { padding-block: 12px; }
+.eu-example-note .checkbox__content { inline-size: 100%; justify-content: space-between; min-block-size: 44px; }
+.eu-example-note .eu-textarea-frame > textarea { min-block-size: 82px; max-block-size: 126px; }
+.eu-suite-enlarged .eu-example-note .eu-textarea-frame > textarea { max-block-size: 240px; }
+.eu-example-scroll .eu-scroll-frame {
+  --eu-album-row: max(38px, 2.375rem);
+  /* Four rows, a half-row hint and the top inset, inside the two borders. */
+  block-size: calc(4.5 * var(--eu-album-row) + 6px);
+}
+.eu-example-scroll ul { margin: 0; list-style: none; padding: 4px 16px; }
+.eu-example-scroll > strong { display: block; margin-block-end: 12px; font-weight: 600; }
+.eu-example-scroll li {
+  min-block-size: var(--eu-album-row);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.eu-example-scroll li span:last-child, .eu-example-archive-row span {
+  color: var(--eu-glass-secondary-text,var(--eu-nav-muted)); font-size: var(--eu-type-caption); font-variant-numeric: tabular-nums;
+}
+.eu-example-archive { display: grid; gap: 12px; }
+.eu-example-archive-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.eu-example-archive-row > div { display: grid; gap: 2px; }
+.eu-example-archive strong { font-weight: 600; }
+.eu-example-archive > button { justify-self: center; font-variant-numeric: tabular-nums; }
+.eu-example-history { margin: 0; padding: 0; list-style: none; }
+.eu-example-history li {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: var(--eu-type-body);
+  /* An even line box keeps glyphs on the same baseline when the modal
+     drops its scale transform at a half-pixel viewport center. */
+  line-height: max(20px, 1.25rem);
+}
+.eu-example-history svg { color: var(--eu-nav-tint); }
+.eu-example-history time {
+  line-height: max(18px, 1.125rem);
+  font-variant-numeric: tabular-nums;
+  color: var(--eu-glass-secondary-text, var(--eu-nav-muted));
+  font-size: var(--eu-type-caption);
+}
+/* Use the dialog's existing lens for every row. Light the list as one
+   inset surface, without additional filters or transforms on text. */
+@supports (backdrop-filter: blur(1px)) {
+  @media screen and (forced-colors: none) and (not (prefers-contrast: more)) and (not (prefers-reduced-transparency: reduce)) {
+    .eu-glass-theme .eu-note-options { gap: 8px; flex-wrap: wrap; }
+    /* History is content of the existing dialog lens, with no nested plate. */
+    .eu-glass-theme .eu-example-history { padding: 2px 4px; }
+    .eu-glass-theme .eu-example-history svg {
+      box-sizing: content-box;
+      padding: 3px;
+      color: var(--eu-glass-success);
+      border-radius: 50%;
+      background: color-mix(in srgb, currentColor 12%, transparent);
+    }
+  }
+}
+.eu-example-editor { display: grid; justify-items: center; gap: 16px; text-align: center; white-space: pre-wrap; }
+.eu-example-edit-form { display: grid; gap: 12px; }
+.eu-example-edit-form > button { justify-self: end; }
+/* A single stationary lens spans the content row. Only the files change
+   when the tabs crossfade, so the backdrop never gets sampled twice. */
+.eu-show-workspace {
+  display: grid;
+  grid-template-rows: auto auto;
+  gap: 10px;
+  width: min(100%,300px);
+}
+.eu-show-workspace .eu-show-file-shelf {
+  grid-area: 2 / 1;
+  pointer-events: none;
+  border: 0;
+  box-shadow: none;
+}
+.eu-show-workspace .eu-glass-tabs.eu-show-tabs-demo {
+  grid-area: 1 / 1 / 3 / 2;
+  width: 100%;
+  grid-template-rows: subgrid;
+  position: relative;
+}
+.eu-show-workspace .eu-glass-tab-panel { border-radius: var(--dk-panel-radius); }
+.eu-glass-tabs.eu-show-tabs-demo .dk-tab-list { width: 100%; }
+.eu-glass-tabs.eu-show-tabs-demo .eu-glass-tab { flex: 1; padding-inline: min(4%,1rem); }
+.eu-glass-tabs .eu-show-tab-files {
+  row-gap: 18px;
+  padding: 15px 16px;
+  color: var(--dk-text);
+  --eu-muted: var(--eu-glass-secondary-text);
+}
+.eu-show-workspace .eu-glass-tabs .eu-show-tab-file {
+  gap: 12px;
+  padding: 0;
+  border: none;
+}
+.eu-glass-tabs .eu-show-tab-file > span {
+  --file-ink: var(--dk-accent);
+  border: none;
+  color: color-mix(in oklab, var(--file-ink) 76%, var(--dk-text));
+  background: color-mix(in srgb, var(--file-ink) 15%, transparent);
+  border-radius: var(--dk-radius);
+}
+.eu-glass-tabs .eu-show-tab-file > span:has([data-eu-icon-entry="folder"], [data-eu-icon-entry="sparkles"]) {
+  --file-ink: light-dark(#955401, #ffcc74);
+}
+.eu-glass-tabs .eu-show-tab-file > span:has([data-eu-icon-entry="palette"]) {
+  --file-ink: light-dark(#5b45bb, #c5abff);
+}
+.eu-glass-tabs .eu-show-tab-file > span:has([data-eu-icon-entry="favorite"]) {
+  --file-ink: light-dark(#b32853, #ff9bb6);
+}
+.eu-glass-tabs .eu-show-tab-file strong { overflow-wrap: anywhere; }

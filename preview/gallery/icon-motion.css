@@ -17,6 +17,9 @@
 
 /* Search previews. The list owns selection and reduced-motion handling. */
 .eu-spot-item-icon {
+  [data-eu-icon-action="notes"] > path { transform-origin: 7px 12px; scale: calc(1 + .15 * var(--eu-icon-engaged,0)) 1; }
+  [data-eu-icon-action="toast"] > g { translate: 0 calc(-1.5px * var(--eu-icon-engaged,0)); }
+  [data-eu-icon-action="scroll"] > rect { translate: 0 calc(7px * var(--eu-icon-engaged,0)); }
   [data-eu-icon-action="commands"] > :last-child { translate: calc(2px * var(--eu-icon-engaged,0)) 0; }
   [data-eu-icon-action="records"] > :last-child { translate: 0 calc(1px * var(--eu-icon-engaged,0)); }
   [data-eu-icon-action="month"] > :last-child { translate: calc(6px * var(--eu-icon-engaged,0)) 0; }

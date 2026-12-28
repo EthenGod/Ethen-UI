@@ -20,7 +20,19 @@ const dragged = '[data-dk-glass-contact], [data-dk-glass-dragging], .is-scrubbin
 const dialog = 'dialog[open], [role=dialog]:not([aria-hidden=true])'
 const neighborhood = 52
 const inBuffer = (width: number) => columnBreaks.some(point => Math.abs(width - point) <= 6)
-const columnCount = (width: number) => 1 + columnBreaks.filter(point => width > point).length
+const atMost = (width: number) => matchMedia('(max-width:' + width + 'px)')
+const naturalColumns = (limits: MediaQueryList[]) => limits[0]?.matches ? 1 : limits[1]?.matches ? 2 : 3
+
+// Set the natural grid before measuring the header, including first mount.
+// A document-wide CSS breakpoint here causes Blink to recalculate styles
+// for every gallery card on each reversal, even outside the viewport.
+export function syncGalleryWidth(shell: HTMLElement, limits = columnBreaks.map(atMost)) {
+  const columns = naturalColumns(limits)
+  const count = columns < 3 ? String(columns) : undefined
+  if (shell.dataset.euNarrowColumns === count) return
+  if (count) shell.dataset.euNarrowColumns = count
+  else shell.removeAttribute('data-eu-narrow-columns')
+}
 const visible = (rect: DOMRect, y: number, width: number, height: number) =>
   rect.right > 0 && rect.left < width && y + rect.height > 0 && y < height
 
@@ -47,6 +59,24 @@ export function useResponsiveMotion(root: HTMLElement | null, route: 'gallery' |
     const local = !reduced ? observeLocalReflow(root, blocked) : undefined
     const moves = new Map<HTMLElement, Move>()
     let width = innerWidth, frame = 0
+    // Media queries keep the sampled and natural counts in agreement at
+    // fractional zoom and with space reserved for a native scrollbar.
+    const limits = cards ? columnBreaks.map(atMost) : []
+    const reading = cards ? atMost(700) : null
+    const columnCount = () => naturalColumns(limits)
+    const readingStacked = () => reading?.matches ?? false
+    const syncGrid = (size: number) => {
+      if (!cards) return
+      syncGalleryWidth(root, limits)
+      if (!main) return
+      const sample = main.dataset.euColumns
+      if (!sample) return
+      // Even with a frame pending, a hard jump must never apply a sample
+      // from the other breakpoint to the first paint at the new size.
+      const point = columnBreaks[sample.startsWith('wide-') ? 1 : 0]
+      if (Math.abs(size - point) > neighborhood) main.removeAttribute('data-eu-columns')
+    }
+    syncGrid(width)
     const near = (group: Group, size: number) => group.breaks.some(point => Math.abs(size - point) <= neighborhood)
     const crossed = (group: Group, from: number, to: number) =>
       group.breaks.some(point => (from <= point) !== (to <= point))
@@ -57,16 +87,17 @@ export function useResponsiveMotion(root: HTMLElement | null, route: 'gallery' |
     }
     let lastScroll = scrollY
     let anchor: HTMLElement | undefined
-    let stacked = width <= 700
-    let columns = columnCount(width), releaseFrame = 0
+    let stacked = readingStacked()
+    let columns = columnCount(), releaseFrame = 0
     const invalidate = () => {
       cancelAnimationFrame(releaseFrame)
       main?.removeAttribute('data-eu-columns')
       main?.removeAttribute('data-eu-reading')
       text?.reset()
       local?.stop()
-      stacked = innerWidth <= 700
-      columns = columnCount(innerWidth)
+      stacked = readingStacked()
+      if (cards) syncGalleryWidth(root, limits)
+      columns = columnCount()
       anchor = undefined
       for (const node of moves.keys()) cancel(node)
       for (const layout of layouts) layout.sample = undefined
@@ -132,7 +163,7 @@ export function useResponsiveMotion(root: HTMLElement | null, route: 'gallery' |
       }
       cancelAnimationFrame(releaseFrame)
       const beforeStack = stacked
-      const requestedStack = width <= 700
+      const requestedStack = readingStacked()
       // Crossing this line moves the reading proof by a whole form height.
       // Apply the same reversal buffer as the card grid.
       const holdReading = main && !settled && Math.abs(width - 700) <= 6 &&
@@ -143,7 +174,7 @@ export function useResponsiveMotion(root: HTMLElement | null, route: 'gallery' |
         if (main.dataset.euReading !== flow) main.dataset.euReading = flow
       } else main?.removeAttribute('data-eu-reading')
       const beforeColumns = columns
-      const requested = columnCount(width)
+      const requested = columnCount()
       const sampled = cards?.sample && cards.sample.width === previous &&
         Math.abs(previous - width) <= 2 * neighborhood
       if (!sampled) anchor = undefined
@@ -231,11 +262,12 @@ export function useResponsiveMotion(root: HTMLElement | null, route: 'gallery' |
           const from = before.rects.get(node)
           const priorY = (from?.top ?? 0) + before.scroll - (layout.collection ? lastScroll : scroll)
           obsolete.add(node)
-          if (!from || node.matches(':active') || node.closest(dragged) || node.querySelector(dragged) ||
-              range?.intersectsNode(node) || node.getAnimations().some(a => a.id !== 'eu-responsive-reflow' && a.playState === 'running')) continue
+          if (!from) continue
           const wasVisible = visible(from, priorY + dy, before.width, before.height)
           const nowVisible = visible(to, to.top, width, height)
           if (!nowVisible && (!wasVisible || Math.abs(priorY + dy - to.y) > height)) continue
+          if (node.matches(':active') || node.closest(dragged) || node.querySelector(dragged) ||
+              range?.intersectsNode(node) || node.getAnimations().some(a => a.id !== 'eu-responsive-reflow' && a.playState === 'running')) continue
           // Invert the actual layout change, including the unfinished part
           // of an interrupted transfer. For a card outside the viewport
           // only travel to/from the nearest edge, not through hidden rows.
@@ -265,21 +297,21 @@ export function useResponsiveMotion(root: HTMLElement | null, route: 'gallery' |
           { duration: node.hasAttribute('data-component') ? 245 : 190, easing: 'cubic-bezier(.22,.66,.28,1)' })
         animation.id = 'eu-responsive-reflow'
         moves.set(node, { animation, x, y })
-        animation.onfinish = () => { if (moves.get(node)?.animation === animation) cancel(node) }
+        animation.onfinish = animation.oncancel = () => { if (moves.get(node)?.animation === animation) cancel(node) }
       }
     }
 
     const resize = () => {
-      if (frame) return
       const next = innerWidth
-      if (next === width) return
+      syncGrid(next)
+      if (frame || (next === width && columns === columnCount() && stacked === readingStacked())) return
       // Outside the sampled neighborhoods, a hard jump goes straight to CSS.
       if (!moves.size && !layouts.some(layout => near(layout, next))) {
         cancelAnimationFrame(releaseFrame)
         main?.removeAttribute('data-eu-columns')
         main?.removeAttribute('data-eu-reading')
-        stacked = next <= 700
-        columns = columnCount(next)
+        stacked = readingStacked()
+        columns = columnCount()
         width = next
         anchor = undefined
         for (const layout of layouts) layout.sample = undefined
@@ -288,8 +320,8 @@ export function useResponsiveMotion(root: HTMLElement | null, route: 'gallery' |
       // WebKit can paint a new grid before an animation frame requested
       // from resize. Transfer discrete crossings in this resize delivery.
       if ((main && (next <= 720) !== (width <= 720)) ||
-          (cards?.sample && columnCount(next) !== columns && !inBuffer(next)) ||
-          (main && (next <= 700) !== stacked && Math.abs(next - 700) > 6)) {
+          (cards?.sample && columnCount() !== columns && !inBuffer(next)) ||
+          (main && readingStacked() !== stacked && Math.abs(next - 700) > 6)) {
         review(false)
       } else frame = requestAnimationFrame(() => { frame = 0; review(false) })
     }
@@ -311,9 +343,13 @@ export function useResponsiveMotion(root: HTMLElement | null, route: 'gallery' |
     root.addEventListener('keydown', interrupt, true)
     addEventListener('scroll', rememberScroll, { passive: true })
     addEventListener('resize', resize, { passive: true })
+    reading?.addEventListener('change', resize)
+    for (const query of limits) query.addEventListener('change', resize)
     media.addEventListener('change', invalidate)
     document.addEventListener('visibilitychange', invalidate)
     return () => {
+      reading?.removeEventListener('change', resize)
+      for (const query of limits) query.removeEventListener('change', resize)
       root.removeEventListener('pointerdown', interrupt, true)
       root.removeEventListener('keydown', interrupt, true)
       removeEventListener('scroll', rememberScroll)

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
+import { digitShift } from '../lib/digit-alignment.js'
 import { localPixels } from './date-space.js'
 import { useStaticMotion } from '../lib/theme-motion.js'
 
@@ -7,9 +8,10 @@ import { useStaticMotion } from '../lib/theme-motion.js'
 const positional = /^[\p{Decimal_Number}〇一二三四五六七八九]+$/u
 
 // The real text stays in place. Only the aria-hidden ink moves.
-function line(host: HTMLElement, value: string[], reuse?: HTMLElement | null, size = value.length) {
+function line(host: HTMLElement, value: string[], shift: number, reuse?: HTMLElement | null, size = value.length) {
   const row = reuse ?? host.ownerDocument.createElement('span')
   row.removeAttribute('data-offset')
+  row.style.translate = shift ? shift + 'em' : ''
   while (row.childElementCount > size) row.lastElementChild!.remove()
   for (let i = 0; i < size; i++) {
     const existing = row.children[i] as HTMLElement | undefined
@@ -60,12 +62,15 @@ export function useDateDigits(text: string, figures: 'proportional' | 'tabular' 
     const previousDigits = Array.from(before)
     const digits = Array.from(text)
     // Sample both sides of an interrupted blend before replacing either.
-    const current = host.lastElementChild as HTMLElement | null ?? line(host, previousDigits)
+    // The tear-off moves the whole tabular slot. In the field, sample
+    // each line at the same optical center as its native text.
+    const tabular = figures === 'tabular'
+    const current = host.lastElementChild as HTMLElement | null ??
+      line(host, previousDigits, tabular ? 0 : digitShift(before))
     const outgoing = current.previousElementSibling as HTMLElement | null
-    const next = line(host, digits, spare.current)
+    const next = line(host, digits, tabular ? 0 : digitShift(text), spare.current)
     // Count fixed-width calendar slots from the right so both layers
     // follow the ones column as the month grows from 9 to 10 or back.
-    const tabular = figures === 'tabular'
     const unit = tabular ? 'ch' : 'px'
     const origin = tabular ? null : host.getBoundingClientRect()
     const pixel = origin ? localPixels(host, origin).x : 1
@@ -104,7 +109,7 @@ export function useDateDigits(text: string, figures: 'proportional' | 'tabular' 
     playing.current = moves
     outgoing?.remove()
     spare.current = outgoing
-    const old = line(host, previousDigits, current, Math.max(previousDigits.length, digits.length))
+    const old = line(host, previousDigits, 0, current, Math.max(previousDigits.length, digits.length))
     old.dataset.offset = String(-start)
     for (const [index, glyph] of Array.from(old.querySelectorAll('span')).entries()) {
       const i = index + start

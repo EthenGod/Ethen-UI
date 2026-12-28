@@ -18,13 +18,13 @@ import { CollectionBrowser, type InspectMode, type LibraryStyle } from './galler
 import { ShellButton, ShellDialog, ShellDownload, ShellSegmented, ShellSurface, ShellToggle, ShellTooltip } from './shell/skin.js'
 import { currentLibrary, initialDisplay, SkinLoadNotice, useLibraryRequest } from './shell/library-request.js'
 import { ReflowCopy } from './shell/reflow-copy.js'
-import { useResponsiveMotion } from './shell/responsive-motion.js'
+import { syncGalleryWidth, useResponsiveMotion } from './shell/responsive-motion.js'
 import { usePreviewAppearance } from './shell/appearance.js'
 import { initialPreferences, previewHref, usePreviewScene } from './shell/preferences.js'
 import { GallerySearch, type GallerySearchProps } from './gallery/spotlight.js'
 import { Brand, CopyCode } from './shell/shared.js'
 import type { ShowcaseItem } from './gallery/types.js'
-import '../src/styles.css'
+import './controls.css'
 import './preview.css'
 
 const SampleApp = lazy(() => import('./samples/page.js').catch(() => ({ default: SampleUnavailable })))
@@ -114,7 +114,6 @@ function UsageGuide({ library, open, onOpenChange }: { library: LibraryStyle; op
 
 function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduced, scene, setScene }: { library: LibraryStyle | null; setLibrary: (style: LibraryStyle) => void; target: 'light' | 'dark'; mode: ColorMode; setMode: (value: ColorMode) => void; reduced: boolean; setReduced: (value: boolean) => void; scene: string; setScene: (value: string) => void }) {
   // State lives above the lazy skin, including retained content during overlay exits.
-  const [query, setQuery] = useState('')
   const [searchOnArrival, setSearchOnArrival] = useState(example === 'search')
   const [reading, setReading] = useState(initialReading)
   const [inspected, setInspected] = useState<ShowcaseItem | null>(null)
@@ -129,9 +128,28 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
   const restore = useRef<{ selector: string; selection?: Pick<HTMLInputElement, 'selectionStart' | 'selectionEnd' | 'selectionDirection'> } | null>(null)
   const measureHeader = useCallback((header: HTMLElement | null) => {
     if (!header) return
+    syncGalleryWidth(header.parentElement!)
     const stopScrollbar = observeDocumentScrollbar(header)
     const style = document.documentElement.style
-    const measure = () => style.setProperty('--eu-gallery-header-height', header.offsetHeight + 'px')
+    const shortScreen = window.matchMedia('(max-height:440px)')
+    // Only the short-screen header scrolls. Do not read layout on every
+    // page scroll when it is sticky or entirely above the viewport.
+    let bottom = -1
+    const syncVisible = () => {
+      const visible = Math.max(0, bottom - Math.max(0, window.scrollY))
+      const value = visible + 'px'
+      if (style.getPropertyValue('--eu-gallery-header-visible') !== value) style.setProperty('--eu-gallery-header-visible', value)
+    }
+    const measure = () => {
+      style.setProperty('--eu-gallery-header-height', header.offsetHeight + 'px')
+      window.removeEventListener('scroll', syncVisible)
+      if (shortScreen.matches) {
+        bottom = header.getBoundingClientRect().bottom + window.scrollY
+        syncVisible()
+        window.addEventListener('scroll', syncVisible, { passive: true })
+      } else style.removeProperty('--eu-gallery-header-visible')
+    }
+    shortScreen.addEventListener('change', measure)
     const stopMeasuring = watchContentSize(header, measure)
     syncHeaderHeight.current = measure
     measure()
@@ -139,6 +157,9 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       stopMeasuring()
       stopScrollbar?.()
       syncHeaderHeight.current = null
+      window.removeEventListener('scroll', syncVisible)
+      shortScreen.removeEventListener('change', measure)
+      style.removeProperty('--eu-gallery-header-visible')
       style.removeProperty('--eu-gallery-header-height')
     }
   }, [])
@@ -212,7 +233,7 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       } else if (origin) {
         restore.current = { selector: '.eu-suite-libraries button:is([aria-pressed="true"],[aria-checked="true"])' }
       }
-      const commit = () => startTransition(() => { setLibrary(requestedLibrary); setQuery('') })
+      const commit = () => startTransition(() => setLibrary(requestedLibrary))
       if (!animate || !document.startViewTransition || document.hidden) return commit()
       // Wait for the actual skin commit, including lazy children. Fading the
       // live shell itself would isolate every glass backdrop for a frame.
@@ -301,11 +322,9 @@ function Gallery({ library, setLibrary, target, mode, setMode, reduced, setReduc
       </section>
       {library === 'default' && loadFailed && <SkinLoadNotice retry={() => choose('glass')} pending={requestedLibrary === 'glass'} freshHref={previewHref('glass', false, { mode, reduced, scene })} />}
       <ReadingStudio library={library} settings={reading} update={patch => setReading(previous => ({ ...previous, ...patch }))} />
-      <section id="components" className="eu-suite-components" data-filtering={query.trim() ? '' : undefined} tabIndex={-1} aria-label={libraryNames[library]}>
-        {library === 'glass'
-          ? <GlassCollection query={query} onQueryChange={setQuery} onInspect={inspect} />
-          : <CollectionBrowser library="default" items={foundationDemos} query={query} onQueryChange={setQuery} onInspect={inspect} />}
-      </section>
+      {library === 'glass'
+        ? <GlassCollection label={libraryNames.glass} onInspect={inspect} />
+        : <CollectionBrowser library="default" items={foundationDemos} label={libraryNames.default} onInspect={inspect} />}
       <footer className="eu-suite-footer"><span>Ethen UI <span>/</span> {library === 'default' ? '默认风格' : '液态玻璃'}</span><div><ShellToggle label="减少动态效果" checked={reduced} onChange={setReduced} /></div></footer>
     </main>
     <Inspector item={inspected} open={inspectorOpen} tab={inspectorTab} onTab={setInspectorTab} onOpenChange={setInspectorOpen} />

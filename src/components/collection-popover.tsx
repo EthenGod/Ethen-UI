@@ -4,7 +4,7 @@ import { getScrollParent } from '@react-aria/utils'
 import { Fragment, useEffect, useLayoutEffect, useReducer, useRef, type ReactNode, type Ref, type RefObject } from 'react'
 import { PopoverContext } from 'react-aria-components/Popover'
 import { useSlottedContext } from 'react-aria-components/slots'
-import { OverlayScrollLock, useOverlayInput } from '../lib/overlay-input.js'
+import { OverlayScrollLock, useHeroOverlay } from '../lib/overlay-input.js'
 import { usePortalReady } from '../lib/portal-host.js'
 
 type BoundList = {
@@ -96,19 +96,21 @@ type PopupProps = {
   ref?: Ref<HTMLElement>
   children: ReactNode
   slot?: string | null
+  defaultOpen?: boolean
+  isExiting?: boolean
   isNonModal?: boolean
   UNSTABLE_portalContainer?: Element | null
 }
 
 export function useCollectionPopover(props: PopupProps, open?: boolean) {
   const binding = useSlottedContext(PopoverContext, props.slot)
-  const ref = useOverlayInput(props.ref)
+  const surface = useHeroOverlay(props.ref, props)
   const ready = usePortalReady(props.UNSTABLE_portalContainer)
   // Preserve the hidden collection used to build options, including on the server.
   if (open && !ready) return null
-  if (open == null || !binding?.triggerRef || !binding.scrollRef) return { ref, children: props.children }
+  if (open == null || !binding?.triggerRef || !binding.scrollRef) return { ...surface, children: props.children }
   return {
-    ref,
+    ...surface,
     children: <>
       {!(props.isNonModal ?? binding.isNonModal) && <OverlayScrollLock />}
       <CollectionContent open={open} trigger={binding.triggerRef} list={binding.scrollRef}>

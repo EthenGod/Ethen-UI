@@ -39,7 +39,8 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     rail.removeAttribute('data-scrolling')
     if (!locked) updateScrollRange()
     paint(win.scrollY)
-  })
+  }, () => thumb.getAnimations?.({ subtree: true }).find(
+    animation => 'transitionProperty' in animation && animation.transitionProperty === 'opacity'))
   let pointer: number | null = null
   let grab = 0
   let heldHeader = 0
@@ -425,16 +426,6 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     paint(win.scrollY)
   }
   function hidden() { if (doc.hidden) blur(); else if (doc.hasFocus()) focus() }
-  // Only arm the document-wide :has(select:open) rule while a native
-  // picker can be active. Otherwise every focus/hover change in a card
-  // invalidates all of the document's scrollbar pseudo-elements.
-  function pickerCandidate(event?: Event) {
-    const target = event?.target ?? doc.activeElement
-    root.toggleAttribute('data-eu-picker-target', target instanceof win.Element && !!target.closest('select'))
-  }
-  pickerCandidate()
-  doc.addEventListener('focusin', pickerCandidate, true)
-  doc.addEventListener('pointerdown', pickerCandidate, true)
   win.addEventListener('pointermove', checkMove, { capture: true, passive: true })
   win.addEventListener('pointerover', checkMove, { capture: true, passive: true })
   win.addEventListener('pointerout', checkExit, { capture: true, passive: true })
@@ -465,9 +456,6 @@ export function observeDocumentScrollbar(header: HTMLElement | null) {
     stopMotion()
     releaseScrollPresence()
     win.cancelAnimationFrame(resizeFrame)
-    doc.removeEventListener('focusin', pickerCandidate, true)
-    doc.removeEventListener('pointerdown', pickerCandidate, true)
-    root.removeAttribute('data-eu-picker-target')
     win.removeEventListener('pointermove', checkMove, true)
     win.removeEventListener('pointerover', checkMove, true)
     win.removeEventListener('pointerout', checkExit, true)

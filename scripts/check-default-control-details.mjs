@@ -218,7 +218,7 @@ async function checkboxes() {
     }
     await page.mouse.move(0, 0)
     await capture('checked')
-    await label.hover()
+    await control.hover()
     await capture('checked-hover')
     await page.mouse.down()
     await capture('checked-pressed')

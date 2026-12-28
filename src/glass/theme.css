@@ -121,11 +121,12 @@
   font: var(--dk-body)/1.5 var(--dk-font);
 }
 :where(.dk-button), :where(.dk-switch), :where(.dk-thumb),
-:where(.dk-field input), :where(.dk-field select), :where(.dk-segments),
+:where(.dk-field input), :where(.dk-field textarea), :where(.dk-field select),
+:where(.dk-segments), :where(.dk-tab-list), :where(.eu-glass-popover),
 :where(.dk-segments span), :where(.dk-dialog), :where(.dk-tooltip) {
   box-sizing: border-box;
 }
-:where(.dk-button, .dk-switch, .dk-field input, .dk-field select):focus-visible {
+:where(.dk-button, .dk-switch, .dk-field input, .dk-field textarea, .dk-field select):focus-visible {
   outline: 2px solid var(--dk-focus);
   outline-offset: var(--dk-focus-offset);
 }

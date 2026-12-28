@@ -1,8 +1,9 @@
+import { digitShift } from '../../src/lib/digit-alignment.js'
 import { useWheelStep } from '../../src/lib/wheel-step.js'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronRight, Mountain, Waves } from 'lucide-react'
 import { Breadcrumb, Kbd, Pagination } from '../../src/navigation/index.js'
-import { useTheme } from '../../src/theme.js'
+import { useStaticMotion } from '../../src/lib/theme-motion.js'
 import { ShellButton, ShellField, ShellTooltip } from '../shell/skin.js'
 import './navigation.css'
 
@@ -69,7 +70,7 @@ function PageJump({ glass, page, count, onTurn }: { glass: boolean; page: number
       : <ShellTooltip label="输入页码跳转">
         <ShellButton type="button" variant={glass ? 'secondary' : 'ghost'} className="eu-show-jump" ref={trigger}
           aria-label={`跳转页码，当前第 ${page} 页，共 ${count} 页`} onPress={() => setEditing(true)}>
-          <b key={page}>{page}</b>
+          <b key={page} style={{ left: digitShift(String(page)) + 'em' }}>{page}</b>
         </ShellButton>
       </ShellTooltip>}
     <span aria-hidden="true">/ {count}</span>
@@ -79,19 +80,24 @@ function PageJump({ glass, page, count, onTurn }: { glass: boolean; page: number
 export function NavigationPreview({ glass = false }: { glass?: boolean }) {
   const [shelf, setShelf] = useState<typeof shelves[number] | null>(shelves[0])
   const [page, setPage] = useState(2)
-  const { reducedMotion } = useTheme()
+  const reducedMotion = useStaticMotion()
   const [action, setAction] = useState<'enter' | 'return' | 'turn'>()
   const [leaving, setLeaving] = useState<string | number>()
   const path = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    if (!reducedMotion) return
+    setAction(undefined)
+    setLeaving(undefined)
+  }, [reducedMotion])
   function open(next: typeof shelf) {
-    setAction(next ? 'enter' : 'return')
+    setAction(reducedMotion ? undefined : next ? 'enter' : 'return')
     setLeaving(!next && !reducedMotion ? shelf?.title : undefined)
     setShelf(next)
     setPage(1)
     path.current?.focus({ preventScroll: true })
   }
   const turn = useCallback((next: number) => {
-    setAction('turn')
+    setAction(reducedMotion ? undefined : 'turn')
     setLeaving(reducedMotion ? undefined : page)
     setPage(next)
   }, [page, reducedMotion])

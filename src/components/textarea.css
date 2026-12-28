@@ -1,0 +1,208 @@
+/* The count owns one label cell, outside the edit and resize surfaces. */
+:is(.eu-theme .textfield, .eu-glass-theme .dk-field):has(> .eu-textarea-meter) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+  align-items: center;
+  & > :not(label, .label, .eu-textarea-meter) { grid-column: 1 / -1; }
+  & > .eu-textarea-meter { grid-area: 1 / 2; }
+}
+.eu-textarea-meter {
+  --eu-meter-ink: var(--eu-nav-tint);
+  --eu-meter-left: calc(32px - var(--eu-meter-width));
+  width: var(--eu-meter-width);
+  height: 32px;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  font: 700 var(--eu-type-caption)/1 var(--eu-font-ui);
+  font-variant-numeric: lining-nums proportional-nums;
+  text-rendering: geometricPrecision;
+  color: var(--eu-glass-secondary-text, var(--eu-nav-muted));
+  white-space: nowrap;
+}
+/* Keep the SVG origin still. Rounding the edge of a resizing viewport can
+   shift the entire counter by a device pixel on the last frame. */
+.eu-textarea-meter:dir(rtl) { --eu-meter-left: 0px; }
+.eu-textarea-meter svg { position: absolute; inset-inline-end: 0; top: 0; overflow: visible; }
+.eu-textarea-meter rect {
+  x: calc(var(--eu-meter-left) + 2px);
+  width: calc(var(--eu-meter-width) - 4px);
+}
+.eu-textarea-meter rect:first-child { opacity: .2; }
+.eu-textarea-meter rect + rect { color: var(--eu-meter-ink); }
+.eu-meter-digits { transform: translate(calc(var(--eu-meter-left) + var(--eu-meter-width) / 2), 16px); }
+.eu-textarea-meter[data-state] { --eu-meter-ink: currentColor; }
+.eu-textarea-meter[data-state=low] { color: light-dark(#906300, #ffce59); }
+.eu-textarea-meter[data-state=full] { color: var(--eu-glass-error, var(--eu-field-error)); }
+.eu-meter-description { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); overflow: hidden; }
+/* Reserve the label cell even when the warning hasn't appeared yet. */
+.eu-textarea-meter[aria-hidden=true] { opacity: 0; pointer-events: none; }
+
+/* Dragging a grip changes the sizing box only. Do not recascade that
+   variable through the meter and every paragraph of the wrap mirror. */
+@property --eu-textarea-width { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.eu-textarea-frame[data-eu-sized], :is(.textfield, .dk-field)[data-eu-sized]:has(> .eu-textarea-frame) {
+  inline-size: clamp(min(9rem, 100%), var(--eu-textarea-width), 100%);
+  max-inline-size: 100%;
+}
+@property --eu-textarea-nudge { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.eu-textarea-frame {
+  --eu-textarea-nudge: 2px;
+  --eu-textarea-pad: 14px;
+  --eu-textarea-start: calc(var(--eu-textarea-pad) + var(--eu-textarea-nudge));
+  display: grid;
+  position: relative;
+  min-inline-size: 0;
+  --eu-grip-ink: var(--eu-glass-secondary-text, var(--eu-nav-muted));
+}
+.eu-textarea-frame:has(> textarea:focus ~ .eu-textarea-rail[data-overflow]) { --eu-textarea-nudge: 0px; }
+:is(.eu-theme, .eu-glass-theme) .eu-textarea-frame > textarea {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  resize: none;
+  scrollbar-width: none;
+  /* Keep a stable text column when the grip or thumb appears. */
+  padding-inline: var(--eu-textarea-start) calc(var(--eu-textarea-pad) - var(--eu-textarea-nudge));
+  /* Use native word and punctuation boundaries. Split unbroken runs only
+     when a whole token cannot fit the available measure. */
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+.eu-textarea-frame > textarea::-webkit-scrollbar { display: none; }
+.eu-textarea-frame:has(> .eu-textarea-flow) > textarea {
+  -webkit-text-fill-color: transparent;
+  caret-color: currentColor;
+}
+.eu-textarea-flow {
+  position: absolute;
+  overflow: clip;
+  pointer-events: none;
+  user-select: none;
+  & > span { position: absolute; inset-inline-start: var(--eu-textarea-start); }
+  /* WebKit skips custom highlights in inert or unselectable text.
+     The clipped layer remains aria-hidden and ignores pointer events. */
+  & > span > span { display: block; position: relative; min-block-size: 1lh; }
+  & .eu-reflow-text { display: block; -webkit-user-select: text; user-select: text; }
+  & .eu-reflow-previous { position: absolute; left: 0; top: 0; }
+  & .eu-reflow-text::highlight(eu-reflow-moving) { color: transparent; }
+  & i { position: absolute; font: inherit; white-space: pre; }
+  & i::before { content: attr(data-copy); }
+}
+.eu-textarea-grip, .eu-textarea-rail {
+  position: absolute;
+  inset-inline-end: 1px;
+  user-select: none;
+  touch-action: none;
+  opacity: 0;
+  color: var(--eu-grip-ink);
+}
+.eu-textarea-grip {
+  inset-block-end: 1px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  cursor: ns-resize;
+  border-end-end-radius: inherit;
+}
+.eu-textarea-frame[data-resize=horizontal] .eu-textarea-grip { cursor: ew-resize; }
+.eu-textarea-frame[data-resize=both] .eu-textarea-grip { cursor: nwse-resize; }
+.eu-textarea-frame[data-resize=both]:dir(rtl) .eu-textarea-grip { cursor: nesw-resize; }
+.eu-textarea-grip svg { pointer-events: none; }
+.eu-textarea-grip path { stroke-width: 2.4; }
+.eu-textarea-grip:dir(rtl) svg { scale: -1 1; }
+.eu-textarea-frame > textarea:disabled ~ .eu-textarea-grip { display: none; }
+.eu-textarea-rail {
+  inset-block: 7px;
+  inset-inline-end: 0;
+  width: 16px;
+  pointer-events: none;
+}
+.eu-textarea-frame:has(> .eu-textarea-grip) .eu-textarea-rail { inset-block-end: 21px; }
+.eu-textarea-frame > textarea:focus ~ .eu-textarea-rail[data-overflow] {
+  pointer-events: auto;
+  opacity: var(--eu-rail-strength, .55);
+}
+.eu-textarea-rail[data-scrolling] { --eu-rail-strength: .86; }
+.eu-textarea-rail > span {
+  position: absolute;
+  inset-block: 0;
+  /* The arc's tangent is 6.5px from the edge in either direction. */
+  inset-inline-end: 5px;
+  width: 3px;
+  pointer-events: none;
+}
+.eu-textarea-rail svg {
+  /* A full-radius cap at either end, independent of the thumb length. */
+  position: absolute;
+  top: 1.5px;
+  height: calc(100% - 3px);
+  overflow: visible;
+}
+.eu-textarea-frame:is(:focus-within, :has([data-dragging])) .eu-textarea-grip { opacity: .72; }
+@media (any-hover: hover) {
+  .eu-textarea-frame:hover:not(:where([data-eu-touch] *)) .eu-textarea-grip { opacity: .72; }
+  .eu-textarea-frame :is(.eu-textarea-grip, .eu-textarea-rail):hover:not(:where([data-eu-touch] *)) {
+    --eu-rail-strength: 1;
+    color: var(--eu-nav-text, var(--eu-grip-ink));
+  }
+  .eu-textarea-frame .eu-textarea-grip:hover:not(:where([data-eu-touch] *)) { opacity: 1; }
+  .eu-textarea-grip:hover:not(:where([data-eu-touch] *)) path { stroke-width: 3; }
+}
+.eu-textarea-grip[data-dragging] path { stroke-width: 3; }
+.eu-textarea-frame :is(.eu-textarea-grip, .eu-textarea-rail)[data-dragging] {
+  --eu-rail-strength: 1;
+  color: var(--eu-nav-tint);
+}
+.eu-textarea-frame .eu-textarea-grip[data-dragging] { opacity: 1; }
+.eu-textarea-frame:has(.eu-textarea-grip[data-dragging]) textarea:not([aria-invalid=true]) { border-color: var(--eu-nav-tint); }
+/* Falling back to transition-property: all with zero duration can leave
+   already running count and grip transitions alive on a preference change. */
+:where(.eu-textarea-meter, .eu-textarea-meter *, .eu-textarea-frame,
+  .eu-textarea-grip, .eu-textarea-grip *, .eu-textarea-rail, .eu-textarea-rail > span) {
+  transition-property: none;
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :is(.eu-textarea-meter, .eu-textarea-frame):not(:where([data-reduce-motion=true] *, [data-eu-glass-reduced=true] *)) {
+    transition: --eu-textarea-nudge 100ms ease-out;
+    --eu-meter-motion: 170ms cubic-bezier(.2,.7,.25,1);
+    &.eu-textarea-meter { transition: width var(--eu-meter-motion), color 160ms ease-out, opacity 160ms ease-out; }
+    & .eu-meter-digits { transition: transform var(--eu-meter-motion); }
+    & rect { transition: x var(--eu-meter-motion), width var(--eu-meter-motion),
+      rx var(--eu-meter-motion), stroke-dasharray var(--eu-meter-motion),
+      stroke-dashoffset var(--eu-meter-motion), opacity 120ms ease-out, color 150ms ease-out; }
+    & .eu-meter-digits text {
+      transition: transform var(--eu-meter-motion), translate var(--eu-meter-motion), opacity var(--eu-meter-motion);
+      /* Leave room for the old units place while the new leading digit enters. */
+      &:not(:last-child) {
+        @starting-style { translate: -.32em 0; opacity: 0; }
+      }
+    }
+    & tspan {
+      transition: opacity var(--eu-meter-motion);
+      @starting-style { opacity: .6; }
+    }
+    & :is(.eu-textarea-grip, .eu-textarea-rail) {
+      --eu-grip-motion: 160ms ease-out;
+      transition: opacity var(--eu-grip-motion), color var(--eu-grip-motion), inset-block-end 140ms ease-out;
+      &:is(:hover:not(:where([data-eu-touch] *)), [data-scrolling], [data-dragging]) { --eu-grip-motion: 90ms ease-out; }
+    }
+    & .eu-textarea-rail > span {
+      --eu-thumb-motion: 140ms cubic-bezier(.2,.75,.25,1);
+      transition: top var(--eu-thumb-motion), bottom var(--eu-thumb-motion);
+    }
+    & .eu-textarea-rail[data-dragging] > span { --eu-thumb-motion: 42ms ease-out; }
+    & .eu-textarea-grip path { transition: stroke-width 150ms ease-out; }
+    & .eu-textarea-grip svg { transition: transform 200ms cubic-bezier(.2,.75,.25,1); }
+    & .eu-textarea-grip[data-dragging] svg { transform: scale(1.06); }
+    @media (any-hover: hover) {
+      & .eu-textarea-grip:hover:not(:where([data-eu-touch] *)) svg { transform: scale(1.06); }
+    }
+  }
+}
+@media (forced-colors: active) {
+  .eu-textarea-rail line { stroke: CanvasText; }
+  .eu-textarea-meter rect + rect { stroke: Highlight; }
+}

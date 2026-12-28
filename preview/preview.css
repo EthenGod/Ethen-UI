@@ -16,7 +16,11 @@
 
 html { scroll-padding-top:100px; scrollbar-gutter:stable; }
 html[data-eu-preview="gallery"] {
-  --eu-gallery-scroll-inset:calc(var(--eu-gallery-header-height,65px) + var(--eu-gallery-header-top,0px) + 12px);
+  /* The scroll anchor needs breathing room. The clipping edge follows
+     the bottom of the header itself, even when a short screen scrolls it away. */
+  --eu-toast-top-inset:var(--eu-gallery-header-visible, calc(var(--eu-gallery-header-height,65px) + var(--eu-gallery-header-top,0px)));
+  --eu-gallery-header-clearance:calc(var(--eu-toast-top-inset) + 12px);
+  --eu-gallery-scroll-inset:var(--eu-gallery-header-clearance);
   scroll-padding-block-start:var(--eu-gallery-scroll-inset);
 }
 html[data-eu-preview="gallery"][data-eu-preview-library="glass"] { --eu-gallery-header-top:clamp(6px,1vw,12px); }
@@ -104,8 +108,11 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
   padding-block-start:var(--eu-gallery-header-top); z-index:1;
 }
 .eu-suite-header { position:sticky; top:0; z-index:50; background:var(--suite-card); border-bottom:1px solid var(--suite-line); }
-.eu-suite-root { --eu-gallery-inset:clamp(28px,20vw - 192px,40px); }
-.eu-suite-header-inner { position:relative; max-width:1360px; min-height:64px; padding:0 var(--eu-gallery-inset); margin:auto; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:24px; }
+/* Share the two fluid ramps without invalidating every child on resize. */
+.eu-suite-header-inner, .eu-suite-main {
+  padding:0 calc(clamp(20px,20vw - 124px,28px) + clamp(0px,20vw - 220px,12px));
+}
+.eu-suite-header-inner { position:relative; max-width:1360px; min-height:64px; margin:auto; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:24px; }
 .eu-suite-glass .eu-suite-header {
   --island-window:calc(100vw + var(--eu-island-vw-gap,0px));
   --island-edge:max(var(--island-gutter),var(--eu-island-native-inset,0px),calc((var(--island-window) - 1320px) / 2));
@@ -179,7 +186,6 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
   --eu-browse-width:min(1360px, calc(100% - var(--eu-browse-gutter)));
   inline-size:var(--eu-browse-width);
   margin-inline:auto calc((100% - var(--eu-browse-width) + var(--eu-browse-gutter)) / 2);
-  padding:0 var(--eu-gallery-inset);
 }
 .eu-suite-intro { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:25px 0 20px; box-sizing:border-box; }
 .eu-suite-intro h1 { font:650 var(--eu-preview-title)/1.25 var(--eu-preview-font); letter-spacing:var(--eu-tracking-title); margin:0 0 8px; }
@@ -194,7 +200,7 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
 .eu-suite-glass .eu-suite-toolbar .dk-field input:not(:focus) {
   border-color:color-mix(in srgb,var(--suite-line) 78%,transparent);
 }
-.eu-suite-grid { --eu-natural-columns:3; display:grid; grid-template-columns:repeat(var(--eu-natural-columns),minmax(0,1fr)); align-items:start; gap:24px; }
+.eu-suite-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start; gap:24px; }
 .eu-suite-components[data-filtering] { min-block-size:calc(100dvh - var(--eu-gallery-scroll-inset)); }
 /* Layout only: Card and GlassSurface supply their own material and state styles. */
 .eu-suite-card { --eu-card-edge:10px; --eu-card-inset:8px; position:relative; display:flex; flex-direction:column; gap:0; padding:0; min-width:0; border-radius:var(--suite-radius); overflow:visible; }
@@ -266,7 +272,7 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
 .eu-suite-inspector,.dk-dialog.eu-suite-glass-inspector { width:min(840px,100%,calc(100vw - clamp(24px, calc(8vw - 24px), 40px))); max-width:840px; max-height:calc(100dvh - 40px); color:var(--suite-ink); }
 .eu-suite-inspector.modal__dialog { padding:clamp(16px, 3.2vw, 26px); background:var(--suite-card); }
 .eu-suite-inspector .modal__header { margin-bottom:8px; }
-.eu-suite-inspector .modal__body { padding:0; }
+.eu-suite-inspector .modal__body { padding-block:0; }
 .eu-suite-inspector:has(.eu-suite-inspector-toolbar),.dk-dialog.eu-suite-glass-inspector:has(.eu-suite-inspector-toolbar) { max-inline-size:min(680px,100%); block-size:min(600px,calc(100dvh - 40px)); }
 .eu-suite-inspector :is(.modal__body,.dk-dialog-body):has(> .eu-scroll-content > .eu-suite-inspector-toolbar),
 .eu-suite-inspector .eu-scroll-content:has(> .eu-suite-inspector-toolbar) { display:flex; flex-direction:column; flex:1 1 auto; min-block-size:0; }
@@ -355,12 +361,9 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
 @media(min-width:1500px) {
   .eu-suite-stage { --eu-stage-height:278px; }
 }
-@media(max-width:1100px) {
-  .eu-suite-grid { --eu-natural-columns:2; }
-  .eu-suite-root { --eu-gallery-inset:clamp(20px,20vw - 124px,28px); }
-  .eu-suite-header-inner { gap:20px; }
-  .eu-suite-libraries .toggle-button { padding-inline:15px; }
-}
+:where([data-eu-narrow-columns]) .eu-suite-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+:where([data-eu-narrow-columns]) .eu-suite-header-inner { gap:20px; }
+:where([data-eu-narrow-columns]) .eu-suite-libraries .toggle-button { padding-inline:15px; }
 @media(max-width:720px) {
   .eu-suite-header-inner { grid-template-columns:minmax(0,1fr) auto; gap:10px 12px; padding:12px 20px; min-height:0; }
   .eu-suite-glass .eu-suite-header-inner { padding-block:8px; }
@@ -384,17 +387,18 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
      share a row. Keep each action intact and wrap the whole action. */
   .eu-suite-footer > div { justify-content:space-between; width:100%; flex-wrap:wrap; row-gap:8px; }
 }
-/* Keep the scene controls on the same row as the sampled layout. */
-@media (width <= 606px) {
-  .eu-suite-glass .eu-suite-main:not([data-eu-columns="2"]) .eu-suite-intro {
+/* Use the sampled count while crossing, the natural one after a reset. */
+.eu-suite-main[data-eu-columns="1"],
+:where([data-eu-narrow-columns="1"]) .eu-suite-main:not([data-eu-columns]) {
+  .eu-suite-glass & .eu-suite-intro {
     align-items:flex-start; flex-direction:column; justify-content:center; gap:8px; padding-block:14px;
   }
-  .eu-suite-main:not([data-eu-columns="2"]) .eu-suite-scenes { align-self:flex-start; }
-  .eu-suite-main:not([data-eu-columns="2"]) .eu-suite-scenes > span { display:block; }
+  & .eu-suite-scenes { align-self:flex-start; }
+  & .eu-suite-scenes > span { display:block; }
 }
 @media(max-width:600px) {
   html { scroll-padding-top:145px; }
-  .eu-suite-grid { --eu-natural-columns:1; }
+  .eu-suite-grid { grid-template-columns:minmax(0,1fr); }
   .eu-suite-stage { --eu-stage-height:clamp(260px,10vw + 204px,264px); }
   .eu-suite-section-title h2 { font-size:var(--eu-preview-body); }
   .eu-suite-inspector,.dk-dialog.eu-suite-glass-inspector { max-height:calc(100dvh - 24px); }
@@ -468,19 +472,19 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
   .eu-suite-header-material > .eu-suite-material-layer { background:var(--dk-surface); backdrop-filter:none; }
 }
 
+/* Only glass paints the material and contents separately. Keep the animated
+   value out of every input, button and label lower down the card. */
 @property --eu-gallery-card-strength {
-  syntax:'<number>'; inherits:true; initial-value:1;
+  syntax:'<number>'; inherits:false; initial-value:1;
 }
-/* While sampled, commit the grid and the scroll anchor together.
-   Outside these bands even an unsampled jump uses CSS immediately. */
-@media (548px <= width <= 652px) {
-  [data-eu-columns="1"] .eu-suite-grid { --eu-natural-columns:1; }
-  [data-eu-columns="2"] .eu-suite-grid { --eu-natural-columns:2; }
+.eu-suite-glass .eu-suite-card:is([data-filter-exit],[data-filter-reveal]) > :is(.eu-suite-card-head,.eu-suite-stage,.eu-suite-card-foot,.eu-suite-material-layer),
+.eu-suite-glass .eu-suite-card:is([data-filter-exit],[data-filter-reveal]) > .eu-suite-material-layer::before {
+  --eu-gallery-card-strength:inherit;
 }
-@media (1048px <= width <= 1152px) {
-  [data-eu-columns="wide-2"] .eu-suite-grid { --eu-natural-columns:2; }
-  [data-eu-columns="wide-3"] .eu-suite-grid { --eu-natural-columns:3; }
-}
+/* The resize handler drops a sample before its breakpoint leaves range. */
+[data-eu-columns="1"] .eu-suite-grid { grid-template-columns:minmax(0,1fr); }
+:is([data-eu-columns="2"], [data-eu-columns="wide-2"]) .eu-suite-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+[data-eu-columns="wide-3"] .eu-suite-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .eu-suite-grid { position:relative; }
 .eu-suite-empty { position:relative; grid-column:1/-1; }
 .eu-suite-card.card:is([data-filter-exit],[data-filter-reveal]),

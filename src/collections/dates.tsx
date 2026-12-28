@@ -9,6 +9,7 @@ import { CalendarStateContext, Button } from 'react-aria-components/Calendar'
 import { DatePicker as AriaPicker, DateInput, DateSegment, FieldError, Group, Label, Text } from 'react-aria-components/DatePicker'
 import { Dialog } from 'react-aria-components/Dialog'
 import { DateFieldStateContext, type DateSegmentProps } from 'react-aria-components/DateField'
+import { digitIndent } from '../lib/digit-alignment.js'
 import { useWheelStep } from '../lib/wheel-step.js'
 import { releaseDetachedTransitions } from '../lib/detached-transitions.js'
 import { useStaticMotion } from '../lib/theme-motion.js'
@@ -51,9 +52,10 @@ function EditableDatePart({ segment }: Pick<DateSegmentProps, 'segment'>) {
     if (field.isDisabled || field.isReadOnly) return null
     return () => direction < 0 ? field.increment(segment.type) : field.decrement(segment.type)
   }, 'continuous')
-  const ink = useDateDigits(segment.isPlaceholder ? '' : segment.text)
+  const text = segment.isPlaceholder ? '' : segment.text
+  const ink = useDateDigits(text)
   return <span className="eu-date-slot">
-    <DateSegment className="eu-date-part" ref={ref} segment={segment} />
+    <DateSegment className="eu-date-part" ref={ref} segment={segment} style={digitIndent(text)} />
     <span className="eu-date-ink" ref={ink} aria-hidden="true" />
   </span>
 }
@@ -228,7 +230,7 @@ export function Calendar(props: CalendarProps) {
   return <CalendarView {...props} onChange={onChange} />
 }
 
-const CalendarView = memo(function CalendarView({ label, locale = 'zh-CN', className = '', ...props }: CalendarProps) {
+const CalendarView = /* @__PURE__ */ memo(function CalendarView({ label, locale = 'zh-CN', className = '', ...props }: CalendarProps) {
   const { displayLocale, dir, fields } = useDateValues(locale, props)
   return <I18nProvider locale={displayLocale}>
     <CivilCalendar {...fields} dir={dir} aria-label={label} className={'eu-calendar ' + className}>
@@ -243,7 +245,7 @@ export function DatePicker(props: DatePickerProps) {
   return <DatePickerView {...props} onChange={onChange} isOpen={open} onOpenChange={changeOpen} />
 }
 
-const DatePickerView = memo(function DatePickerView({ label, locale = 'zh-CN', className = '', name, description, error,
+const DatePickerView = /* @__PURE__ */ memo(function DatePickerView({ label, locale = 'zh-CN', className = '', name, description, error,
   isRequired, isOpen, onOpenChange, ...props }: DatePickerProps) {
   useLayoutEffect(() => releaseDetachedTransitions, [])
   const outsideTouch = useRef(false)

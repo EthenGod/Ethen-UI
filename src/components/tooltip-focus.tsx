@@ -1,5 +1,25 @@
-import { useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useContext, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode, type Ref } from 'react'
+import { mergeRefs } from '@react-aria/utils'
+import { finishInterruptedExit } from '../lib/overlay-exit.js'
 import { TooltipContext, TooltipTriggerStateContext } from 'react-aria-components/Tooltip'
+
+// Keep the trigger, warmup timers and description binding intact if a
+// replaced CSS transition strands the old tooltip in its closing state.
+export function useTooltipExit<T extends HTMLElement>(ref?: Ref<T>, isOpen?: boolean) {
+  const state = useContext(TooltipTriggerStateContext)
+  const open = isOpen ?? state?.isOpen
+  const surface = useRef<T>(null)
+  const [instance, recover] = useReducer(n => n + 1, 0)
+  const merged = useMemo(() => mergeRefs(ref, surface), [ref])
+  useLayoutEffect(() => {
+    const node = surface.current
+    if (open || !node?.hasAttribute('data-exiting')) return
+    let current = true
+    void finishInterruptedExit(node, () => current && surface.current === node, recover)
+    return () => { current = false }
+  }, [open])
+  return { instance, ref: merged }
+}
 
 // Focusing a clipped trigger can scroll several ancestors after the tooltip
 // has opened. Only guard that scroll dispatch, never the next user input.

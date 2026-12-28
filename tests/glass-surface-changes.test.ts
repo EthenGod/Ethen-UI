@@ -51,3 +51,58 @@ it('passes through a replacement, a nested move and an actual removal', () => {
   const changes = take()
   expect(surfaceChanges(changes)).toBe(changes)
 })
+
+it('omits only the temporary text mirror and keeps other edits to the same field', () => {
+  const frame = document.createElement('span')
+  frame.className = 'eu-textarea-frame'
+  const copy = document.createElement('span')
+  copy.className = 'eu-textarea-flow'
+  const editor = document.createElement('textarea')
+  const button = document.createElement('button')
+  const observer = new MutationObserver(() => {})
+  observer.observe(frame, { childList: true })
+  frame.append(copy)
+  frame.append(editor)
+  copy.remove()
+  frame.append(copy, button)
+  const changes = surfaceChanges(observer.takeRecords())
+  observer.disconnect()
+  expect(changes).toHaveLength(2)
+  expect(changes[0].addedNodes[0]).toBe(editor)
+  expect(Array.from(changes[1].addedNodes)).toEqual([copy, button])
+})
+
+it('ignores wrap fragments inside the temporary mirror only', () => {
+  const frame = document.createElement('span')
+  frame.innerHTML = '<span class="eu-textarea-flow"><span><span></span></span></span>'
+  const block = frame.querySelector(':scope > span > span > span')!
+  const observer = new MutationObserver(() => {})
+  observer.observe(frame, { childList: true, subtree: true })
+  const slide = document.createElement('i')
+  slide.dataset.copy = '照片'
+  block.append(slide)
+  block.append(Object.assign(document.createElement('span'), { className: 'eu-reflow-previous' }))
+  frame.append(slide)
+  block.append(document.createElement('button'))
+  const changes = surfaceChanges(observer.takeRecords())
+  observer.disconnect()
+  expect(changes.map(change => change.target)).toEqual([frame, block])
+})
+
+it('keeps the meter and unrelated SVG edits while its own decimal places change', () => {
+  const frame = document.createElement('div')
+  frame.innerHTML = '<span class="eu-textarea-meter"><svg><g class="eu-meter-digits"><text><tspan>9</tspan></text></g><text>Label</text></svg></span>'
+  const meter = frame.firstElementChild!
+  const digits = meter.querySelector('g')!
+  const label = meter.querySelector('svg > text')!
+  const observer = new MutationObserver(() => {})
+  observer.observe(frame, { childList: true, subtree: true })
+  digits.firstElementChild!.innerHTML = '<tspan>0</tspan>'
+  digits.prepend(digits.firstElementChild!.cloneNode(true))
+  label.textContent = 'Other'
+  meter.remove()
+  const changes = surfaceChanges(observer.takeRecords())
+  observer.disconnect()
+  expect(changes.map(change => change.target)).toEqual([label, frame])
+  expect(changes[1].removedNodes[0]).toBe(meter)
+})

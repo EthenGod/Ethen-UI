@@ -45,7 +45,7 @@
 
 `overlay-lifecycle.ts` 使用 React Aria Components 1.22.1 的公开 onEnter/onExit Promise 接口。核对的已安装实现为 `react-aria-components/dist/private/Modal.mjs` 与 `react-aria@3.53.1/dist/private/utils/animation.mjs`：上游分别检测 ModalOverlay 与 Modal 的 running 动画，不能依靠它发现尚为 pending 的 WebKit 动画或任意后代节点。
 
-`src/lib/overlay-input.tsx` 内的 `useDialogEntryEscape` 适配虚拟焦点延迟。核对 `react-aria/dist/private/interactions/focusSafely.mjs` 与 `react-aria/dist/private/dialog/useDialog.mjs` 后，保留上游的聚焦时机。只在焦点尚未进入弹窗时处理落在原控制项或正文上的 Escape，首次聚焦或卸载即清除监听。
+`src/lib/overlay-input.tsx` 内的 `useDialogEntryEscape` 适配虚拟焦点延迟。核对 `react-aria/dist/private/interactions/focusSafely.mjs` 与 `react-aria/dist/private/dialog/useDialog.mjs` 后，保留上游的聚焦时机。只在焦点尚未进入弹窗时处理落在原控制项或正文上的 Escape，首次聚焦或卸载即清除监听。上层原生模态窗即使失焦，仍由浏览器接收落在正文上的 Escape。
 
 本层参考已采用的 `@heroui/react@3.2.8/dist/utils/use-overlay-exit-hold.js` 的原生动画等待策略。遮罩为独立 aria-hidden 节点，等待范围仅包括它和实际玻璃 Modal；同时接受 pending 状态，若浏览器下一帧才提供动画对象，则等待下一帧与实际结束信号。两层都完成后才释放退出 Promise，使用原生 finished Promise 与 React Aria 自身的同步卸载；CSS fill-mode 保持 both，不给镜片加 opacity=0。重新打开或卸载时释放旧等待与监听。
 
@@ -55,17 +55,25 @@ Portal 实际挂载期间另外持有公开 usePreventScroll 的计数锁，因�
 
 在支持现代过渡的浏览器，遮罩与面板从当前透明度或位置向目标过渡，关闭中断入场时也能连续。镜片自身透明度为 1。退出等待监听所拥有两层的 CSS transition 或动画，保留下一帧探测和清理机制。早期浏览器使用既有关键帧。
 
+## 表单、标签页与反馈
+
+`fields.tsx` 在原生 textarea 和 checkbox 上关联标签、说明与错误。独立复选框沿用表格的勾选样式、笔画和动效，半选时绘制横线。`tabs.tsx` 和 `popover.tsx` 使用项目已安装的 React Aria Components 管理选项、焦点与内容。标签页接入原来的 `.dk-tab-list` 和 `GlassSelection`。材质运行时识别 `role="tab"` 和多行字段。交互浮层复用菜单、日历的独立镜片。
+
+`toast.tsx` 使用 `GlassButton`、`GlassSurface` 和共享的 `toast-host.tsx`。队列、计时和键盘访问使用已安装的 Base UI Toast。横向轻扫和纵向回弹分别由本库的 `toast-swipe.ts` 和 `toast-scroll.ts` 处理。两套滚动入口来自[同一份 ScrollArea](../../THIRD-PARTY.md)。本轮沿用上述上游修订和许可证。
+
 ## 作用域与级联
 
 新增的材质根前缀使用 `:where(.eu-glass-theme)`，不增加原 `.dk-*` 选择器的优先级。否则基础不透明背景会压住 `@scope` 内的透明材质，基础 position 也会压住使用者的定位类。调色板选择器同样使用 `:where()`；主题 token 选择器已为零优先级。`@scope` 的根选择器不计入内部规则优先级。明确的减少动画规则保留必要的强制覆盖。
 
 ## 指针光照画布
 
-`glass-runtime.js` 保留原光照函数与像素采样。Ethen UI 将鼠标环境光与按压光分开按需生成，同文档中明暗和像素比一致时，从仍挂载的同类画布复制纹理。仅复用生成的光照像素，底图和控件内容仍按每个表面独立绘制。
+`glass-runtime.js` 保留原光照函数与像素采样。Ethen UI 将鼠标环境光与按压光分开按需生成，同文档中明暗和像素比一致时，从仍挂载的同类画布复制对应纹理。只有鼠标需要显示环境光时才生成较大的纹理，键盘和触控仍保留按压光。主题卸载后释放该画布的复用记录。仅复用生成的光照像素，底图和控件内容仍按每个表面独立绘制。通知横向触控期间，顶层光斑完全淡出后停止定位，保留局部折射和中断恢复。
 
-Ethen UI 在 `glass-runtime.js` 中让光学表面、开关光罩和按压清理共用同一组子树变动记录。`surface-changes.js` 只省略同一表体内同一行相邻的一次移除与插入。`switch-wash.js` 仍会更新光罩位置，行内增删与材质变更独立处理。
+Ethen UI 在 `glass-runtime.js` 中让光学表面、开关光罩和按压清理共用同一组子树变动记录。`surface-changes.js` 省略同一表体内同一行相邻的一次移除与插入，忽略计数器内部字形和临时换行镜像的编辑。计数器本身、跨表移动、行内增删与材质变更仍会更新。`switch-wash.js` 随有效开关注册和释放光罩观察器。
 
 ## 大表面的边缘折射
+
+每个镜片在运行时保存最近应用的宽、高、边缘外扩和圆角尺寸。只改变宽度时，沿用九片纹理中不受影响的行坐标。短轴改变了切片尺寸时，两轴都重新定位。未改动位移曲线或采样算法。
 
 阅读面板、卡片和悬浮标题栏使用上游的九片法线纹理。原工具栏的反射光曲线在大片浅色或蓝色背景上形成明显的亮边。这里沿用上游玻璃按钮的反射响应，RGB 指数为 2，反射光的 alpha 系数为 0.07。光色仍取自折射后的局部背景，再以法线遮罩限制在边缘。曲面位移、九片拉伸和 CSS 降级仍使用原实现。
 

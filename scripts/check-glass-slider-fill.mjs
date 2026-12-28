@@ -94,6 +94,13 @@ async function checkSliderTravel(page, input, lens, plane) {
   await page.mouse.up()
   await expect(input).toHaveValue('29')
 
+  // Release before the next animation frame, slightly off the lens centre.
+  await page.mouse.move(x(.29) + 8, y)
+  await page.mouse.down()
+  await page.mouse.move(x(.12) + 8, y)
+  await page.mouse.up()
+  await expect(input).toHaveValue('12')
+  await page.clock.runFor(240)
   await page.mouse.click(x(.6), y)
   await expect(input).toHaveValue('60')
   await page.clock.runFor(240)

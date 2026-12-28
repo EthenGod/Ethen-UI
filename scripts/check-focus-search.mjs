@@ -208,14 +208,15 @@ export async function checkFocusSearch(browser, base) {
       await expect(grid.getByRole('heading', { name: '没有找到组件' })).toBeVisible()
       await expect(cards).toHaveCount(0)
       const noResults = await sampleOpening(veil, mode, false)
-      // Both the text field and date entry support input. Qualify the query
-      // to exercise the single-result mask without losing either match.
+      // All three inputs should remain discoverable. Qualify the next
+      // query to exercise the single-result mask.
       await field.fill('输入')
       await expect(list).toBeVisible()
-      await expect(cards).toHaveCount(2)
+      await expect(cards).toHaveCount(3)
       const prefix = skin === 'glass' ? 'glass-' : ''
       await expect(cards.nth(0)).toHaveAttribute('data-component', prefix + 'fields')
-      await expect(cards.nth(1)).toHaveAttribute('data-component', prefix + 'dates')
+      await expect(cards.nth(1)).toHaveAttribute('data-component', prefix + 'notes')
+      await expect(cards.nth(2)).toHaveAttribute('data-component', prefix + 'dates')
       const fieldQuery = '输入 Field'
       await field.fill(fieldQuery)
       await expect(cards).toHaveCount(1)

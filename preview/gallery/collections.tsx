@@ -4,13 +4,13 @@ import { ShellButton } from '../shell/skin.js'
 import { ActionMenu, ContextMenu } from '../../src/collections/menu.js'
 import { DataTable, type DataColumn } from '../../src/collections/table.js'
 import { pointerLeftViewport, pointerPressInterrupted, pressRegion } from '../../src/lib/pointer-boundary.js'
+import { digitShift } from '../../src/lib/digit-alignment.js'
 import { useDateDigits } from '../../src/collections/date-digits.js'
 import { Calendar, DatePicker } from '../../src/collections/dates.js'
 import coast from '../samples/little-bahama-bank.jpg'
 import './collections.css'
 
 export function MenuPreview() {
-  const [resting, setResting] = useState(false)
   const more = useRef<HTMLButtonElement>(null)
   // The overlay can steal :active on pointerdown. Track physical contact
   // separately from the menu's expanded state without capturing a drag.
@@ -82,12 +82,11 @@ export function MenuPreview() {
     <div><Photo size={16} aria-hidden="true" /><span>浅滩</span>
       <span role="status">{favorite && <Star aria-label="已收藏" size={15} fill="currentColor" />}
         {pinned && <Pin aria-label="已置顶" size={15} />}</span>
-      <ActionMenu {...actions} label="更多照片操作" onOpenChange={open => setResting(!open)}
+      <ActionMenu {...actions} label="更多照片操作" onOpenChange={open => more.current?.toggleAttribute('data-resting', !open)}
         trigger={<ShellButton ref={more} isIconOnly className="eu-photo-more" aria-label="更多照片操作"
-          data-resting={resting || undefined}
           onPointerMove={event => {
             // Dismissing the overlay can send hover to a stationary pointer.
-            if (resting && event.pointerType === 'mouse' && (event.movementX || event.movementY)) setResting(false)
+            if (event.pointerType === 'mouse' && (event.movementX || event.movementY)) more.current?.removeAttribute('data-resting')
           }}>
           <span className="eu-photo-more-face" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
@@ -115,10 +114,11 @@ export function TablePreview() {
     getRowLabel={row => row.name} selectOnRowClick defaultSelectedKeys={['shore']} />
 }
 
-// A stable slot per decimal place keeps an unchanged digit completely still.
+// Keep the original and both fading layers on the same baseline.
 function TearoffDigits({ value }: { value: string }) {
   const ink = useDateDigits(value, 'tabular')
-  return <span className="eu-tearoff-digits" data-short={value.length < 2 || undefined}>
+  return <span className="eu-tearoff-digits" data-short={value.length < 2 || undefined}
+    style={{ translate: digitShift(value, 'tabular') + 'em' }}>
     <span>{value}</span>
     <span className="eu-date-ink" ref={ink} aria-hidden="true" />
   </span>

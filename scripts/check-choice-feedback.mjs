@@ -26,7 +26,10 @@ async function select(target, { layer = target, pseudo = '', property = 'backgro
         el.addEventListener('transitionend', done)
       }
       function done(event) {
-        if (!matches(event)) return
+        // A quick press can reverse :active twice before aria-current settles.
+        // Chromium may end the cancelled reversal at 0 ms before delivering
+        // the real exit. Keep listening. A cut with no fade still fails below.
+        if (!matches(event) || event.elapsedTime === 0) return
         el.dataset.exitMs = String(event.elapsedTime * 1000)
         el.removeEventListener('transitionend', done)
       }

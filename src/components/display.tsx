@@ -1,5 +1,6 @@
 import { Chip } from "@heroui/react/chip";
-import { CircleAlert, CircleCheck, Info, Inbox, TriangleAlert } from "lucide-react";
+import { Inbox } from "lucide-react";
+import { feedbackIcon } from "./feedback-icon.js";
 import { useId, type ComponentPropsWithRef, type ReactNode } from "react";
 import { cn } from "../lib/cn.js";
 
@@ -104,8 +105,6 @@ export interface NoticeProps extends Omit<ComponentPropsWithRef<"div">, "title">
   action?: ReactNode;
 }
 
-const noticeIcon = { info: Info, success: CircleCheck, warning: TriangleAlert, danger: CircleAlert };
-
 /** Inline feedback. Errors are alerts; other changes use a polite status region. */
 export function Notice({
   tone = "info",
@@ -116,7 +115,7 @@ export function Notice({
   className,
   ...props
 }: NoticeProps) {
-  const Icon = noticeIcon[tone];
+  const Icon = feedbackIcon[tone];
   return (
     <div
       {...props}

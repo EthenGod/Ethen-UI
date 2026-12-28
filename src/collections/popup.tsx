@@ -57,7 +57,7 @@ function resumeFocus(shell: HTMLElement, previous?: HTMLElement) {
   return shell.querySelector<HTMLElement>(
     '.eu-command[tabindex="0"], .eu-month-options button[aria-pressed=true]:enabled, .eu-day-view:not([inert]) .eu-day[tabindex="0"]',
   )
-    ?? shell.querySelector<HTMLElement>('.eu-commands, .eu-month-title')
+    ?? shell.querySelector<HTMLElement>('.eu-commands, .eu-month-title, .eu-glass-popover')
 }
 
 export function CollectionPopup({ children, ...props }: Omit<PopoverProps, 'children'> & { children: React.ReactNode | ((exiting: boolean) => React.ReactNode) }) {

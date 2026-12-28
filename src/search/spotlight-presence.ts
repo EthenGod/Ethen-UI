@@ -13,7 +13,7 @@ export function useSpotlightPresence(dialog: RefObject<HTMLDialogElement | null>
   function cancel() {
     const previous = motion.current
     if (!previous) return
-    previous.onfinish = null
+    previous.onfinish = previous.oncancel = null
     previous.cancel()
     motion.current = null
   }
@@ -41,7 +41,9 @@ export function useSpotlightPresence(dialog: RefObject<HTMLDialogElement | null>
       duration, easing: opening ? 'ease-out' : 'ease-in',
     })
     motion.current = animation
-    animation.onfinish = () => {
+    // A host can cancel all animations (for example during navigation).
+    // Complete the native dialog lifecycle unless our own reversal took over.
+    animation.onfinish = animation.oncancel = () => {
       if (motion.current !== animation) return
       motion.current = null
       settle(box, opening)

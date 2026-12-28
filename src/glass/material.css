@@ -156,7 +156,7 @@
     width: fit-content;
     max-width: 100%;
   }
-  :is(.dk-segments, .dk-tab-list) > button {
+  :is(.dk-segments, .dk-tab-list) > :is(button,:where(.eu-glass-tab)) {
     position: relative;
     z-index: 1;
     box-sizing: border-box;
@@ -176,11 +176,11 @@
     user-select: none;
   }
   :is(.dk-segments, .dk-tab-list)
-    > button:is([aria-selected='true'], [aria-checked='true']) {
+    > :is(button,:where(.eu-glass-tab)):is([aria-selected='true'], [aria-checked='true']) {
     font-weight: 600;
   }
   :is(.dk-segments, .dk-tab-list)
-    > button:not(
+    > :is(button,:where(.eu-glass-tab)):not(
       :disabled,
       [aria-disabled='true'],
       :active,
@@ -189,12 +189,12 @@
     ):hover:not(:where([data-eu-touch] *)) {
     color: var(--dk-text);
   }
-  :is(.dk-segments, .dk-tab-list) > button:active { transition: none; }
-  :is(.dk-segments, .dk-tab-list) > button:disabled {
+  :is(.dk-segments, .dk-tab-list) > :is(button,:where(.eu-glass-tab)):active { transition: none; }
+  :is(.dk-segments, .dk-tab-list) > :is(button,:where(.eu-glass-tab)):disabled {
     opacity: 0.5;
     cursor: default;
   }
-  :is(.dk-segments, .dk-tab-list) > button:focus-visible {
+  :is(.dk-segments, .dk-tab-list) > :is(button,:where(.eu-glass-tab)):focus-visible {
     outline: 2px solid var(--dk-focus);
     outline-offset: -2px;
   }
@@ -239,7 +239,7 @@
   :is(
     .dk-button,
     .dk-segments > button,
-    .dk-tab-list > button
+    .dk-tab-list > :is(button,:where(.eu-glass-tab))
   )[data-dk-glass-motion] {
     transform: none !important;
   }
@@ -444,11 +444,12 @@
           0 2px 5px #00000008,
           0 10px 28px var(--dk-glass-cast);
       }
-      :scope .eu-collection-popup:has(.eu-commands,.eu-calendar) {
+      :scope .eu-collection-popup:has(.eu-commands,.eu-calendar,.eu-glass-popover) {
         opacity: 1;
       }
       :scope .eu-collection-popup > .eu-commands,
-      :scope .eu-collection-popup > .eu-date-dialog {
+      :scope .eu-collection-popup > .eu-date-dialog,
+      :scope .eu-collection-popup > .eu-glass-popover {
         /* Only the panel paints the fade. Keep every option and day cell
            out of the animated property's inheritance chain. */
         --eu-glass-popup-strength: inherit;
@@ -460,7 +461,7 @@
         backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-panel-blur))) saturate(145%) opacity(var(--eu-glass-popup-strength));
       }
       @supports not ((appearance: base-select) and selector(::picker(select))) {
-        :scope .eu-collection-popup:has(.eu-commands,.eu-calendar) {
+        :scope .eu-collection-popup:has(.eu-commands,.eu-calendar,.eu-glass-popover) {
           border-color: color-mix(in srgb, var(--dk-border) calc(32% * var(--eu-glass-popup-strength)), transparent);
           box-shadow: inset 0 0 0 1px var(--dk-glass-edge), 0 8px 28px var(--dk-glass-cast);
         }
@@ -479,7 +480,7 @@
           transition-property: opacity, transform, display, overlay, --eu-glass-popup-strength;
         }
         select[data-dk-picker]::picker(select),
-        :scope .eu-collection-popup:has(.eu-commands,.eu-calendar) {
+        :scope .eu-collection-popup:has(.eu-commands,.eu-calendar,.eu-glass-popover) {
           border-color: color-mix(in srgb, var(--dk-border) calc(32% * var(--eu-glass-popup-strength)), transparent);
           box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dk-glass-edge) calc(100% * var(--eu-glass-popup-strength)), transparent),
             0 8px 28px color-mix(in srgb, var(--dk-glass-cast) calc(100% * var(--eu-glass-popup-strength)), transparent);
@@ -761,7 +762,7 @@
         );
       }
       :is(.dk-segments, .dk-tab-list)
-        > button:is([aria-selected='true'], [aria-checked='true']) {
+        > :is(button,:where(.eu-glass-tab)):is([aria-selected='true'], [aria-checked='true']) {
         color: var(--dk-glass-selected-text);
       }
       .dk-selection-pane,
@@ -837,7 +838,7 @@
       forced-color-adjust: none;
     }
     :is(.dk-segments, .dk-tab-list)
-      > button:is([aria-selected='true'], [aria-checked='true']) {
+      > :is(button,:where(.eu-glass-tab)):is([aria-selected='true'], [aria-checked='true']) {
       color: HighlightText;
     }
   }

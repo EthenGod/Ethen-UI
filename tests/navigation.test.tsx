@@ -2,6 +2,7 @@ import { createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { ThemeMotionContext } from '../src/lib/theme-motion.js'
 import { Breadcrumb, Pagination, Kbd } from '../src/index.js'
 import { GlassBreadcrumb, GlassPagination, GlassKbd } from '../src/glass/index.js'
 
@@ -28,6 +29,31 @@ for (const [skin, Trail, Pages, Key] of [
     await user.keyboard('{Enter}')
     expect(open).toHaveBeenCalledTimes(1)
     expect(submit).not.toHaveBeenCalled()
+  })
+
+  it('does not measure or replay old page transitions across a motion change', () => {
+    const pages = (page: number, reduced: boolean) => <ThemeMotionContext.Provider value={reduced}>
+      <Pages page={page} pageCount={5} onPageChange={() => {}} />
+    </ThemeMotionContext.Provider>
+    const { container, rerender } = render(pages(2, false))
+    const next = screen.getByRole('button', { name: '下一页' })
+    next.focus()
+    const motions = () => container.querySelectorAll('[data-eu-page-motion]')
+    rerender(pages(3, false))
+    expect(motions()).toHaveLength(1)
+    rerender(pages(3, true))
+    expect(motions()).toHaveLength(0)
+    const read = vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get')
+    try {
+      rerender(pages(4, true))
+      expect(read).not.toHaveBeenCalled()
+    } finally { read.mockRestore() }
+    rerender(pages(4, false))
+    expect(motions()).toHaveLength(0)
+    rerender(pages(3, false))
+    expect(motions()).toHaveLength(1)
+    expect(motions()[0]).toHaveTextContent('2')
+    expect(next).toHaveFocus()
   })
 
   it('keeps the keyboard target across shifts and ignores current and boundary actions', async () => {

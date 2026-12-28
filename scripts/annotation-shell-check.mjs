@@ -231,7 +231,9 @@ export async function checkAnnotatedShell({ page, baseUrl, check, fresh }) {
   })
 
   await check('glass-filter-motion-keeps-dialog-and-hits', async () => {
-    await fresh(1226, 1200, baseUrl + '#glass')
+    // The dialog is in row four. Keep both endpoints visible, since
+    // filter motion deliberately skips cards restored outside the viewport.
+    await fresh(1226, 1600, baseUrl + '#glass')
     return checkFilteredGlassOverlay(page)
   })
 

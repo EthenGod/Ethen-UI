@@ -31,6 +31,7 @@ async function run(files) {
       const settled = await sortPaint(page)
       await expect(page.locator('tbody input').last()).toBeChecked()
       await expect(page.locator('th[aria-sort]')).toHaveAttribute('aria-sort', 'descending')
+      assert.deepEqual(await page.pageErrors(), [])
       return { settled }
     }
     await page.evaluate(installSortProbe)
@@ -54,6 +55,7 @@ async function run(files) {
         'Missing sort markers ' + JSON.stringify(sample))
     }
     assert(settled.progress === null && back.progress === null, 'Expected the first two sorts to start at rest ' + JSON.stringify([settled, back]))
+    assert.deepEqual(await page.pageErrors(), [])
     return { settled, interrupted, inFlight: interrupted.progress > 0 && interrupted.progress < 1 }
   } finally { await browser.close() }
 }
@@ -73,7 +75,10 @@ for (const scenario of paint ? ['settled'] : ['settled', 'interrupted']) {
     summary[side] = {}
     for (const name of Object.keys(results[0][side][scenario])) {
       if (name === 'strip') continue
-      const values = samples.map(row => row[side][scenario][name]).filter(Number.isFinite)
+      // Event Timing and the first visible animation sample can be absent.
+      // Only compare measurements observed on both sides of the same pair.
+      const values = samples.filter(row => Object.keys(versions).every(key => Number.isFinite(row[key][scenario][name])))
+        .map(row => row[side][scenario][name])
       summary[side][name] = values.length ? median(values) : null
       if (name === 'eventMs') summary[side].events = values.length
       if (name === 'firstMotionMs') summary[side].withMotion = values.length

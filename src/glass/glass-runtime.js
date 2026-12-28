@@ -11,11 +11,9 @@ import { surfaceChanges } from './surface-changes.js'
 
 // Mount independent surface maps and input feedback for one theme container.
 let nextFilterId = 0
-// Share only the last painted bitmap of each kind in this document. The
-// canvases already belong to live themes. No extra pixel buffers or input
-// state are retained across surfaces or after their owner unmounts.
-const washTextures = new WeakMap()
-const sheenTextures = new WeakMap()
+// Share only live light canvases, never a background or an input state.
+// A temporary overlay or a different mode must not evict the page's source.
+const lightTextures = new WeakMap()
 let lightDither
 function pointerDither() {
   if (lightDither) return lightDither
@@ -83,7 +81,7 @@ export function mountGlass(root, animate = true) {
     }
   }, true)
   let optics, pointer
-  const { fine, reduced, contrast, forced, opaque, transparent } = glassMedia(document)
+  const { fine, reduced, contrast, forced, opaque, transparent } = animate ? glassMedia(document) : {}
   const pageControl = '.eu-pages > :is(button,a[href])'
   const navigationControl = pageControl + ',.eu-crumbs li > :is(button,a[href]),.eu-month-header > button,.eu-column-sort'
   // One optical plane per scrollport or field. A calendar inside a
@@ -92,22 +90,29 @@ export function mountGlass(root, animate = true) {
   const collectionPlane = collectionPanel + ',.eu-date-control,.eu-collection-popup'
   const cell = '.eu-row-check,.eu-day,.eu-month-options > button,.eu-command'
   const collectionHit = cell + ',.eu-date-part[role=spinbutton],.eu-data-table tr[data-selectable]'
+  const wells = '.eu-textarea-frame,.eu-scroll-frame.eu-scroll-fade'
+  const checkFace = '.eu-glass-checkbox .eu-row-check > span'
+  const localLens = [wells, checkFace, '.eu-textarea-meter', '.eu-toast-surface'].join(',')
   const glassSelector =
-    '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-button:not([data-variant=ghost]),.dk-dialog,.dk-tooltip,.eu-slider-optical-plane,.dk-switch .dk-thumb,.dk-field select,.eu-pages,' + collectionPlane
+    '.dk-glass-surface,.dk-segments,.dk-tab-list,.dk-button:not([data-variant=ghost]),.dk-dialog,.dk-tooltip,.eu-slider-optical-plane,.dk-switch .dk-thumb,.dk-field select,.eu-pages,' + collectionPlane + ',' + localLens
   // A cached curved surface refracts only the backdrop; foreground content stays exact.
   // It is rebuilt only after a real size change, never on pointer motion or scrolling.
   // The material stylesheet chooses an opaque surface when the browser cannot
   // evaluate the transparency preference. No SVG backdrop consumes maps there.
   if (animate && CSS?.supports('backdrop-filter', 'url("#dk-backdrop-probe")') &&
     (opaque.matches || transparent.matches)) {
-    const ns = 'http://www.w3.org/2000/svg',
-      defs = document.createElementNS(ns, 'svg')
-    defs.setAttribute('aria-hidden', 'true')
-    defs.setAttribute('width', '0')
-    defs.setAttribute('height', '0')
-    defs.style.cssText = 'position:fixed;pointer-events:none;overflow:hidden'
-    root.append(defs)
-    cleanup.push(() => defs.remove())
+    // Group the non-rendering resources. Modal accessibility isolation
+    // can hide this single subtree without touching every live filter.
+    const ns = 'http://www.w3.org/2000/svg'
+    const svg = document.createElementNS(ns, 'svg')
+    const defs = document.createElementNS(ns, 'defs')
+    svg.setAttribute('aria-hidden', 'true')
+    svg.setAttribute('width', '0')
+    svg.setAttribute('height', '0')
+    svg.style.cssText = 'position:fixed;pointer-events:none;overflow:hidden'
+    svg.append(defs)
+    root.append(svg)
+    cleanup.push(() => svg.remove())
     const records = new Map(),
       pressureTransitions = new Map()
     let pressureFrame = 0
@@ -133,8 +138,10 @@ export function mountGlass(root, animate = true) {
     }
     function paintOptics({ el, rec, liveW, liveH, r, blur }) {
       const header = el.matches('.dk-glass-surface'),
-        // A long table must never allocate a displacement map as tall as its rows.
-        sliced = header || el.matches('.eu-table-frame')
+        local = el.matches(localLens),
+        curved = header || local,
+        // Reuse one normal field across all widths of a list or editor.
+        sliced = curved || el.matches('.eu-table-frame')
       if (rec.surface !== el) {
         rec.surface.style.setProperty('--dk-picker-height', liveH + 'px')
       }
@@ -142,14 +149,14 @@ export function mountGlass(root, animate = true) {
       const cap = sliced
         ? Math.min(
             Math.floor((Math.min(liveW, liveH) - 2) / 2),
-            Math.round(r * 1.625),
+            Math.round(r * (local ? 1.25 : 1.625)),
           )
         : r
       const w = sliced ? 2 * cap + 2 : liveW,
         h = sliced ? 2 * cap + 2 : liveH
       const slider = el.matches('.eu-slider-optical-plane'),
         switchLens = el.matches('.dk-switch .dk-thumb'),
-        margin = header ? 16 : slider ? 24 : 48
+        margin = curved ? 16 : slider ? 24 : 48
       const geometry = [sliced ? 'sliced' : slider ? 'volume' : 'full', w, h, r, margin].join(':')
       const key = geometry + ':' + blur
       if (rec.key === key) {
@@ -163,7 +170,13 @@ export function mountGlass(root, animate = true) {
       const band = sliced
         ? cap
         : Math.min(36, Math.min(w, h) * 0.48, Math.max(12, r || 24))
-      const shift = peakRefraction() * band * (slider ? .79 : switchLens ? .39 : 1)
+      // Thinner controls bend the scene over a shorter distance. Sample
+      // the scene itself for the reflection, on the blue normal channel.
+      // Do not bring a distant patch of the background into a tiny check
+      // or counter. Limit the optical throw by the short-axis curvature.
+      // Use the same cap for both shapes during the counter's width morph.
+      const thickness = local ? Math.min(.62, .28 + .02 * band) : 1
+      const shift = peakRefraction() * band * (slider ? .79 : switchLens ? .39 : thickness)
       if (!rec.filter) {
         const filter = document.createElementNS(ns, 'filter')
         filter.id = 'dk-rim-' + ++nextFilterId
@@ -181,7 +194,7 @@ export function mountGlass(root, animate = true) {
           <feColorMatrix in="glassBody" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="coolChannels"/>
           <feBlend in="warmChannel" in2="coolChannels" mode="screen" result="spectral"/>
           <feComposite in="spectral" in2="glassBody" operator="in" result="lensBody"/>` : ''
-        const lightResponse = `<feFuncR type="gamma" exponent="2"/><feFuncG type="gamma" exponent="2"/><feFuncB type="gamma" exponent="2"/><feFuncA type="linear" slope=".07"${header ? ' data-rim-light=""' : ''}/>`
+        const lightResponse = `<feFuncR type="gamma" exponent="2"/><feFuncG type="gamma" exponent="2"/><feFuncB type="gamma" exponent="2"/><feFuncA type="linear" slope=".07"${curved ? ' data-rim-light=""' : ''}/>`
         const volumeReflection = slider ? `
           <feColorMatrix in="normal" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 1 0 0" result="volumeRim"/>
           <feGaussianBlur in="SourceGraphic" stdDeviation="2.8" result="ambient"/>
@@ -196,7 +209,7 @@ export function mountGlass(root, animate = true) {
           <feDisplacementMap in="frosted" in2="normalField" xChannelSelector="R" yChannelSelector="G" result="glassBody"/>
           ${spectrum}
           ${
-            header
+            curved
               ? `<feColorMatrix in="normal" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 1 0 0" result="rimMask"/>
           <feGaussianBlur in="glassBody" stdDeviation="2.5" result="nearbyLight"/>
           <feComponentTransfer in="nearbyLight" result="environmentLight">${lightResponse}</feComponentTransfer>
@@ -206,9 +219,12 @@ export function mountGlass(root, animate = true) {
           <feBlend in="${slider ? 'lensBody' : 'glassBody'}" in2="lightScatter" mode="screen"/>`
         defs.append(filter)
         rec.filter = filter
+        rec.frost = filter.querySelector('[data-dk-blur]')
         rec.displacement = filter.querySelector('feDisplacementMap')
         rec.redWave = filter.querySelector('[data-dk-red-wave]')
         rec.volumeRim = filter.querySelector('[data-dk-volume-rim]')
+        rec.contactRim = local ? filter.querySelector('[data-rim-light]') : null
+        rec.nearby = local ? filter.querySelector('[result="nearbyLight"]') : null
         rec.images = [...filter.querySelectorAll('feImage')]
         rec.surface.style.setProperty('--dk-glass-optics', 'url(#' + filter.id + ')')
       }
@@ -217,10 +233,12 @@ export function mountGlass(root, animate = true) {
       rec.filter.dataset.refraction = shift.toFixed(3)
       rec.filter.dataset.profile = slider ? 'volume-capsule' : 'convex-squircle'
       rec.baseScale = shift * 2
+      // Sample reflected light over the actual shoulder, keeping reflections
+      // local on small radii. The foreground and cached normals are untouched.
+      rec.nearby?.setAttribute('stdDeviation', Math.min(2.5, band / 8))
+      rec.blur = blur
+      if (!rec.contactRim) rec.frost.setAttribute('stdDeviation', blur)
       paintPressure(rec)
-      rec.filter
-        .querySelector('[data-dk-blur]')
-        .setAttribute('stdDeviation', blur)
       if (rec.normals?.key !== geometry) {
         releaseNormals(rec)
         const normals = acquireNormals(geometry, () =>
@@ -235,6 +253,12 @@ export function mountGlass(root, animate = true) {
       rec.displacement?.setAttribute('scale', scale)
       rec.redWave?.setAttribute('scale', Math.max(0, scale - 7.1))
       rec.volumeRim?.setAttribute('slope', (.10 + .41 * pressure).toFixed(3))
+      if (rec.contactRim) {
+        // A compressed lens transmits a clearer scene. Only the sampled
+        // background changes, never the type or the progress strokes.
+        rec.contactRim.setAttribute('slope', (.075 + .19 * pressure).toFixed(3))
+        rec.frost.setAttribute('stdDeviation', +(rec.blur * (1 - .25 * pressure)).toFixed(2))
+      }
     }
     // Resting lenses already have their scale. Geometry changes still
     // paint unconditionally when the filter is built or resized.
@@ -243,7 +267,9 @@ export function mountGlass(root, animate = true) {
       rec.pressure = value
       paintPressure(rec)
     }
-    function tickPressure(now) {
+    function tickPressure() {
+      // Pointer events may be newer than the frame timestamp on a busy page.
+      const now = performance.now()
       pressureFrame = 0
       for (const [el, tween] of pressureTransitions) {
         const rec = records.get(el)
@@ -251,8 +277,6 @@ export function mountGlass(root, animate = true) {
           pressureTransitions.delete(el)
           continue
         }
-        // A press or reversal may have started after this frame's timestamp.
-        if (now < tween.start) continue
         const t = Math.min(1, (now - tween.start) / tween.duration),
           ease = 1 - Math.pow(1 - t, 3)
         setPressure(rec, tween.from + (tween.to - tween.from) * ease)
@@ -264,6 +288,13 @@ export function mountGlass(root, animate = true) {
     function pressure(el, value, immediate = false) {
       const rec = records.get(el)
       if (!rec) return
+      // Couple the small counter lens to its own field without making the
+      // digits move or adding another interactive target.
+      if (el.matches('.eu-textarea-frame')) {
+        const meter = el.nextElementSibling
+        if (meter?.matches('.eu-textarea-meter') && (!value || !meter.hasAttribute('aria-hidden')))
+          pressure(meter, value * .65, immediate)
+      }
       const live = enabled() && !reduced.matches
       const from = rec.pressure || 0
       const to = live ? Math.max(0, Math.min(1, value)) : 0
@@ -285,41 +316,43 @@ export function mountGlass(root, animate = true) {
         pressureFrame = 0
       }
     }
+    // Only this runtime owns each filter's bounds. Compare numeric geometry
+    // before touching the SVG, including when a short axis changes the cap.
     function sizeOptics(rec, w, h) {
-      if (!rec.filter || w < 2 || h < 2) return
-      const margin = rec.margin || 48
-      const set = (node, bounds) => {
-        for (const [name, value] of Object.entries(bounds))
-          if (node.getAttribute(name) !== String(value))
-            node.setAttribute(name, value)
+      const { filter, images, margin, cap } = rec
+      if (!filter || w < 2 || h < 2) return
+      const previous = rec.bounds
+      const horizontal = previous?.w !== w, vertical = previous?.h !== h
+      const edge = previous?.margin !== margin, corner = previous?.cap !== cap
+      if (!horizontal && !vertical && !edge && !corner) return
+      rec.bounds = { w, h, margin, cap }
+      function frame(node) {
+        if (edge) {
+          node.setAttribute('x', -margin)
+          node.setAttribute('y', -margin)
+        }
+        if (horizontal || edge) node.setAttribute('width', w + margin * 2)
+        if (vertical || edge) node.setAttribute('height', h + margin * 2)
       }
-      set(rec.filter, {
-        x: -margin,
-        y: -margin,
-        width: w + margin * 2,
-        height: h + margin * 2,
+      frame(filter)
+      if (!rec.sliced) return frame(images[0])
+
+      // A change in width moves the last column and stretches the middle
+      // one. The same applies to rows. The fixed corners need no DOM reads.
+      const start = edge ? -margin : null
+      const middle = corner ? cap : null
+      const outer = edge || corner ? margin + cap : null
+      const xs = [start, middle, horizontal || corner ? w - cap : null]
+      const ys = [start, middle, vertical || corner ? h - cap : null]
+      const widths = [outer, horizontal || corner ? w - 2 * cap : null, outer]
+      const heights = [outer, vertical || corner ? h - 2 * cap : null, outer]
+      images.forEach((image, i) => {
+        const col = i % 3, row = Math.floor(i / 3)
+        if (xs[col] !== null) image.setAttribute('x', xs[col])
+        if (ys[row] !== null) image.setAttribute('y', ys[row])
+        if (widths[col] !== null) image.setAttribute('width', widths[col])
+        if (heights[row] !== null) image.setAttribute('height', heights[row])
       })
-      if (rec.sliced) {
-        const r = rec.cap,
-          xs = [-margin, r, w - r],
-          ys = [-margin, r, h - r],
-          ws = [margin + r, Math.max(0, w - 2 * r), margin + r],
-          hs = [margin + r, Math.max(0, h - 2 * r), margin + r]
-        rec.images.forEach((image, i) =>
-          set(image, {
-            x: xs[i % 3],
-            y: ys[Math.floor(i / 3)],
-            width: ws[i % 3],
-            height: hs[Math.floor(i / 3)],
-          }),
-        )
-      } else
-        set(rec.images[0], {
-          x: -margin,
-          y: -margin,
-          width: w + margin * 2,
-          height: h + margin * 2,
-        })
     }
     function cancelUpdate(el, rec) {
       const batch = rec.batch
@@ -388,8 +421,9 @@ export function mountGlass(root, animate = true) {
       if (resize && enabled()) schedule(records.keys())
       for (const el of records.keys()) pressure(el, 0, true)
     }
-    optics = { pressure, update, refresh }
+    optics = { defs, pressure, update, refresh }
     function update(changes) {
+      let checkDescendants = false
       for (const change of changes) {
         // A button can keep its DOM node and focus while its material changes.
         if (change.type === 'attributes') {
@@ -399,16 +433,22 @@ export function mountGlass(root, animate = true) {
           else unregister(el)
           continue
         }
+        if (change.target === defs) continue
         for (const node of change.addedNodes) {
           if (!(node instanceof HTMLElement)) continue
           if (node.matches(opticsSelector)) register(node)
           if (node.childElementCount) node.querySelectorAll(opticsSelector).forEach(register)
         }
+        // Replacing text or a counter digit cannot detach any other lens.
+        // A removed leaf can itself be a registered or pending surface.
+        if (!checkDescendants) for (const node of change.removedNodes) {
+          if (!(node instanceof Element)) continue
+          if (node.childElementCount) { checkDescendants = true; break }
+          if (records.has(node) && !owns(node)) unregister(node)
+        }
       }
-      // Adding a filter or a new control cannot detach an existing surface.
-      if (!changes.some(change => change.removedNodes.length)) return
-      for (const el of records.keys())
-        if (!owns(el) || !root.contains(el)) unregister(el)
+      if (checkDescendants) for (const el of records.keys())
+        if (!owns(el)) unregister(el)
     }
     cleanup.push(() => {
       observer.disconnect()
@@ -428,11 +468,11 @@ export function mountGlass(root, animate = true) {
   const groupSelector = '[data-eu-glass-host="group"]'
   const contentSurface = '[data-eu-glass-host="surface"]'
   const controlSelector =
-    '.dk-segments>button,.dk-tab-list>button,.dk-button,.dk-field select,.dk-field input,.eu-date-control,.eu-glass-switch,' + navigationControl
+    '.dk-segments>button,.dk-tab-list>:is(button,[role=tab]),.dk-button,.dk-field select,.dk-field :is(input,textarea),.eu-date-control,.eu-glass-switch,' + navigationControl
   const menuButton = 'button:is([aria-haspopup="true"],[aria-haspopup="menu"])'
   const interactiveSelector = 'button,a[href],input,select,textarea,label,[contenteditable]:not([contenteditable=false]),[role=option],[role=button],[role=tab],[role=switch],[role=radio],[role=slider],[role=checkbox],summary'
   const surfaceSelector = panelSelector + ',' + hostSelector
-  const targetSelector = [controlSelector, interactiveSelector, surfaceSelector, collectionHit, collectionPlane].join(',')
+  const targetSelector = [controlSelector, interactiveSelector, surfaceSelector, collectionHit, collectionPlane, wells, '.eu-toast'].join(',')
   const modalSelector = 'dialog,[role=dialog],[role=alertdialog],.dk-dialog,.eu-suite-overlay-target'
   const states = new Map(),
     mirrors = new WeakMap(),
@@ -444,7 +484,7 @@ export function mountGlass(root, animate = true) {
   const bound = (v, a, b) => Math.max(a, Math.min(b, v))
   const dragThreshold = 6
   const omega = 36
-  const customPicker = CSS?.supports('(appearance: base-select) and selector(::picker(select))')
+  const customPicker = animate && CSS?.supports('(appearance: base-select) and selector(::picker(select))')
   function isEditing(target) {
     if (!(target instanceof Element)) return false
     return !!target.closest('input, textarea') ||
@@ -514,7 +554,10 @@ export function mountGlass(root, animate = true) {
           point.y < box.top || point.y > box.bottom) return [anchor]
       }
     }
-    if (front.matches('.dk-field input')) {
+    // Anchor native selection on the editor, but keep its overlay, thumb and
+    // resize corner in the same coordinate system through the entire spring.
+    if (front.matches('.eu-textarea-frame > textarea')) return [front.parentElement]
+    if (front.matches('.dk-field :is(input,textarea)')) {
       const field = front.closest(hostSelector)
       if (owns(field) && field.dataset.euGlassHost === 'field') return [field]
     }
@@ -540,15 +583,17 @@ export function mountGlass(root, animate = true) {
       large = group || el.matches('.dk-glass-surface,.dk-dialog') || el.matches(contentSurface)
     const peak = panel ? 1.008 : row ? 1.012 : 1.018,
       maxScale = panel ? 1.014 : row ? 1.022 : 1.028
-    // The painted check is much smaller than its hit area. Preserve the
-    // same absolute expansion at its edge as a full-size button.
+    // Match the table check's visible expansion even when the standalone
+    // checkbox uses just the painted square as its hit target.
     const check = el.matches('.eu-row-check') && el.querySelector('span')
-    const ratio = check?.offsetWidth ? el.offsetWidth / check.offsetWidth : 1
+    const standaloneCheck = check && check.matches(checkFace)
+    const ratio = check?.offsetWidth ? (standaloneCheck ? Math.max(44, el.offsetWidth) : el.offsetWidth) / check.offsetWidth : 1
     const state = {
       el,
       host: el.hasAttribute('data-eu-glass-layer') ? el.closest('[data-eu-glass-host]:not([aria-hidden=true])') : el,
       panel,
       local,
+      standaloneCheck,
       // A fast hand-off to the whole menu must keep expanding even
       // when the pointer has already moved beyond the drag threshold.
       menu,
@@ -626,6 +671,7 @@ export function mountGlass(root, animate = true) {
       // Native hit targets and layout remain stationary.
       el.style.setProperty('--eu-cell-pull', pose[0] + 'px ' + pose[1] + 'px')
       el.style.setProperty('--eu-cell-scale', pose[2] + ' ' + pose[3])
+      if (state.standaloneCheck) pointer?.refresh(el)
       return
     }
     if (state.picker) {
@@ -718,9 +764,10 @@ export function mountGlass(root, animate = true) {
         )
           active = true
       }
-      paintMotion(state)
-      if (active) moving = true
-      else if (state.held) {
+      if (active) {
+        paintMotion(state)
+        moving = true
+      } else if (state.held) {
         state.pose = [...state.target]
         state.velocity.fill(0)
         paintMotion(state)
@@ -1065,6 +1112,9 @@ export function mountGlass(root, animate = true) {
   // mutation records and classify each move only once within this root.
   const attributeFilter = optics ? ['data-held', 'data-variant'] : ['data-held']
   watch(root, { childList: true, subtree: true, attributeFilter }, (records) => {
+    // Installing or retiring our own filters changes neither hit targets
+    // nor the switch mask. The SVG is fixed-size and outside normal flow.
+    if (optics && records.every(record => record.target === optics.defs)) return
     const changes = surfaceChanges(records)
     if (!changes.length) return switchWash?.invalidate()
     optics?.update(changes)
@@ -1115,9 +1165,11 @@ export function mountGlass(root, animate = true) {
     const t = clamp((r - start) / (end - start), 0, 1)
     return 1 - t * t * t * (t * (t * 6 - 15) + 10)
   }
+  let textures = lightTextures.get(document)
+  if (!textures) lightTextures.set(document, textures = new Map())
   cleanup.push(() => {
-    if (washTextures.get(document)?.canvas === base) washTextures.delete(document)
-    if (sheenTextures.get(document)?.canvas === sheen) sheenTextures.delete(document)
+    textures.delete(base)
+    textures.delete(sheen)
   })
   let textureKey = '', washKey = ''
   function buildTextures() {
@@ -1134,12 +1186,13 @@ export function mountGlass(root, animate = true) {
         half = size / 2
       canvas.width = canvas.height = size
       const ctx = canvas.getContext('2d')
-      const textures = canvas === base ? washTextures : sheenTextures
-      const previous = textures.get(document)
-      textures.set(document, { canvas, key })
-      if (previous?.key === key && previous.canvas !== canvas && previous.canvas.isConnected) {
-        ctx.drawImage(previous.canvas, 0, 0)
-        return
+      const profileKey = cssSize + ':' + key
+      textures.set(canvas, profileKey)
+      for (const [source, painted] of textures) {
+        if (source !== canvas && painted === profileKey && source.isConnected) {
+          ctx.drawImage(source, 0, 0)
+          return
+        }
       }
       const image = ctx.createImageData(size, size)
       // The radial profile is symmetric across both axes and the diagonal.
@@ -1233,27 +1286,48 @@ export function mountGlass(root, animate = true) {
   }
   function measureGlass(target) {
     if (!target?.isConnected) return null
-    return { target, bounds: target.getBoundingClientRect(), radius: getComputedStyle(target).borderRadius }
+    // The shared light lives in the top layer. Clip even a partly scrolled
+    // notification or close button to the same boundary as its actual row.
+    const bounds = target.getBoundingClientRect()
+    const region = target.closest('.eu-toast-region')
+    let clipPath = ''
+    if (region) {
+      // The scrollport has extra shadow space and moves with the spring.
+      // Only the fixed host limits light reflected by the card.
+      const layer = region.parentElement.getBoundingClientRect()
+      const top = Math.max(0, layer.top - bounds.top)
+      const bottom = Math.max(0, bounds.bottom - layer.bottom)
+      if (top || bottom) clipPath = 'inset(' + top + 'px 0 ' + bottom + 'px)'
+    }
+    return { target, bounds, clipPath, radius: getComputedStyle(target).borderRadius }
+  }
+  function fitGlass({ bounds: r, radius, clipPath }) {
+    Object.assign(glass.style, {
+      clipPath,
+      translate: r.left + 'px ' + r.top + 'px',
+      width: r.width + 'px',
+      height: r.height + 'px',
+      borderRadius: radius,
+    })
   }
   function placeGlass(measured, x, y, pressed) {
     if (!measured) {
       glass.removeAttribute('data-on')
       return
     }
-    const { target, bounds: r, radius } = measured
-    Object.assign(glass.style, {
-      translate: r.left + 'px ' + r.top + 'px',
-      width: r.width + 'px',
-      height: r.height + 'px',
-      borderRadius: radius,
-    })
+    const { target, bounds: r } = measured
+    fitGlass(measured)
     sheen.style.translate = (x - r.left) + 'px ' + (y - r.top) + 'px'
     // The shared selection pane owns the highlight from press through
     // selection. Keep the lens physics and ambient light independent.
-    const choice = target.matches('.dk-segments > button,.dk-tab-list > button,[role=group] > .dk-button[aria-pressed]')
+    const choice = target.matches('.dk-segments > button,.dk-tab-list > :is(button,[role=tab]),[role=group] > .dk-button[aria-pressed]')
       || (target.matches(pageControl) && target.querySelector('.eu-page-number') !== null)
     const covered = choice && (pressed || target.matches('[aria-selected=true],[aria-checked=true],[aria-pressed=true],[aria-current=page]'))
-    glass.toggleAttribute('data-covered', covered)
+    // The light is in the top layer, outside the toast's swipe mask.
+    // Let the local refraction carry the gesture once the card departs.
+    const toast = target.matches('.eu-toast-surface')
+    glass.toggleAttribute('data-eu-toast', toast)
+    glass.toggleAttribute('data-covered', covered || (toast && target.parentElement.matches('[data-eu-swipe],[data-eu-returning]')))
     glass.toggleAttribute('data-on', true)
     return r
   }
@@ -1267,13 +1341,24 @@ export function mountGlass(root, animate = true) {
     return surface?.matches('.dk-slider-thumb') ? surface.firstElementChild : surface
   }
   function lightSurface(target) {
+    // Rail and grip contacts can change refraction without taking the
+    // gesture away from the browser or translating the scrollport.
+    const handle = target?.closest?.('.eu-textarea-grip,.eu-textarea-rail,.eu-scrollbar')
+    if (handle) {
+      const well = handle.parentElement
+      return owns(well) && well.matches(wells) &&
+        !well.closest('[inert],[hidden],[data-eu-glass-static],[aria-disabled=true]') ? well : null
+    }
     const front = interactionTarget(target)
     if (!front || target.closest('option, optgroup, .eu-glass-switch')) return null
     // Menu drag selection already hands pressure between commands. Clip
     // the moving light to the panel, not the item where the drag began.
+    if (front.matches('.eu-toast')) return front.querySelector(':scope > .eu-toast-surface')
+    if (front.matches('.eu-textarea-frame > textarea')) return front.parentElement
+    if (front.matches('.eu-glass-checkbox .eu-row-check')) return front.querySelector('span')
     if (front.matches(collectionHit)) return front.closest(collectionPlane)
     if (front.matches('.dk-slider-input')) return front.parentElement.querySelector('.dk-slider-thumb')
-    if (front.matches(glassSelector + ',.dk-button,.dk-segments>button,.dk-tab-list>button,.dk-field input,' + navigationControl)) return front
+    if (front.matches(glassSelector + ',.dk-button,.dk-segments>button,.dk-tab-list>:is(button,[role=tab]),.dk-field :is(input,textarea),' + navigationControl)) return front
     if (!front.matches(hostSelector)) return null
     return front.querySelector(':scope > [data-eu-glass-layer], :scope > [data-eu-glass-decoration] > [data-eu-glass-layer]')
   }
@@ -1284,6 +1369,12 @@ export function mountGlass(root, animate = true) {
       host.removeAttribute('data-on')
       return
     }
+    // The local lens carries a touch swipe once the fixed highlight is
+    // fully transparent. Track it throughout the fade and on any reversal.
+    if (!mouse && contact && contact.surface === material && material.isConnected &&
+      glass.hasAttribute('data-eu-toast') && glass.hasAttribute('data-covered') &&
+      material.parentElement?.hasAttribute('data-eu-swipe') &&
+      getComputedStyle(glass).opacity === '0') return
     activeTarget = document.elementFromPoint(pos.x, pos.y) || contact?.surface
     if (!activeTarget) return
     if (!contact && !owns(activeTarget)) {
@@ -1313,15 +1404,15 @@ export function mountGlass(root, animate = true) {
     const bounds = placeGlass(measured, pos.x, pos.y, !!contact)
     if (contact && bounds) locateSpread(bounds, pos.x, pos.y)
   }
+  function scheduleLight() {
+    if (!frame && lightAllowed()) frame = requestAnimationFrame(drawLight)
+  }
   function queue() {
-    if (
-      (contact || (point && mouse && fine.matches)) &&
-      lightAllowed() &&
-      !frame
-    )
-      frame = requestAnimationFrame(drawLight)
+    if (contact || (point && mouse && fine.matches)) scheduleLight()
   }
   function clear() {
+    // Editing can produce many keydowns after the first one hid the light.
+    if (!point && !activeTarget && !contact && !pulseTarget && !frame) return
     optics?.pressure(opticalPlane(contact?.surface || pulseTarget), 0, true)
     cancelAnimationFrame(frame)
     frame = 0
@@ -1404,13 +1495,16 @@ export function mountGlass(root, animate = true) {
         material = null
       }
     }
-    if (wave) wave.onfinish = finish
+    if (wave) wave.onfinish = wave.oncancel = finish
     else finish()
     if (!surface?.isConnected) clear()
     else queue()
   }
   // The cursor is native. Only the material light follows page input.
   cleanup.push(subscribePointerMoves(root, (event, local) => {
+    // A portal hand-off may still belong to a different theme. Idle roots
+    // have no exit or ongoing press and need no synchronous media query.
+    if (!local && !point && !contact && !gesture?.menuTarget) return
     if (contact && contact.id === event.pointerId && pointerPressInterrupted(event, window)) clear()
     // A command and the surrounding panel share one optical plane.
     // Keep its pressure through a crossing, including outside the panel.
@@ -1432,7 +1526,7 @@ export function mountGlass(root, animate = true) {
     }
     mouse = true
     point = { x: event.clientX, y: event.clientY }
-    queue()
+    scheduleLight()
   }))
   on(
     root,
@@ -1509,11 +1603,25 @@ export function mountGlass(root, animate = true) {
     },
     true,
   )
-  on(document, 'scroll', () => {
+  function followToast({ target }) {
+    if (!owns(target)) return
+    // The release pulse has no pointer on touch screens. Keep its local
+    // origin while the card coasts and rebounds under the fixed header.
+    if (!contact && !(point && mouse && fine.matches) && wave && pulseTarget && target.contains(pulseTarget)) {
+      const measured = measureGlass(pulseTarget)
+      if (measured) fitGlass(measured)
+    } else queue()
+  }
+  on(root, 'eu-toast-pull', followToast, true)
+  on(document, 'scroll', event => {
     switchWash?.invalidate()
-    queue()
+    if (event.target.matches?.('.eu-toast-region')) followToast(event)
+    else queue()
   }, { capture: true, passive: true })
   function refreshWashAfterLayout(event) {
+    // Reacquire the hover under a stationary pointer after a caught or
+    // completed return. Do not poll layout while the card is in flight.
+    if (event.propertyName === '--eu-toast-offset') queue()
     if ((event.propertyName === 'transform' || event.propertyName === 'translate') &&
       event.target.matches('.dk-dialog,[data-eu-glass-host]')) switchWash?.refresh(event.target)
   }

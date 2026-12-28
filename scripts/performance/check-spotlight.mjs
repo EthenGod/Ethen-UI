@@ -1,5 +1,6 @@
 import { comparisonArgs } from './benchmark-args.mjs'
-import {chromium,expect} from '@playwright/test'
+import { chromium, expect } from '@playwright/test'
+import { elapsedMs, rendererProbe } from './renderer-metrics.mjs'
 // Pass the full production fixture URLs built by both revisions.
 const { baseline, candidate, count: pairs } = comparisonArgs()
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
@@ -8,8 +9,7 @@ async function sample(side, style, n) {
   const context=await browser.newContext({viewport:{width:1221,height:1000}, reducedMotion:'reduce',colorScheme:'dark'})
   try {
     const page=await context.newPage()
-    const cdp = await context.newCDPSession(page)
-    await cdp.send('Performance.enable')
+    const values = await rendererProbe(page)
     const url = new URL(side === 'base' ? baseline : candidate)
     url.searchParams.set('style', style)
     url.searchParams.set('n', String(n))
@@ -23,7 +23,6 @@ async function sample(side, style, n) {
     await input.fill('Component')
     await expect(dialog.getByRole('option')).toHaveCount(n)
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
-    const values = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(m=>[m.name,m.value]))
     const before=await values()
     const events=40
     for(let i=0;i<events;i++) await page.keyboard.press(i%2?'ArrowUp':'ArrowDown')
@@ -33,7 +32,7 @@ async function sample(side, style, n) {
     await input.press('Enter')
     await expect(page.locator('body')).toHaveAttribute('data-picked','0')
     await expect(trigger).toBeFocused()
-    return Object.fromEntries(['ScriptDuration','TaskDuration','LayoutDuration'].map(k=>[k,(after[k]-before[k])*1000]))
+    return elapsedMs(before, after)
   } finally { await context.close() }
 }
 try {

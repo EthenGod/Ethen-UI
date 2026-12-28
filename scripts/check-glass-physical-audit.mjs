@@ -141,7 +141,8 @@ export async function checkGlassPhysicalAudit(browser, base) {
     await expect(calendar.locator('.eu-month-options')).not.toBeVisible()
     await clean(calendar)
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await hold(page.locator('.eu-row-check').first(), 0)
+    await hold(page.locator('.eu-table-frame .eu-row-check').first(), 0)
+    await hold(page.locator('[data-component="glass-notes"] .eu-row-check'), 0)
     await page.emulateMedia({ reducedMotion: 'no-preference' })
 
     const reading = page.locator('.eu-reading-spread')

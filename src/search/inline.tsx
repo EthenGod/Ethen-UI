@@ -6,7 +6,7 @@ import { useSearchChoice, withSelection } from './choice.js'
 import { FocusShade } from './focus-shade.js'
 import type { FocusSearchProps, SearchFieldSkinProps, SearchItem, SearchSurface } from './types.js'
 
-const Suggestion = memo(function Suggestion({ listId, itemId, title, name, index, selected, onPoint, onActivate }: {
+const Suggestion = /* @__PURE__ */ memo(function Suggestion({ listId, itemId, title, name, index, selected, onPoint, onActivate }: {
   listId: string; itemId: string; title: string; name?: string; index: number; selected: boolean
   onPoint: (id: string, index: number) => void; onActivate: (index: number, detail: number) => void
 }) {

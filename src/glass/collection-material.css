@@ -23,6 +23,8 @@
   :scope .eu-table-frame {
     --eu-table-head:transparent;
     --eu-table-rule:color-mix(in srgb,var(--dk-border) 32%,transparent);
+  }
+  :scope .eu-table-frame, :scope .eu-glass-checkbox {
     --eu-check-edge:var(--dk-control-border);
     --eu-check-fill:var(--dk-solid);
     --eu-check-ink:var(--dk-solid-ink);
@@ -65,7 +67,7 @@
       opacity:1;
     }
   }
-  .eu-row-check[data-dk-glass-contact] input:not(:checked) + span {
+  .eu-row-check[data-dk-glass-contact] input:not(:checked,:where(.eu-glass-checkbox :indeterminate)) + span {
     color:var(--dk-accent);
     background:var(--eu-nav-hover);
   }

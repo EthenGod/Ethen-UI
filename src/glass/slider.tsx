@@ -183,6 +183,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     function paintDrag(now = win.performance.now()) {
       dragFrame = 0
       if (!drag) return
+      if (input.matches(':disabled')) { finish(undefined, true); return }
       const g = drag, offset = g.x - g.left - g.grab
       if (g.touch && !g.horizontalTouch) {
         if (!horizontalIntent(g, g.x, g.y)) return
@@ -216,6 +217,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     function finish(event?: PointerEvent, cancelled = false) {
       if (!drag || event && event.pointerId !== drag.id) return
       const g = drag
+      cancelled ||= input.matches(':disabled')
       win.cancelAnimationFrame(dragFrame)
       dragFrame = 0
       if (!cancelled && event) {
@@ -223,7 +225,8 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
         g.y = event.clientY
         g.time = event.timeStamp
         if (g.kind === 'track' && Math.abs(g.y - g.startY) < 9) choose(g, valueAt(g, g.x - g.left))
-        else if (g.kind === 'drag') paintDrag()
+        // A short flick can release the lens before its first scheduled frame.
+        else if (g.kind === 'drag' || (g.kind === 'thumb' && g.x !== g.startX)) paintDrag()
       }
       win.cancelAnimationFrame(dragFrame)
       dragFrame = 0
@@ -246,7 +249,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
     // pointerdown. Hit the pointer layer and retain the range for focus,
     // keyboard, forms and the subsequent pointer capture.
     hit.addEventListener('pointerdown', event => {
-      if (!event.isPrimary || event.button !== 0 || input.disabled) return
+      if (!event.isPrimary || event.button !== 0 || input.matches(':disabled')) return
       finish(undefined, true)
       stopMove()
       const r = rail.getBoundingClientRect(), min = Number(input.min), max = Number(input.max)
@@ -346,7 +349,7 @@ export function GlassSlider({ label, min = 0, max = 100, step = 1, value, name, 
       if (!observer) measure()
     }, options)
     reflect.current = () => {
-      if (drag && (input.disabled || drag.min !== Number(input.min) || drag.max !== Number(input.max) ||
+      if (drag && (input.matches(':disabled') || drag.min !== Number(input.min) || drag.max !== Number(input.max) ||
         drag.step !== (Number(input.step) || 1))) finish(undefined, true)
       if (!canAnimate()) {
         clearLens()

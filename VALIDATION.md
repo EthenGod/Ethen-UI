@@ -2,7 +2,7 @@
 
 ## 两套组件全量检查
 
-[本轮结果、复验步骤和限制](docs/verification/components-2026-12-27.md)及[逐对原始读数](docs/verification/components-2026-12-27.csv)分别对照私有展厅 v61 起点 `aadbd5e` 和合并前主线 `92dc3e7`。前者有全部 40 张卡片，后者只比较双方共有的 32 张卡片。全局搜索和页内搜索在两套风格下分别计入。以下记录各轮的历史版本。
+[本轮结果、复验步骤和限制](docs/verification/components-2026-12-27.md)包括[首轮配对读数](docs/verification/components-2026-12-27.csv)和[通知对比度修正后的配对读数](docs/verification/components-2026-12-27-contrast.csv)。两轮分别对照私有展厅 v61 起点 `aadbd5e` 和合并前主线 `92dc3e7`。前者有全部 40 张卡片，后者只比较双方共有的 32 张卡片。全局搜索和页内搜索在两套风格下分别计入。以下记录各轮的历史版本。
 
 ## 多行输入、复选与通知
 

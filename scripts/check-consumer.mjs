@@ -239,6 +239,23 @@ createRoot(document.getElementById('root')!).render(<GlassTheme>
   runBin('vite', 'vite', ['build'])
   stage = 'check packaged exports, documentation and styles'
   const installed = join(work, 'node_modules/@ethengod/ui')
+  // The source distribution must include the exact vendored modules and
+  // notices. Public typings, however, must not pull their internals into dist.
+  if (existsSync(join(installed, 'dist/vendor'))) throw new Error('Private vendor files leaked into dist')
+  for (const part of ['icons', 'motion', 'panels', 'classes']) {
+    const dir = join('src/vendor', part)
+    const manifest = readFileSync(join(dir, 'manifest.json'))
+    if (!manifest.equals(readFileSync(join(installed, dir, 'manifest.json')))) {
+      throw new Error('Packaged manifest differs for ' + part)
+    }
+    const { files } = JSON.parse(manifest.toString())
+    if (!files['LICENSE.md']) throw new Error('Missing upstream license for ' + part)
+    for (const [file, digest] of Object.entries(files)) {
+      if (sha256(readFileSync(join(installed, dir, file))) !== digest) {
+        throw new Error('Packaged source differs for ' + join(dir, file))
+      }
+    }
+  }
   for (const target of Object.values(pkg.exports)) {
     for (const file of typeof target === 'string' ? [target] : Object.values(target)) if (!existsSync(join(installed, file))) throw new Error(`Missing public entry: ${file}`)
   }

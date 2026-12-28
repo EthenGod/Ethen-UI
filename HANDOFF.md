@@ -2,6 +2,8 @@
 
 ## 当前入口
 
+内置模块的来源和导出清单在 `src/vendor/*/manifest.json`。先运行 `npm run vendor:check`，按[单独更新步骤](docs/MAINTENANCE.md#内置模块的单独更新)复验宿主配置及分栏混用。展厅的分栏别名仅用于独立展厅构建。
+
 先用 `git status --short --branch` 和 `git rev-parse HEAD` 核对分支与提交。工作分支提交、预览和两处正式展厅分别登记。
 
 - [两套组件的性能与回归](docs/verification/components-2026-12-27.md)以合并前主线 `92dc3e7` 和私有展厅 v61 工作分支 `aadbd5e` 分别对照。后者已有 [集合组件优化](docs/verification/collections-2026-12-26.md)、[新增控件](docs/verification/essential-controls-2026-12-26.md)、[联合验收](docs/verification/joint-2026-12-26.md)和[通知与输入修订](VALIDATION.md#多行输入复选与通知)。无需再次合并这些祖先分支。

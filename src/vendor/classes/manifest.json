@@ -1,0 +1,47 @@
+{
+  "name": "tailwind-merge",
+  "version": "3.7.1",
+  "resolved": "https://registry.npmjs.org/tailwind-merge/-/tailwind-merge-3.7.1.tgz",
+  "integrity": "sha512-v7y4BV4FUlO8exj/4M5UXKeoowDiuugVUg3tkMNIyOUCOHy5xp8+5aWQeXCtZ2491sUV1YPsVeM9EveZ6/xuZQ==",
+  "license": "MIT",
+  "exports": [
+    "twMerge"
+  ],
+  "shared": {},
+  "inputs": {
+    "LICENSE.md": "d4c70c7ce38cea8778f0aed3fc0bef0a9dbd27f13bd8b6773cbd6d37941971e5",
+    "src/lib/class-group-utils.ts": "80e4357a6333b9af7327576e95c1b88ce94163e8dddcf0638e62c29da978e3f6",
+    "src/lib/config-utils.ts": "1e07bf3cbc14666631434d0aeda7b889983bdd2b412d299b7a6e8dc2ae82434e",
+    "src/lib/create-tailwind-merge.ts": "39a0ae0d5ff022cdb1cf62e6166c92bed65ec76cf83a4f6edd7b79d746e5661a",
+    "src/lib/default-config.ts": "89f73c266c916f1d7332d74898e2f1f9d116632c24891ce1e7f7707183bc25ac",
+    "src/lib/from-theme.ts": "5cc2d3734e6062a2ee032be57a390f328be0ba325d271f5eaf48c18114b98eeb",
+    "src/lib/lru-cache.ts": "910ae84eddf31efa071cc9e490f56db843707c0aff44c6f03c12e874b7d22850",
+    "src/lib/merge-classlist.ts": "e05c0c74cc6bb96b521adcc7cc1ef8e35e185940bd0b90c7156fbffffbbe5da5",
+    "src/lib/parse-class-name.ts": "f05caaf94c35ef08d99c87c78746213af659f7b22c85c63571b284c7ef154f70",
+    "src/lib/sort-modifiers.ts": "1c164d9e18dde01f25bf957b364986e9cb369e0f472c42cebf076b27f0fdd86f",
+    "src/lib/tw-join.ts": "580c216632d230c7c37dbd1af49df329ce295761169ccf10f641f98a2ae440a3",
+    "src/lib/tw-merge.ts": "2d0a80472d298a93bdc23d1953f938d2c838b0f2f839cddbee096e8d03c895c1",
+    "src/lib/types.ts": "e4363004ecaeea3b160d440d2512ee834e4ff49da8489cc0958dbecf65141470",
+    "src/lib/utils.ts": "7a7d185caa697c37f839431ab624497c898bf45a518abea4a30757eaf57c861d",
+    "src/lib/validators.ts": "e230e7447e8b5a660e7e50bd7f6baafc9d8598737ecdf3f30814e11a584ee7e8"
+  },
+  "files": {
+    "LICENSE.md": "d4c70c7ce38cea8778f0aed3fc0bef0a9dbd27f13bd8b6773cbd6d37941971e5",
+    "class-group-utils.ts": "80e4357a6333b9af7327576e95c1b88ce94163e8dddcf0638e62c29da978e3f6",
+    "config-utils.ts": "1e07bf3cbc14666631434d0aeda7b889983bdd2b412d299b7a6e8dc2ae82434e",
+    "create-tailwind-merge.ts": "39a0ae0d5ff022cdb1cf62e6166c92bed65ec76cf83a4f6edd7b79d746e5661a",
+    "default-config.ts": "89f73c266c916f1d7332d74898e2f1f9d116632c24891ce1e7f7707183bc25ac",
+    "from-theme.ts": "5cc2d3734e6062a2ee032be57a390f328be0ba325d271f5eaf48c18114b98eeb",
+    "index.d.ts": "078477d1c6f5264e612c356c3887cc52b13781e6232fb8e81918cd0f164ecff0",
+    "index.js": "cf501aa2c96100313fd78a3aebb53544160b0f5353b21e80efbfffbed8c34344",
+    "lru-cache.ts": "910ae84eddf31efa071cc9e490f56db843707c0aff44c6f03c12e874b7d22850",
+    "merge-classlist.ts": "e05c0c74cc6bb96b521adcc7cc1ef8e35e185940bd0b90c7156fbffffbbe5da5",
+    "parse-class-name.ts": "f05caaf94c35ef08d99c87c78746213af659f7b22c85c63571b284c7ef154f70",
+    "sort-modifiers.ts": "1c164d9e18dde01f25bf957b364986e9cb369e0f472c42cebf076b27f0fdd86f",
+    "tw-join.ts": "580c216632d230c7c37dbd1af49df329ce295761169ccf10f641f98a2ae440a3",
+    "tw-merge.ts": "2d0a80472d298a93bdc23d1953f938d2c838b0f2f839cddbee096e8d03c895c1",
+    "types.ts": "e4363004ecaeea3b160d440d2512ee834e4ff49da8489cc0958dbecf65141470",
+    "utils.ts": "7a7d185caa697c37f839431ab624497c898bf45a518abea4a30757eaf57c861d",
+    "validators.ts": "e230e7447e8b5a660e7e50bd7f6baafc9d8598737ecdf3f30814e11a584ee7e8"
+  }
+}

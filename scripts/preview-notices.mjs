@@ -17,6 +17,9 @@ const sourceNotices = [
   'src/glass/RADIX-COLORS-LICENSE.txt',
   'src/motion/licenses/magic-ui.txt',
   'src/motion/licenses/motion-primitives.txt',
+  'src/vendor/classes/LICENSE.md',
+  'src/vendor/motion/LICENSE.md',
+  'src/vendor/panels/LICENSE.md',
 ]
 
 function formatNotices(root, dependencyManifest) {

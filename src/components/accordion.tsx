@@ -1,7 +1,7 @@
 'use client'
 
 import { Accordion as HeroAccordion } from '@heroui/react/accordion'
-import { mergeRefs } from '@react-aria/utils'
+import { mergeRefs } from '../lib/react-tools.js'
 import { useContext, useLayoutEffect, useMemo, useRef, type ComponentProps, type RefObject } from 'react'
 import { DisclosureStateContext } from 'react-aria-components/Disclosure'
 import { useTheme } from '../theme.js'

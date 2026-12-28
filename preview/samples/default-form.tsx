@@ -1,4 +1,4 @@
-import { Maximize2 } from 'lucide-react'
+import { Maximize2 } from '../../src/vendor/icons/index.js'
 import { Button, Field, SelectField, Spinner } from '../../src/index.js'
 import { formats, type CoverFormProps } from './model.js'
 

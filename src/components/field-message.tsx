@@ -1,4 +1,4 @@
-import { CircleAlert } from "lucide-react";
+import { CircleAlert } from "../vendor/icons/index.js";
 import type { ReactNode } from "react";
 
 /** Preserve rich messages and the empty slot used by native validation. */

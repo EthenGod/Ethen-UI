@@ -1,5 +1,5 @@
 import { Chip } from "@heroui/react/chip";
-import { Inbox } from "lucide-react";
+import { Inbox } from "../vendor/icons/index.js";
 import { feedbackIcon } from "./feedback-icon.js";
 import { useId, type ComponentPropsWithRef, type ReactNode } from "react";
 import { cn } from "../lib/cn.js";

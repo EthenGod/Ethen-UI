@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useContext, type ReactNode } from 'react'
-import { MotionConfig } from 'motion/react'
+import { MotionConfig } from '../vendor/motion/index.js'
 import { useThemeReducedMotion } from '../lib/theme-motion.js'
 
 const ReducedContext = createContext(false)

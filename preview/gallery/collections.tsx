@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ElementType } from 'react'
-import { Star, Pin, PinOff, StarOff, Image as Photo } from 'lucide-react'
+import { Star, Pin, PinOff, StarOff, Image as Photo } from '../../src/vendor/icons/index.js'
 import { ShellButton } from '../shell/skin.js'
 import { ActionMenu, ContextMenu } from '../../src/collections/menu.js'
 import { DataTable, type DataColumn } from '../../src/collections/table.js'

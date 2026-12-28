@@ -4,5 +4,6 @@
 @import '../src/layout/layout.css';
 @import '../src/motion/motion.css';
 @source "../src";
+@source not "../src/vendor";
 /* PortalHost's container prop isn't the Tailwind layout utility. */
 @source not inline("container");

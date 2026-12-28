@@ -1,0 +1,23 @@
+{
+  "name": "react-resizable-panels",
+  "version": "4.27.0",
+  "resolved": "https://registry.npmjs.org/react-resizable-panels/-/react-resizable-panels-4.27.0.tgz",
+  "integrity": "sha512-Vx1iV27gJ3P0yYTJPWMlrVw/k8DUGKGossvM+igzfr5Hia4zeVHoC9EalqU/v+BCmFYBxmIdDXbp6W84HX1q3w==",
+  "license": "MIT",
+  "exports": [
+    "Group",
+    "Panel",
+    "Separator"
+  ],
+  "shared": {},
+  "inputs": {
+    "LICENSE.md": "a8f1e0280bf14adcf5d017547db85eb5c3bac0feb1690ca98650874002eaa8ea",
+    "dist/react-resizable-panels.d.ts": "5ff21a5c3be971747d5f26f9e5dc1ae8b432cb19d4615265ce3efc136530fd60",
+    "dist/react-resizable-panels.js": "7aa3621a518bbde1ca31dafe4264aa6bfb6c95415629f751b7cf70dfc2496ff6"
+  },
+  "files": {
+    "LICENSE.md": "a8f1e0280bf14adcf5d017547db85eb5c3bac0feb1690ca98650874002eaa8ea",
+    "index.d.ts": "f6924f332f1921e5480d3977d6234c95ae50153a01992e8dc3d8ab1e67db852f",
+    "index.js": "0199645747eca95fd431761206feb05779bd5f181d79e6b6c508428b1ae08d44"
+  }
+}

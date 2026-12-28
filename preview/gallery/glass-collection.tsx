@@ -7,7 +7,7 @@ import { NavigationPreview } from './navigation.js'
 import { LevelIcon } from './level-icon.js'
 import { SuccessIcon } from './success-icon.js'
 import { UNSAFE_PortalProvider } from 'react-aria'
-import { Cloud, CloudSync, Copy, Download, Heart, Info, Lock, Plus, RotateCcw, Save, PanelRightOpen, Wifi } from 'lucide-react'
+import { Cloud, CloudSync, Copy, Download, Heart, Info, Lock, Plus, RotateCcw, Save, PanelRightOpen, Wifi } from '../../src/vendor/icons/index.js'
 import { GlassTheme, GlassSurface, GlassButton, GlassField, GlassSelect, GlassSwitch, GlassSlider, GlassSegmented,
   GlassDialog, GlassTooltip, GlassTooltipGroup, GlassSkeleton, GlassTextArea, GlassCheckbox, GlassTabs,
   GlassPopover, GlassToastProvider } from '../../src/glass/index.js'

@@ -96,7 +96,9 @@
     "check:catalog": "node scripts/check-catalog.mjs",
     "check:consumer": "node scripts/check-consumer.mjs",
     "prepack": "npm run build:lib && npm run check:catalog",
-    "verify": "npm run typecheck && npm test && npm run build && npm run check:catalog && npm run check:examples && npm run check:consumer",
+    "vendor:check": "node scripts/vendor.mjs check",
+    "vendor:update": "node scripts/vendor.mjs update",
+    "verify": "npm run vendor:check && npm run typecheck && npm test && npm run build && npm run check:catalog && npm run check:examples && npm run check:consumer",
     "build:catalog": "node scripts/build-catalog.mjs && node scripts/build-registry.mjs",
     "catalog": "node scripts/catalog.mjs",
     "check:examples": "node scripts/check-examples.mjs"
@@ -106,15 +108,13 @@
     "@heroui/react": "3.2.8",
     "@heroui/styles": "3.2.8",
     "@internationalized/date": "3.12.4",
-    "@react-aria/ssr": "3.10.1",
     "@react-aria/utils": "3.34.1",
-    "clsx": "2.1.1",
+    "framer-motion": "14.14.0",
     "lucide-react": "1.84.0",
-    "motion": "14.14.0",
+    "motion-dom": "14.14.0",
     "react-aria": "3.53.1",
     "react-aria-components": "1.22.1",
-    "react-resizable-panels": "4.27.0",
-    "tailwind-merge": "3.7.1"
+    "react-resizable-panels": "4.27.0"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
@@ -129,9 +129,11 @@
     "@vitejs/plugin-react": "6.3.0",
     "ajv": "8.20.0",
     "jsdom": "31.0.1",
+    "motion": "14.14.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwindcss": "4.3.5",
+    "tailwind-merge": "3.7.1",
     "typescript": "7.0.2",
     "vite": "8.4.0",
     "vitest": "5.1.2"

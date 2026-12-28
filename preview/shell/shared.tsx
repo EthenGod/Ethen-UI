@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { SuccessIcon } from '../gallery/success-icon.js'
-import { Copy } from 'lucide-react'
+import { Copy } from '../../src/vendor/icons/index.js'
 import { ShellButton } from './skin.js'
 
 export function Brand() { return <><span className="eu-suite-mark" data-eu-icon-action="home" aria-hidden="true"><i /><i /><i /></span><span>Ethen<span className="eu-suite-brand-light"> UI</span></span></> }

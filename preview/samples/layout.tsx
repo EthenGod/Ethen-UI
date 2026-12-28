@@ -1,7 +1,7 @@
 import { useResponsiveMotion } from '../shell/responsive-motion.js'
 import { useCallback, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react'
 import { headerPairs } from '../shell/glass-gesture-policy.json'
-import { ArrowLeft, ArrowUpRight, Code2, Moon, Sun } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Code2, Moon, Sun } from '../../src/vendor/icons/index.js'
 import { Brand, CopyCode } from '../shell/shared.js'
 import { observeDocumentScrollbar } from '../shell/document-scrollbar.js'
 import { usePreviewScene } from '../shell/preferences.js'

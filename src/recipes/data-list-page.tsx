@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useMemo, useRef, type ReactNode } from 'react'
-import { SearchX } from 'lucide-react'
+import { SearchX } from '../vendor/icons/index.js'
 import { Button, EmptyState, Notice, PageHeader, SearchInput, SelectField, Skeleton } from '../components/index.js'
 import { cn } from '../lib/cn.js'
 import { useTheme } from '../theme.js'

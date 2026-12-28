@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Search, X } from 'lucide-react'
+import { Search, X } from '../vendor/icons/index.js'
 import { InlineSearch } from '../search/inline.js'
 import { Spotlight, type SearchActionProps } from '../search/spotlight.js'
 import type { FocusSearchProps, SearchFieldSkinProps, SearchItem, SpotlightSearchProps } from '../search/types.js'

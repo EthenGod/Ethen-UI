@@ -1,3 +1,4 @@
 # These tracked JSON files are rewritten with LF by the catalog and registry generators.
 /catalog.json text eol=lf
 /registry/items/*.json text eol=lf
+/src/vendor/** text eol=lf

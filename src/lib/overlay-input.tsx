@@ -1,6 +1,6 @@
 'use client'
 
-import { mergeRefs, useEffectEvent } from '@react-aria/utils'
+import { mergeRefs, useEvent } from './react-tools.js'
 import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, type MouseEvent, type ReactNode, type Ref } from 'react'
 import { usePreventScroll } from 'react-aria/usePreventScroll'
 import { finishInterruptedExit } from './overlay-exit.js'
@@ -33,7 +33,7 @@ export function keepDialogFocus(event: MouseEvent<HTMLElement>) {
 // Stop bridging as soon as focus arrives. In-panel controls and nested
 // popovers then have their usual keyboard handling, including Escape.
 export function useDialogEntryEscape(onDismiss: () => void) {
-  const dismiss = useEffectEvent(onDismiss)
+  const dismiss = useEvent(onDismiss)
   return useCallback((dialog: HTMLElement | null) => {
     if (!dialog) return
     const doc = dialog.ownerDocument
@@ -203,7 +203,7 @@ export function useHeroOverlay<T extends HTMLElement>(ref: Ref<T> | undefined, p
   const surface = useRef<T>(null)
   const exit = useRef<{ node: T, interrupted: boolean } | null>(null)
   const hostExit = useRef<Promise<void> | null>(null)
-  const track = useEffectEvent((): void => {
+  const track = useEvent((): void => {
     const node = surface.current
     if (!node?.hasAttribute('data-exiting')) {
       exit.current = null

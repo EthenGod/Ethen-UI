@@ -3,3 +3,4 @@
 @import "./layout/layout.css";
 @import "./motion/motion.css";
 @source "./";
+@source not "./vendor";

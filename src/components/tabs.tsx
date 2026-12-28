@@ -2,8 +2,7 @@
 
 import { ScrollShadow } from '@heroui/react/scroll-shadow'
 import { Tabs as HeroTabs, type TabsProps } from '@heroui/react/tabs'
-import { useIsSSR } from '@react-aria/ssr'
-import { mergeRefs } from '@react-aria/utils'
+import { useIsSSR, mergeRefs } from '../lib/react-tools.js'
 import { Children, cloneElement, isValidElement, useLayoutEffect, useMemo, useRef, type ComponentProps } from 'react'
 import { useTheme } from '../theme.js'
 

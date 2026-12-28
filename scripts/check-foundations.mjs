@@ -65,14 +65,18 @@ try {
   const page = await browser.newPage({viewport:{width:1149,height:900}})
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(base + '#default')
-  for (const name of ['液态玻璃','默认风格']) {
+  for (const [name,skin] of [['液态玻璃','glass'],['默认风格','default']]) {
     const choice = page.getByRole('radio',{name,exact:true})
     await choice.click()
+    // The outgoing radio reflects the requested style before the lazy
+    // gallery has mounted. Wait for the target grid before switching back.
+    await expect(page.locator('.eu-suite-grid[data-library="' + skin + '"]')).toBeVisible()
     await expect(choice).toHaveAttribute('aria-checked','true')
-    await expect(page.locator('.eu-suite-grid').first()).toBeVisible()
+    await page.evaluate(() => document.activeViewTransition?.finished)
   }
   const divider = page.getByRole('separator',{name:'调整演示分栏宽度'})
   await divider.scrollIntoViewIfNeeded()
+  await divider.hover()
   const box = await divider.boundingBox()
   const x = box.x + box.width / 2
   const y = box.y + box.height / 2

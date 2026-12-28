@@ -60,6 +60,24 @@ describe('owned selection controls', () => {
     expect(Array.from(new FormData(form))).toEqual([['format','img'],['view','raw']])
   })
 
+  it('keeps the current view until a manually activated radio is confirmed', () => {
+    const change = vi.fn()
+    render(<><ToggleGroup label="预览" required activationMode="manual" options={options} onValueChange={change}/>
+      <button>离开</button></>)
+    const first = screen.getByRole('radio',{name:'照片'})
+    const last = screen.getByRole('radio',{name:'原图'})
+    fireEvent.keyDown(first,{key:'ArrowRight'})
+    expect(last).toHaveFocus()
+    expect(last.tabIndex).toBe(0)
+    expect(first).toBeChecked()
+    expect(change).not.toHaveBeenCalled()
+    fireEvent.blur(last,{relatedTarget:screen.getByText('离开')})
+    expect(first.tabIndex).toBe(0)
+    fireEvent.click(last)
+    expect(last).toBeChecked()
+    expect(change).toHaveBeenCalledExactlyOnceWith('raw')
+  })
+
   it.each([false,true])('uses the same RTL keyboard and overlay direction in both themes, glass=%s', glass => {
     const Provider = glass ? GlassDirectionProvider : DirectionProvider
     const Group = glass ? GlassToggleGroup : ToggleGroup

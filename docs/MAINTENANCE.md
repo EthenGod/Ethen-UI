@@ -440,5 +440,6 @@ node scripts/check-typography.mjs http://127.0.0.1:4184/ http://127.0.0.1:4221/ 
 ## 核心包与完整包
 
 - 新控件交互写在 src/primitives。完整包的方向桥保留在 src/lib/portal-host.tsx。核心包禁止引入完整库入口、第三方 UI、图标及动效依赖。
+- 默认展厅的分段选择使用 `activationMode="manual"`。方向键只移动焦点，Enter 或空格确认，离组后焦点入口回到当前选择。预览按钮状态的每个选项至少高 44px。每次增加玻璃导出，同步记录 `preview/shell/glass-gesture-policy.json` 中的触发方式和联动范围。
 - `npm run verify` 已包含 `npm run check:core`，检查严格类型、模块依赖、临时项目安装与服务端输出。通过后依次运行 `npm run review:build` 和 `npm run check:foundations`，复验两种风格、桌面及窄屏键盘操作和分栏拖动。若只执行过 `npm run build`，先运行 `npm run check:examples` 生成审查页需要的示例记录。
 - 分栏测试要包含 RTL 左右键、垂直方向、折叠后再展开、尺寸单位、取消拖动、最小和最大约束。命令测试保留输入法组合、组内过滤、删除子命令与返回路径。图标按原始尺寸验收，检查笔画分层，保留历史许可。

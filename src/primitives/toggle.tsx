@@ -31,7 +31,15 @@ interface Group {
 }
 export type ToggleGroupProps = Group & (
   | { multiple: true; value?: readonly string[]; defaultValue?: readonly string[]; onValueChange?: (value: string[]) => void }
-  | { multiple?: false; required: true; value?: string; defaultValue?: string; onValueChange?: (value: string) => void }
+  | {
+      multiple?: false
+      required: true
+      value?: string
+      defaultValue?: string
+      onValueChange?: (value: string) => void
+      /** Use manual activation for controls that replace a view or change a live preview. */
+      activationMode?: 'automatic' | 'manual'
+    }
   | { multiple?: false; required?: false; value?: string | null; defaultValue?: string | null; onValueChange?: (value: string | null) => void }
 )
 
@@ -56,6 +64,7 @@ export function ToggleGroup(props: ToggleGroupProps) {
   }, [props.value, props.defaultValue])
   const value = props.value === undefined ? draft : props.value
   const radio = !props.multiple && !!props.required
+  const manual = radio && props.activationMode === 'manual'
   const enabled = options.filter(o => !o.disabled)
   const selected = new Set(Array.isArray(value) ? value : typeof value === 'string' ? [value] : [])
   if (radio && props.value === undefined && !enabled.some(o => selected.has(o.value)) && enabled.length) {
@@ -64,7 +73,7 @@ export function ToggleGroup(props: ToggleGroupProps) {
   }
   const index = options.findIndex(o => selected.has(o.value))
   const firstSelected = enabled.find(o => selected.has(o.value))
-  const stop = (!radio && enabled.find(o => o.value === tab)) || firstSelected || enabled[0]
+  const stop = ((!radio || manual) && enabled.find(o => o.value === tab)) || firstSelected || enabled[0]
   function choose(key: string) {
     if (props.multiple) {
       const next = new Set(options.filter(o => selected.has(o.value)).map(o => o.value))
@@ -82,6 +91,7 @@ export function ToggleGroup(props: ToggleGroupProps) {
     }
   }
   return <div ref={root} role={radio ? 'radiogroup' : 'group'} aria-label={label} aria-disabled={disabled}
+    onBlur={manual ? e => { if (!e.currentTarget.contains(e.relatedTarget)) setTab(undefined) } : undefined}
     aria-required={radio || undefined} aria-orientation={radio ? orientation : undefined}
     className={classes('eu-toggle-group', className)} data-orientation={orientation}
     data-has-selection={!props.multiple && index >= 0 || undefined}
@@ -91,7 +101,7 @@ export function ToggleGroup(props: ToggleGroupProps) {
       return <button key={option.value} type="button" className="eu-toggle" disabled={disabled || option.disabled}
         tabIndex={stop === option ? 0 : -1} aria-label={option.accessibleLabel}
         {...(radio ? {role:'radio','aria-checked':active} : {'aria-pressed':active})}
-        onFocus={() => { if (!radio) setTab(option.value) }} onClick={() => choose(option.value)}
+        onFocus={() => { if (!radio || manual) setTab(option.value) }} onClick={() => choose(option.value)}
         onKeyDown={e => {
           if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
           const vertical = orientation === 'vertical'
@@ -104,7 +114,7 @@ export function ToggleGroup(props: ToggleGroupProps) {
           const next = e.key === 'Home' ? 0 : e.key === 'End' ? enabled.length - 1
             : (enabled.indexOf(option) + step + enabled.length) % enabled.length
           buttons[next]?.focus()
-          if (radio && enabled[next]) choose(enabled[next].value)
+          if (radio && !manual && enabled[next]) choose(enabled[next].value)
         }}>{option.icon}{option.label}</button>
     })}
     {name && !disabled && enabled.filter(o => selected.has(o.value)).map(o =>

@@ -465,7 +465,7 @@ html[data-eu-theme-reveal]::view-transition-old(root) {
   block-size:max(44px,100%); inline-size:max(44px,100%);
 }
 .eu-suite-brand,
-.eu-proof-root .eu-proof-states button { min-height:44px; }
+.eu-proof-root .eu-proof-states [role="radiogroup"] button { min-block-size:44px; }
 @media(forced-colors:active), (prefers-reduced-transparency:reduce) {
   .eu-suite-wallpaper { display:none; }
   .eu-suite-glass { background:var(--dk-bg); }

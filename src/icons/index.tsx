@@ -35,7 +35,7 @@ export const Code2 = /* @__PURE__ */ icon('code', () => <><path d="M16.9 7.6l4.8
 export const Copy = /* @__PURE__ */ icon('copy', () => <><path d="M5 16H4a2 2 0 0 1-2-2V5a2.5 2.5 0 0 1 2.5-2.5h9A2.5 2.5 0 0 1 16 5"/><rect x="7.5" y="7.6" width="14" height="14" rx="3"/></>)
 export const Download = /* @__PURE__ */ icon('download', () => <><path d="M12 2.7v12.1"/><path d="M3.4 15.9v2.2c0 1.6.9 2.5 2.6 2.5h12c1.7 0 2.6-.9 2.6-2.5v-2.2"/><path d="M7.5 10.7l4.5 4.5 4.5-4.5"/></>)
 export const Save = /* @__PURE__ */ icon('save', () => <><path d="M5.4 2.7h10.5l5.4 5.5v10.4q0 2.7-2.7 2.7H5.4q-2.7 0-2.7-2.7V5.4q0-2.7 2.7-2.7Z"/><path d="M7 21v-5.8q0-1.5 1.5-1.5h7q1.5 0 1.5 1.5V21"/><path d="M7.6 3v4.1h6.5V3"/></>)
-export const RotateCcw = /* @__PURE__ */ icon('reset', () => <path d="M3.1 4.6v5h5M3.6 9.3a8.7 8.7 0 1 1 .1 6.2"/>)
+export const RotateCcw = /* @__PURE__ */ icon('reset', () => <><path d="M3.1 4.6v5h5"/><path d="M3.6 9.3a8.7 8.7 0 1 1 .1 6.2"/></>)
 export const History = /* @__PURE__ */ icon('history', () => <path d="M2.6 4.7v5h5M3.3 9.3A9 9 0 1 1 4 16M12 7.4v5l3.4 2.2"/>)
 export const LoaderCircle = /* @__PURE__ */ icon('loader-circle', () => <path d="M20.9 12.1a8.9 8.9 0 1 1-8.8-9" strokeWidth="2.4"/>)
 const lens = () => <><circle cx="10.6" cy="10.6" r="7.7"/><path d="M16.4 16.4l4.8 4.8"/></>

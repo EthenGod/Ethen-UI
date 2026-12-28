@@ -68,7 +68,7 @@ function DefaultButton({ size = 'sm', variant = 'ghost', ...props }: ShellButton
   return <Button {...props} size={size} variant={variant} />
 }
 function DefaultSegmented({ label, value, options, onChange, className = '' }: ShellSegmentedProps) {
-  return <ToggleGroup required label={label} options={options} value={value} onValueChange={onChange}
+  return <ToggleGroup required activationMode="manual" label={label} options={options} value={value} onValueChange={onChange}
     className={'eu-suite-segmented ' + className} />
 }
 function DefaultSurface({ children, ...props }: ComponentPropsWithRef<'div'>) { return <Card {...props}>{children}</Card> }

@@ -227,7 +227,8 @@
 合并链以 `work/notes-toast-polish` 为准。菜单、表格和日历的前置分支，`work/collection-performance`（`6943cd3`）与 `work/essential-controls`（`16c3b95`）的合并点 `e35b14b`，以及 `work/joint-acceptance-1226`（`85a3759`）均可从本轮起点追溯。没有引入发布分支的产物。
 
 - **仓库检查**在全新依赖上运行 `npm run verify`。类型检查、32 个测试文件的 493 项测试、构建、106 个真实运行时导出、3 份注册表、44 个示例和独立安装均通过。示例含默认与玻璃各 21 个、README 2 个。包名仍为 `ethengod-ui-0.1.0.tgz`，核对来源时请看提交与目录。
-- **实际页面**从构建后的 `out/` 进入两套风格，复核加载失败后的恢复、抽屉四向手势、切换主题、检索、操作组件和离线打开。生产代码在 [Verify UI](https://github.com/EthenGod/Ethen-UI/actions/runs/52177613843) 通过全部检查。最后的文档及复选框定位修订由 [PR #31](https://github.com/EthenGod/Ethen-UI/pull/31/checks) 的最终提交复验。
+- **实际页面**从构建后的 `out/` 进入两套风格，复核加载失败后的恢复、抽屉四向手势、切换主题、检索、操作组件和离线打开。生产代码在 [Verify UI](https://github.com/EthenGod/Ethen-UI/actions/runs/52177613843) 通过全部检查。后续文档、复选框定位和按钮动效检查修订由 [PR #31](https://github.com/EthenGod/Ethen-UI/pull/31/checks) 的最终提交复验。
+- **按钮反馈**在关闭材质运行时的检查中，焦点描边尚未结束便暂停动画时钟，可能使 Chromium 的描边过渡在恢复后仍停在负时间，导致检查一直等待。改为先等焦点稳定，仅在测量按压时暂停，再核对松开、过渡收尾和尺寸。未结束的动画由限时断言报告。独立复跑 12 次均通过。复验用 `npm run review:build` 后对 `out/` 的本地服务运行 `node scripts/motion-glass-check.mjs "$NEW" after`。
 - **范围限制**性能计时只代表这台云端 Linux 机器的 Chromium。补充的 Firefox 159、WebKit 27.2 用于验证交互边界。尚需真机复核中文输入法候选窗、混合指针、高刷新率屏幕与玻璃合成。构建保留大分块提醒和第三方模块打包指令警告。
 
 ## 复验方法

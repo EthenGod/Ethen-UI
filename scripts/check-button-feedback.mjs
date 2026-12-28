@@ -1,24 +1,29 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
-import { pauseBeforeInput } from './browser-animation-sampling.mjs'
+import { pauseBeforeInput, sampleAnimation } from './browser-animation-sampling.mjs'
 
 const measure = button => button.evaluate(el => el.getBoundingClientRect().width)
 
+// Pausing Chromium's animation clock during focus can leave outline-color
+// running with a negative currentTime. Let focus settle first and report any
+// unfinished transitions within Playwright's assertion timeout.
+async function settledButton(button) {
+  await expect.poll(() => button.evaluate(el => el.getAnimations()
+    .filter(animation => animation.playState !== 'finished')
+    .map(animation => animation.transitionProperty ?? animation.animationName ?? animation.playState)
+  )).toEqual([])
+}
+
 async function cssPressWidth(page, button) {
-  const client = await page.context().newCDPSession(page)
-  let active
-  try {
-    await client.send('Animation.enable')
-    await client.send('Animation.setPlaybackRate', { playbackRate: 0 })
+  await settledButton(button)
+  const active = await sampleAnimation(page, async () => {
     await page.keyboard.down('Space')
     await expect(button).toHaveAttribute('data-pressed', 'true')
-    active = await measure(button)
-    await page.keyboard.up('Space')
-  } finally {
-    await client.send('Animation.setPlaybackRate', { playbackRate: 1 })
-    await client.detach()
-  }
-  await button.evaluate(el => Promise.allSettled(el.getAnimations().map(a => a.finished)))
+    return measure(button)
+  }, 0)
+  await page.keyboard.up('Space')
+  await expect(button).not.toHaveAttribute('data-pressed', 'true')
+  await settledButton(button)
   return active
 }
 

@@ -2,7 +2,7 @@
    counterparts in adapters.css and material.css. Keep only geometry and
    the mapping from collection states to those materials here. */
 @scope (.eu-glass-theme) to ([data-dk-theme]) {
-  :scope .eu-collection-popup, :scope .eu-calendar, :scope .eu-date-picker, :scope .eu-table-frame {
+  :scope .eu-collection-popup, :scope .eu-calendar, :scope .eu-date-picker, :scope :is(.eu-table-frame,.eu-sidebar,.eu-command-palette,.eu-toggle-group) {
     --dk-glass-optics:initial;
     --eu-nav-hover:var(--dk-glass-hover-fill,var(--dk-hover));
     --eu-wash:var(--dk-glass-selected-fill,var(--dk-selected));

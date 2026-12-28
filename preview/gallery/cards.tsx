@@ -1,5 +1,5 @@
 import { memo, useContext, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Code2, Maximize2, SearchX } from 'lucide-react'
+import { Code2, Maximize2, SearchX } from '../../src/icons/index.js'
 import { GallerySkinContext, ShellButton, ShellSurface, ShellTooltip } from '../shell/skin.js'
 import { useTheme } from '../../src/theme.js'
 import { matchesDemo } from './search.js'

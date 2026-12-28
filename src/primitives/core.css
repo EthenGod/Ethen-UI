@@ -1,0 +1,32 @@
+/* Optional standalone scope. The full library supplies its own tokens. */
+.eu-core {
+  color-scheme:light dark;
+  --eu-part-ink:light-dark(#20252d,#eff3f8);
+  --eu-part-hint:light-dark(#566477,#a8b4c6);
+  --eu-part-edge:light-dark(#dce1e7,#374252);
+  --eu-part-base:light-dark(#fff,#1b2027);
+  --eu-part-over:light-dark(#e9edf2,#303946);
+  --eu-part-accent:light-dark(#135eba,#8cbfff);
+  --eu-part-wash:color-mix(in srgb,var(--eu-part-accent) 14%,transparent);
+  --eu-part-radius:10px;
+  color:var(--eu-part-ink); background-color:var(--eu-part-base);
+  font:400 .9375rem/1.45 system-ui,sans-serif;
+}
+.eu-core[data-theme=light] { color-scheme:light; }
+.eu-core[data-theme=dark] { color-scheme:dark; }
+.eu-core :where(*, *::before, *::after) { box-sizing:border-box; }
+.eu-core .eu-table-frame {
+  max-inline-size:100%; overflow:auto; border-radius:var(--eu-part-radius); border:1px solid var(--eu-part-edge);
+}
+.eu-core .eu-basic-table { width:100%; border-collapse:collapse; text-align:start; }
+.eu-core .eu-basic-table :is(th,td) { text-align:start; padding:.65rem .8rem; }
+.eu-core .eu-basic-table :is(tbody,tfoot) tr { border-block-start:1px solid var(--eu-part-edge); }
+.eu-core .eu-basic-table thead { background:var(--eu-part-over); }
+.eu-core svg { flex-shrink:0; vertical-align:middle; }
+
+.eu-core .eu-field-set { min-inline-size:0; border:0; padding:0; margin:0; }
+.eu-core .eu-field-set > legend { padding:0; font-weight:600; margin-block-end:.75rem; }
+.eu-core .eu-field-group { display:grid; min-inline-size:0; gap:1rem; }
+.eu-core .eu-field-group[data-orientation=horizontal] { display:flex; flex-wrap:wrap; align-items:start; }
+.eu-core .eu-group-description { color:var(--eu-part-hint); margin-block-end:.75rem; }
+.eu-core .eu-group-error { color:light-dark(#b62937,#ff8a8d); margin-block-start:.75rem; }

@@ -23,7 +23,7 @@ function mediaPreferences() {
       const media = queries.get(query)!
       act(() => { media.matches = matches; for (const notify of media.listeners) notify() })
     },
-    // Motion also owns a process-wide preference listener; count this kit's per-mount query.
+    // Count active subscriptions, including the last unmount.
     activeListeners: (query = '(prefers-reduced-motion: reduce)') => queries.get(query)?.listeners.size ?? 0,
   }
 }
@@ -94,6 +94,27 @@ describe('optional motion', () => {
     expect(screen.getByRole('button', { name: '立即操作' })).toBeEnabled()
     view.rerender(<MotionProvider reducedMotion="always"><AnimatedNumber value={1.5} locales="en-US" format={{ minimumFractionDigits: 2 }} /></MotionProvider>)
     expect(screen.getByText('1.50', { selector: '.eu-motion-sr-only' })).toBeInTheDocument()
+  })
+
+  it('reveals content taller than the viewport even when only a small fraction fits', () => {
+    const saved = window.IntersectionObserver
+    const enter = vi.fn()
+    let emit!: (entry: Partial<IntersectionObserverEntry>) => void
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback: IntersectionObserverCallback) {
+        emit = entry => callback([entry as IntersectionObserverEntry], this as unknown as IntersectionObserver)
+      }
+      observe() {}
+      disconnect() {}
+    })
+    try {
+      const view = render(<Reveal onViewportEnter={enter}>长文</Reveal>)
+      emit({isIntersecting:false,intersectionRatio:0})
+      expect(enter).not.toHaveBeenCalled()
+      emit({isIntersecting:true,intersectionRatio:.03})
+      expect(enter).toHaveBeenCalledTimes(1)
+      view.unmount()
+    } finally { vi.stubGlobal('IntersectionObserver', saved) }
   })
 
   it('responds to a system preference change while mounted and unsubscribes on disposal', async () => {

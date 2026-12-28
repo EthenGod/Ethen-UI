@@ -1,6 +1,5 @@
 'use client'
 
-import { getScrollParent } from '@react-aria/utils'
 import { Fragment, useEffect, useLayoutEffect, useReducer, useRef, type ReactNode, type Ref, type RefObject } from 'react'
 import { PopoverContext } from 'react-aria-components/Popover'
 import { useSlottedContext } from 'react-aria-components/slots'
@@ -19,7 +18,9 @@ type BoundList = {
 function revealOption(list: Element | null) {
   const row = list?.ownerDocument.activeElement
   if (!(row instanceof HTMLElement) || row.getAttribute('role') !== 'option' || !list?.contains(row)) return
-  const view = getScrollParent(row, true)
+  let view = row.parentElement
+  while (view && !(/^(auto|scroll|overlay)$/.test(getComputedStyle(view).overflowY) &&
+    view.scrollHeight > view.clientHeight)) view = view.parentElement
   if (!(view instanceof HTMLElement) || !list.closest('.select__popover')?.contains(view)) return
   const port = view.getBoundingClientRect()
   const item = row.getBoundingClientRect()

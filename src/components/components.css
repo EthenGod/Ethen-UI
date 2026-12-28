@@ -101,6 +101,10 @@
     font-weight: 600;
     overflow-wrap: anywhere;
   }
+  .eu-group-description { margin-block-end:.75rem; color:var(--eu-secondary-text); }
+  .eu-group-error { margin-block-start:.75rem; color:var(--eu-field-error); }
+  .eu-field-group[data-orientation=horizontal] { display:flex; flex-wrap:wrap; align-items:start; }
+  .eu-field-group[data-orientation=horizontal] > * { flex:1 1 12rem; min-inline-size:0; }
   .eu-field-group { display: grid; min-width: 0; gap: 1rem; }
   .eu-dialog-panel { min-inline-size: 0; }
   .eu-dialog-header {

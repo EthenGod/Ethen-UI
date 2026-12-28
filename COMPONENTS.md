@@ -2,6 +2,35 @@
 
 先选默认风格或液态玻璃风格，再选择对应控件。两套共用一个安装包，入口、样式和部分属性约定不同。机器索引见 `catalog.json`。
 
+## 基础控件
+
+下表采用默认入口名称。玻璃版从 `@ethengod/ui/glass` 导入，在名称前加 Glass，方向钩子为 `useGlassDirection`。两套共享语义和键盘处理。只使用通用部分可以安装[独立核心包](docs/CORE.md)。
+
+| 接口 | 用法与边界 |
+| --- | --- |
+| Sidebar | items 接受有唯一 id 的嵌套导航项，支持 icon、badge、href、disabled。activeItem 表示当前项目。collapsed 受控，defaultCollapsed 提供初值。可选 storageKey 只记录非受控模式的折叠状态。 |
+| Command | 传入 items 或使用 Command.Group 与 Command.Item。按分组、名称、关键词筛选当前层。上下键选中，Enter 进入或执行，Esc 先清空搜索，再逐级返回。输入未完成时不执行命令。Mod+K 等快捷键仅在搜索框聚焦时生效。 |
+| Toggle | pressed 和 defaultPressed 对应受控与非受控。onPressedChange 返回下一状态。可用 onClick 的 preventDefault 拒绝切换。 |
+| ToggleGroup | options 提供 value 和 label。required 表示必选单选，省略时允许取消并返回 null。multiple 返回数组。orientation 支持垂直排列，name 将有效选择写入表单。 |
+| Collapsible | trigger 接受内容或根据 open 返回按钮内容的函数。避免再嵌套按钮。折叠时保留子树，关闭面板内的交互。 |
+| Table | 用 Caption、Header、Head、Row、Body、Cell、Footer、ColGroup、Col 原生插槽组合表格。Head 表示 th，scope 由使用者设置。排序和批量选择使用 DataTable。 |
+| Item | title 为主内容，media、description、actions 分别安放图像、说明和独立操作。 |
+| DirectionProvider | dir 为 ltr 或 rtl。useDirection 读取最近的方向。完整包主题内的默认浮层宿主继承方向，显式外部挂载点由调用方指定方向。 |
+| Typography | 对标题、正文、引用、列表、代码、表格和渲染后的 Markdown 节点排版。reading 启用阅读字体。字符串始终作为普通文本。 |
+
+```jsx
+<DirectionProvider dir="ltr">
+  <Command label="照片操作" onSelect={item => run(item.id)}>
+    <Command.Group label="文件">
+      <Command.Item id="save" label="保存" shortcut="Mod+S" />
+      <Command.Item id="export" label="导出">
+        <Command.Item id="web" label="网页图片" />
+      </Command.Item>
+    </Command.Group>
+  </Command>
+</DirectionProvider>
+```
+
 ## 两套接口不要混用
 
 | 功能 | 默认风格 | 液态玻璃风格 |
@@ -139,7 +168,7 @@
 
 ## 默认风格组件库
 
-`FieldGroup` 将相关控件放入带可见组名的原生 fieldset。`legend` 提供组名，`disabled` 统一禁用参与原生表单提交的字段。`SelectField` 保留 HeroUI 的列表键盘导航，弹出列表按触发器起始边对齐，并随可用视口翻转。
+`FieldGroup` 将相关控件放入带可见组名的原生 fieldset。`legend` 提供组名，`disabled` 统一禁用参与原生表单提交的字段。description 和 error 与已有描述合并，orientation 可切换横排。`SelectField` 保留 HeroUI 的列表键盘导航，弹出列表按触发器起始边对齐，并随可用视口翻转。
 
 `DialogPanel` 提供 `open/onOpenChange/title`、可选 `description/actions/closeLabel`。默认使用 HeroUI Modal，`variant="sheet"` 使用右侧 Drawer，正文可滚动。交互触发按钮应在关闭动画结束后仍然挂载。
 
@@ -242,7 +271,7 @@ GlassDialog 传入 trigger 时自带触发按钮与关闭行为。省略 trigger
 
 方向键调整时分栏平滑过渡。直接拖动和首次定位即时跟随，减少动效时取消过渡。
 
-从 `@ethengod/ui/layout` 导入 ResizablePanelGroup、ResizablePanel、ResizableHandle。使用 react-resizable-panels v4 的实际 API：
+从 `@ethengod/ui/layout` 导入 ResizablePanelGroup、ResizablePanel、ResizableHandle。面板和手柄按顺序直接放在分组中，可使用 Fragment。数字表示像素，字符串可用百分比、px、em、rem、vw、vh。拖动时只调整相邻面板，方向键调整 5 个百分点，Shift 微调 1 个百分点。Home 与 End 到边界，Esc 取消拖动。可折叠面板通过 Enter 收起或恢复。
 
 ```tsx
 <ResizablePanelGroup orientation="horizontal">

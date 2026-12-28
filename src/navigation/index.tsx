@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, type ComponentPropsWithRef, type FocusEvent, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from '../icons/index.js'
 import { digitShift } from '../lib/digit-alignment.js'
 import { cn } from '../lib/cn.js'
 import { useStaticMotion } from '../lib/theme-motion.js'

@@ -1,7 +1,7 @@
 'use client'
 
 import { Toast, type ToastObject } from '@base-ui/react/toast'
-import { LoaderCircle, X } from 'lucide-react'
+import { LoaderCircle, X } from '../icons/index.js'
 import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { useUNSAFE_PortalContext } from 'react-aria/PortalProvider'
 import { createPortal } from 'react-dom'

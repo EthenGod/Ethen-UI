@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, type FormEvent, type ReactNode } from 'react'
-import { Save } from 'lucide-react'
+import { Save } from '../icons/index.js'
 import { Button, Notice, PageHeader, Spinner, StatusBadge } from '../components/index.js'
 import { cn } from '../lib/cn.js'
 

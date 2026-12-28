@@ -81,6 +81,10 @@
 | src/glass/SOURCES.md | 原库固定来源、迁移与适配记录 |
 | src/layout/ | 默认分栏适配 |
 | src/recipes/ | 默认风格的完整页面组合 |
+| src/primitives/、src/icons/ | 共享语义控件、独立图标与样式 |
+| src/layout/sizes.ts | 分栏尺寸解析、约束分配与邻接面板调整 |
+| scripts/build-core.mjs、scripts/check-core.mjs | 核心包构建、独立安装与来源检查 |
+| tests/design/foundations.tsx、scripts/check-foundations.mjs | 两套影集工作区与浏览器复验 |
 | src/motion/ | 按需动效、来源与许可证 |
 | preview/main.tsx、preview/preview.css | 两套风格的展厅入口、搜索、预览与代码 |
 | preview/shell/ | 两套真实组件驱动的导航、搜索、卡片与浮层；玻璃整页材质 |

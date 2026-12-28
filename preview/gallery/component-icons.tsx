@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { Bell } from 'lucide-react'
+import { Bell } from '../../src/icons/index.js'
 
 // The catalog and the standalone review use the same 18px drawings. Each
 // moving part is independent of its frame and uses the same 24-unit grid.

@@ -75,7 +75,7 @@ GlassSlider 的输出在轨道末端，读数与命中面分离。图标场景�
 | `@ethengod/ui` | Theme、HeroUI 基础控件、自有字段与内容组合 | `styles.css`；普通入口不引入玻璃、Motion 或分栏运行时 |
 | `@ethengod/ui/glass` | GlassTheme、玻璃控件、材质与浮层 | 独立 `glass.css`；无需默认 Theme 或 styles.css |
 | `@ethengod/ui/motion` | 动效偏好、入场、内容过渡、数字与装饰效果 | 默认风格用 styles.css，液态玻璃用 glass.css。两份样式各自包含共用的动效规则，脚本按需加载 |
-| `@ethengod/ui/layout` | 可调整分栏 | 使用 styles.css；按 react-resizable-panels v4 API 接入 |
+| `@ethengod/ui/layout` | 可调整分栏 | 使用 styles.css，直接子元素放面板与分隔手柄，数字按像素计算 |
 | `@ethengod/ui/recipes` | AppShell、SettingsPage、DataListPage、DetailDrawer | 默认风格页面组合；没有对应的完整 Glass 版本 |
 
 公开导出与 props 以源码、构建后类型和 `catalog.json` 为准。目录数量包含主题、hook、上游重导出与组合，不能等同于独立原创组件数量。依赖安装体积与消费者实际加载的运行时代码是不同指标；入口隔离必须用真实安装包和消费者生产构建验证。
@@ -95,14 +95,14 @@ GlassSlider 的输出在轨道末端，读数与命中面分离。图标场景�
 | 来源 | 实际采用范围 | 固定版本或提交 | 本地依据 |
 | --- | --- | --- | --- |
 | HeroUI | 默认库的 31 个基础组件与样式，保留 v3 复合 API | `@heroui/react` / `@heroui/styles` 3.2.8 | `src/components/index.ts`、`docs/licenses/HeroUI-Apache-2.0.txt` |
-| shadcn/ui | FieldGroup 的 fieldset/legend 结构，以及基于 react-resizable-panels 4.27.0 的 ResizablePanelGroup、ResizablePanel、ResizableHandle | `0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4` | `src/layout/index.tsx`、`docs/licenses/shadcn-MIT.txt` |
+| shadcn/ui | 历史 FieldGroup 和分栏包装器。现有分栏使用本地求解与事件处理 | `0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4` | `src/layout/index.tsx`、`docs/licenses/shadcn-MIT.txt` |
 | Motion Primitives | AnimatedNumber 与 transition-panel → ContentTransition | `120f64f6ca60348e251f929e9c81f11ccbe45eda` | `src/motion/SOURCES.md`、`src/motion/licenses/motion-primitives.txt` |
 | Magic UI 免费仓库 | BorderBeam | `1278d872938a718a27fd026da314f3c0f48d85e6` | `src/motion/SOURCES.md`、`src/motion/licenses/magic-ui.txt` |
 | EthenGod / Desktop-UI-Kit | 玻璃材质、运行时、主题、单块选中层、输入与浮层结构；行为适配 React Aria | `6e2c8a657069e7e8a73dc69a2fae6f25241def5b` | `src/glass/SOURCES.md`、根 `LICENSE` |
 | Radix Colors | 原玻璃材质使用的 gray、slate、blue 明暗色值 | 3.0.0 | `src/glass/RADIX-COLORS-LICENSE.txt` |
 | Ethen UI 自有组合 | Theme、字段和内容组合、页面 recipes、MotionProvider、Reveal、StaggerList，以及展厅集成 | 随本库源码版本维护 | 对应 `src/` 文件、根 `LICENSE` |
 
-精确依赖以 `package.json` 与 `package-lock.json` 为准。Motion 提供动画运行时；React Aria 支持默认上游语义、两套主题的 Portal，以及玻璃按钮、开关和浮层适配。shadcn/ui 并非本库另一套基础控件核心。
+精确依赖以 `package.json` 与 `package-lock.json` 为准。动效由浏览器动画接口、阻尼计算和本地状态管理实现。React Aria 仍支持完整包的默认上游语义、两套主题的 Portal，以及玻璃按钮、开关和浮层适配。
 
 设计参考不等于引入源码。新增来源时记录固定版本、原文件、许可、必要声明和本地改动；不能只写“参考某库”。整体保留 GPL-3.0-only，第三方声明保留各自许可，详见 [THIRD-PARTY.md](../THIRD-PARTY.md)。
 
@@ -436,3 +436,9 @@ node scripts/check-typography.mjs http://127.0.0.1:4184/ http://127.0.0.1:4221/ 
 
 - 两套展厅的标题、组件名与面包屑默认不可选。阅读正文、表格数据、接入说明与命令可拖选复制，玻璃容器不跟随。核对搜索框全选与日期编辑，参见 `scripts/check-control-paint.mjs`。
 - 默认「卡片与头像」检查姓名与职业相对头像的留白。常规、窄屏和关注切换前后，逐角比较头像、在线点、Ethen UI 和关注按钮的两侧间距。
+
+## 核心包与完整包
+
+- 新控件交互写在 src/primitives。完整包的方向桥保留在 src/lib/portal-host.tsx。核心包禁止引入完整库入口、第三方 UI、图标及动效依赖。
+- `npm run verify` 已包含 `npm run check:core`，检查严格类型、模块依赖、临时项目安装与服务端输出。通过后依次运行 `npm run review:build` 和 `npm run check:foundations`，复验两种风格、桌面及窄屏键盘操作和分栏拖动。若只执行过 `npm run build`，先运行 `npm run check:examples` 生成审查页需要的示例记录。
+- 分栏测试要包含 RTL 左右键、垂直方向、折叠后再展开、尺寸单位、取消拖动、最小和最大约束。命令测试保留输入法组合、组内过滤、删除子命令与返回路径。图标按原始尺寸验收，检查笔画分层，保留历史许可。

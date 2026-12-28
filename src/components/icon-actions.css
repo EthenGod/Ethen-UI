@@ -79,12 +79,12 @@
 [data-eu-icon-action="expand"] > path:nth-child(n+3) {
   translate: calc(-1.6px * var(--eu-icon-engaged, 0)) calc(1.6px * var(--eu-icon-engaged, 0));
 }
-/* Lucide's Download draws shaft, tray, then arrowhead. Keep the tray fixed. */
+/* Download draws shaft, tray, then arrowhead. Keep the tray fixed. */
 [data-eu-icon-action="download"] > path:not(:nth-child(2)) {
   translate: 0 calc(2px * var(--eu-icon-engaged, 0));
 }
 
-/* Lucide keeps the outer frame fixed while its panel divider and arrow advance. */
+/* PanelRightOpen keeps the outer frame fixed while its panel divider and arrow advance. */
 [data-eu-icon-action="reveal"] > path {
   translate: calc(-1.75px * var(--eu-icon-engaged, 0)) 0;
 }

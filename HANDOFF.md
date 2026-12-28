@@ -1,5 +1,9 @@
 # Ethen UI 项目交接
 
+## 独立核心包
+
+[核心包](docs/CORE.md)覆盖控件、图标、动效与分栏。完整包保留原有主题和其他组件依赖。两套示例在本地 review 的 foundations 与 glass-foundations，复验入口见[维护约定](docs/MAINTENANCE.md#核心包与完整包)。
+
 ## 当前入口
 
 先用 `git status --short --branch` 和 `git rev-parse HEAD` 核对分支与提交。工作分支提交、预览和两处正式展厅分别登记。

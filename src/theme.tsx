@@ -45,7 +45,7 @@ export function Theme({ mode = 'dark', density = 'comfortable', accent = 'blue',
     <ThemeContext.Provider value={value}>
       <div {...props} ref={setContainer} className={cn('eu-theme', resolvedMode, className)} data-theme={resolvedMode} data-eu-mode={resolvedMode} data-eu-density={density} data-eu-accent={accent} data-reduce-motion={reducedMotion ? 'true' : undefined}>
         <ThemeMotionContext.Provider value={reducedMotion}>
-          <PortalHost container={portalContainer}>{children}</PortalHost>
+          <PortalHost dir={props.dir} container={portalContainer}>{children}</PortalHost>
         </ThemeMotionContext.Provider>
       </div>
     </ThemeContext.Provider>

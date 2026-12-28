@@ -29,7 +29,7 @@ async function stateLevels(page, reduced) {
   const cloud = page.locator('svg[data-eu-icon-state="sync"]')
   await page.getByRole('switch',{name:'自动同步',exact:true}).press('Space')
   await expect(cloud).toHaveAttribute('data-on','true')
-  await expect(cloud).toHaveClass(/lucide-cloud-sync/)
+  await expect(cloud).toHaveClass(/eu-icon-cloud-sync/)
   const volume = page.locator('svg[data-eu-icon-level="volume"]')
   const wave = volume.locator(':scope > :last-child')
   await page.getByRole('button',{name:'轻声',exact:true}).click()
@@ -69,7 +69,7 @@ async function coverFeedback(page, base, skin, reduced) {
   await expect(button).toHaveAttribute('data-pending', 'true')
   await expect(button).toHaveAttribute('aria-disabled', 'true')
   await expect(button).toHaveCSS('opacity', '1')
-  const glyph = button.locator(skin === 'default' ? '[data-slot="spinner"]' : '.lucide-loader-circle')
+  const glyph = button.locator(skin === 'default' ? '[data-slot="spinner"]' : '.eu-icon-loader-circle')
   if (!reduced) await checkLoadingVisibility(page, glyph)
   // A symmetric easing can be nonlinear even if the halfway angle is 180°.
   const result = await glyph.evaluate(el => {

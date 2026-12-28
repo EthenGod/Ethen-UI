@@ -1,5 +1,5 @@
 import { useContext, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode, type Ref } from 'react'
-import { mergeRefs } from '@react-aria/utils'
+import { mergeRefs } from '../lib/react-tools.js'
 import { finishInterruptedExit } from '../lib/overlay-exit.js'
 import { TooltipContext, TooltipTriggerStateContext } from 'react-aria-components/Tooltip'
 

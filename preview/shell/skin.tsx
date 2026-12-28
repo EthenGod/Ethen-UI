@@ -1,8 +1,6 @@
-import { createContext, useContext, type ComponentPropsWithRef, type ComponentType, type CSSProperties, type ReactNode, type Ref } from 'react'
-import { ToggleButton } from '@heroui/react/toggle-button'
-import { ToggleButtonGroup } from '@heroui/react/toggle-button-group'
+import { createContext, useContext, type ComponentPropsWithRef, type ComponentType, type ReactNode, type Ref } from 'react'
 import type { ButtonProps as AriaButtonProps } from 'react-aria-components'
-import { Button, Card, DialogPanel, Field, FocusSearch, SpotlightSearch, ToggleField, Tooltip } from '../../src/components/index.js'
+import { Button, Card, DialogPanel, Field, FocusSearch, SpotlightSearch, ToggleField, ToggleGroup, Tooltip } from '../../src/components/index.js'
 
 export interface ShellButtonProps extends Omit<AriaButtonProps, 'children' | 'className'> {
   children?: ReactNode
@@ -70,14 +68,8 @@ function DefaultButton({ size = 'sm', variant = 'ghost', ...props }: ShellButton
   return <Button {...props} size={size} variant={variant} />
 }
 function DefaultSegmented({ label, value, options, onChange, className = '' }: ShellSegmentedProps) {
-  const selected = options.findIndex(option => option.value === value)
-  return <ToggleButtonGroup aria-label={label} selectionMode="single" disallowEmptySelection
-    selectedKeys={new Set([value])} size="sm" className={'eu-suite-segmented ' + className}
-    data-has-selection={selected >= 0 || undefined}
-    style={{ '--eu-segment-index': selected, '--eu-segment-count': options.length } as CSSProperties}
-    onSelectionChange={keys => { const next = [...keys][0]; if (next != null) onChange(String(next)) }}>
-    {options.map(option => <ToggleButton key={option.value} id={option.value}>{option.icon}{option.label}</ToggleButton>)}
-  </ToggleButtonGroup>
+  return <ToggleGroup required label={label} options={options} value={value} onValueChange={onChange}
+    className={'eu-suite-segmented ' + className} />
 }
 function DefaultSurface({ children, ...props }: ComponentPropsWithRef<'div'>) { return <Card {...props}>{children}</Card> }
 function DefaultToggle({ label, checked, onChange }: ShellToggleProps) {

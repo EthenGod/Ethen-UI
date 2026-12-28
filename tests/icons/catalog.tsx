@@ -2,8 +2,8 @@ import { cloneElement, type ReactElement, type CSSProperties } from 'react'
 import {
   ArrowUpRight, BookOpen, CircleAlert, Code2, Copy, Download, Droplets, Heart, Info,
   Layers2, Maximize2, Moon, PanelRightOpen, Plus, RotateCcw, Save, Search, SearchX, Sun, Wifi, X,
-  type LucideIcon,
-} from 'lucide-react'
+  type Glyph,
+} from '../../src/icons/index.js'
 import { componentIcons, repositoryIcon } from '../../preview/gallery/component-icons.js'
 import { LevelIcon } from '../../preview/gallery/level-icon.js'
 import { ConfirmationGlyph } from '../../src/components/confirmation-glyph.js'
@@ -31,7 +31,7 @@ function component(id: string, label: string, note: string, changed = true): Spe
   return { id, label, note, size: 18, changed, draw: on => interactive(componentIcons[id], on) }
 }
 
-function action(id: string, label: string, note: string, Glyph: LucideIcon, size = 16): Specimen {
+function action(id: string, label: string, note: string, Glyph: Glyph, size = 16): Specimen {
   return { id, label, note, size, draw: on => interactive(
     <Glyph data-eu-icon-action={id} aria-hidden="true" size={size} />, on) }
 }

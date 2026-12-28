@@ -1,7 +1,7 @@
 import.meta.glob("../../ethen-fonts/fonts.css", { eager: true })
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Droplets, Eye, EyeOff, Layers2, Moon, Play, Sun } from 'lucide-react'
+import { Droplets, Eye, EyeOff, Layers2, Moon, Play, Sun } from '../../src/icons/index.js'
 import { specimens, type Skin, type Specimen } from './catalog.js'
 import '../../src/components/icon-actions.css'
 import '../../preview/gallery/icon-motion.css'

@@ -862,9 +862,9 @@
       ],
       "useWhen": "有组名的原生表单分组 fieldset legend form",
       "source": {
-        "name": "shadcn/ui",
-        "version": "0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4",
-        "license": "MIT"
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
       },
       "sourcePath": "src/components/field-group.tsx",
       "docs": "COMPONENTS.md",
@@ -1565,14 +1565,14 @@
       ],
       "useWhen": "可拖动且支持键盘的可调整分栏 resizable panels split",
       "source": {
-        "name": "shadcn/ui",
-        "revision": "0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4",
-        "license": "MIT"
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
       },
       "sourcePath": "src/layout/index.tsx",
       "docs": "COMPONENTS.md",
       "constraints": [
-        "react-resizable-panels v4 API：orientation 与百分比字符串尺寸。",
+        "orientation 选择方向。数字表示像素，百分比用字符串。",
         "只在需要可调整分栏时导入 /layout。"
       ]
     },
@@ -1587,14 +1587,14 @@
       ],
       "useWhen": "可拖动且支持键盘的可调整分栏 resizable panels split",
       "source": {
-        "name": "shadcn/ui",
-        "revision": "0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4",
-        "license": "MIT"
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
       },
       "sourcePath": "src/layout/index.tsx",
       "docs": "COMPONENTS.md",
       "constraints": [
-        "react-resizable-panels v4 API：orientation 与百分比字符串尺寸。",
+        "orientation 选择方向。数字表示像素，百分比用字符串。",
         "只在需要可调整分栏时导入 /layout。"
       ]
     },
@@ -1609,14 +1609,14 @@
       ],
       "useWhen": "可拖动且支持键盘的可调整分栏 resizable panels split",
       "source": {
-        "name": "shadcn/ui",
-        "revision": "0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4",
-        "license": "MIT"
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
       },
       "sourcePath": "src/layout/index.tsx",
       "docs": "COMPONENTS.md",
       "constraints": [
-        "react-resizable-panels v4 API：orientation 与百分比字符串尺寸。",
+        "orientation 选择方向。数字表示像素，百分比用字符串。",
         "只在需要可调整分栏时导入 /layout。"
       ]
     },
@@ -2581,6 +2581,416 @@
         "底层用法将 GlassSelection 放入 position:relative 的按钮组，按钮用 aria-selected 或 aria-checked 表达选择。",
         "位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。",
         "GlassTheme effects=false 或减少动画时关闭可选运行时。"
+      ]
+    },
+    {
+      "name": "Sidebar",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "侧栏导航、嵌套分组、图标折叠和状态记忆 sidebar navigation",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/primitives/sidebar.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<Sidebar label=\"空间\" items={[{id:\"home\",label:\"主页\",href:\"/\"}]} />"
+    },
+    {
+      "name": "Command",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "页内命令、分组筛选、快捷键与子命令 command palette",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/primitives/command.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<Command label=\"命令\" items={commands} onSelect={run} />"
+    },
+    {
+      "name": "Toggle",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "独立可按下按钮，表达开关状态 toggle pressed",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/primitives/toggle.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<Toggle defaultPressed>收藏</Toggle>"
+    },
+    {
+      "name": "ToggleGroup",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "单选、多选、可取消和垂直排列 toggle group",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/primitives/toggle.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<ToggleGroup label=\"格式\" multiple options={options} />"
+    },
+    {
+      "name": "Collapsible",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "独立折叠内容和自定义触发文本 disclosure collapsible",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/primitives/disclosure.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<Collapsible trigger=\"详情\">{children}</Collapsible>"
+    },
+    {
+      "name": "Table",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "自行组合标题、表头、单元格和表尾的语义表格 table",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/primitives/content.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<Table><Table.Caption>影集</Table.Caption><Table.Body>{rows}</Table.Body></Table>"
+    },
+    {
+      "name": "Item",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "带媒体、描述与操作的列表项 item media actions",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/primitives/content.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<Item title=\"山野\" description=\"18 张\" actions={actions} />"
+    },
+    {
+      "name": "Typography",
+      "library": "default",
+      "category": "composition",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "标题、正文、引用、列表和已渲染的 Markdown 排版 typography prose",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/primitives/content.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<Typography reading>{children}</Typography>"
+    },
+    {
+      "name": "DirectionProvider",
+      "library": "default",
+      "category": "provider",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "为区域、嵌套主题及浮层设置 RTL 或 LTR 方向 direction",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/primitives/direction.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<DirectionProvider dir=\"rtl\">{children}</DirectionProvider>"
+    },
+    {
+      "name": "useDirection",
+      "library": "default",
+      "category": "hook",
+      "status": "available",
+      "import": "@ethengod/ui",
+      "styles": [
+        "@ethengod/ui/styles.css"
+      ],
+      "useWhen": "读取最近方向提供者的文本方向 rtl ltr",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/primitives/direction.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "const dir = useDirection()"
+    },
+    {
+      "name": "GlassSidebar",
+      "library": "glass",
+      "category": "composition",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "侧栏导航、嵌套分组、图标折叠和状态记忆 sidebar navigation",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/primitives/sidebar.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassSidebar label=\"空间\" items={[{id:\"home\",label:\"主页\",href:\"/\"}]} />",
+      "constraints": [
+        "在 GlassTheme 内使用，保留静态回退。"
+      ]
+    },
+    {
+      "name": "GlassCommand",
+      "library": "glass",
+      "category": "composition",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "页内命令、分组筛选、快捷键与子命令 command palette",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/primitives/command.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassCommand label=\"命令\" items={commands} onSelect={run} />",
+      "constraints": [
+        "在 GlassTheme 内使用，保留静态回退。"
+      ]
+    },
+    {
+      "name": "GlassToggle",
+      "library": "glass",
+      "category": "composition",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "独立可按下按钮，表达开关状态 toggle pressed",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/primitives/toggle.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassToggle defaultPressed>收藏</GlassToggle>",
+      "constraints": [
+        "在 GlassTheme 内使用，保留静态回退。"
+      ]
+    },
+    {
+      "name": "GlassToggleGroup",
+      "library": "glass",
+      "category": "composition",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "单选、多选、可取消和垂直排列 toggle group",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/primitives/toggle.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassToggleGroup label=\"格式\" multiple options={options} />",
+      "constraints": [
+        "在 GlassTheme 内使用，保留静态回退。"
+      ]
+    },
+    {
+      "name": "GlassCollapsible",
+      "library": "glass",
+      "category": "composition",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "独立折叠内容和自定义触发文本 disclosure collapsible",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/primitives/disclosure.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassCollapsible trigger=\"详情\">{children}</GlassCollapsible>",
+      "constraints": [
+        "在 GlassTheme 内使用，保留静态回退。"
+      ]
+    },
+    {
+      "name": "GlassTable",
+      "library": "glass",
+      "category": "composition",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "自行组合标题、表头、单元格和表尾的语义表格 table",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/primitives/content.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassTable><GlassTable.Caption>影集</GlassTable.Caption><GlassTable.Body>{rows}</GlassTable.Body></GlassTable>",
+      "constraints": [
+        "在 GlassTheme 内使用，保留静态回退。"
+      ]
+    },
+    {
+      "name": "GlassItem",
+      "library": "glass",
+      "category": "composition",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "带媒体、描述与操作的列表项 item media actions",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/primitives/content.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassItem title=\"山野\" description=\"18 张\" actions={actions} />",
+      "constraints": [
+        "在 GlassTheme 内使用，保留静态回退。"
+      ]
+    },
+    {
+      "name": "GlassTypography",
+      "library": "glass",
+      "category": "composition",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "标题、正文、引用、列表和已渲染的 Markdown 排版 typography prose",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/primitives/content.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassTypography reading>{children}</GlassTypography>",
+      "constraints": [
+        "在 GlassTheme 内使用，保留静态回退。"
+      ]
+    },
+    {
+      "name": "GlassDirectionProvider",
+      "library": "glass",
+      "category": "provider",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "为区域、嵌套主题及浮层设置 RTL 或 LTR 方向 direction",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/primitives/direction.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "<GlassDirectionProvider dir=\"rtl\">{children}</GlassDirectionProvider>",
+      "constraints": [
+        "在 GlassTheme 内使用，保留静态回退。"
+      ]
+    },
+    {
+      "name": "useGlassDirection",
+      "library": "glass",
+      "category": "hook",
+      "status": "experimental",
+      "import": "@ethengod/ui/glass",
+      "styles": [
+        "@ethengod/ui/glass.css"
+      ],
+      "useWhen": "读取最近方向提供者的文本方向 rtl ltr",
+      "source": {
+        "name": "Ethen UI",
+        "version": "0.1.0",
+        "license": "GPL-3.0-only"
+      },
+      "sourcePath": "src/primitives/direction.tsx",
+      "docs": "COMPONENTS.md",
+      "example": "const dir = useGlassDirection()",
+      "constraints": [
+        "在 GlassTheme 内使用，保留静态回退。"
       ]
     }
   ]

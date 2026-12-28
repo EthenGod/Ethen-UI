@@ -2,9 +2,7 @@
 
 /*! Adapted from Motion Primitives transition-panel.tsx, MIT, Copyright (c) 2024 ibelick.
  * Upstream revision 120f64f6ca60348e251f929e9c81f11ccbe45eda; see SOURCES.md. */
-import { Component, forwardRef, useId, useMemo, useRef, type ReactNode, type RefObject } from 'react'
-import { mergeRefs } from '@react-aria/utils'
-import { AnimatePresence, motion, useIsPresent } from 'motion/react'
+import { Component, useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useReducedMotionPreference } from './provider.js'
 
 export interface ContentTransitionProps {
@@ -68,34 +66,47 @@ class PanelFields extends Component<PanelFieldsProps> {
   render() { return this.props.children }
 }
 
-const Panel = forwardRef<HTMLDivElement, { children: ReactNode }>(function Panel({ children }, ref) {
-  const present = useIsPresent()
-  const reduced = useReducedMotionPreference()
-  const host = useRef<HTMLDivElement>(null)
-  const attach = useMemo(() => ref ? mergeRefs(host, ref) : host, [ref])
-  const owner = useId()
-  // Keep the live subtree mounted when preferences change. An outgoing
-  // panel can also receive that change halfway through its exit.
-  if (reduced && !present) return null
-  return (
-    <motion.div ref={attach} inert={!present} aria-hidden={present ? undefined : true}
-      initial={reduced ? false : { opacity: 0, y: 6 }}
-      style={reduced ? { opacity: 1, y: 0 } : undefined}
-      animate={reduced ? undefined : { opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -4 }}
-      transition={{ duration: reduced ? 0 : 0.18, ease: 'easeOut' }}>
-      <PanelFields host={host} owner={owner} present={present}>{children}</PanelFields>
-    </motion.div>
-  )
-})
+type Layer = Pick<ContentTransitionProps, 'stateKey' | 'children'>
+type Discard = (key: Layer['stateKey']) => void
 
-/** The latest state mounts immediately; an exiting state cannot receive input. */
-export function ContentTransition({ stateKey, children, className }: ContentTransitionProps) {
+function Panel({ children, stateKey, present, discard }: Layer & {present: boolean; discard: Discard}) {
+  const host = useRef<HTMLDivElement>(null)
+  const owner = useId()
+  useLayoutEffect(() => {
+    if (present) return
+    // A host stylesheet may disable transitions or remove the CSS entirely.
+    const fallback = setTimeout(() => discard(stateKey), 220)
+    return () => clearTimeout(fallback)
+  }, [present, stateKey, discard])
   return (
-    <div className={['eu-content-transition', className].filter(Boolean).join(' ')}>
-      <AnimatePresence initial={false} mode="popLayout">
-        <Panel key={stateKey}>{children}</Panel>
-      </AnimatePresence>
+    <div ref={host} inert={!present} aria-hidden={present ? undefined : true}
+      onTransitionEnd={event => {
+        if (!present && event.currentTarget === event.target && event.propertyName === 'opacity') discard(stateKey)
+      }}>
+      <PanelFields host={host} owner={owner} present={present}>{children}</PanelFields>
+    </div>
+  )
+}
+
+/** Mount the next panel immediately and retain each departing keyed subtree
+ * until its own exit ends. Reversing a transition reuses the live form fields. */
+export function ContentTransition({ stateKey, children, className }: ContentTransitionProps) {
+  const reduced = useReducedMotionPreference()
+  const [layers, setLayers] = useState<Layer[]>([{stateKey, children}])
+  const live = layers[layers.length - 1]
+  if (reduced && layers.length > 1) setLayers([{stateKey, children}])
+  else if (!Object.is(live.stateKey, stateKey) || !Object.is(live.children, children)) {
+    const others = reduced ? [] : layers.filter(layer => !Object.is(layer.stateKey, stateKey))
+    setLayers([...others, {stateKey, children}])
+  }
+  const discard = useCallback<Discard>(key => {
+    setLayers(prev => prev.filter((layer, i) => !Object.is(layer.stateKey, key) || i === prev.length - 1))
+  }, [])
+  return (
+    <div className={['eu-content-transition', className].filter(Boolean).join(' ')}
+      data-switching={layers.length > 1 || undefined}>
+      {layers.map(layer => <Panel key={typeof layer.stateKey + String(layer.stateKey)}
+        {...layer} present={layer === live} discard={discard} />)}
     </div>
   )
 }

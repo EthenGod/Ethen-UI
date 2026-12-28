@@ -421,7 +421,7 @@
         --dk-glass-control-tint: 36%;
         --dk-glass-tint: var(--dk-glass-panel-tint);
       }
-      :scope .eu-table-frame,
+      :scope :is(.eu-table-frame,.eu-sidebar,.eu-command-palette,.eu-toggle-group),
       :scope .eu-calendar:where(:not(.eu-collection-popup *)),
       .dk-glass-surface,
       .dk-segments,
@@ -589,7 +589,7 @@
         backdrop-filter: var(--dk-glass-optics, blur(var(--dk-glass-blur)))
           saturate(145%);
       }
-      :scope .eu-table-frame,
+      :scope :is(.eu-table-frame,.eu-sidebar,.eu-command-palette,.eu-toggle-group),
       :scope .eu-calendar:where(:not(.eu-collection-popup *)),
       .dk-segments, .dk-tab-list {
         --dk-glass-tint: var(--dk-glass-control-tint);

@@ -107,6 +107,12 @@ export async function checkNarrowControls(browser, baseUrl) {
     const outline = await focus.evaluate(node => getComputedStyle(node).outlineStyle)
     assert.notEqual(outline, 'none', 'The keyboard destination needs a visible system-colour outline')
     await expect(states.getByRole('radio', { name: '正常' })).toBeChecked()
+    await page.keyboard.press('Enter')
+    await expect(focus).toBeChecked()
+    await page.keyboard.press('ArrowLeft')
+    await expect(focus).toBeChecked()
+    await page.keyboard.press('Space')
+    await expect(states.getByRole('radio', { name: '正常' })).toBeChecked()
     return evidence
   } finally {
     await page.close()

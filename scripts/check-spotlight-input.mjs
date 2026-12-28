@@ -80,7 +80,7 @@ export async function checkSpotlightInput(browser, base) {
       assert(single.viewportRadius >= 8 && single.innerGap >= 10 && Math.abs(single.lastGap - single.innerGap) <= 1)
       assert.equal(single.textHeight, single.contentHeight)
       const shapes = await dialog.locator('.eu-spot-item-icon > svg').evaluateAll(nodes => nodes.map(svg => ({
-        artwork: svg.innerHTML, genericSearch: svg.classList.contains('lucide-search'),
+        artwork: svg.innerHTML, genericSearch: svg.classList.contains('eu-icon-search'),
       })))
       const distinctIcons = new Set(shapes.map(icon => icon.artwork)).size
       assert.equal(shapes.length, await dialog.getByRole('option').count())

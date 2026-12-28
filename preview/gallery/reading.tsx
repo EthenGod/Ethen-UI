@@ -1,6 +1,6 @@
 import { lazy, useCallback, useRef, useState, type Ref } from 'react'
 import { SuccessIcon } from './success-icon.js'
-import { ArrowUpRight, PanelRightOpen } from 'lucide-react'
+import { ArrowUpRight, PanelRightOpen } from '../../src/icons/index.js'
 import { Field, FieldGroup, SelectField } from '../../src/components/index.js'
 import { ShellButton, ShellDialog, ShellSurface, ShellToggle } from '../shell/skin.js'
 import type { LibraryStyle } from './cards.js'

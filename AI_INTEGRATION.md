@@ -8,7 +8,9 @@
 
 已有区域沿用所选风格。新项目未指定时用 `default`。
 
-启用第三方声明检查的项目接入 `@ethengod/ui/motion` 时，请核对实际锁文件。TypeScript 7.0.2、`@types/react@19.3.3`、`motion@14.14.0` 与 `csstype@3.2.4` 的组合会在 Framer Motion 的 `MotionStyle.pathLength` 报 TS2320。保留其余依赖并在独立消费项目中将 `csstype` 锁到满足 React 类型依赖范围的 `3.2.2` 后，五个入口均通过 `skipLibCheck: false` 和生产构建。采用该组合前，也要验证宿主自己的 CSS 类型。[消费验证](docs/verification/public-components-2026-12-10.md)
+需要单独安装侧栏、命令、切换按钮、折叠、表格、列表项、排版和方向管理时，参见[核心包](docs/CORE.md)。完整包内的同名接口在默认入口导出，液态玻璃使用 Glass 前缀。不要跨包组合上下文。独立包只声明 React 为宿主依赖，玻璃光学运行时仍由完整包提供。
+
+动效入口已移除对 Motion 和 Framer Motion 的运行时及类型引用。旧版关于锁定 csstype 的[消费验证](docs/verification/public-components-2026-12-10.md)保留作历史记录。
 
 | 风格 | 组件入口 | 主题容器 | 样式 |
 | --- | --- | --- | --- |

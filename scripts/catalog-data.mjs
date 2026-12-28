@@ -62,6 +62,26 @@ function feedbackAndScroll(library) {
     }),
   ]
 }
+function ownedComponents(glass) {
+  const prefix = glass ? 'Glass' : ''
+  return [
+    ['Sidebar', 'sidebar', '侧栏导航、嵌套分组、图标折叠和状态记忆 sidebar navigation', '<@Sidebar label="空间" items={[{id:"home",label:"主页",href:"/"}]} />'],
+    ['Command', 'command', '页内命令、分组筛选、快捷键与子命令 command palette', '<@Command label="命令" items={commands} onSelect={run} />'],
+    ['Toggle', 'toggle', '独立可按下按钮，表达开关状态 toggle pressed', '<@Toggle defaultPressed>收藏</@Toggle>'],
+    ['ToggleGroup', 'toggle', '单选、多选、可取消和垂直排列 toggle group', '<@ToggleGroup label="格式" multiple options={options} />'],
+    ['Collapsible', 'disclosure', '独立折叠内容和自定义触发文本 disclosure collapsible', '<@Collapsible trigger="详情">{children}</@Collapsible>'],
+    ['Table', 'content', '自行组合标题、表头、单元格和表尾的语义表格 table', '<@Table><@Table.Caption>影集</@Table.Caption><@Table.Body>{rows}</@Table.Body></@Table>'],
+    ['Item', 'content', '带媒体、描述与操作的列表项 item media actions', '<@Item title="山野" description="18 张" actions={actions} />'],
+    ['Typography', 'content', '标题、正文、引用、列表和已渲染的 Markdown 排版 typography prose', '<@Typography reading>{children}</@Typography>'],
+    ['DirectionProvider', 'direction', '为区域、嵌套主题及浮层设置 RTL 或 LTR 方向 direction', '<@DirectionProvider dir="rtl">{children}</@DirectionProvider>', 'provider'],
+    ['useDirection', 'direction', '读取最近方向提供者的文本方向 rtl ltr', 'const dir = use@Direction()', 'hook'],
+  ].map(([name, file, description, example, category]) =>
+    entry(name === 'useDirection' ? 'use' + prefix + 'Direction' : prefix + name, category ?? 'composition',
+      glass ? 'glass' : '', description, {
+        sourcePath: 'src/primitives/' + file + '.tsx', example: example.replaceAll('@', prefix),
+        ...(glass && {status:'experimental', constraints:['在 GlassTheme 内使用，保留静态回退。']}),
+      }))
+}
 const items = [
   ...Object.entries(primitives).map(([name, useWhen]) => entry(name, 'primitive', '', useWhen, {
     source: hero, api: 'upstream-compound', upstreamDocs: `node_modules/@heroui/react/docs/components/${name === 'Radio' ? 'radio-group' : kebab(name)}.md`,
@@ -69,7 +89,7 @@ const items = [
   })),
   entry('TooltipGroup', 'composition', '', '相邻工具按钮的连续提示 tooltip group toolbar', { sourcePath: 'src/components/tooltip-group.tsx', example: '<TooltipGroup><TooltipGroup.Item label="复制正文"><Button>复制</Button></TooltipGroup.Item><TooltipGroup.Item label="下载文件"><Button>下载</Button></TooltipGroup.Item></TooltipGroup>' }),
   entry('Field', 'composition', '', '常规单行表单字段，标签、说明和错误 text input form', { example: '<Field label="名称" name="name" value={name} onValueChange={setName} />' }),
-  entry('FieldGroup', 'composition', '', '有组名的原生表单分组 fieldset legend form', { source: { name: 'shadcn/ui', version: '0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4', license: 'MIT' }, sourcePath: 'src/components/field-group.tsx', example: '<FieldGroup legend="基本资料"><Field label="名称" name="name" /></FieldGroup>' }),
+  entry('FieldGroup', 'composition', '', '有组名的原生表单分组 fieldset legend form', { sourcePath: 'src/components/field-group.tsx', example: '<FieldGroup legend="基本资料"><Field label="名称" name="name" /></FieldGroup>' }),
   entry('ActionMenu', 'composition', '', '触发下拉动作 操作菜单 dropdown menu', { source: own, status: 'available', sourcePath: 'src/collections/menu.tsx', example: '<ActionMenu label="操作" trigger={<Button>更多</Button>} items={items} onAction={run} />' }),
   entry('ContextMenu', 'composition', '', '右键或键盘打开操作菜单 context menu', { source: own, status: 'available', sourcePath: 'src/collections/menu.tsx', example: '<ContextMenu label="操作" items={items} onAction={run}>照片</ContextMenu>' }),
   entry('DataTable', 'composition', '', '按列排序与按行勾选 数据表格 sortable table', { source: own, status: 'available', sourcePath: 'src/collections/table.tsx', example: '<DataTable label="影集" rows={rows} columns={columns} getRowKey={row => row.id} getRowLabel={row => row.name} />' }),
@@ -103,8 +123,7 @@ const items = [
   entry('DataListPage', 'recipe', 'recipes', '常规数据列表，文本搜索、单字段筛选、后台刷新 list search filter refreshing', { constraints: ['内存筛选，不提供虚拟滚动或服务端分页。','renderItem 内不嵌套按钮、链接或输入；整行已是打开详情的按钮。'] }),
   entry('DetailDrawer', 'recipe', 'recipes', '列表详情与局部编辑，带主题的右侧抽屉 overlay detail drawer', { constraints: ['受控 open 与 onOpenChange；业务负责内容与提交。'] }),
   ...['ResizablePanelGroup', 'ResizablePanel', 'ResizableHandle'].map(name => entry(name, 'layout', 'layout', '可拖动且支持键盘的可调整分栏 resizable panels split', {
-    source: { name: 'shadcn/ui', revision: '0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4', license: 'MIT' },
-    constraints: ['react-resizable-panels v4 API：orientation 与百分比字符串尺寸。','只在需要可调整分栏时导入 /layout。'],
+    constraints: ['orientation 选择方向。数字表示像素，百分比用字符串。','只在需要可调整分栏时导入 /layout。'],
   })),
   entry('MotionProvider', 'provider', 'motion', '统一动效偏好，尊重系统、Theme 和 GlassTheme reduced motion', { constraints: ['reducedMotion 可选 user 或 always。系统或主题已要求减少动效时保持静止。', '默认风格用 styles.css，液态玻璃用 glass.css。两份样式都包含按需动效所需的规则。'] }),
   entry('useReducedMotionPreference', 'hook', 'motion', '自定义动效读取统一偏好 reduced motion preference'),
@@ -174,6 +193,7 @@ const items = [
     ...options,
     constraints: [...(options.constraints ?? []), '位于 GlassTheme 内；光学增强取决于目标浏览器，保留静态材质回退。', 'GlassTheme effects=false 或减少动画时关闭可选运行时。'],
   })),
+  ...ownedComponents(false), ...ownedComponents(true),
 ]
 export const catalog = {
   $schema: './docs/catalog.schema.json', schemaVersion: 1, package: pkg.name, version: pkg.version,

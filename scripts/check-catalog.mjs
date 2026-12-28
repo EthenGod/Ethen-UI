@@ -12,6 +12,9 @@ const validate = new Ajv({ allErrors: true }).compile(read('docs/catalog.schema.
 assert(validate(catalog), JSON.stringify(validate.errors))
 assert.deepEqual(catalog, generated, 'catalog.json is stale. Run npm run build:catalog.')
 assert.equal(catalog.version, pkg.version)
+const gestures = read('preview/shell/glass-gesture-policy.json')
+assert.deepEqual(Object.keys(gestures.public).sort(), catalog.entries.filter(item => item.library === 'glass').map(item => item.name).sort(),
+  'Document the gesture behavior of each glass export in the gallery policy')
 assert.deepEqual(coverage.flatMap(([, , names]) => names.split(' ')).sort(), catalog.entries.map(item => item.name).sort(),
   'Assign every public export to one browser review case')
 for (const [id] of coverage) assert(cases[id], 'Unregistered browser review case ' + id)

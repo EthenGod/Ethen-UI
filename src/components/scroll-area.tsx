@@ -2,9 +2,10 @@
 
 /*! Adapted from EthenGod/Desktop-UI-Kit, src/components/scroll-area, revision
  * 6e2c8a657069e7e8a73dc69a2fae6f25241def5b. GPL-3.0-only. */
+import { DirectionContext } from '../primitives/direction.js'
 import { DirectionProvider, useDirection, type TextDirection } from '@base-ui/react/direction-provider'
 import { ScrollArea as BaseScrollArea } from '@base-ui/react/scroll-area'
-import { Fragment, memo, useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode, type RefObject } from 'react'
+import { Fragment, memo, useCallback, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode, type RefObject } from 'react'
 import { observeScrollTravel, scrollActivity } from '../lib/scroll-activity.js'
 import { cn } from '../lib/cn.js'
 import { pointerLeftViewport, pointerPressInterrupted } from '../lib/pointer-boundary.js'
@@ -214,6 +215,7 @@ export function ScrollArea({ label, children, className, dir, style, content, vi
   }
   const viewport = useRef<HTMLDivElement>(null)
   const fallback = useDirection()
+  const scope = useContext(DirectionContext)
   const [inherited, setInherited] = useState<TextDirection>()
   const bindViewport = useCallback((node: HTMLDivElement | null) => {
     // Base UI queries the viewport for finite animations before remeasuring
@@ -228,7 +230,7 @@ export function ScrollArea({ label, children, className, dir, style, content, vi
       const host = node.closest<HTMLElement>('[dir]')?.dir
       setInherited(host === 'rtl' || host === 'ltr' ? host : undefined)
     }
-  }, [dir])
+  }, [dir, scope])
   return <DirectionProvider direction={dir ?? inherited ?? fallback}>
     <BaseScrollArea.Root className={cn('eu-scroll-frame', className)} style={style} dir={dir}>
       <Fragment key={mounted.revision}>

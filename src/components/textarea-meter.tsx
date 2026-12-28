@@ -1,6 +1,6 @@
 'use client'
 
-import { mergeRefs } from '@react-aria/utils'
+import { mergeRefs } from '../lib/react-tools.js'
 import { useLayoutEffect, useId, useMemo, useRef, useState, type ComponentPropsWithRef, type CSSProperties } from 'react'
 import { digitShift, meterAdvance } from '../lib/digit-alignment.js'
 

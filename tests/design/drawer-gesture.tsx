@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { mergeRefs } from '@react-aria/utils'
+import { mergeRefs } from '../../src/lib/react-tools.js'
 import { Drawer, type Drawer as DrawerAPI } from '../../src/index.js'
 
 export function DrawerGesture({ placement }: { placement: DrawerAPI['ContentProps']['placement'] }) {

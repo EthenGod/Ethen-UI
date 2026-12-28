@@ -1,63 +1,88 @@
 'use client'
 
-import { Children, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { motion, type HTMLMotionProps } from 'motion/react'
+import { Children, useLayoutEffect, useRef, type ComponentPropsWithoutRef, type ReactNode } from 'react'
 import { useReducedMotionPreference } from './provider.js'
 
-export interface RevealProps extends Omit<HTMLMotionProps<'div'>, 'initial' | 'animate' | 'whileInView' | 'transition' | 'viewport'> {
+export interface RevealProps extends ComponentPropsWithoutRef<'div'> {
   delay?: number
   distance?: number
   once?: boolean
+  onViewportEnter?: (entry: IntersectionObserverEntry) => void
+  onViewportLeave?: (entry: IntersectionObserverEntry) => void
 }
 
-const shown = { opacity: 1, y: 0 }
-const canObserve = () => typeof IntersectionObserver === 'function'
-const noSubscription = () => () => {}
-const serverSupportsEntrance = () => true
+type Entrance = Pick<RevealProps, 'delay' | 'distance' | 'once' | 'onViewportEnter' | 'onViewportLeave'>
 
-function useStaticEntrance() {
-  // Match server markup during hydration. Never attach a viewport feature
-  // without its browser API, even in that initial render.
-  const supported = useSyncExternalStore(noSubscription, canObserve, serverSupportsEntrance)
-  return useReducedMotionPreference() || !supported
-}
-
-// A delayed entrance must yield to keyboard focus and live user preferences.
-// Keep the item visible when focus moves on or the preference changes back.
-function useEntrance(reduced: boolean, distance: number) {
-  const [skip, setSkip] = useState(reduced)
-  const immediate = reduced || skip || !canObserve()
-  useEffect(() => { if (reduced) setSkip(true) }, [reduced])
-  return {
-    immediate, setSkip,
-    props: {
-      initial: reduced ? false as const : { opacity: 0, y: distance },
-      animate: immediate ? shown : undefined,
-      whileInView: immediate ? undefined : shown,
-    },
+// Content stays visible without hydration, observation or Web Animations.
+// Animate only our own effect; leave the caller's inline style untouched.
+function useEntrance<T extends HTMLElement>(reduced: boolean, options: Entrance) {
+  const ref = useRef<T>(null)
+  const latest = useRef(options)
+  const revealed = useRef(false)
+  const player = useRef<Animation | undefined>(undefined)
+  const once = options.once ?? true
+  useLayoutEffect(() => { latest.current = options })
+  function show() {
+    revealed.current = true
+    player.current?.cancel()
+    player.current = undefined
   }
+  useLayoutEffect(() => {
+    const el = ref.current!
+    if (reduced || typeof IntersectionObserver !== 'function' || el.matches(':focus-within')) return show()
+    if (revealed.current && once) return
+    let inside = false
+    let live = true
+    const observer = new IntersectionObserver(entries => {
+      if (!live) return
+      for (const entry of entries) {
+        // A tall article in a short scrollport may never reach a fixed ratio.
+        const visible = entry.isIntersecting
+        if (visible === inside) continue
+        inside = visible
+        if (visible) {
+          latest.current.onViewportEnter?.(entry)
+          if (el.matches(':focus-within')) show()
+          else if (!revealed.current) {
+            revealed.current = true
+            player.current?.play()
+          }
+          if (once) { observer.disconnect(); break }
+        } else if (!once) {
+          if (!el.matches(':focus-within')) {
+            revealed.current = false
+            prepare()
+          }
+          latest.current.onViewportLeave?.(entry)
+        }
+      }
+    })
+    function prepare() {
+      if (!el.animate) return
+      const {distance = 12, delay = 0} = latest.current
+      player.current?.cancel()
+      const effect = el.animate([
+        { opacity: 0, transform: 'translateY(' + distance + 'px)' },
+        { opacity: 1, transform: 'translateY(0)' },
+      ], { duration: 250, delay: Math.max(0, delay * 1000), easing:'cubic-bezier(.22,1,.36,1)', fill:'backwards' })
+      effect.pause()
+      effect.currentTime = 0
+      player.current = effect
+    }
+    if (!revealed.current) prepare()
+    observer.observe(el)
+    return () => { live = false; observer.disconnect(); player.current?.cancel() }
+  }, [once, reduced])
+  return {ref, show}
 }
 
-/** A short entrance for optional presentation content; never gate app actions on it. */
-export function Reveal({ children, className, delay = 0, distance = 12, once = true,
+export function Reveal({ children, className, delay, distance, once,
   onFocusCapture, onViewportEnter, onViewportLeave, ...props }: RevealProps) {
-  const { immediate, setSkip, props: entrance } = useEntrance(useStaticEntrance(), distance)
-  return (
-    <motion.div {...props} {...entrance} className={['eu-reveal', className].filter(Boolean).join(' ')}
-      viewport={{ once, amount: 0.08 }}
-      onFocusCapture={event => { setSkip(true); onFocusCapture?.(event) }}
-      onViewportEnter={canObserve() ? entry => {
-        if (entry?.target.matches(':focus-within')) setSkip(true)
-        onViewportEnter?.(entry)
-      } : undefined}
-      onViewportLeave={canObserve() ? entry => {
-        if (!once && !entry?.target.matches(':focus-within')) setSkip(false)
-        onViewportLeave?.(entry)
-      } : undefined}
-      transition={{ duration: immediate ? 0 : 0.25, delay: immediate ? 0 : Math.max(0, delay), ease: [0.22, 1, 0.36, 1] }}>
-      {children}
-    </motion.div>
-  )
+  const {ref, show} = useEntrance<HTMLDivElement>(useReducedMotionPreference(), {
+    delay, distance, once, onViewportEnter, onViewportLeave,
+  })
+  return <div {...props} ref={ref} className={['eu-reveal', className].filter(Boolean).join(' ')}
+    onFocusCapture={event => { show(); onFocusCapture?.(event) }}>{children}</div>
 }
 
 export interface StaggerListProps {
@@ -69,22 +94,43 @@ export interface StaggerListProps {
 }
 
 function StaggerItem({ children, reduced, delay }: { children: ReactNode, reduced: boolean, delay: number }) {
-  const { immediate, setSkip, props } = useEntrance(reduced, 8)
-  return (
-    <motion.li {...props} viewport={{ once: true, amount: 0.08 }} layout={reduced ? false : 'position'}
-      onFocusCapture={() => setSkip(true)}
-      transition={{ duration: immediate ? 0 : 0.2, delay: immediate ? 0 : delay, ease: 'easeOut',
-        layout: { duration: reduced ? 0 : 0.18, ease: 'easeOut' } }}>
-      {children}
-    </motion.li>
-  )
+  const {ref, show} = useEntrance<HTMLLIElement>(reduced, {distance:8, delay})
+  return <li ref={ref} onFocusCapture={show}>{children}</li>
 }
 
-/** Caps the stagger so a long list never forces the user to wait for its last row. */
+/** Measure all rows before painting any movement. Offsets exclude transforms. */
 export function StaggerList({ children, className, delay = 0, interval = 0.04, ...props }: StaggerListProps) {
-  const reduced = useStaticEntrance()
+  const reduced = useReducedMotionPreference()
+  const list = useRef<HTMLUListElement>(null)
+  const previous = useRef(new Map<HTMLElement, [number,number]>())
+  const moves = useRef(new Map<HTMLElement, Animation>())
+  useLayoutEffect(() => {
+    const next = new Map<HTMLElement, [number,number]>()
+    if (!reduced) for (const el of Array.from(list.current!.children) as HTMLElement[]) {
+      next.set(el, [el.offsetLeft,el.offsetTop])
+    }
+    for (const [el, move] of moves.current) if (!next.has(el)) {
+      move.cancel()
+      moves.current.delete(el)
+    }
+    for (const [el, [x,y]] of next) {
+      const last = previous.current.get(el)
+      if (!last || (last[0] === x && last[1] === y) || !el.animate) continue
+      moves.current.get(el)?.cancel()
+      if (el.matches(':focus-within')) continue
+      const move = el.animate([{ transform:'translate(' + (last[0]-x) + 'px,' + (last[1]-y) + 'px)' },
+        { transform:'translate(0,0)' }], {duration:180, easing:'ease-out'})
+      moves.current.set(el,move)
+      move.onfinish = () => { if (moves.current.get(el) === move) moves.current.delete(el) }
+    }
+    previous.current = next
+  })
+  useLayoutEffect(() => {
+    const running = moves.current
+    return () => { for (const move of running.values()) move.cancel(); running.clear() }
+  }, [])
   return (
-    <ul {...props} data-eu-motion={reduced ? 'reduced' : undefined} className={['eu-stagger-list', className].filter(Boolean).join(' ')}>
+    <ul {...props} ref={list} data-eu-motion={reduced ? 'reduced' : undefined} className={['eu-stagger-list', className].filter(Boolean).join(' ')}>
       {Children.toArray(children).map((child, index) => (
         <StaggerItem key={typeof child === 'object' && child && 'key' in child ? child.key : index}
           reduced={reduced} delay={Math.max(0, delay) + Math.min(0.24, index * Math.max(0, interval))}>

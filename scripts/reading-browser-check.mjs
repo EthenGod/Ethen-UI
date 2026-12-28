@@ -327,7 +327,7 @@ export async function checkReading({ page, baseUrl, offlineUrl, fresh, check, sc
         const layout = await page.evaluate(() => {
           const header = document.querySelector('.eu-suite-header-inner').getBoundingClientRect()
           const nav = document.querySelector('.eu-suite-libraries')
-          const track = nav.querySelector('.toggle-button-group, .dk-segments').getBoundingClientRect()
+          const track = nav.querySelector('.eu-toggle-group, .dk-segments').getBoundingClientRect()
           const actions = [...document.querySelectorAll('.eu-reading-actions button')].map(button => {
             const { top, width, height } = button.getBoundingClientRect()
             const text = document.createTreeWalker(button, NodeFilter.SHOW_TEXT).nextNode()

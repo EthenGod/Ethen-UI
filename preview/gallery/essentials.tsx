@@ -1,5 +1,5 @@
 import { useState, type ComponentType, type ReactNode } from 'react'
-import { CircleCheck, CircleGauge, FileText, Folder, Heart, History, Layers, LockKeyhole, MoveDiagonal2, MoveHorizontal, MoveVertical, Palette, Sparkles } from 'lucide-react'
+import { CircleCheck, CircleGauge, FileText, Folder, Heart, History, Layers, LockKeyhole, MoveDiagonal2, MoveHorizontal, MoveVertical, Palette, Sparkles } from '../../src/icons/index.js'
 import type { DialogPanelProps } from '../../src/components/dialog-panel.js'
 import { ScrollArea } from '../../src/components/scroll-area.js'
 import { useToastHistory } from '../../src/components/toast-history.js'

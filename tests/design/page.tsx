@@ -3,6 +3,7 @@ import { useState, type ComponentType } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Theme, type Accent, type Density } from '../../src/index.js'
 import { GlassTheme } from '../../src/glass/index.js'
+import { Foundations } from './foundations.js'
 import { SearchCase } from './search.js'
 import { AlbumReview, NarrowFields } from './narrow-fields.js'
 import { AlbumSelect } from './album-select.js'
@@ -28,7 +29,7 @@ const examples = Object.fromEntries(Object.entries(programs).map(([path, module]
   if (!entry) throw new Error('Missing example component in ' + path)
   return [path.split('/').at(-1)!.slice(0, -4), entry[1]]
 }))
-const pages = ['controls', 'list', 'settings', 'motion', 'glass', 'starter', 'paged-list', 'inline-and-global', 'glass-inline-and-global']
+const pages = ['controls', 'foundations', 'glass-foundations', 'list', 'settings', 'motion', 'glass', 'starter', 'paged-list', 'inline-and-global', 'glass-inline-and-global']
 const params = new URLSearchParams(location.search)
 const id = params.get('case') || 'controls'
 const drawerPlacement = (['left', 'right', 'top', 'bottom'] as const).find(side => side === params.get('drawer'))
@@ -62,6 +63,10 @@ function PagedListCase() {
   </>
 }
 function ReviewCase() {
+  if (id === 'foundations') return <Foundations />
+  if (id === 'glass-foundations') return <GlassTheme mode={mode} effects={!params.has('static')} className="eu-review-glass">
+    <Foundations glass />
+  </GlassTheme>
   if (id === 'paged-list') return <PagedListCase />
   if (id === 'controls') {
     if (params.has('actions')) return <AlbumActions glass={params.has('glass')} />

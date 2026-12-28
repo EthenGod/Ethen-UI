@@ -13,3 +13,16 @@ body { margin: 0; }
 .eu-review-cover { padding: 18px; max-width: 480px; }
 .eu-review-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .eu-review-beam { position: relative; padding: 16px; border: 1px solid var(--eu-border); border-radius: var(--eu-radius-md); }
+
+[data-review-case=foundations] { padding:clamp(14px,3vw,32px); }
+[data-review-case=glass-foundations] .eu-review-glass { min-height:100dvh; padding:clamp(14px,3vw,32px); }
+.eu-review-workspace {
+  display:grid; align-items:start; gap:1.5rem; margin-inline:auto; width:min(100%,54rem);
+  grid-template-columns:auto minmax(0,1fr);
+}
+.eu-review-workspace .eu-review-grid { grid-template-columns:minmax(0,1fr); min-inline-size:0; }
+.eu-review-workspace .eu-sidebar { --eu-sidebar-width:13rem; }
+@media (max-width:640px) {
+  .eu-review-workspace { grid-template-columns:minmax(0,1fr); gap:.75rem; }
+  .eu-review-workspace .eu-sidebar { --eu-sidebar-width:100%; }
+}

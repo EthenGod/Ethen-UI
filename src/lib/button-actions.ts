@@ -1,5 +1,5 @@
 import { useContext, useLayoutEffect, type ContextType } from 'react'
-import { mergeProps, useEffectEvent } from '@react-aria/utils'
+import { useEvent } from './react-tools.js'
 import { ButtonContext, type ButtonProps } from 'react-aria-components/Button'
 import { DEFAULT_SLOT, useSlottedContext } from 'react-aria-components/slots'
 import { releaseDetachedTransitions } from './detached-transitions.js'
@@ -10,6 +10,11 @@ type Actions = Pick<ButtonProps, 'type' | 'slot' | 'render' | 'isPending' |
 
 // A slot can supply the same actions as the button. Resolve them once, in
 // React Aria's order, leaving refs, labels and other slots on the provider.
+function chain<T>(first?: (event: T) => void, next?: (event: T) => void) {
+  if (!first) return next
+  if (!next) return first
+  return (event: T) => { first(event); next(event) }
+}
 function useSlotActions(props: Actions) {
   const value = useContext(ButtonContext)
   const slot = useSlottedContext(ButtonContext, props.slot)
@@ -17,7 +22,11 @@ function useSlotActions(props: Actions) {
     return { value, slot, actions: props }
   }
   const { onClick, onPress, onPressUp, onPressStart, onPressEnd, ...rest } = slot
-  const actions = mergeProps({ onClick, onPress, onPressUp, onPressStart, onPressEnd }, props)
+  const actions = {
+    ...props, onClick: chain(onClick, props.onClick), onPress: chain(onPress, props.onPress),
+    onPressUp: chain(onPressUp, props.onPressUp), onPressStart: chain(onPressStart, props.onPressStart),
+    onPressEnd: chain(onPressEnd, props.onPressEnd),
+  }
   const context = value && 'slots' in value && value.slots
     ? { ...value, slots: { ...value.slots, [props.slot || DEFAULT_SLOT]: rest } } : rest
   return { value: context, slot, actions }
@@ -32,7 +41,7 @@ export function useButtonActions(props: Actions): { value: ContextType<typeof Bu
   const type = props.type ?? slot?.type
   const busy = props.isPending ?? slot?.isPending
   const render = props.render ?? slot?.render
-  const click = useEffectEvent(busy ? undefined : actions.onClick)
+  const click = useEvent(busy ? undefined : actions.onClick)
   if (busy) {
     // DialogTrigger supplies its own press handler after slot resolution.
     // React Aria's mergeProps keeps it for undefined and clears it for null.

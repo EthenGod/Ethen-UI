@@ -17,3 +17,4 @@
 @import '../components/skeleton-wave.css';
 @import '../motion/motion.css';
 @import './collection.css';
+@import "../primitives/primitives.css";

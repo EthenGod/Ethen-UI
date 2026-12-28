@@ -37,7 +37,7 @@ export function GlassTheme({ mode = 'dark', effects = true, motion = 'system', c
     <div {...props} ref={setContainer} className={['eu-glass-theme', 'dk-theme', className].filter(Boolean).join(' ')}
       data-dk-theme="graphite-sky" data-dk-mode={resolved} data-eu-glass-reduced={reduced ? 'true' : undefined}>
       <ThemeMotionContext.Provider value={reduced}>
-        <PortalHost container={container}>{children}</PortalHost>
+        <PortalHost dir={props.dir} container={container}>{children}</PortalHost>
       </ThemeMotionContext.Provider>
     </div>
   )

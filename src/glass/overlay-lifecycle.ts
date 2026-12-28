@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useLayoutEffect, useReducer, useRef } from 'react'
-import { focusWithoutScrolling } from '@react-aria/utils'
 import { followReplacements, surfaceAnimations } from '../lib/overlay-exit.js'
 
 const milliseconds = (value: string) => {
@@ -33,7 +32,7 @@ function recoverEnteredDialogFocus(overlay: HTMLElement) {
     const box = dialog.getBoundingClientRect()
     const root = dialog.getRootNode() as Document | ShadowRoot
     const hit = root.elementFromPoint?.(box.x + box.width / 2, box.y + box.height / 2)
-    if (hit?.closest('[role="dialog"], [role="alertdialog"], dialog[open]') === dialog) focusWithoutScrolling(title)
+    if (hit?.closest('[role="dialog"], [role="alertdialog"], dialog[open]') === dialog) title.focus({preventScroll:true})
   }
   // With CSS starting styles the panel's movement starts as RAC clears its
   // entering flag. Settle that local movement before focusing the visible title.

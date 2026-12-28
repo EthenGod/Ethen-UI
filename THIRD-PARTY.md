@@ -7,7 +7,7 @@
 | 来源 | 锁定版本或提交 | 采用部分 | 处理方式与声明 |
 | --- | --- | --- | --- |
 | [HeroUI](https://github.com/heroui-inc/heroui) | `@heroui/react` 与 `@heroui/styles` 3.2.8 | 31 个基础组件及其样式 | 依赖使用，保留 v3 API；Apache-2.0，`docs/licenses/HeroUI-Apache-2.0.txt` |
-| [shadcn/ui](https://github.com/shadcn-ui/ui/blob/0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4/apps/v4/registry/bases/aria/ui/resizable.tsx) | `0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4` | ResizablePanelGroup / Panel / Handle | 从真实源码适配 eu- 样式、可访问名称；底层 react-resizable-panels 4.27.0；MIT，`docs/licenses/shadcn-MIT.txt` |
+| [shadcn/ui](https://github.com/shadcn-ui/ui/blob/0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4/apps/v4/registry/bases/aria/ui/resizable.tsx) | `0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4` | ResizablePanelGroup / Panel / Handle | 历史包装器基于 react-resizable-panels 4.27.0。现有分栏求解、交互和渲染为本地实现。保留早期字段分组与分栏适配来源。MIT，`docs/licenses/shadcn-MIT.txt` |
 | [Motion Primitives](https://github.com/ibelick/motion-primitives/tree/120f64f6ca60348e251f929e9c81f11ccbe45eda) | `120f64f6ca60348e251f929e9c81f11ccbe45eda` | AnimatedNumber、transition-panel → ContentTransition | 增加统一偏好、格式化、稳定语义值和退出内容 inert；MIT，`src/motion/licenses/motion-primitives.txt` |
 | [Magic UI 免费仓库](https://github.com/magicuidesign/magicui/tree/1278d872938a718a27fd026da314f3c0f48d85e6) | `1278d872938a718a27fd026da314f3c0f48d85e6` | BorderBeam | 保留渐变、掩膜和路径原理，转为 eu- CSS；增加离屏/隐藏停止；MIT，`src/motion/licenses/magic-ui.txt` |
 | [Desktop UI Kit](https://github.com/EthenGod/Desktop-UI-Kit/tree/6e2c8a657069e7e8a73dc69a2fae6f25241def5b) | `6e2c8a657069e7e8a73dc69a2fae6f25241def5b` | 玻璃运行时、材质、主题、选中层、输入、选择器、分段选择、滑块与浮层结构 | 保留原材质和输入契约；纯 React 部分迁移，依赖 Base UI 的行为以已安装的 React Aria 适配；GPL-3.0-only，根 `LICENSE` |
@@ -18,13 +18,13 @@
 
 FieldGroup 从 shadcn/ui 的 FieldSet、FieldLegend、FieldGroup 组合适配而来。保留 fieldset、legend 和 data-slot 结构，以本库间距样式取代 Tailwind 类。许可为 MIT。[固定版本的字段源码](https://github.com/shadcn-ui/ui/blob/0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4/apps/v4/registry/new-york-v4/ui/field.tsx) · [许可](docs/licenses/shadcn-MIT.txt)
 
-阅读排版的状态切换复用上述 Motion Primitives 的 ContentTransition。本轮对照了 Animate UI Copy 在状态替换时的出现、退出与即时按压反馈，未分发其组件源码。[核对的 Copy 实现](https://github.com/imskyleen/animate-ui/blob/9873c628afdcdb030e74dc2930774a2aa473bd39/apps/v1/apps/www/components/buttons/copy.tsx) · [该修订的分发条款](https://github.com/imskyleen/animate-ui/blob/9873c628afdcdb030e74dc2930774a2aa473bd39/LICENSE.md)
+阅读排版的状态切换复用本地 ContentTransition。本轮对照了 Animate UI Copy 在状态替换时的出现、退出与即时按压反馈，未分发其组件源码。[核对的 Copy 实现](https://github.com/imskyleen/animate-ui/blob/9873c628afdcdb030e74dc2930774a2aa473bd39/apps/v1/apps/www/components/buttons/copy.tsx) · [该修订的分发条款](https://github.com/imskyleen/animate-ui/blob/9873c628afdcdb030e74dc2930774a2aa473bd39/LICENSE.md)
 
 ## 其他依赖
 
 本地交互样板的照片为国际空间站第 49 次远征队拍摄的 *Little Bahama Bank*（ISS049-E-41356，2016-10-20）。NASA / Johnson Space Center 提供影像。展厅使用宽 1280px 的 JPEG，随单文件预览内嵌。摄影署名保留在样张下方。[NASA Earth Observatory 原图与说明](https://science.nasa.gov/earth/earth-observatory/little-bahama-bank-89060/)
 
-Motion 14.14.0 提供动效运行时。React / ReactDOM 为使用项目的 peer dependencies。React Aria 与相关包支持 HeroUI 的语义交互、两套主题的 portal，以及玻璃按钮、开关和浮层适配。Lucide 1.84.0 提供图标，ISC 声明位于 `docs/licenses/Lucide-ISC.txt`。clsx 和 tailwind-merge 仅组合类名。精确依赖以 `package.json` 和仓库 `package-lock.json` 为准，安装时依赖包自带其许可证。
+原版本使用 Motion 14.14.0 和 Lucide 1.84.0。如今由本库的 src/motion 和 src/icons 实现。历史来源与 ISC 声明保留在 docs/licenses/Lucide-ISC.txt 和上述动效记录。完整包仍以 React、React DOM 为宿主，使用 HeroUI、React Aria 和相关工具、Base UI 和国际化日期工具。clsx 与 React Aria SSR 不再是直接依赖，旧组件可能通过其他包继续加载它们。精确依赖以 package.json 与 package-lock.json 为准。
 
 两套通知队列使用已有依赖 `@base-ui/react` 1.9.0 的 [Toast](https://base-ui.com/react/components/toast) 公开 API，复用队列、计时和键盘访问。横向轻扫、纵向拖动与回弹、外观和业务接口由本库提供。[MIT 许可](docs/licenses/Base-UI-MIT.txt)
 

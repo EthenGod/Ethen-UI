@@ -1,6 +1,4 @@
-import { clsx, type ClassValue } from 'clsx'
-import { twMerge } from 'tailwind-merge'
-
-export function cn(...values: ClassValue[]) {
-  return twMerge(clsx(values))
+// The library joins scoped class names. Keep each consumer class verbatim.
+export function cn(...values: (string | false | null | undefined)[]) {
+  return values.filter(Boolean).join(' ')
 }

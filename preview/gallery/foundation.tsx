@@ -6,7 +6,7 @@ import { useNoteOptions, ArchivePreview, ScrollPreview, tabSections } from './es
 import { NavigationPreview } from './navigation.js'
 import { LevelIcon } from './level-icon.js'
 import { SuccessIcon } from './success-icon.js'
-import { RotateCcw, ChevronDown, FileText, Heart, Info, Layers, Plus } from 'lucide-react'
+import { RotateCcw, ChevronDown, FileText, Heart, Info, Layers, Plus } from '../../src/icons/index.js'
 import { Accordion, Avatar, Button, Card, Checkbox, DialogPanel, Field, FieldGroup, TextArea, TextField, ToastProvider, Label, Modal, Notice, Popover, SelectField, Slider, Skeleton, Spinner, StatusBadge, Tabs, ToggleField, TooltipGroup } from '../../src/components/index.js'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '../../src/layout/index.js'
 import type { ShowcaseItem } from './types.js'

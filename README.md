@@ -13,6 +13,8 @@
 
 ## 安装
 
+只需九项基础控件、图标、动效和分栏时，可运行 `npm run check:core` 生成并验证 [React 核心包](docs/CORE.md)。需要液态玻璃运行时和全部控件时按下文安装完整包。
+
 1. 准备支持 ESM、JSX 和 CSS 导入的项目，使用 Node.js ≥ 22.12、React 19 和 React DOM 19。样式已编译，无需配置 Tailwind。
 2. 在[展厅](https://ethengod.github.io/Ethen-UI/)打开「接入项目」下载组件包，放入项目的 `vendor/`。展厅和主线分别更新。需要某个提交的组件时，请用该提交的[源码打包](#开发与验证)，再核对包内的 `catalog.json`。项目尚未发布到 npm。
 3. 在目标项目根目录安装，按实际文件名替换下面的包名。

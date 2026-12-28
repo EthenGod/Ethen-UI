@@ -53,7 +53,7 @@ async function sampleFavorite(icon, trigger) {
 }
 
 async function checkFavorite(favorite, reset, reduced) {
-  const icon = favorite.locator('.lucide-heart')
+  const icon = favorite.locator('.eu-icon-heart')
   const select = await sampleFavorite(icon, favorite)
   await expect(favorite).toHaveAttribute('aria-pressed', 'true')
   const clear = await sampleFavorite(icon, reset)

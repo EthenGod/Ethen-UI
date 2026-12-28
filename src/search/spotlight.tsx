@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { Search, X } from 'lucide-react'
+import { Search, X } from '../icons/index.js'
 import { useSpotlightPresence } from './spotlight-presence.js'
 import { SpotlightResults } from './spotlight-results.js'
 import { useSearchChoice } from './choice.js'

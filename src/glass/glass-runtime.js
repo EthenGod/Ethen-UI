@@ -86,7 +86,7 @@ export function mountGlass(root, animate = true) {
   const navigationControl = pageControl + ',.eu-crumbs li > :is(button,a[href]),.eu-month-header > button,.eu-column-sort'
   // One optical plane per scrollport or field. A calendar inside a
   // popover shares its lens, while an inline calendar owns its own.
-  const collectionPanel = '.eu-table-frame,.eu-calendar:not(.eu-collection-popup *)'
+  const collectionPanel = '.eu-sidebar,.eu-command-palette,.eu-toggle-group,.eu-table-frame,.eu-calendar:not(.eu-collection-popup *)'
   const collectionPlane = collectionPanel + ',.eu-date-control,.eu-collection-popup'
   const cell = '.eu-row-check,.eu-day,.eu-month-options > button,.eu-command'
   const collectionHit = cell + ',.eu-date-part[role=spinbutton],.eu-data-table tr[data-selectable]'
@@ -141,7 +141,7 @@ export function mountGlass(root, animate = true) {
         local = el.matches(localLens),
         curved = header || local,
         // Reuse one normal field across all widths of a list or editor.
-        sliced = curved || el.matches('.eu-table-frame')
+        sliced = curved || el.matches('.eu-table-frame,.eu-sidebar,.eu-command-palette')
       if (rec.surface !== el) {
         rec.surface.style.setProperty('--dk-picker-height', liveH + 'px')
       }

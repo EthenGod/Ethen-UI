@@ -1,4 +1,4 @@
-import { Star, Pin } from 'lucide-react'
+import { Star, Pin } from '../../src/icons/index.js'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { Theme, ActionMenu, Button, ContextMenu } from '@ethengod/ui'

@@ -131,7 +131,7 @@ export async function checkInputCapabilities(browser, base) {
         await checkCompactTargets(page.locator('.eu-suite-header-actions > :is(button,a), .eu-suite-libraries button'), 34)
         await checkCompactTargets(page.locator('.eu-suite-examples > :is(a,button)'), 34)
         if (skin === 'glass') await checkCompactTargets(page.locator('.eu-suite-scenes button'), 34)
-        const gaps = await page.locator('.eu-suite-libraries :is(.toggle-button-group,.dk-segments)').evaluate(group => {
+        const gaps = await page.locator('.eu-suite-libraries :is(.eu-toggle-group,.dk-segments)').evaluate(group => {
           const css = getComputedStyle(group)
           return [css.paddingLeft, css.paddingTop, css.columnGap]
         })

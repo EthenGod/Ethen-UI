@@ -1,7 +1,6 @@
 'use client'
 
 import { createContext, useContext, type ReactNode } from 'react'
-import { MotionConfig } from 'motion/react'
 import { useThemeReducedMotion } from '../lib/theme-motion.js'
 
 const ReducedContext = createContext(false)
@@ -21,9 +20,7 @@ export function MotionProvider({ reducedMotion = 'user', children }: MotionProvi
   const reduced = inherited || reducedMotion === 'always'
   return (
     <ReducedContext.Provider value={reduced}>
-      <MotionConfig reducedMotion={reduced ? 'always' : 'user'}>
-        {children}
-      </MotionConfig>
+      {children}
     </ReducedContext.Provider>
   )
 }

@@ -2,6 +2,8 @@ import { collections } from './gallery-inventory.mjs'
 // Map public exports to the actual rendered program used for inspection.
 // Keep cases explicit so adding an export cannot silently skip visual review.
 export const coverage = [
+  ['foundations','嵌套导航、命令、选择、折叠和图文详情','Sidebar Command Toggle ToggleGroup Collapsible Table Item Typography DirectionProvider useDirection'],
+  ['glass-foundations','玻璃导航、命令、选择、折叠和图文详情','GlassSidebar GlassCommand GlassToggle GlassToggleGroup GlassCollapsible GlassTable GlassItem GlassTypography GlassDirectionProvider useGlassDirection'],
   ['default-notes','填写多行说明和分享选项','TextArea'],
   ['default-toast','重要操作确认、通知与撤销、历史记录','ToastProvider useToast useToastHistory'],
   ['default-scroll','用键盘滚动最近影集','ScrollArea'],
@@ -52,6 +54,7 @@ export const coverage = [
 ]
 
 export const cases = {
+  foundations:'影集工作区', 'glass-foundations':'玻璃影集工作区',
   'inline-and-global':'默认聚焦搜索','glass-inline-and-global':'玻璃聚焦搜索',
   controls:'表单与反馈', list:'资料列表与导航', settings:'项目设置', motion:'状态动效', glass:'玻璃控件状态',
   starter:'注册表设置页', 'paged-list':'注册表分页列表', 'guide-default':'默认接入指南','guide-glass':'玻璃接入指南','manual-default':'手册 · 默认字段',

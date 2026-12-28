@@ -1,7 +1,7 @@
 import { digitShift } from '../../src/lib/digit-alignment.js'
 import { useWheelStep } from '../../src/lib/wheel-step.js'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { ChevronRight, Mountain, Waves } from 'lucide-react'
+import { ChevronRight, Mountain, Waves } from '../../src/icons/index.js'
 import { Breadcrumb, Kbd, Pagination } from '../../src/navigation/index.js'
 import { useStaticMotion } from '../../src/lib/theme-motion.js'
 import { ShellButton, ShellField, ShellTooltip } from '../shell/skin.js'
